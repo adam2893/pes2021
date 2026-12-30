@@ -351,6 +351,20 @@ The clips alone do not give the direction of a player's trunk. Two layers of the
 This was the "slow twist" of up to 18 degrees that slice B first listed without a cause. It matters for the match: rules for turns with the ball and for skill moves read the direction of the trunk. Recomputed over chained frames of three moments, the
 direction of the trunk is off by 0.035 degrees in the middle case, by less than 0.6 in nine of ten frames, by less than 2.2 in 99 of 100 and at most by 3.7 (crossfades of three clips).
 
+### Layers and fades (2026-12-31)
+
+How a clip that moves only a part of the body (the arms that carry a ball) lies over the others, and how one clip passes into the next. Confirmed: read, and measured bone by bone in the running original during a punt, a throw and a drop.
+
+- **Order.** The layer is laid over each clip that still goes on, before these are mixed: `mix(mix(left stack, layered(older), its share), layered(newest), its share)`. Poses that were left behind stay as they were.
+- **Left stack.** Up to ten poses of clips that no longer run, each frozen at the frame in which it was left (0x141B11EE0, 0x141B119C0). A layer that starts during a crossfade freezes the older clip and lets that clip fade in over it again, with the fade of the newest one.
+- **Share of a layer.** 0.01 in its first frame, then the time over the fade; at its end from at most 0.99 down over that fade (0x141B11280).
+- **Fades are kept for each of 15 parts of the rig,** not for the body as a whole (0x1423B56A0, 0x1423A0740, 0x141B11DF0): 0 to 2 root and hips, 3 to 6 legs and feet, 7 belly, 8 chest, 9 neck, 10 head, 11 left arm, 12 left hand, 13 right arm, 14 right hand. When a new clip starts,
+  the parts that a running layer covers wholly go on with their older fade, and the older clip stays alive until every part has done.
+- **Masks** (`body_skel.frig`, by the number in 0x1406F0AA0): 0 `LRArm`, 1 `LArm`, 2 `RArm`, 4 `UBody`, 5 `UBodyLArm`, 6 `UBodyRArm`; 3 is not known.
+- **Steps on the pitch** are taken from bone 0 of the mixed pose (0x141AFD400), and the facing is read back from it (0x141EB6080).
+- `shortcut:` the port keeps one fade for all covered parts together. The original keeps fifteen; two kinds of arm clips within one fade would show the difference.
+- Not ported: the modifiers after the mixing for neck and head (0x141B16140).
+
 ## What this changes in the plan
 
 The formats are no longer the risk, the way from a request to a clip is regular, and the way from clips to positions is known. The remaining risk is the decision code

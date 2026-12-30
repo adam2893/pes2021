@@ -164,14 +164,39 @@ void turn_to_see(PlayerBody::Look& look, anim::Pose& pose, const anim::Skeleton&
   pose = anim::mixed(pose, turned, look.share);
 }
 
-// Lays the clip of his arms over the others.
-void play_arms(PlayerBody::Arms& arms, anim::Pose& pose, const Performer& performer) {
+anim::Mask covered_by(const PlayerBody::Arms& arms, const anim::AnimationData& animation) {
+  using Arms = PlayerBody::Arms;
+  const auto& masks = animation.masks;
+  return arms.covers == Arms::upper_body ? masks.upper_body : arms.covers == Arms::only_arms ? masks.arms : arms.mirrored ? masks.left_arm : masks.right_arm;
+}
+
+// The parts of his body, a bit each, that show nothing but the clip of his arms.
+int32_t wholly_covered(const PlayerBody::Arms& arms, const anim::AnimationData& animation) {
+  int32_t parts = 0;
+  if (arms.clip < 0 || arms.share <= 0.99f) return parts;
+  const anim::Mask mask = covered_by(arms, animation);
+  for (size_t i = 0; i < mask.parts.size(); ++i) parts |= (mask.parts[i] > 0.99f ? 1 : 0) << i;
+  return parts;
+}
+
+anim::Pose with_parts_of(const anim::Pose& pose, const anim::Pose& other, int32_t parts, float share) {
+  anim::Mask mask;
+  for (size_t i = 0; i < mask.parts.size(); ++i) mask.parts[i] = static_cast<float>(parts >> i & 1);
+  return anim::laid_over(pose, other, mask, share);
+}
+
+// Lays the clip of his arms over another one.
+void lay_arms(const PlayerBody::Arms& arms, anim::Pose& pose, const Performer& performer) {
   if (arms.clip < 0) return;
   anim::Pose clip = performer.animation.clips.at(static_cast<size_t>(arms.clip)).pose_at(arms.time * anim::kFramesPerSecond);
   if (arms.mirrored) clip = anim::other_side(clip);
-  const auto& masks = performer.animation.masks;
-  pose = anim::laid_over(pose, clip, arms.one_arm == 0 ? masks.both_arms : arms.mirrored ? masks.left_arm : masks.right_arm, arms.share);
-  arms.time += 1.0f / performer.rate, arms.share = std::min(arms.share + arms.change / performer.rate, 1.0f);
+  pose = anim::laid_over(pose, clip, covered_by(arms, performer.animation), arms.share);
+}
+
+void go_on(PlayerBody::Arms& arms, float rate) {
+  if (arms.clip < 0) return;
+  arms.time += 1.0f / rate;
+  arms.share = arms.change > 0 ? std::min(arms.time * arms.change, 1.0f) : arms.share + arms.change / rate;
   if (arms.share <= 0) arms = {};
 }
 
@@ -204,6 +229,12 @@ Vec3 way_to_leave(const ClipStart& clip, const Performer& performer) {
   return {way.x * 0.01f * (clip.mirrored ? -1.0f : 1.0f) * size, way.y * 0.01f * size, way.z * 0.01f * size};
 }
 
+// The older clip's last step stays under the newer ones.
+void leave(PlayerBody& body) {
+  if (body.left_count == static_cast<int32_t>(body.left.size())) std::shift_left(body.left.begin(), body.left.end(), 1), --body.left_count;
+  body.left[static_cast<size_t>(body.left_count++)] = {body.before.fade, body.before.step};
+}
+
 void start_clip(PlayerBody& body, const ClipStart& start, float pace, const Performer& performer) {
   const anim::AnimationData& animation = performer.animation;
   body.now.pace = pace;
@@ -218,10 +249,11 @@ void start_clip(PlayerBody& body, const ClipStart& start, float pace, const Perf
     next.time = std::fmod(phase * length + next.time, length);
     next.in_step = true;
   }
-  if (body.before.clip >= 0) {
-    if (body.left_count == static_cast<int32_t>(body.left.size())) std::shift_left(body.left.begin(), body.left.end(), 1), --body.left_count;
-    body.left[static_cast<size_t>(body.left_count++)] = {body.before.fade, body.before.step};
-  }
+  if (body.before.clip >= 0) leave(body);
+  // 0x1423B56A0. shortcut: one older fade for all of them, and the hips' one when the clip fades out later. Two kinds of arm clips within one fade would need a fade a part.
+  const int32_t covered = wholly_covered(body.arms, animation);
+  if (covered != 0 && body.kept.parts == 0) body.kept.fade = body.now.fade;
+  body.kept.parts = covered;
   body.before = body.now;
   body.old_stride = old_stride;
   body.now = next;
@@ -264,14 +296,18 @@ BodyStep play_clips(PlayerBody& body, float pace, const Performer& performer) {
   } else {
     body.now.step = play(body.now, next, animation, rate);
   }
+  lay_arms(body.arms, body.now.step.pose, performer);  // over each clip that goes on, before they are mixed: what is left of older ones stays as it was
   ++body.now.fade.age;
+  if (body.kept.parts != 0) ++body.kept.fade.age;
   const float share = share_of(body.now.fade, rate);
-  if (share >= 1.0f || body.before.clip < 0) {
+  if (body.before.clip < 0 || !crossfades(body, performer)) {
     body.before = {};
     body.left_count = 0;
+    body.kept = {};
     return body.now.step;
   }
   body.before.step = play(body.before, body.now.in_step ? std::optional(1.0f / (rate * strides)) : on(body.before, body.old_stride), animation, rate);
+  lay_arms(body.arms, body.before.step.pose, performer);
   ++body.before.fade.age;
   BodyStep under = body.left.front().step;
   for (LeftClip& left : std::span(body.left).first(static_cast<size_t>(body.left_count))) under = &left == body.left.data() ? left.step : mixed(under, left.step, share_of({left.fade.seconds, ++left.fade.age}, rate));
@@ -281,7 +317,9 @@ BodyStep play_clips(PlayerBody& body, float pace, const Performer& performer) {
   } else {
     under = mixed(under, body.before.step, share_of(body.before.fade, rate));
   }
-  return mixed(under, body.now.step, share);
+  BodyStep step = mixed(under, body.now.step, share);
+  if (body.kept.parts != 0) step.pose = with_parts_of(step.pose, with_parts_of(under.pose, body.now.step.pose, body.kept.parts, share_of(body.kept.fade, rate)), body.kept.parts, 1.0f);
+  return step;
 }
 
 Vec3 step_of_clip(const PlayerBody& body, const Performer& performer) {
@@ -323,7 +361,7 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
 
   BodyStep way = play_clips(body, motion.memory.pace, performer);
   way.pose = anim::bent(way.pose, performer.animation.skeleton, asked.bends);
-  play_arms(body.arms, way.pose, performer);
+  go_on(body.arms, performer.rate);
   const float facing = motion.facing / kDegrees, c = std::cos(facing), s = std::sin(facing);
   const float size = std::clamp(performer.body, 0.9167f, 1.0833f);
   Vec3 clips{size * (way.side * c + way.ahead * s), 0, size * (way.ahead * c - way.side * s)};
@@ -364,11 +402,19 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
   body.trunk = math::wrapped_degrees(motion.facing + anim::trunk_way(way.pose));
 }
 
-void start_arms(PlayerBody& body, int32_t clip, bool mirrored, bool one_arm, float fade, float rate) { body.arms = {clip, mirrored, one_arm, 1.0f / rate, 1.0f / (fade * rate), 1.0f / fade}; }
+void start_arms(PlayerBody& body, int32_t clip, bool mirrored, PlayerBody::Arms::Covers covers, float fade, float rate, int32_t frames) {
+  if (body.before.clip >= 0 && share_of(body.now.fade, rate) < 1.0f) {   // what the fading clip did last stays under it, and it fades in over that anew (measured)
+    leave(body);
+    body.before.fade = body.now.fade;
+  }
+  const float seconds = static_cast<float>(frames) / rate;
+  body.arms = {clip, mirrored, covers, seconds, std::max(seconds / fade, 0.01f), 1.0f / fade};
+}
 
-void end_arms(PlayerBody& body, float fade, float rate) {
+void end_arms(PlayerBody& body, float fade, float rate, int32_t frames) {
+  body.arms.share = std::min(body.arms.share, 0.99f);
   body.arms.change = -body.arms.share / fade;
-  body.arms.share += body.arms.change / rate;
+  body.arms.share += static_cast<float>(frames) * body.arms.change / rate;
 }
 
 anim::Skeleton Performer::skeleton() const {
@@ -413,7 +459,7 @@ bool foot_meets_ball(const PlayerMovement& motion, const FootLeads& feet, const 
 }
 
 bool crossfades(const PlayerBody& body, const Performer& performer) {
-  return body.now.clip >= 0 && body.before.clip >= 0 && share_of(body.now.fade, performer.rate) < 1.0f;
+  return body.now.clip >= 0 && body.before.clip >= 0 && (share_of(body.now.fade, performer.rate) < 1.0f || (body.kept.parts != 0 && share_of(body.kept.fade, performer.rate) < 1.0f));
 }
 
 Vec3 mean_step(const PlayerBody& body, int32_t frames) {

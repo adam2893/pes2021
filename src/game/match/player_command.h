@@ -119,6 +119,13 @@ struct Commanded {
   const PitchMeasures* pitch = nullptr;  // none: nothing keeps him from running on
 };
 
+// How a goalkeeper is to play the ball out of his hands: `kick` with the action 65 (punt), 66 (throw) or 68 (drops it), the number of the task and where it goes.
+struct ReleaseOrder {
+  KickOrder kick;
+  int32_t style = 0;              // FromHands::style
+  bool may_stop = false;          // he may break it off while the ball is still in his hand
+};
+
 // What a player is to do in a frame, whoever decides it.
 struct PlayerOrder {
   int32_t action = 2;  // the original's number: 2 moves, 3 moves with his eyes on the ball, 4 dribbles, 5 dribbles steadily
@@ -136,6 +143,7 @@ struct PlayerOrder {
   std::optional<SaveOrder> save;  // a goalkeeper: he saves the ball as soon as he can; also while he does it
   int32_t shot_in = 20;           // with action 71, a goalkeeper: he gets ready for a shot that comes in so many match frames
   bool leaves_save = false;       // he is to give up the save he is in, if it can still be done
+  std::optional<ReleaseOrder> release;   // a goalkeeper with the ball in his hands: he punts, throws or drops it as soon as he can; also while he does it
   std::optional<float> stick_way;  // where a user's stick points, whole degrees, below 0 while it rests; nothing: he goes to MoveOrder::target whatever the stick says
 };
 // What he has decided to do in this frame.

@@ -9,7 +9,7 @@ namespace pes::match {
 namespace {
 
 constexpr int32_t kShot = 5, kHandled = 8, kPenalty = 6;     // kinds of touch; a kind of restart
-constexpr int32_t kRuns = 3, kThrows = 65, kKicksFromHand = 66, kDropsBall = 68;
+constexpr int32_t kRuns = 3, kPunts = 65, kThrows = 66, kDropsBall = 68;
 
 struct Work {
   explicit Work(const KeeperWorkView& view) : w(view), v(view.mind), b(v.asks.board), he(b.players.at(static_cast<size_t>(v.asks.player))) {}
@@ -29,7 +29,7 @@ struct Work {
     if (in(KeeperTask::waits) && v.asks.reaction == 0) return true;
     const auto since = static_cast<uint32_t>(b.frame - v.touch.frame);
     if (since <= 1 && !saves() && !in(KeeperTask::clears)) return false;
-    if (he.action == kKicksFromHand || he.action == kThrows || (in(KeeperTask::punts) && he.action == kRuns)) return true;
+    if (he.action == kThrows || he.action == kPunts || (in(KeeperTask::punts) && he.action == kRuns)) return true;
     const bool comes = in(KeeperTask::saving_move) || in(KeeperTask::presses) || run.begun;
     const float far = level_squared(he.place, b.next_place);
     if (!saves() && he.action != kGetsReady && !comes) {
@@ -60,24 +60,24 @@ struct Work {
       default: return true;
     }
   }
-  bool throwing() const { return he.touch == 0 || !w.throw_over; }
+  bool punting() const { return he.touch == 0 || !w.throw_over; }
 
   // He is in the middle of it.
   bool goes_on() const {
-    if (!saves() && he.action != kKicksFromHand && !in(KeeperTask::ready) && !in(KeeperTask::punts)) {
-      if (he.action == kThrows) return throwing();
+    if (!saves() && he.action != kThrows && !in(KeeperTask::ready) && !in(KeeperTask::punts)) {
+      if (he.action == kPunts) return punting();
       if (in(KeeperTask::drops_ball) && he.action != kDropsBall) return true;
       const bool penalty = v.touch.restart == kPenalty || (b.phase == 3 && v.restarts == kPenalty);
       return penalty && he.action == kRuns && (in(KeeperTask::catches) || in(KeeperTask::deflects) || in(KeeperTask::saves_penalty));
     }
     const bool leaves = leaves_untouched(he.clip);
     if (!belongs() && !leaves) return false;
-    if (he.before_touch() || (he.action == kKicksFromHand && he.touch == 0)) return true;
+    if (he.before_touch() || (he.action == kThrows && he.touch == 0)) return true;
     if (he.touch >= he.played && ((in(KeeperTask::snaps_under) && !v.busy) || in(KeeperTask::blocks))) return true;
     if (leaves && (he.action == 0 || he.action == 2 || he.action == kRuns)) return true;
     if (in(KeeperTask::ready) && he.action != kGetsReady) return !w.leaves_ready;
     if (in(KeeperTask::punts) && he.action == kRuns) return true;
-    return he.action == kThrows && throwing();
+    return he.action == kPunts && punting();
   }
 
   KeeperTask work(KeeperTask decided) const {

@@ -1,8 +1,9 @@
 // A goalkeeper bends down for a ball that lies still or rolls slowly and takes it in his hands: PES2021.exe 1.01.00, action 69 (PickupBall), 0x1407447F0 (may begin), 0x140744270 (its frames),
 // 0x140744680 (may still change his mind).
-// fidelity: the choice as ball_pick_up.h says; the rest is behavioural, compared with recorded shots (docs/me/slice-c.md). Not included: his eyes on the ball once he holds it (0x1407558C0).
+// fidelity: the choice as ball_pick_up.h says; the rest is behavioural, compared with recorded shots (docs/me/slice-c.md).
 #include "anim/animation_data.h"
 #include "match/action_groups.h"
+#include "match/ball_in_hands.h"
 #include "match/ball_plans.h"
 #include "match/ball_reach.h"
 #include "match/player_frame_save.h"
@@ -45,6 +46,7 @@ void SaveFrame::pick_up(std::optional<int32_t>& next) {
     else if (s_.clip_frames >= last) next = kWatches;
     else if (!holds_ball() && comes_past(touch, seconds(), motion_.play_speed, rate_)) action_.parts.take_with(kHands), save_.may_hold = true;
     if (next) action_.speed_class = 0, asked_.ends_action(), asked_.hands = HandsOrder{};
+    else if (const auto step = stays_in_area(action_, motion_, s_.ball.point(0).position, s_.match.pitch, 0)) asked_.glide = step;
   }
   move_body(body_, motion_, asked_, false, performer_);
 }

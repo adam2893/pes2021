@@ -16,20 +16,6 @@ Vec3 beyond(Vec3 from, float direction, float metres) {
   return from;
 }
 
-// 0x140A54560: a place outside the pitch becomes the one where the way there leaves it, so many metres before the line.
-Vec3 inside(Vec3 place, const Vec3& from, const PitchMeasures& pitch, float metres) {
-  const auto held = [&](float Vec3::*over, float Vec3::*along, float line) {
-    if (!(std::fabs(place.*over) > line)) return;
-    const float there = std::copysign(line, place.*over), wide = std::fabs(place.*along) + 10.0f;
-    Vec3 a, b;
-    a.*over = b.*over = there, a.*along = wide, b.*along = -wide;
-    if (cross(from, place, a, b)) place = plus(from, *meeting(from, place, a, b), place - from);
-    else place.*over = there;
-  };
-  held(&Vec3::x, &Vec3::z, pitch.goal.line - metres), held(&Vec3::z, &Vec3::x, pitch.half_width - metres);
-  return place;
-}
-
 // 0x140A518F0: whether nobody stands between the posts, widened by so many degrees.
 bool free_way(const KickSide& s, float middle, float half, float longest, float wider) {
   const Vec3 goal{s.side * s.pitch.goal.line, 0, 0};
@@ -71,6 +57,19 @@ Vec3 aim_of_shot(const AskedKick& asked, const KickSide& s, bool chip) {
 }
 
 }  // namespace
+
+Vec3 inside_pitch(Vec3 place, const Vec3& from, const PitchMeasures& pitch, float metres) {
+  const auto held = [&](float Vec3::*over, float Vec3::*along, float line) {
+    if (!(std::fabs(place.*over) > line)) return;
+    const float there = std::copysign(line, place.*over), wide = std::fabs(place.*along) + 10.0f;
+    Vec3 a, b;
+    a.*over = b.*over = there, a.*along = wide, b.*along = -wide;
+    if (cross(from, place, a, b)) place = plus(from, *meeting(from, place, a, b), place - from);
+    else place.*over = there;
+  };
+  held(&Vec3::x, &Vec3::z, pitch.goal.line - metres), held(&Vec3::z, &Vec3::x, pitch.half_width - metres);
+  return place;
+}
 
 Vec3 aim_of_clearance(const AskedKick& asked, const KickSide& s, bool manual) {
   const float line = s.pitch.goal.line, half = s.pitch.half_width, box = s.pitch.penalty_area_half_width;
@@ -126,7 +125,7 @@ OrderedKick order_kick(const AskedKick& asked, const KickSide& s) {
       break;
     case kTaskThroughPass:
       order.action = kGroundPass, command.loft = 2, command.turned = has(kKickSteady), command.through = has(kKickLifted) ? 2 : 0;
-      aim = inside(beyond(s.place, asked.direction, asked.power * 20.0f + 5.0f), s.ball, s.pitch, 1.0f), command.wish.asked_speed = 10.0f;
+      aim = inside_pitch(beyond(s.place, asked.direction, asked.power * 20.0f + 5.0f), s.ball, s.pitch, 1.0f), command.wish.asked_speed = 10.0f;
       break;
     case kTaskShot:
       order.action = kShot, command.loft = 2, command.through = has(kKickLifted) ? 2 : has(kKickSteady) ? 1 : 0;

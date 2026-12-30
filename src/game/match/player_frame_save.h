@@ -20,6 +20,9 @@ SaveSituation save_situation(const MatchState& state, const MoveSituation& aroun
 // The same for a ball that he bends down for. player_frame_pick_up.cpp
 PickUpSituation pick_up_situation(const MatchState& state, const MoveSituation& around, const PlayerTraits& traits, const PlayerSetting& setting);
 
+// The target, or the same distance straight aside when it lies further back towards the own goal than he. 0x14074ABD0
+Vec3 not_back(const Vec3& place, const Vec3& target);
+
 class SaveFrame {
  public:
   SaveFrame(MatchState& state, const PlayerOrder& order, const PlayerTraits& traits, const MoveSituation& around, const PlayerSetting& setting);
@@ -29,6 +32,7 @@ class SaveFrame {
   void play(std::optional<int32_t>& next);
   bool begins_pick_up() const;                 // the same three for a ball that he bends down for: player_frame_pick_up.cpp
   void pick_up(std::optional<int32_t>& next);
+  bool lets_go_for(int32_t action) const;      // once he holds the ball: whether the save or pick-up is far enough for a punt (65) or a throw (66)
   bool begins_ready() const;                   // and to get ready for a shot: player_frame_ready.cpp
   void gets_ready(std::optional<int32_t>& next);
   PlayerFrame meets_ball();                    // last of all: whether he plays the ball in this frame, and what comes of it
@@ -111,8 +115,5 @@ class SaveFrame {
   SaveMemory& save_;
   BodyOrder asked_;
 };
-
-// At the end of every frame of a player: where a ball that he has caught is now.
-void carry_ball(MatchState& state, int player, const PlayerTraits& traits, const anim::AnimationData& animation, float rate);
 
 }  // namespace pes::match

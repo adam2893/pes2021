@@ -1,3 +1,4 @@
+#include "match/ball_in_hands.h"
 #include "match/player_frame_save.h"
 
 #include <algorithm>
@@ -488,6 +489,7 @@ void SaveFrame::finish(std::optional<int32_t>& next) {
   else if (asked_.clip_speed) motion_.play_speed = *asked_.clip_speed;
   if (next) asked_.ends_action(), asked_.hands = HandsOrder{};
   else asked_.hands = lead_hands(save_.hands, hands(recoil()));
+  if (const auto step = stays_in_area(action_, motion_, s_.ball.point(0).position, s_.match.pitch, 0)) asked_.glide = step;
   move_body(body_, motion_, asked_, false, performer_);
 }
 
@@ -519,7 +521,7 @@ PlayerFrame SaveFrame::meets_ball() {
 
 void SaveFrame::catches_ball() {
   const uint8_t hand = info_.holds.at(motion_.clip).part;
-  action_.caught.hand = (motion_.mirrored ? anim::mirrored_part(hand) : hand) == 14 ? 14 : 18;
+  action_.caught.hand = (motion_.mirrored ? anim::mirrored_part(hand) : hand) == 14 ? 14 : 18, action_.caught.hold = 0, action_.caught.passes = -1;
   state_.control = {.owner = s_.player, .touch_player = s_.player, .touch_frame = s_.match.frame + 1, .touch_kind = kCaught};
 }
 
@@ -547,29 +549,6 @@ void SaveFrame::plays_ball_away(bool drawn) {
   state_.kicks[static_cast<size_t>(s_.player)] = kick;
   state_.control = {.owner = kNoPlayer, .touch_player = s_.player, .touch_frame = s_.match.frame + 1, .touch_kind = kick.kind};
   draw_next_foot(traits_.with_ball.weak_foot_use, traits_.with_ball.left_footed, state_.random[static_cast<size_t>(s_.player)]);
-}
-
-// 0x1406EF340: the ball stays where his hand has it.
-// shortcut: the movements with which he kicks it out of his hands or throws it (1718, 1720, 1727, 1731, 1735) have it elsewhere; add them with those.
-void carry_ball(MatchState& state, int player, const PlayerTraits& traits, const anim::AnimationData& animation, float rate) {
-  const PlayerBody& body = state.bodies[static_cast<size_t>(player)];
-  const CaughtBall& caught = state.actions[static_cast<size_t>(player)].caught;
-  if (caught.hand == 0) {
-    if (state.held_ball.player == player) state.held_ball = {};
-    return;
-  }
-  int32_t hand = caught.hand;
-  Vec3 spot = hand == 18 ? Vec3{0.10039222f, -0.00043896f, -0.11666356f} : Vec3{0.10039335f, -0.00044028f, 0.11666183f};
-  if (const auto holds = animation.info.holds.of(caught.clip); !holds.empty()) {
-    const anim::Hold& hold = holds.front();
-    hand = caught.mirrored ? anim::mirrored_part(hold.part) : hold.part;
-    spot = traits.size() * 0.01f * Vec3{hold.offset.x, hold.offset.y, caught.mirrored ? -hold.offset.z : hold.offset.z};
-  }
-  const Performer performer = traits.performer(animation, rate);
-  const auto now = joint_of(body.shown, hand, performer), before = joint_of(body.shown_before, hand, performer);
-  if (!now) return;
-  const anim::Rotation turn = anim::after(now->turned, anim::inverse(before->turned));   // since the last frame
-  state.held_ball = {.player = player, .held = true, .place = {now->with(spot), {turn.x, turn.y, turn.z, turn.w}}};
 }
 
 }  // namespace pes::match

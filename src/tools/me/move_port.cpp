@@ -22,6 +22,7 @@
 #include "match/match_frame.h"
 #include "match/move_tables.h"
 #include "match/player_frame.h"
+#include "match/player_frame_release.h"
 #include "match/player_frame_slide.h"
 #include "match/player_frame_tackle.h"
 #include "match/player_kick.h"
@@ -1096,7 +1097,11 @@ PlayerTraits taken_over(MatchState& state, size_t i, const Memory& object, const
   }
   ArmReach& arm = action.arm;
   object(10200, arm.seconds), object(10204, arm.until), object.as<int16_t>(10212, arm.clip), object.as<uint8_t>(10214, arm.mirrored), object.as<uint8_t>(10215, arm.use);
-  if (arm.clip >= 0) body.arms = {arm.clip, arm.mirrored, arm.use == ArmUse::idles, arm.seconds + 1.0f / rate, std::min((arm.seconds + 1.0f / rate) / 0.25f, 1.0f), 4.0f};   // one that ends is not taken over
+  if (arm.clip >= 0) body.arms = {arm.clip, arm.mirrored, arm.clip == kPassesOver ? PlayerBody::Arms::only_arms : arm.use == ArmUse::idles ? PlayerBody::Arms::with_one_arm : PlayerBody::Arms::upper_body, arm.seconds + 1.0f / rate, std::min((arm.seconds + 1.0f / rate) / 0.25f, 1.0f), 4.0f};   // one that ends is not taken over
+  if (arm.clip == kPassesOver) action.caught.passes = static_cast<int32_t>(std::lround(arm.seconds * rate)), arm = {};   // one place in the original
+  uint32_t hands = 0;
+  object(9312, hands), action.caught.hand = (hands & 0x20) != 0 ? 14 : (hands & 0x40) != 0 ? 18 : 0;
+  object.as<int16_t>(9334, action.caught.clip), object.as<uint8_t>(9336, action.caught.hold), object.as<uint8_t>(9337, action.caught.mirrored);
   Stance& stance = body.stance;
   for (const auto& [at, joint] : {std::pair{2872, &stance.belly}, {2884, &stance.left_knee}, {2896, &stance.right_knee}, {2908, &stance.left_foot}, {2920, &stance.right_foot}, {2932, &stance.left_hand},
                                   {2944, &stance.right_hand}, {2956, &stance.head}, {2968, &stance.chest}}) {
@@ -1133,7 +1138,7 @@ PlayerTraits taken_over(MatchState& state, size_t i, const Memory& object, const
                                                   {40, &kicks.strength}, {42, &kicks.kicking_power}, {44, &traits.jump}, {32, &traits.place_kicking}, {41, &traits.balance}, {30, &traits.ball_winning}, {31, &traits.aggression}, {21, &traits.reaction}};
   for (const auto& [at, value] : of_kicks) abilities(at, *value);
   KeeperAbilities& saves = traits.keeping;
-  abilities(22, saves.ability_22), abilities(34, saves.ability_34), abilities(35, saves.ability_35), abilities(36, saves.sure), abilities(37, saves.quick), abilities.bit(64, 30, saves.stops_penalties), abilities.bit(72, 19, saves.goes_out), abilities.bit(72, 20, saves.stays_near);
+  abilities(22, saves.ability_22), abilities(34, saves.ability_34), abilities(35, saves.ability_35), abilities(36, saves.sure), abilities(37, saves.quick), abilities.bit(64, 30, saves.stops_penalties), abilities.as<uint8_t>(51, saves.left_handed), abilities.bit(72, 19, saves.goes_out), abilities.bit(72, 20, saves.stays_near);
   traits.usual_dribbling = with_ball.dribbling, traits.usual_possession = with_ball.tight_possession;   // without his form: not recorded
   abilities.as<uint8_t>(52, kicks.left_footed), abilities(64, kicks.skills), abilities.as<uint8_t>(14, traits.free_kick_style);
 
@@ -1454,6 +1459,7 @@ void run_contact_follow(Blocks b) {
     ContactMemory& met = state->contacts[i];
     contact.as<int16_t>(0, met.other), contact.as<uint8_t>(81, met.pushed), contact(4, met.place), contact(44, met.depth), contact(48, met.away), contact(60, met.shift), acts(92, met.room), object(0x2820, met.balance);
     state->bodies[i].pelvis_before = state->motion[i].position;
+    if (state->actions[i].caught.hand != 0) state->held_ball = {.player = both[k], .held = true, .place = {state->ball.now.position, state->ball.now.rotation}};
   };
   take_over(0, 0), take_over(1, 0);
   const BallConstants constants = decode_ball_constants({b[5].data, b[5].size});
@@ -1501,10 +1507,13 @@ void run_contact_follow(Blocks b) {
         return;
       }
       order.action = order.move.kind == 3 || state->control.owner == both[k] ? 4 : 2, request(100, order.manner), request.as<uint8_t>(1476, order.chases);
+      constexpr int32_t kNoTrap = 5;
       int32_t asked = 0;
       request(4, asked), order.tackles = asked == kTackles, order.slides = pes::match::slides(asked);
       worked_out[k] = order;
-      if (asked == 7) {  // PlayerAction::kind of a trap
+      int32_t pace_after = kNoTrap;
+      request(1864, pace_after);
+      if (pace_after != kNoTrap) {  // asked for a trap or in one, whatever he is asked for (0x1409F4A30)
         trap_order(request, order.trap.emplace());
         float faced = 0;
         part(b[1 + k], n, kHis, 0, kObject)(32, faced);
@@ -1514,6 +1523,11 @@ void run_contact_follow(Blocks b) {
       bool gives_up = false, leaves = false;
       request(1893, gives_up), request(2148, leaves), order.leaves_save = gives_up || leaves;
       if (asked == 3 || asked == kPicksUp) order.action = asked;
+      if (plays_from_hands(asked)) {
+        ReleaseOrder& release = order.release.emplace();
+        release.kick.action = asked, release.may_stop = leaves, kick_command(request.at(1516), release.kick.command);
+        request(asked == kPunt ? 1920 : 1916, release.style);
+      }
       if (pressing == 3 && match.goalkeepers[static_cast<size_t>(team_of(both[k]))] == both[k]) {
         constexpr std::array<int32_t, 2> kLevels{500, 200};   // of the computer on the two sides of the recorded match
         const PlayerDecision own = keeper_order(*state, both[k], traits, match, setting, kLevels[static_cast<size_t>(team_of(both[k]))]);

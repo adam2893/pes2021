@@ -54,15 +54,29 @@ int32_t SaveFrame::ending() const {
   }
 }
 
-// 0x14074ABD0
+Vec3 not_back(const Vec3& place, const Vec3& target) {
+  const float ahead = direction(place, {0.0f, 0.0f, place.z}), by = math::turn(ahead, direction(place, target));
+  if (std::fabs(by) <= 90.0f) return target;
+  Vec3 beside = place;
+  go(beside, wrapped_sum(ahead, by >= 0.0f ? 90.0f : -90.0f), level(place, target));
+  return beside;
+}
+
 std::optional<float> SaveFrame::way_to_go() const {
-  Vec3 target = order_.move.target;
+  const Vec3& target = order_.move.target;
   if (!(square(target.x) + square(target.z) > kNear) || !(level_squared(motion_.position, target) > kNear)) return {};
-  const float aside = direction(motion_.position, {0.0f, 0.0f, motion_.position.z}), by = math::turn(aside, to(target));
-  if (std::fabs(by) <= 90.0f) return to(target);
-  Vec3 beside = motion_.position;
-  go(beside, wrapped_sum(aside, by >= 0.0f ? 90.0f : -90.0f), level(motion_.position, target));
-  return to(beside);
+  return to(not_back(motion_.position, target));
+}
+
+// 0x140753AD0 of a catch, 0x140744680 of a pick-up
+bool SaveFrame::lets_go_for(int32_t action) const {
+  const int32_t clip = motion_.clip, now = s_.clip_frames;
+  const auto cancels = info_.cancels.of(clip);
+  if (action_.kind == kPicksUp) return now >= (cancels.empty() ? 0 : anim::match_frames(cancels.front().frame, kPickUpSpeed, rate_));
+  if (action_.kind != static_cast<int32_t>(SaveKind::catches)) return false;
+  if (action == kPunt && one_of(clip, {1999, 2000})) return now >= blend_out(clip);
+  if (action == kKeeperThrow && ending() != 5 && !is_down_clip(clip)) return false;
+  return cancels.size() >= 2 && now >= cancel(clip, cancels.size() - 1);
 }
 
 // The arms that have just played the ball do not meet it again.

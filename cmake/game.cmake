@@ -38,6 +38,7 @@ add_library(pes_game STATIC
   src/game/match/ground_pass.cpp
   src/game/match/kick_ability.cpp
   src/game/match/kick_buttons.cpp
+  src/game/match/keeper_kicks.cpp
   src/game/match/kick_choice.cpp
   src/game/match/kick_clips.cpp
   src/game/match/kick_error.cpp
@@ -108,6 +109,8 @@ add_library(pes_game STATIC
   src/game/match/block_choice.cpp
   src/game/match/restart_aim.cpp
   src/game/match/restart_kicks.cpp
+  src/game/match/ball_in_hands.cpp
+  src/game/match/player_frame_release.cpp
   src/game/match/player_frame_save.cpp
   src/game/match/player_frame_save_end.cpp
   src/game/match/player_frame_save_up.cpp
@@ -129,6 +132,7 @@ add_library(pes_game STATIC
   src/game/match/keeper_out.cpp
   src/game/match/keeper_ready.cpp
   src/game/match/keeper_run.cpp
+  src/game/match/keeper_sends.cpp
   src/game/match/keeper_work.cpp
   src/game/match/way_plan.cpp
   src/game/match/keeper_move.cpp

@@ -4,6 +4,7 @@
 #include <cmath>
 #include <vector>
 
+#include "match/action_groups.h"
 #include "match/ball_reach.h"
 #include "match/body_parts.h"
 #include "match/duel_start.h"
@@ -79,7 +80,7 @@ void KickFrame::look() {
   view_.touch_ahead.reset();
   if (const int32_t rest = view_.touch_frame - s_.clip_frames - 1; is_open_play_kick(s_.action) && !touches.empty() && rest >= 0) view_.touch_ahead = rest;
   view_.dribble_holds = action_.kind == 4 && !action_.by_table && !may_kick_out_of_dribble(action_.dribble.step, s_.animation, motion_.clip, s_.clip_frames, s_.match.rate);
-  view_.now = {.kicker = kicker(), .aim = action_.kick.command.wish.note.aim, .power = action_.kick.command.power, .asked_bend = action_.kick.command.wish.asked_bend, .limb = limb()};
+  view_.now = {.kicker = kicker(), .aim = action_.kick.command.wish.note.aim, .power = action_.kick.command.power, .asked_bend = action_.kick.command.wish.asked_bend, .limb = limb(0)};
 }
 
 bool KickFrame::goes_on(const KickOrder& order) const { return order.action == action_.kind && view_.touch_frame > s_.clip_frames; }
@@ -139,7 +140,7 @@ Kicker KickFrame::kicker() const {
 }
 
 // The part of the body that meets the ball in his clip. 0x1406E6D10
-Vec3 KickFrame::limb() const { return limb_step(state_.limbs[static_cast<size_t>(s_.player)], limb_at_ball(s_.animation.info, motion_, 0)); }
+Vec3 KickFrame::limb(int32_t touch) const { return limb_step(state_.limbs[static_cast<size_t>(s_.player)], limb_at_ball(s_.animation.info, motion_, touch)); }
 
 bool KickFrame::meets_ball() const {
   const KickMemory& k = action_.kick;
@@ -182,7 +183,7 @@ std::optional<Stumble> KickFrame::stumble(Mishit mishit) const {
   return Stumble{.clip = static_cast<uint16_t>(next), .clip_known = true, .clip_touches = static_cast<uint8_t>(s_.animation.info.touches.of(next).size()), .pace = kmh};
 }
 
-void KickFrame::touch_ball() {
+PlayedKick KickFrame::play_ball(const FromHands& hands, const Touch& touch) {
   const PitchMeasures& measures = s_.match.pitch;
   const Pitch pitch{measures.goal.line, measures.half_width, measures.penalty_area_x, measures.penalty_area_half_width, measures.goal_area_x, measures.goal_area_half_width};
   const KickMemory& k = action_.kick;
@@ -192,7 +193,7 @@ void KickFrame::touch_ball() {
   const int32_t side = s_.attack_side > 0 ? 1 : -1;
 
   KickSpinSetting spin{.speed = {.path = s_.ball, .world = setting_.world, .aim = command.wish.note.aim, .power = command.power}, .pitch = pitch, .attacks = side, .goal_distance = view_.goal_distance,
-                       .asked_bend = command.wish.asked_bend, .cross = k.aim_kind == kAimCross, .clip_touches = touches, .limb = limb()};
+                       .asked_bend = command.wish.asked_bend, .cross = k.aim_kind == kAimCross, .clip_touches = touches, .limb = limb(touch.number)};
   KickErrorSetting error{.kick = spin, .goal_half_width = measures.goal.half_width, .goal_height = measures.goal.height};
   for (size_t n = 0; n < error.opponents.size(); ++n) {
     const MoveOpponent& near = s_.opponents[n];
@@ -219,19 +220,26 @@ void KickFrame::touch_ball() {
                                   .spot = s_.ball.point(0).position, .attacks = side, .match_frame = static_cast<uint32_t>(s_.match.frame)};
   KickScene scene{.player = s_.player, .kicker = now, .aim_kind = k.aim_kind, .command = command, .error = error, .ball = setting_.ball, .goal = measures.goal, .pitch = pitch_, .set_piece = set_piece,
                   .tuning = setting_.kicking, .help_level = traits_.help.level, .least_power = k.most_power, .style = shot_style(k, action_.kind), .keeper_distance = view_.keeper_distance,
-                  .distance_to_goal = std::sqrt(view_.goal_squared), .opponents = others, .weak_foot_use = traits_.with_ball.weak_foot_use};
+                  .distance_to_goal = std::sqrt(view_.goal_squared), .opponents = others, .from_hands = hands, .weak_foot_use = traits_.with_ball.weak_foot_use};
   if (const int32_t receiver = command.wish.receiver; on_pitch(receiver)) scene.receiver_distance_squared = level_squared(s_.ball.point(0).position, pitch_.players[static_cast<size_t>(receiver)].position);
 
   const ChosenKick chosen = choose_kick(scene, random_);
-  const PlayedKick played = play_kick(scene, chosen.kick, {}, [this](Mishit mishit) { return stumble(mishit); }, random_);
+  PlayedKick played = play_kick(scene, chosen.kick, touch, [this](Mishit mishit) { return kicks_in_play(action_.kind) ? stumble(mishit) : std::nullopt; }, random_);
   state_.kicks[static_cast<size_t>(s_.player)] = played.record;
+  return played;
+}
+
+void KickFrame::plays_from_hands(const FromHands& hands, int32_t touch) { play_ball(hands, {.number = touch, .exempt = hands.to_foot.has_value()}); }
+
+void KickFrame::touch_ball() {
+  const PlayedKick played = play_ball({}, {});
   if (played.foot && played.foot->kick.stumble) {
     motion_.clip = played.foot->kick.stumble->clip, motion_.play_speed = 1.0f, action_.touch = 0;
     start_clip(body_, {.clip = motion_.clip, .mirrored = motion_.mirrored != 0, .fade = 0.4f}, motion_.memory.pace, performer_);
     action_.kick.step_before = action_.kick.step, action_.kick.step = KickStep::broken_off;
   }
   // The ball is nobody's until somebody takes it.
-  const int32_t of_pass = k.aim_kind == kTaskThroughPass ? 2 : 1, through_air = k.aim_kind == kTaskClearance ? 4 : 3;
+  const int32_t aim = action_.kick.aim_kind, of_pass = aim == kTaskThroughPass ? 2 : 1, through_air = aim == kTaskClearance ? 4 : 3;
   state_.control = {.touch_player = s_.player, .touch_frame = s_.match.frame + 1, .touch_kind = action_.kind == kShot ? 5 : action_.kind == kGroundPass ? of_pass : through_air};
 }
 

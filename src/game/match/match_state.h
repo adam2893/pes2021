@@ -124,12 +124,24 @@ struct BlockMemory {
 };
 static_assert(sizeof(BlockMemory) == sizeof(int32_t) + sizeof(Vec3) + sizeof(float));
 
-// The ball that he has caught. Where it lies in his hand goes by the clip that he took it with, or got up with.
+// The ball that he has in his hands (ball_in_hands.h). Where it lies in one goes by the clip that he took it with, or got up with, and later walks with.
 struct CaughtBall {
   int32_t hand = 0;              // Contact::part, 14 or 18; 0: he has none
   int32_t clip = anim::kNoClip, mirrored = false;
+  int32_t hold = 0;              // number of the clip's hold
+  int32_t passes = -1;           // frames since his arms began to pass it on; -1: they do not
+  int32_t leaves = false;        // it leaves his hand in this frame
 };
-static_assert(sizeof(CaughtBall) == 3 * sizeof(int32_t));
+static_assert(sizeof(CaughtBall) == 6 * sizeof(int32_t));
+
+// Of a goalkeeper who punts, throws or drops the ball.
+struct ReleaseMemory {
+  int32_t step = 0;              // 0 his arms still pass the ball on, 1 on the way, 2 (a drop) it has left his hands
+  int32_t style = 0;             // FromHands::style
+  int32_t other_row = 0;         // of the clip table: the movement with which he breaks it off
+  int32_t may_stop = false, stopped = false;   // he may break it off; he has
+};
+static_assert(sizeof(ReleaseMemory) == 5 * sizeof(int32_t));
 
 struct DuelMemory {
   int32_t step = 0;         // DuelStep; 0: begins, or the last one is over
@@ -162,6 +174,7 @@ struct PlayerAction {
   SaveMemory save;
   KeeperMovement keeper;         // of a goalkeeper's own way of moving
   CaughtBall caught;
+  ReleaseMemory release;
   DuelMemory duel;
   ArmReach arm;
   BallParts parts;   // which parts of him the ball flies through while he does this
@@ -225,7 +238,7 @@ static_assert(std::is_trivially_copyable_v<MatchState>);
 static_assert(sizeof(MatchState) == sizeof(uint32_t) + sizeof(Ball) + sizeof(Vec3) + 2 * sizeof(int32_t) + sizeof(BallPlace) + 2 * (sizeof(BallPath) + sizeof(BallReport)) + kPlayers * (sizeof(KickRecord) + sizeof(MatchRandom) + sizeof(PlayerMovement) + sizeof(PlayerBody) + sizeof(CommandMemory) + sizeof(PlayerAction) + sizeof(ContactMemory) + sizeof(Gaze) + sizeof(float) + sizeof(LimbMotion) + sizeof(BallPlan)) + 2 * sizeof(UserInput) + sizeof(BallControl) + sizeof(BallHistory) + sizeof(NextPlay) + 2 * sizeof(KeeperPlay));
 static_assert(sizeof(LimbMotion) == 11 * 2 * sizeof(Vec3) + sizeof(float) + sizeof(int32_t));
 static_assert(sizeof(UserInput) == PadHistory::kFrames * (sizeof(uint32_t) + 4 * sizeof(float)) + 3 * sizeof(int32_t));
-static_assert(sizeof(Gaze) == 2 * (sizeof(int32_t) + sizeof(Vec3)) && sizeof(BallControl) == 5 * sizeof(int32_t) + 2 * sizeof(float) && sizeof(BallHistory) == 75 * sizeof(int32_t) && sizeof(NextPlay) == sizeof(Vec3) + 9 * sizeof(int32_t) && sizeof(PlayerAction) == sizeof(ArmReach) + sizeof(BallParts) + sizeof(SaveMemory) + sizeof(KeeperMovement) + sizeof(CaughtBall) + 16 * sizeof(int32_t) + sizeof(Vec3) + sizeof(DribbleMemory) + sizeof(TableDribbleMemory) + sizeof(KickMemory) + sizeof(TrapMemory) + sizeof(SkillMemory) + sizeof(StaggerMemory) + sizeof(TackleMemory) + sizeof(SlideMemory) + sizeof(BlockMemory) + sizeof(DuelMemory));
+static_assert(sizeof(Gaze) == 2 * (sizeof(int32_t) + sizeof(Vec3)) && sizeof(BallControl) == 5 * sizeof(int32_t) + 2 * sizeof(float) && sizeof(BallHistory) == 75 * sizeof(int32_t) && sizeof(NextPlay) == sizeof(Vec3) + 9 * sizeof(int32_t) && sizeof(PlayerAction) == sizeof(ArmReach) + sizeof(BallParts) + sizeof(SaveMemory) + sizeof(KeeperMovement) + sizeof(CaughtBall) + sizeof(ReleaseMemory) + 16 * sizeof(int32_t) + sizeof(Vec3) + sizeof(DribbleMemory) + sizeof(TableDribbleMemory) + sizeof(KickMemory) + sizeof(TrapMemory) + sizeof(SkillMemory) + sizeof(StaggerMemory) + sizeof(TackleMemory) + sizeof(SlideMemory) + sizeof(BlockMemory) + sizeof(DuelMemory));
 
 // 64-bit FNV-1a over the bytes of the state. Equal states give equal numbers; -0 and 0 count as different, as they are to the original.
 uint64_t checksum(const MatchState& state);

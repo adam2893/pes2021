@@ -48,6 +48,9 @@ struct OrderedKick {
 };
 OrderedKick order_kick(const AskedKick& asked, const KickSide& from);
 
+// A place outside the pitch becomes the one where the way there leaves it, so many metres before the line. 0x140A54560
+Vec3 inside_pitch(Vec3 place, const Vec3& from, const PitchMeasures& pitch, float metres);
+
 // Away with the ball: far to the side, less far straight on, and never across his own goal. `manual`: nobody corrects his way. 0x140979F50
 Vec3 aim_of_clearance(const AskedKick& asked, const KickSide& from, bool manual);
 

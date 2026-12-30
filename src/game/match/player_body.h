@@ -91,12 +91,17 @@ struct PlayerBody {
     float turn = 0;                // degrees; his waist takes a part of it
     float share = 0;               // of it that shows, 0 to 1, while that begins or ends
   } look;
-  struct Arms {                    // a second clip that plays above the hips alone (ArmReach)
+  struct Arms {                    // a second clip that plays above the hips alone (ArmReach, ball_in_hands.h)
+    enum Covers : int32_t { upper_body, with_one_arm, only_arms };   // with_one_arm: the right one, mirrored the left one
     int32_t clip = -1, mirrored = 0;
-    int32_t one_arm = 0;           // the right one, mirrored the left one
+    Covers covers = upper_body;
     float time = 0;                // seconds
     float share = 0, change = 0;   // how much of it shows, 0 to 1, and by how much more in a second
   } arms;
+  struct Kept {                    // Parts that `arms` covered wholly when `now` started did not start to fade anew: they go on with the fade they were in.
+    Fade fade;
+    int32_t parts = 0;             // a bit each, numbered as in anim::Mask
+  } kept;
   FootLeads feet;
   std::array<LimbLead, 2> hands;   // left, right
   std::array<Vec3, 20> steps{};    // over the pitch, the newest at `step`
@@ -106,7 +111,7 @@ static_assert(std::is_trivially_copyable_v<PlayerBody>);
 static_assert(sizeof(PlayingClip) == 6 * sizeof(float) + sizeof(Fade) + sizeof(BodyStep));
 static_assert(sizeof(BodyStep) == 3 * sizeof(float) + sizeof(anim::Pose) && sizeof(anim::Pose) == (3 + 4 * anim::kBones) * sizeof(float));
 static_assert(sizeof(PlayerBody::Shown) == sizeof(anim::Pose) + sizeof(Vec3) + sizeof(float) + sizeof(int32_t));
-static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayerBody::Shown) + sizeof(PlayerBody::Arms) + 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 9 * sizeof(float) + sizeof(Stance) + sizeof(Vec3) + sizeof(Trunk) + sizeof(PlayerBody::Look) + sizeof(PlayerBody::Glide) + sizeof(FootLeads) + 2 * sizeof(LimbLead) + 21 * sizeof(Vec3));
+static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayerBody::Shown) + sizeof(PlayerBody::Arms) + sizeof(PlayerBody::Kept) + 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 9 * sizeof(float) + sizeof(Stance) + sizeof(Vec3) + sizeof(Trunk) + sizeof(PlayerBody::Look) + sizeof(PlayerBody::Glide) + sizeof(FootLeads) + 2 * sizeof(LimbLead) + 21 * sizeof(Vec3));
 static_assert(sizeof(LimbLead) == sizeof(int32_t) + 3 * sizeof(float) + sizeof(Vec3));
 static_assert(sizeof(PlayerBody::Glide) == 5 * sizeof(Vec3) + 7 * sizeof(int32_t));
 
@@ -137,9 +142,9 @@ Vec3 step_of_clip(int32_t clip, float seconds, const Performer& performer);   //
 
 void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked, bool steers, const Performer& performer);
 
-// The clip over his arms: shows fully after `fade` seconds, or goes in so many. Its first frame shows nothing, so it may be told after move_body.
-void start_arms(PlayerBody& body, int32_t clip, bool mirrored, bool one_arm, float fade, float rate);
-void end_arms(PlayerBody& body, float fade, float rate);
+// The clip over his arms: shows fully after `fade` seconds, or goes in so many. `frames`: 1 when it is told after move_body.
+void start_arms(PlayerBody& body, int32_t clip, bool mirrored, PlayerBody::Arms::Covers covers, float fade, float rate, int32_t frames = 0);
+void end_arms(PlayerBody& body, float fade, float rate, int32_t frames = 0);
 
 // How long a clip has played, in match frames as the rules count them (MoveSituation::clip_frames) and in seconds. Of a run its two clips play; any other
 // clip gives 0, also one that stands for the run (0x1406E68C0).

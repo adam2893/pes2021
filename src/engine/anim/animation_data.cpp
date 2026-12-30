@@ -38,7 +38,7 @@ AnimationData load_animation_data(const vfs::Vfs& files, const std::vector<std::
           KickRows(table("Idletable"), table("Movetable")),
           PersonalClips(files.read(std::string(kFolder) + "playerID/bin/Derivationdatatable.bin")),
           PersonalTricks(files.read(std::string(kFolder) + "playerID/bin/Definedatatable.bin")),
-          {read_mask(rig, "UBody"), read_mask(rig, "UBodyLArm"), read_mask(rig, "UBodyRArm")}};
+          {read_mask(rig, "UBody"), read_mask(rig, "UBodyLArm"), read_mask(rig, "UBodyRArm"), read_mask(rig, "LRArm")}};
 }
 
 }  // namespace pes::anim

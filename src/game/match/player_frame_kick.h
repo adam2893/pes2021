@@ -28,14 +28,17 @@ class KickFrame {
   PlayerFrame play(const KickOrder* order, const MoveOrder& next, int32_t work, std::optional<int32_t>& leaves_for);
   // The kick ends because something else begins. Returns MoveSituation::speed_class for it.
   int32_t end();
+  // A goalkeeper plays the ball out of his hands, as his KickMemory has it, with this number of the movement's touches.
+  void plays_from_hands(const FromHands& hands, int32_t touch);
 
  private:
   void look();   // brings the view up to date with what the kick has changed
   KickAround around(const MoveOrder& next, int32_t work) const;
   Kicker kicker() const;
-  Vec3 limb() const;
+  Vec3 limb(int32_t touch) const;
   bool meets_ball() const;
   std::optional<Stumble> stumble(Mishit mishit) const;   // whether a badly met ball costs him his balance, and how he goes on
+  PlayedKick play_ball(const FromHands& hands, const Touch& touch);
   void touch_ball();
 
   MatchState& state_;

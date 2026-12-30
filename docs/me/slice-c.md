@@ -276,7 +276,7 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
 - **Two mistakes that this comparison found.** The chest, the upper arms and a goalkeeper's forearms were 1, 0.8 and 3 cm away from the original's (they had been measured, now they are taken from the original's own table, which is the same for
   every player); and an arm that is led out of its reach stayed bent by 15 degrees, where the original stretches it straight. The legs do keep such a bend, in both. After that the parried ball of `far` went from 11.8 cm to 0.0. All parts of the coarse body are now within
   0.3 cm and 1 degree of the original's while he saves, except the head and feet that are being led.
-- **After the save** he walks with the ball in his hands as the original does (`lob`, 77 frames; next section but one). Kicking and throwing it are not ported. How he picks up a ball he has parried: "Coming out, running out, picking the ball up" below.
+- **After the save** he walks with the ball in his hands as the original does (`lob`, 77 frames; next section but one). How he sends it away: "The ball out of his hands" below. How he picks up a ball he has parried: "Coming out, running out, picking the ball up" below.
 - **Where the ball sits in a hand** is a table of its own, `HoldData`: for a few movements the way from the wrist to the ball, zero for most. The first version of the port took the offset of the touch (`HitData`) instead and was 10 cm off.
 - **What the comparison found that the checks of single modules could not** (they set the inputs themselves): "the way he goes" in the search is the direction of his trunk (+40), not of his next step; the "mean step" (0x141EB50B0) is the last step,
   the mean of the last ten (asked for 2 to 9) or of the last twenty (asked for 10 to 19), never of two; the last step of the glide before a dive is always half (the original tests the reach of the save *before* this one, which is empty; its own bug, kept); a speed that a rule sets holds for both clips of
@@ -284,7 +284,7 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
 - **Not there yet,** marked `shortcut:` in the code: a second save out of the first (0x140753AD0, 0x140766520), an opponent who challenges him while he holds the ball (0x140764AF0), getting up faster for a loose ball (0x140764FA0), being run into while
   he lies (0x14075C320), the way around the post with movement 358, aiming anew in flight (0x1407682E0), a foot led to the ball (0x1407615E0), the body let down on the led legs (0x140759C90), the extra height of a jump, playing for time (needs the score,
   slice E), the penalty shoot-out (slice E). Who is first at the ball goes by the times of arrival since 30 December.
-- To come: kicking, throwing and dropping the ball he holds, a held ball given up outside the penalty area.
+- To come: a held ball given up outside the penalty area.
 
 ## What is ported of C3: the goalkeeper's own way of moving (30 December)
 
@@ -448,7 +448,25 @@ A ball that will come over his line, but not to where he stands: he runs to the 
 - **After a catch** the port asks for the original's work, action, pace and target in 188 of the 200 recorded frames; the others differ by the frame in which he looks anew.
 - **Coming out while his side leaves him the ball:** with the claim ported he presses in five more of the recorded frames in which the original does (`gs_cle`: 98 of 103 frames with the original's order, 95 before). **Shortcut:** that the side's tactics name him the first man at the ball ends no claim here;
   in the recorded scenes they never name him. It comes with the first men (slice D).
-- **Not there yet:** getting ready for a penalty (slice E); to whom he throws or kicks the ball, or a team mate whom the plan names (slice D); throw, punt and drop themselves.
+- **Not there yet:** getting ready for a penalty (slice E); to whom he throws or kicks the ball, or a team mate whom the plan names (slice D).
+
+## The ball out of his hands (31 December)
+
+A goalkeeper who holds the ball punts it, throws it, throws it into space or puts it down at his feet. The movements, the choice among them, the arms that lead the ball and the ball's way are there. Joining the orders to the match, so that a user can give them, comes next.
+
+| Part | Original | Where | Beside the original, made-up cases |
+|---|---|---|---|
+| which punt, throw or drop, and how it plays | 0x1407A5650 and 0x1407B37D0 with the parts of actions 65, 66 and 68 | `keeper_kicks.cpp`, `kick_solver.cpp`, `kick_choice.cpp` (`port_check.py`: choose_kick, play_kick) | 3,000 of each over all kinds and 2,000 for each of the three actions, 0 different |
+| the frames of the movement: begin, turning, when it goes on or breaks off, the hands that lead the ball, the touch | 0x1409CEF10, 0x1409D0950, 0x1409D1350, 0x1406FA930, 0x1406F02F0, 0x1407558C0 | `player_frame_release.cpp`, `ball_in_hands.cpp`, `player_body.cpp` | none: compared with recordings, see below |
+| where to, with a user's direction and power: how far, how high, which style; when he has to walk or stop first | 0x1409CE630, 0x1409D04A0, 0x1409D0E80, 0x1409D1520, 0x1409F5260 | `keeper_sends.cpp` (`keeper_sends_check.py`) | 8,000, 0 different |
+| where a user's stick leads him while he holds the ball | 0x1409E8F50 | `keeper_after_catch.cpp` (`way_by_stick`) | 4,000, 0 different |
+
+- **Beside the running original:** a punt (227 frames), a throw (207) and a drop (167) out of its own state. No frame with another action or movement, none with another owner of the ball. The hands are within 3 mm. The head is up to 4.5 cm off, because the look of neck and head is not
+  ported. The ball is at most 1.8 cm off in the throw and the drop; the flight of the punt differs only by the random error of the kick.
+- **One frame accepted:** in the drop the port lets the ball through his legs one frame earlier; nothing follows from it.
+- **How arms and body are mixed** had to be established for this (`docs/me/animation.md`, "Layers and fades").
+- **Metres** come from the game's own files: a throw goes 5 to 30 m by the power, 40 m with the skill for long throws (section `gk.o`); a punt 25 m and up to 35 m more (section `goalKick.o`), never more than 50 m, 60 m when aimed by hand.
+- **Not there yet:** the team mate who gets it, the computer's choice of when and to whom, and the free spot beside an opponent for a short throw (slice D); throws after a restart (slice E); the original's two last reasons not to begin (0x140749010).
 
 ## Where a goalkeeper stands (30 December)
 
@@ -491,7 +509,7 @@ A ball that nobody has yet, or that an opponent runs with: does he leave his goa
   it (clip, state, place within 1.0 cm, facing within 0.1 degrees); he has the ball in the original's frame.
 - **An order that he is already carrying out is put aside.** While he bends down he would order the same again; the original keeps such orders apart (0x1409F4DB0) and lets him press meanwhile. `shortcut:` the port does that for this action only.
 - **In the practice** he does the same; the test `practice` has a scene for it, with a snapshot put back while he bends down.
-- **Not there:** his eyes on the ball once he has it (0x1407558C0); the commands of a user who plays the goalkeeper.
+- **Not there:** the commands of a user who plays the goalkeeper.
 
 ## What players do most, and the order of the rest of C2
 

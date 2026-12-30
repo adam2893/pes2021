@@ -61,6 +61,7 @@
 #include "match/keeper_place.h"
 #include "match/keeper_press.h"
 #include "match/keeper_run.h"
+#include "match/keeper_sends.h"
 #include "match/keeper_work.h"
 #include "match/way_plan.h"
 #include "match/action_groups.h"
@@ -2620,6 +2621,55 @@ void run_keeper_after_catch(Blocks b) {
     Memory(b[1], true)(at, way);
   }
 }
+void run_keeper_by_stick(Blocks b) {
+  Packed in(b[0]);
+  const PitchMeasures pitch = pitch_measures(b[2]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(CaughtWay)) {
+    BallPath path;
+    BoardCall of(path, pitch);
+    of.next(in);
+    const auto player = in.next<int32_t>();
+    const auto side = in.next<float>();
+    const auto direction = in.next<int32_t>(), sprints = in.next<int32_t>();
+    CaughtWay way = way_by_stick(of.board, player, side, static_cast<float>(direction), sprints != 0);
+    Memory(b[1], true)(at, way);
+  }
+}
+void run_keeper_sends(Blocks b) {
+  struct Sent {
+    int32_t sent;
+    Vec3 aim;
+    float direction, power;
+    int32_t style, loft;
+    Vec3 target, look_at;
+    int32_t pace;
+  };
+  Packed in(b[0]);
+  const PitchMeasures pitch = pitch_measures(b[2]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(Sent)) {
+    BallPath path;
+    BoardCall of(path, pitch);
+    of.next(in);
+    const auto number = [&] { return in.next<int32_t>(); };
+    HandReach reach;
+    HandsView v{.board = of.board, .player = number(), .attack_side = in.next<float>(), .reach = reach};
+    v.throw_style = number(), v.low_punts = number() != 0, v.throws_far = number() != 0, v.high_punts = number() != 0;
+    const int32_t task = number(), flags = number();
+    HandsAsked asked{.kick = {.task = task}};
+    asked.kick.flags = flags, asked.kick.direction = in.next<float>(), asked.kick.stick = in.next<float>(), asked.kick.power = in.next<float>();
+    BoardPlayer& he = of.board.players[static_cast<size_t>(v.player)];
+    he.kmh = in.next<float>(), he.looks_at = in.next<Vec3>(), path.points[0].position = in.next<Vec3>();
+    for (float* metres : {&reach.punt_least, &reach.punt_more, &reach.throw_least, &reach.throw_most, &reach.throw_most_far}) *metres = in.next<float>();
+    asked.aimed = number(), asked.over = number(), asked.aim = in.next<Vec3>();
+    const HandOrder o = send_from_hands(v, asked);
+    Sent out{.sent = o.release.has_value(), .target = o.target, .look_at = o.look_at, .pace = o.pace};
+    if (o.release) {
+      const KickCommand& c = o.release->kick.command;
+      out.aim = c.wish.note.aim, out.direction = c.direction, out.power = c.power, out.style = o.release->style, out.loft = c.loft;
+    }
+    Memory(b[1], true)(at, out);
+  }
+}
 void run_clearance_way(Blocks b) {
   Packed in(b[0]);
   const PitchMeasures pitch = pitch_measures(b[2]);
@@ -2787,6 +2837,7 @@ struct Scene : ErrorKick {
       NextTouch& next = scene.next_touch.emplace();
       f(60, next.way), f(72, next.turn), f(76, next.frames), f(80, next.pace);
     }
+    f.as<int8_t>(84, scene.from_hands.style), f(88, scene.from_hands.limb), f.as<int32_t>(92, scene.from_hands.in_play);
     scene.set_play = phase == 3;
     if (kick_type != KickRecord::kNoKickType) scene.kick_type = static_cast<int16_t>(kick_type);
     if (r(0, receiver); on_pitch(receiver)) receiver_motion(r, players.players[static_cast<size_t>(receiver)].motion);
@@ -2918,7 +2969,7 @@ const std::map<std::string, Entry> kFunctions{
     {"set_back", {2, run_set_back}},
     {"record", {2, run_record}},
     {"stances", {2, run_stances}},
-    {"possession", {2, run_possession}}, {"side_with_ball", {2, run_side_with_ball}}, {"next_play", {2, run_next_play}}, {"ease_off", {2, run_ease_off}}, {"clearance_way", {3, run_clearance_way}}, {"keeper_after_catch", {3, run_keeper_after_catch}}, {"keeper_claim", {2, run_keeper_claim}}, {"keeper_ready", {3, run_keeper_ready}}, {"ball_meeting", {3, run_ball_meeting}}, {"ball_plans", {2, run_ball_plans}},
+    {"possession", {2, run_possession}}, {"side_with_ball", {2, run_side_with_ball}}, {"next_play", {2, run_next_play}}, {"ease_off", {2, run_ease_off}}, {"clearance_way", {3, run_clearance_way}}, {"keeper_after_catch", {3, run_keeper_after_catch}}, {"keeper_by_stick", {3, run_keeper_by_stick}}, {"keeper_sends", {3, run_keeper_sends}}, {"keeper_claim", {2, run_keeper_claim}}, {"keeper_ready", {3, run_keeper_ready}}, {"ball_meeting", {3, run_ball_meeting}}, {"ball_plans", {2, run_ball_plans}},
     {"judge", {3, run_judge}},
     {"tackle", {3, run_tackle}},
     {"slide", {3, run_slide}},

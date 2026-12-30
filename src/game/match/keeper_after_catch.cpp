@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "match/action_groups.h"
 #include "match/pitch_math.h"
 #include "match/player_move_rules.h"
 
@@ -54,16 +55,48 @@ Vec3 next_place(const MatchBoard& b, int32_t player, float side) {
   return at;
 }
 
+// He keeps his front to the other goal, unless he goes more or less there.
+Vec3 looks_ahead(const Vec3& place, float side, const Vec3& target) {
+  const float attacks = side < 0.0f ? 270.0f : 90.0f, way = direction(place, target);
+  Vec3 at = place;
+  go(at, std::fabs(math::turn(way, attacks)) > 45.0f ? attacks : way, 10.0f);
+  return at;
+}
+
 }  // namespace
 
 // shortcut: everybody counts as on the pitch, as in clearance_way.cpp.
 CaughtWay way_after_catch(const MatchBoard& b, int32_t player, float side, int32_t pace, bool begun) {
   const BoardPlayer& he = b.players[static_cast<size_t>(player)];
   if (b.phase != 1) return {he.place, he.place};
-  CaughtWay out{.target = begun && b.frame % (static_cast<int32_t>(b.rate) / 2) != 0 ? he.aim : next_place(b, player, side), .look_at = he.place};
-  const float attacks = side < 0.0f ? 270.0f : 90.0f, way = direction(he.place, out.target), off = std::fabs(math::turn(way, attacks));
-  go(out.look_at, off > 45.0f ? attacks : way, 10.0f);
-  if (off <= 30.0f && (pace == 3 || std::fabs(he.place.x) > b.pitch.goal_area_x)) out.pace = 3;
+  CaughtWay out{.target = begun && b.frame % (static_cast<int32_t>(b.rate) / 2) != 0 ? he.aim : next_place(b, player, side)};
+  out.look_at = looks_ahead(he.place, side, out.target);
+  if (std::fabs(math::turn(direction(he.place, out.target), side < 0.0f ? 270.0f : 90.0f)) <= 30.0f && (pace == 3 || std::fabs(he.place.x) > b.pitch.goal_area_x)) out.pace = 3;
+  return out;
+}
+
+CaughtWay way_by_stick(const MatchBoard& b, int32_t player, float side, float way, bool sprints) {
+  const BoardPlayer& he = b.players[static_cast<size_t>(player)];
+  const Vec3& place = he.place;
+  for (const float axis : {0.0f, 90.0f, 180.0f, 270.0f}) if (std::fabs(way - axis) < 0.1f) way = axis + 0.1f;   // never quite along a line
+  if (std::fabs(way - 360.0f) < 0.1f) way = 359.9f;
+  // Kept from the original although it looks unintended: the edge has a sign and is compared with a distance, so that the front of the area stops him at one end of the pitch only.
+  const float edge = (b.pitch.penalty_area_x + 1.0f) * -side, wide = (b.pitch.penalty_area_half_width - 1.0f) * sign(place.z);
+  float share = 1.0f;
+  if (std::fabs(edge) + 1.0f <= std::fabs(place.x)) {
+    const float x = math::table_sine(way, kStep);
+    float z = math::table_sine(way + 90.0f, kStep);
+    if (edge > std::fabs(place.x + x)) share = std::fabs(std::fabs(place.x - edge) / x), z *= share;
+    if (std::fabs(place.z + z) > std::fabs(wide)) share *= std::fabs(std::fabs(place.z - wide) / z);
+  } else if (saves_or_picks_up(he.action)) {
+    share = 0.0f;
+  } else {   // outside, or nearly: back towards his goal
+    const float back = side * 90.0f + 180.0f, off = math::turn(math::wrapped_degrees(back), way);
+    if (std::fabs(off) > 20.0f) way = sign(off) * 20.0f + back;
+  }
+  CaughtWay out{.target = place, .pace = sprints ? 4 : 2};
+  go(out.target, math::wrapped_degrees(way), share * kStep);
+  out.look_at = looks_ahead(place, side, out.target);
   return out;
 }
 

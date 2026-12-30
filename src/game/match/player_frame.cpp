@@ -7,6 +7,7 @@
 
 #include "anim/animation_data.h"
 #include "match/action_groups.h"
+#include "match/ball_in_hands.h"
 #include "match/ball_reach.h"
 #include "match/kick_choice.h"
 #include "match/kick_order.h"
@@ -21,6 +22,7 @@
 #include "match/player_frame_block.h"
 #include "match/player_frame_dodge.h"
 #include "match/player_frame_keeper.h"
+#include "match/player_frame_release.h"
 #include "match/player_frame_save.h"
 #include "match/player_frame_duel.h"
 #include "match/player_frame_slide.h"
@@ -200,6 +202,7 @@ void begin_action(PlayerAction& action, int32_t kind, PlayerMovement& motion, Pl
   else if (kind == kTackles) action.tackle.step = 0;
   else if (slides(kind)) action.slide.step = 0;
   else if (kind == kDuel) action.duel.step = 0;
+  else if (plays_from_hands(kind)) action.release.step = 0;
   else if (saves_or_picks_up(kind) || kind == kGetsReady) action.save.step = 0;
   else if (kind == kTraps) action.kick.facing_before = motion.facing;
   else if (!is_open_play_kick(kind) && kind != kSkill && kind != kDodge && kind != kBlock && !saves_or_picks_up(kind)) motion.state = MoveState::entering;
@@ -238,6 +241,7 @@ struct Parts {
     dodge.emplace(state, order, traits, s, setting);
     if (setting.blocking.on) block.emplace(state, order, traits, s, setting);
     if (saves_or_picks_up(s.action) || s.action == kGetsReady || ((order.save || order.action == kPicksUp || order.action == kGetsReady) && setting.saving.given)) save.emplace(state, order, traits, s, setting);
+    if (order.release || plays_from_hands(s.action)) release.emplace(state, order, traits, s, setting);
     if (state.actions[static_cast<size_t>(s.player)].by_table) table.emplace(state, order, traits, s, setting, dribble_order(order), dribbling_view(state, traits, s, setting));
   }
   std::optional<KickFrame> kick;
@@ -250,6 +254,7 @@ struct Parts {
   std::optional<DodgeFrame> dodge;
   std::optional<BlockFrame> block;
   std::optional<SaveFrame> save;
+  std::optional<ReleaseFrame> release;
   std::optional<TableDribbleFrame> table;   // he dribbles so already
 };
 
@@ -322,6 +327,13 @@ bool lets_go_for_duel(const PlayerAction& action, const PlayerMovement& motion, 
 bool take_action(PlayerAction& action, const PlayerOrder& order, PlayerMovement& motion, PlayerBody& body, const MoveSituation& s, Parts& parts) {
   int32_t asked = order.action;
   const bool off_feet = staggers_or_falls(action.kind);
+  if (order.release || plays_from_hands(action.kind)) {
+    if (order.release && parts.release->begins(parts.save && parts.save->lets_go_for(order.release->kick.action))) {
+      end_action(action, motion, s, parts);
+      begin_action(action, order.release->kick.action, motion, body, s);
+    }
+    return false;
+  }
   if (action.kind == kTackles || slides(action.kind) || saves_or_picks_up(action.kind)) return false;
   if (order.save && parts.save && parts.save->begins()) {
     end_action(action, motion, s, parts);
@@ -498,8 +510,8 @@ void reach_for_opponent(MatchState& state, const PlayerOrder& order, MoveSituati
                                        .style = order.move.style, .head = s.head.y},
                                       state.random[i]);
   const bool idles = action.arm.use == ArmUse::idles;
-  if (step.begins) start_arms(body, action.arm.clip, action.arm.mirrored != 0, idles, idles ? 0.2f : 0.25f, s.match.rate);
-  if (step.ends_in >= 0) end_arms(body, step.ends_in, s.match.rate);
+  if (step.begins) start_arms(body, action.arm.clip, action.arm.mirrored != 0, idles ? PlayerBody::Arms::with_one_arm : PlayerBody::Arms::upper_body, idles ? 0.2f : 0.25f, s.match.rate, 1);
+  if (step.ends_in >= 0) end_arms(body, step.ends_in, s.match.rate, 1);
 }
 }  // namespace
 
@@ -513,6 +525,8 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
   const PlayerMovement before = motion;
   const Vec3 last_step = mean_step(body, 1);
   const Performer performer = traits.performer(setting.animation, match.rate);
+  const bool left_hands = action.caught.leaves != 0;
+  if (action.caught.leaves) action.caught.hand = 0, action.caught.leaves = false;   // the last frame still launched the ball from there
   Parts parts(state, order, traits, s, setting, hit != nullptr);
   action.task = order.move.kind, action.target = order.move.target, action.pace = order.move.speed;
   const bool begins = hit && parts.stagger->may_begin(hit->falls);
@@ -586,6 +600,10 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
     else if (action.save.step == 0) parts.save->begin(next);
     else parts.save->play(next);
     if (next) begin_action(action, *next, motion, body, s);
+  } else if (plays_from_hands(action.kind)) {
+    std::optional<int32_t> next;
+    out = parts.release->play(next);
+    if (next) begin_action(action, *next, motion, body, s);
   } else if (is_open_play_kick(action.kind)) {
     std::optional<int32_t> next;
     out = parts.kick->play(order.kick && order.kick->action == action.kind ? &*order.kick : nullptr, order.move, order.move.kind, next);
@@ -616,9 +634,10 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
     MoveResult r = own ? std::move(*own) : move_player(order.move, motion, s, state.random[i]);
     r.turns_to_see = turns_moving(gaze(state, i), motion);
     r.feet.at_rest = !s.goalkeeper && gait_stands(gait_of(motion, s.kmh));
+    if (!own && action.caught.hand != 0) order_arms(walk_with_ball(action.caught, body, motion, performer), action.caught, body, match.rate);
     move_body(body, motion, r, !own, performer);
   }
-  if (action.parts.takes != 0 && match.touch_player == player && match.touch_frame == match.frame) let_go_after_touch(action.parts, action.kind, action.duel.step, ball_use(action));
+  if (action.parts.takes != 0 && (left_hands || (match.touch_player == player && match.touch_frame == match.frame))) let_go_after_touch(action.parts, action.kind, action.duel.step, ball_use(action));
   forget_after_touch(action.parts, player, action.kind, match);
   if (saves_or_picks_up(action.kind) && parts.save) out = parts.save->meets_ball();
   carry_ball(state, player, traits, setting.animation, match.rate);

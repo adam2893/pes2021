@@ -214,6 +214,26 @@ int main() {
     n = renewal_of(w, dj);
     if (cd && cd->status == 3) {   // agreed: a kind-2 round to the next contract window end, then the accept
       CHECK(n && n->rounds.size() == 2 && n->rounds[1].kind == 2 && n->rounds[1].date_b == make_date(2022, 8, 31));
+      {  // Another offer although he agreed, on a copy: a third round; the terms he agreed to are the previous ones, so the base is 100.
+        World w2 = w;
+        Xorshift128 rng2 = rng;
+        ReOffer less;
+        less.list = 2;
+        less.slot = slot_of(w2, dj);
+        less.wage = kVanDijk.wage + 100;
+        const OfferReport rr = run_user_reoffer(w2, t, less, nullptr, &rng2);
+        CHECK(rr.result == OfferReport::Result::Done && rr.contracts.size() == 1);
+        const uint16_t rid = rr.contracts.empty() ? kNoContract : rr.contracts[0];
+        const Negotiation* n2 = renewal_of(w2, rid);
+        const Contract* rc = find_contract(w2.deals.station, rid);
+        CHECK(n2 && n2->rounds.size() == 3 && n2->rounds[1].contract == dj && n2->rounds[2].kind == 1 && rc && rc->status == 1 && rc->wage == less.wage);
+        CHECK(run_user_reoffer(w2, t, less, nullptr, &rng2).result == OfferReport::Result::Unsupported);   // while it waits, no further one
+        w2.date = n2 ? n2->rounds[2].date_b : w2.date;
+        DealsReport r2;
+        std::vector<std::string> is2;
+        send_due_negotiations(w2, t, w2.date, rng2, &r2, &is2);
+        CHECK(is2.empty() && r2.answers.size() == 1 && r2.answers[0].drew);
+      }
       UserCommand acc;
       acc.id = kCmdAcceptRenewal;
       acc.contract_a = dj;

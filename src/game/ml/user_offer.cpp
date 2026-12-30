@@ -540,12 +540,12 @@ OfferReport run_user_reoffer(World& w, const MlTables& t, const ReOffer& cmd, De
       return refuse(R::Unsupported, "re-offer: a list-1 slot needs a TeamContract with the user club as seller and a CPU club as buyer");
     if (L == 2) {
       // The renewal (session 144): the draft and the submit have list-2 cases (session 114 reading: SubmitReOffer appends kind 1 for list
-      // 2). After the player's refusal the menu offers no new renewal (probe 110: Gomez, the user's own contract at status 2); an agreed
-      // renewal is accepted with command 4 (its re-offer is not read).
+      // 2). After the player's refusal the menu offers no new renewal (probe 110: Gomez, the user's own contract at status 2). After his yes it
+      // offers one (0x140B52770), and neither the draft (0x140F006C0) nor the submit (0x140F0B960) asks for the status (static, probable).
       if (last->kind != kContractPlayer || !is_user_renewal(w, *last))
         return refuse(R::Unsupported, "re-offer: a list-2 slot needs the user club's PlayerContract for its own player");
       if (last->status == 2) return refuse(R::Invalid, "re-offer: the player refused the renewal (talks broken off: no new offer, probe 110)");
-      if (last->status != 1) return refuse(R::Unsupported, "re-offer: the renewal is agreed (accept it with command 4; a re-offer is not read)");
+      if (last->status != 1 && last->status != 3) return refuse(R::Invalid, "re-offer: the renewal is not open (it is signed already)");
     }
     if (L == 1 && !last->members.empty()) return refuse(R::Unsupported, "re-offer: exchange players in an incoming offer are not covered");
     Contract d = *last;

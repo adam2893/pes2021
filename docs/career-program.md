@@ -186,7 +186,7 @@ hour pass without doing anything, `next` ends the day.
 | Command | What it does |
 |---|---|
 | `buy <player> [exchange=<player>]` | offers for a player; with a player of yours in exchange |
-| `loan <player> [term=short] [option=yes]` | asks for him on loan, for half a season with `term=short`, with an option to buy |
+| `loan <player> [term=short] [option=yes] [option-salary=]` | asks for him on loan, for half a season with `term=short`, with an option to buy (`option=` also takes a fee) and his salary then |
 | `exercise <player>` | buys a player you have on loan by that option |
 | `accept <talks>` | agrees: the purchase that was accepted, an offer for your player, a renewal |
 | `counter <talks> [fee=] [salary=] [until=] [release=] [appearance=] [win=] [goal=] [cleansheet=] [exchange=] [option=]` | a new offer; what you leave out stays |

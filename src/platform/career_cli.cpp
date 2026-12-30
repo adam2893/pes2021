@@ -1551,7 +1551,7 @@ const std::vector<Program::Command>& Program::commands() {
       {"objectives", "objectives", "what the owner wants", &P::objectives, true, true},
       {"offers", "offers", "all talks about players", &P::offers, true, true},
       {"buy", "buy <player> [exchange=<player>]", "offer for a player", &P::buy, true, false, Names::Others, "exchange="},
-      {"loan", "loan <player> [term=short] [option=yes|<fee>]", "ask for a player on loan", &P::loan, true, false, Names::Others, "term=short option=yes"},
+      {"loan", "loan <player> [term=short] [option=yes|<fee>] [option-salary=]", "ask for a player on loan", &P::loan, true, false, Names::Others, "term=short option= option-salary="},
       {"exercise", "exercise <player>", "buy a player you have on loan by his option", &P::exercise, true, false, Names::Own},
       {"accept", "accept <talks>", "agree: a purchase, an offer for your player, a renewal", &P::accept, true, false, Names::Talks},
       {"counter", "counter <talks> [fee=] [salary=] [until=] ...", "a new offer in open talks", &P::counter, true, false, Names::Talks, "fee= salary= until= release= appearance= win= goal= cleansheet= exchange= option= option-salary="},

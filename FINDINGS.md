@@ -8685,7 +8685,7 @@ game gives players listed in a competition's season awards.
   round is the player's counter (status 1). It copies the counter, applies the user's terms, prunes, registers, appends {kind 1, today,
   offer_round_deadline} and delivers. The answer passes the counter as `prev`, so ComAgent_RenewalAcceptBase gives 100. After a refusal
   (the user's contract at status 2) command 0x14 and the re-offer are Invalid (probe 110: the menu offers none; the lockout's length is
-  not read). Re-offering an agreed renewal stays Unsupported. Test: Salah's re-offer at his original wage after the counter gets chance 75
+  not read). Re-offering an agreed renewal stays Unsupported (lifted on 31 December 2026, see the entry "a transfer window by buttons"). Test: Salah's re-offer at his original wage after the counter gets chance 75
   and a second counter; Gomez is Invalid both ways.
 - **Miss at chance >= 80 (asm, unambiguous; no probe needed).** AnswerFromChance 0x140F2C2C0 kind 2: score > -20 (`jge 0FFFFFFECh` to
   0x140F2C2E0) compares the chance with 80; at or above, `test dl, dl; setz al` gives 0 on a hit and 1 (the counter step) on a miss.
@@ -10799,3 +10799,15 @@ Static source: the Windows binary. Code: `DeadlineLetterView` in `src/screens/st
 - **Tests:** `ui_screens_golden` (94 pictures), the clock in `calendar_view`, `menu_career` skips an hour.
 
 **Cross-platform coverage.** Windows only: the page was captured and tried in the Windows game. No PS4 pass.
+
+## 2026-12-31: a transfer window by buttons, and new terms after a player's yes (stage UI-4, Tracks B and C)
+
+Gameplay: a player who has agreed to a new contract can now be offered other terms before it is signed, as the original's menu allows; ours showed the page and then refused to send it.
+
+- **New terms after an agreement (static, probable).** The menu offers them in every answered state (0x140B52770). The draft (0x140F006C0) copies the last round's contract and asks only for its kind; the submit (0x140F0B960) adds a round of kind 1 in list 2; neither looks at the contract's status. The limit was ours (session 144: "not read"). The answer follows the known rule: the terms he agreed to are the previous ones, so his readiness starts at 100. A signed renewal stays closed. Not seen in the running game.
+- **Typed `loan`** did not take `option-salary=`, although the command reads it; corrected.
+- **Test `menu_transfers`:** a new career of Anderlecht from 1 July to 22 September 2020, played by the buttons and then typed: five first offers (bought, borrowed for a year with an option, for half a year, on the last day), further offers, purchases, sales and renewals accepted, talks ended, a player released, three on the transfer list, training by style and by points, a skill, a scout's order, hours of the last day. All 58 fingerprints agree. Limit: one career. Not in it, because no typed command exists or no occasion came: signing a youth, taking terms back, the marks "listed", refusing a renewal, using an option to buy.
+- **The season's objectives have no page of their own in the original:** the text "Season Objectives" is used only by the story scenes (0x140F34EC0) and "Objective: %s" only by their mails (0x140F3D580), which the career shows.
+- **Tests:** `menu_transfers`, `menu_career`, `menu_renewal` (a third round after a yes).
+
+**Cross-platform coverage.** Windows only: the rule is the absence of a test in two Windows functions; no PS4 reading.

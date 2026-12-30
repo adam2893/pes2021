@@ -44,7 +44,7 @@ Labels: [game] runtime capture, [static] decompile or assembly reading, [port] e
 ## Explicitly unsupported (fail closed, before any change or draw)
 
 - A second first offer (command 0x14) while the player's list-2 negotiation is held, other than after a refusal (Invalid, above); a
-  re-offer of an agreed renewal. The refusal lockout's length is not read: the port keeps it while the negotiation is held.
+  re-offer of an agreed renewal (possible since 31 December 2026, stage UI-4). The refusal lockout's length is not read: the port keeps it while the negotiation is held.
 - A miss at chance >= 80 goes to the counter step: established by the assembly of 0x140F2C2C0 (session 144), not observed.
 - Bonus payments (the option values' consumers): residual O, values stay on the contract.
 

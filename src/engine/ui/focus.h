@@ -31,7 +31,8 @@ class DirectionRepeat {
 // one edge of the screen to the other.
 std::optional<size_t> next_choice(std::span<const Box> choices, size_t from, Step step, bool goes_round, float screen_width = 1920, float screen_height = 1080);
 
-// The focus in a list with more rows than places: `first` is the row on top. A fresh step leads from one end to the other.
+// The focus in a list with more rows than places: `first` is the row on top. A list that fits its page goes round with a fresh step,
+// one that scrolls stops at its ends.
 struct ListFocus {
   size_t focus = 0, first = 0;
 

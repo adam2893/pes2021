@@ -56,6 +56,22 @@ int main() {
     b.take(key(SDL_SCANCODE_W, true));
     CHECK(b.next(96).y);
   }
+  {  // while letters are typed the keys that are letters press no button
+    MenuButtons b;
+    b.typing(true);
+    SDL_Event e{};
+    e.type = SDL_EVENT_TEXT_INPUT; e.text.text = "d\xC3\xBC";
+    b.take(key(SDL_SCANCODE_D, true)), b.take(e), b.take(key(SDL_SCANCODE_D, false)), b.take(key(SDL_SCANCODE_SPACE, true)), b.take(key(SDL_SCANCODE_BACKSPACE, true));
+    const auto in = b.next(0);
+    CHECK(in.typed == "d\xC3\xBC" && in.erase && !in.back && !in.confirm && !in.step);
+    b.take(key(SDL_SCANCODE_BACKSPACE, true, true)), b.take(key(SDL_SCANCODE_RETURN, true));
+    const auto end = b.next(16);
+    CHECK(end.erase && end.confirm && end.typed.empty());
+    b.typing(false);
+    b.take(e), b.take(key(SDL_SCANCODE_D, true));
+    const auto out = b.next(32);
+    CHECK(out.back && out.typed.empty() && !out.erase);
+  }
   {  // the third button and the two triggers: once for each press; a trigger counts half way and has to come well back before it counts anew
     MenuButtons b;
     b.take(key(SDL_SCANCODE_A, true)), b.take(key(SDL_SCANCODE_HOME, true));

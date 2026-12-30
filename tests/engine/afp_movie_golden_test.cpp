@@ -113,7 +113,7 @@ int main() {
                   names == 2740 && names_ok == 2740 && colour_no3 == 0 && frames == 113029 && frames_ok == frames &&
                   root_frames == 6525 && root_ok == root_frames && clip_labels == 7296 && clip_labels_ok == clip_labels &&
                   root_labels == 490 && root_labels_ok == root_labels && at0 == 9 &&
-                  settings == 5382 && attributes == 64443 && settings_placed == 5333 && shown == 0 && masks == 478 && masks_ok == masks &&
+                  settings == 5382 && attributes == 64443 && settings_placed == 5382 && shown == 0 && masks == 478 && masks_ok == masks &&
                   shapes == package_shapes && shapes_free == shapes;
   std::printf("afp movie golden: %s\n", ok ? "ok" : "FAILED");
   return ok ? 0 : 1;

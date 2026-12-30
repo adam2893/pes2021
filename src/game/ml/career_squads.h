@@ -38,8 +38,7 @@ void build_creation_squads(std::vector<Player>& players, const std::vector<Playe
 // MLTransfer_LoanReturns_Run: every loan whose end is before `season_start` (the game's date order) returns, in record order. The
 // player leaves every club roster but his owner's and is appended to the owner's; team0 = the owner, loan_owner = club164 = the club
 // he returned from (the first club in record order, not the owner, whose file roster listed him; club164 = the owner when none),
-// loan_end none, loan bit clear.
-SquadReport return_expired_loans(std::vector<Player>& players, std::vector<Team>& teams, const std::map<uint32_t, std::vector<uint32_t>>& file_rosters,
-                                 uint32_t season_start);
+// loan_end none, loan bit clear, a new shirt number.
+SquadReport return_expired_loans(World& w, const std::map<uint32_t, std::vector<uint32_t>>& file_rosters, uint32_t season_start);
 
 }  // namespace pes::ml

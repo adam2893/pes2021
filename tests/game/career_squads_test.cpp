@@ -85,6 +85,15 @@ int main() {
   std::printf("club rosters: %zu of %zu equal in order, %zu as sets; national and special rosters (provisional, re-picked later): %zu of %zu\n",
               club_eq, club_n, club_set, nat_eq, nat_n);
   CHECK(club_eq == club_n);  // every club roster in order (554 of 556 before K7)
+  size_t shirts = 0, wanted = 0;
+  for (size_t i = 0; i < ref.players.size() && i < got.players.size(); ++i) {
+    shirts += ref.players[i].shirt == got.players[i].shirt;
+    wanted += ref.players[i].shirt_wanted == got.players[i].shirt_wanted;
+    if (static size_t shown = 0; ref.players[i].shirt != got.players[i].shirt && shown < 8 && ++shown)
+      std::printf("  player %u: number %d -> %d, wanted %d -> %d\n", ref.players[i].id30, ref.players[i].shirt, got.players[i].shirt, ref.players[i].shirt_wanted, got.players[i].shirt_wanted);
+  }
+  std::printf("shirt numbers: %zu of %zu equal, the wanted ones %zu\n", shirts, ref.players.size(), wanted);
+  CHECK(shirts == ref.players.size() && wanted == ref.players.size());
   std::printf(fails ? "FAILED\n" : "career_squads ok\n");
   return fails ? 1 : 0;
 }

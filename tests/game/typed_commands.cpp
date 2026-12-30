@@ -16,7 +16,10 @@ TypedCommands::TypedCommands(const std::string& file, uint32_t club, uint32_t se
 }
 
 void TypedCommands::type(const World& w, const std::string& command) {
-  if (w.date != stop_ && stop_ != 0) out_ << "next\n";
+  if (w.date != stop_ && stop_ != 0) {
+    out_ << (accepts_ ? "next accept=yes\n" : "next\n");
+    accepts_ = false;
+  }
   stop_ = w.date;
   out_ << command << '\n';
 }

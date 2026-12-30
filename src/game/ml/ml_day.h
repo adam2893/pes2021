@@ -34,6 +34,7 @@
 #include "competition/fixtures.h"
 #include "ml/coaches.h"
 #include "ml/manager_automation.h"
+#include "ml/manager_history.h"
 #include "ml/manager_offers.h"
 #include "ml/finance.h"
 #include "ml/ml_tables.h"
@@ -137,6 +138,8 @@ struct Player {
   // only by ML_UserClub_DailyUpdate (0x1413309F2, with bit 27; not ported). Bits 3, 5, 7: 0 at creation (probe 62), writers not read.
   uint8_t f147 = 0;
   uint32_t joined = kDateInvalid;     // +0x168: the day he joined his club for good (a loan and its end leave it; execute_moves)
+  uint16_t shirt = 0;                 // his number in his club (team +0x29A by the place in the squad); 0 in no club. ml/shirt_numbers.h
+  uint16_t shirt_wanted = 0;          // +0x140 bits 7-16: the number he had when the career was made. Belongs to the running program: no save holds it
   uint32_t id30 = 0;                  // +0x30: the record id, the high dword of every squad ref to this record (a regen keeps it: FINDINGS 2026-11-18)
 };
 
@@ -185,9 +188,14 @@ struct Team {
 inline bool on_loan(const Player& p) { return (p.f14a & 1u) != 0; }
 inline bool transfer_listed(const Player& p) { return (p.f14a & 2u) != 0; }
 inline bool loan_listed(const Player& p) { return (p.f14a & 4u) != 0; }
+inline void set_loan_listed(Player& p, bool on) { p.f14a = on ? p.f14a | 4u : p.f14a & ~4u; }
+inline bool watched(const Player& p) { return (p.w13c >> 25 & 1) != 0; }   // one of the manager's "Listed Players"
+inline void set_watched(Player& p, bool on) { p.w13c = on ? p.w13c | 1u << 25 : p.w13c & ~(1u << 25); }
 inline bool ends_career(const Player& p) { return (p.w13c >> 26 & 1) != 0; }  // set for the season after which he retires
 inline uint32_t popularity(const Player& p) { return p.f13c; }
-inline bool in_youth_pool(const Player& p) { return (p.w13c & 0xF) == 3; }
+inline uint32_t state_of(const Player& p) { return p.w13c & 0xF; }                 // 3: in the youth team
+inline bool in_youth_pool(const Player& p) { return state_of(p) == 3; }
+inline bool moves_now(const Player& p) { return (p.w13c & 0x30) != 0; }            // he has just moved, or a move of his is agreed
 // Record +0x144 bit 30 (Player::f147 bit 6), session 108 (scan private-reference/t7/a7/scan_bit30.py, asm). Writers: MLSetup_FlagPlayer at
 // creation (sets it); TransferManager_ExecuteDeal, MLTransfer_Player_AddToTeam and TransferManager_ExecuteDeal_B, each = (the move's
 // PlayerContract offer value, payload +0x10, > 0). Readers: Finance_Player_OfferValue's gate in the fee cap, the offer draft, the user
@@ -419,6 +427,29 @@ struct World {
     // modelled. An entry with player id 0 is free. Held in slot order; slots past the vector's end are free.
     struct LedgerEntry { uint64_t ref = 0xFFFF; int32_t amount = 0; int32_t kind = 0; };
     std::vector<LedgerEntry> ledger;
+    // What released players cost the club (book_severance; static, probable; read only by the pages about the budgets). Amounts below zero.
+    int32_t last_severance = 0;       // +0x16ECC00: the last one, until the month is settled
+    int32_t severance_total = 0;      // +0x16EF07C: since the season began
+    std::vector<Pending> severances;  // +0x16EF080, ten players: who and how much, since the season began
+    int32_t severance_rest = 0;       // +0x16EF288: those after the tenth, together
+    void clear_severances() { severance_total = severance_rest = 0; severances.clear(); }
+    // What only the pages about the club's money read (ml/money_view.h; static, compared with the captures).
+    int32_t fan_income = 0;             // +0x16ECC28: the fan count the last step's income was counted with
+    std::vector<Pending> merchandise;   // +0x16EE854, 40 rows: what each player of the squad has brought since the season began
+    // The latest thing worth a line on the budget report. The game has two places (+0x16F0ADC) and only ever uses the first (0x1415692B0).
+    struct Notice {
+      enum class Kind : uint8_t { none, owner_bonus, prize, match_bonus, first_month, gate_raised } kind = Kind::none;
+      int32_t value = 0;                // prize, match_bonus: the regulation; gate_raised: by how many per cent
+      bool operator==(const Notice&) const = default;
+    } notice;
+    // The month settled last (0x14133C3D0): what went to which budget (+0x16EF2B8, +0x16EF2D0, +0x16F0748, +0x16F0760), and its notice (+0x16F0B0C).
+    struct Settled {
+      std::array<int32_t, 6> items{}, dest{};
+      int32_t expense = 0, expense_dest = 0;
+      Notice notice;
+      bool operator==(const Settled&) const = default;
+    } settled;
+    bool first_month_told = false;      // +0x1795D40: the notice first_month is given once in a career
   } finance;
   // The user player table (EditData +0x1676324 + 0x493EC, 82 entries of 0x170 bytes, slot order): the user club's training entries.
   // MLUser_TrainingTable_Allocate / _FillEntry (0x141530880, 0x144AE00F0) add players; UserPlayerTable_Find (0x140AC6840) looks them up
@@ -443,6 +474,7 @@ struct World {
     // growth uses ids 14..41 (0..9999, a carry of +-10000 moves the ability by one); ids 1..13 and 60..107 have other rules.
     std::array<int16_t, 0x6C> acc{};
     int32_t top_ratings = 0;        // +0x138: the club's matches in which he, without a role, had the best rating of those without one; role 2 wants ten
+    bool from_youth = false;        // +0x13C is 3 instead of 11: he came to the squad from the youth team (0x140EF3F80); "Youth Prospect" is for these
     int32_t skill = 0x6C;           // +0x154: the skill field (60..107) the manager has him learn, 0x6C = none; one player of the squad at a time
   };
   std::vector<TrainingEntry> training;  // empty when the dump has no table
@@ -470,6 +502,8 @@ struct World {
   // The mails sent to him, the oldest first, at most kMailboxSize (ml/mailbox.h). Written where a person plays (ml/career.h) and by no rule read; not in the
   // reference fingerprint (world_state.h).
   std::vector<MailboxItem> mailbox;
+  ManagerHistory history;          // his seasons, titles and favourite players (ml/manager_history.h)
+  uint32_t explained = 0;         // what the staff has explained (ml/explained.h), a bit each; set where a person looks at the pages, read by no rule
   bool signing_explained = false;  // EditData +0x1824470: mail 5 has been sent, once in a career
   bool treble_noted = false;      // EditData +0x181ED20 bit 29: this season's treble message is posted; cleared on calendar event 1 (1 July)
   // The story scenes of the season (ml/scenes.h), by id. The game keeps them in its runtime block, not in EditData: empty for a World loaded from a
@@ -718,6 +752,9 @@ struct MlOptions {
   // Set by run_until, which runs the agents' days of 1 July to 31 August after the step: the user's due deals and the contract station of those
   // days follow the agents there. Unset: run_day runs them itself on every day.
   bool summer_days_follow = false;
+  // A person plays (ml/career.h). Only a day he stops on (stands_at_stop) has scenes, clears his messages as he leaves and keeps its event on the
+  // schedule (calendar_keep_shown). Off in the reference careers, which take every day that counts for a stop until their next migration (S1b-M6).
+  bool person_plays = false;
   // Who answers the story scenes when no person does (ml/scene_automation.h). Null, as in a played career: the host shows and closes them itself
   // (next_scene, close_scene), and run_day throws std::logic_error rather than pass a day with one open.
   SceneAnswer scene_answer;
@@ -898,6 +935,14 @@ void add_wage_commitment(World& w, int32_t delta);
 // buyer. Kind: 8 when `exchange`, else 2 for a loan (kind argument 2), else 5 when the user club is the seller, else `kind`. The first free
 // entry of 100 takes it; false and no change when there is none or the user club is neither side.
 bool ledger_append(World& w, uint64_t ref, uint32_t seller, uint32_t buyer, int32_t fee, int32_t kind, bool exchange);
+// What it costs to release him today (0x14156F9D0): a tenth of his yearly wage for every year begun until his contract ends.
+int32_t severance(const World& w, uint32_t player);
+// 0x140EFDA70: pays it from the transfer budget and notes it. The wage commitment is set to his wage, not lowered by it, as in the original.
+void book_severance(World& w, uint32_t player);
+// What the last deal changed in the two budgets, as the staff's letter tells it; telling it clears the notes (0x140B92910). Every menu and the typed program
+// take it after a deal, so that both leave the same career.
+struct BudgetChange { int32_t transfer = 0, salary = 0; };
+BudgetChange take_budget_change(World& w);
 
 // Plays today's CPU matches, runs the systems above and moves the world to the next date that has matches
 // (one day when there is none). Mutates the world; report may be null.
@@ -917,10 +962,10 @@ bool owner_reward_row_pays(int key, const FinanceTables::OwnerReward& row, bool 
 // 0x14133DFC0), then ML_Finance_DailyUpdate (0x14133DA00): the owner reward on a calendar event 0x20 day
 // (`event_day` = the day word the step starts from), the prize of every competition of the user that ended
 // (stage via Competition_Regulation_PlaceOfTeam 0x1415794C0, prize via Finance_PrizeForStage), and the same-day payment.
-// rating < 0: rate the user squad as it stands.
+// rating < 0: rate the user squad as it stands. month_settles: the monthly settlement follows in this step; it pays the day's items with the rest.
 // Followers of both sides who come to a match on the home side's ground (expected_spectators of each); 0 without the table of grounds.
 int32_t match_spectators(const World& w, const MlTables& t, const Match& m);
-void settle_user_finance(World& w, const MlTables& t, int event_day, int rating = -1);
+void settle_user_finance(World& w, const MlTables& t, int event_day, int rating = -1, bool month_settles = false);
 
 // Competition_UserClub_ListCompetitions (0x141522010): the regulations the user's club is in (a competition slot or the live list; not a
 // period-6 league) whose last match is dated from the finance season's first day (+0x16F0724) to today: the final of a cup, the last
@@ -962,6 +1007,9 @@ int event_day_status(const World& w, uint32_t date, uint32_t stored, bool august
 // The whole function for `date`, == 2: the game stops there for the manager. An unplayed match of his decides alone (a dismissed manager's: no stop), else the
 // events.
 bool stops_for_manager(const World& w, uint32_t date);
+// Where a person plays: he has the career in hand today. career_next judges the scenes of a stop as it reaches it, and only there; so this stays true
+// whatever he then changes, as the original decides the day's status once, before its menu opens (+0x178950D).
+bool stands_at_stop(const World& w);
 // Its last part: one of Competition_SeasonEvents_Load's 15 rows names this day of the year, in any year: a status 0 becomes 1.
 bool season_event_day(const CompetitionTables& t, uint32_t date);
 
@@ -1010,6 +1058,9 @@ void player_leaves(World& w, uint32_t player, size_t team, const pes::team::Rati
 // the reset of a UI-selected player ref (+0x84 of FUN_140E98C40). The manager's-club branch (MLTransfer_PostUserMove) drops the
 // player's squad-meter entry. `issue` is kept for unported branches.
 void contract_expires(World& w, uint32_t player, size_t team, const pes::team::RatingTables& rating, std::string* issue = nullptr);
+// TransferManager_OnMessage11 (0x140F133D0; static, probable): the manager's club `team` releases a player who is not on loan. He is free as after the end
+// of his contract; his last club is noted and he is on no list (MLTransfer_Player_RemoveFromTeam 0x140F142B0). An injury stays.
+void player_released(World& w, uint32_t player, size_t team, const pes::team::RatingTables& rating);
 // One move record of TransferManager_ExecuteDeal_Mode0 (0x140F15770): `from` / `to` are team handles (0xFFFFFFFF: none).
 struct Move {
   uint32_t player = 0;                  // player index

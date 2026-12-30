@@ -123,32 +123,45 @@ class Player {
       const Mat at{pm.a, pm.b, pm.c, pm.d, m.e, m.f};   // what fills a part does not take the part's own scale
       if (type == "uirText") { text(set, p, at, size, t, path); return; }
       if (p && !p->file.empty()) {
-        // An emblem is a square of whole pixels (measured: a part of 40 x 39.999 gets one of 39, and on a screen that draws it flat one of 40); another picture fills its part.
-        const double least = std::min(size.w, size.h), side = p->flat ? std::round(least) : std::floor(least + 1e-4);
+        // An emblem is the largest square in the middle of its part's whole pixels (measured: a part of 40 x 39.999 gets one of 39, half a pixel lower when the
+        // part is higher than wide; on a screen that draws it flat one of 40); another picture fills its part.
+        const auto whole = [&](double v) { return p->flat ? std::round(v) : std::floor(v + 1e-4); };
+        const double wide = whole(size.w), high = whole(size.h), side = std::min(wide, high);
         const bool emblem = type.rfind("uirEmblem", 0) == 0 && side > 0;
-        const Mat place = emblem ? Mat{m.a, m.b, m.c, m.d, std::floor(m.e + 1e-3), std::floor(m.f + 1e-3)} : m;   // and stands on whole pixels
+        const Mat place = emblem ? Mat{m.a, m.b, m.c, m.d, std::floor(m.e + 1e-3) + (wide - side) / 2, std::floor(m.f + 1e-3) + (high - side) / 2} : m;   // and stands on whole pixels
         if (const auto img = lib_.file(p->file)) quad({img, kPart, kPart, 0, 0, 1, 1}, place, emblem ? kPart * side / size.w : kPart, emblem ? kPart * side / size.h : kPart, t, path);
         else rep_.unresolved.push_back(path + " <- file " + p->file);
         return;
       }
       if (p && !p->picture.empty()) {
-        // An icon has its own size and stands in the middle of its part; another picture fills the part.
-        if (const auto icon = type.rfind("uirIcon", 0) == 0 ? lib_.plate(*l.package, p->picture) : std::nullopt) {
+        // An icon has its own size and stands in the middle of its part, on whole pixels; another picture fills the part.
+        const auto icon = [&](const std::string& name) {
+          const auto found = lib_.plate(*l.package, name);
+          if (!found) return false;
           const Size room = content(l, s.char_id, of(s));
-          quad(*icon, at * Mat{1, 0, 0, 1, (room.w - icon->width) / 2, (room.h - icon->height) / 2}, icon->width, icon->height, t, path);
-        }
-        else picture(*l.package, p->picture, m, t, path);
+          quad(*found, at * Mat{1, 0, 0, 1, std::floor((room.w - found->width) / 2 + 1e-3), std::floor((room.h - found->height) / 2 + 1e-3)}, found->width, found->height, t, path);
+          return true;
+        };
+        const bool box = type == "uirCheckbox";
+        if (box && p->picture == "cmnCheckbox-1") icon("cmnCheckbox-0");   // the tick is a picture of its own, over the empty box
+        if (!(box || type.rfind("uirIcon", 0) == 0) || !icon(p->picture)) picture(*l.package, p->picture, m, t, path);
         return;
       }
-      if (type == "uirSlider") { if (p && p->bar) slider(*l.package, *p, set && afp::number(*set, "Divide", 0) != 0, at, size.w, t, path); return; }
+      if (type == "uirSlider") {
+        const bool stepped = p && p->bar && p->bar->stepped, adjustable = stepped || (set && afp::number(*set, "Control", 1) == 0);
+        if (p && p->bar) slider(*l.package, *p, stepped || (set && afp::number(*set, "Divide", 0) != 0), adjustable, at, size.w, t, path);
+        if (const Layout* arrows = adjustable ? lib_.layout("cmnSlider") : nullptr) movie(*arrows, at, t, age, path);   // shared_parts.h slider_room leaves its arrows alone
+        return;
+      }
       std::string fill = p ? p->movie : std::string();
       if (fill.empty() && set) fill = afp::text(*set, "SwfName");
       const bool plate = fill.empty() && type.rfind("uirPlate", 0) == 0;
       if (plate) fill = "cmn" + type.substr(3);
       if (fill.empty() && (type.rfind("uirHeadline", 0) == 0 || type.rfind("uirHelpBox", 0) == 0)) fill = "cmn" + type.substr(3);
       static const std::map<std::string, std::string> kLayoutOf{{"uirAbilityNumber", "cmnAbilityNumber"}, {"uirSelector", "cmnSelector"}, {"uirArrow", "cmnArrowH"},
-                                                          {"uirIconPosition", "cmnIconPosition"}, {"uirIconAbsence", "cmnIconAbsence"}};
+                                                          {"uirIconPosition", "cmnIconPosition"}, {"uirIconAbsence", "cmnIconAbsence"}, {"uirIconPenaltyCard", "cmnIconPenaltyCard"}};
       if (const auto of_class = kLayoutOf.find(type); fill.empty() && of_class != kLayoutOf.end()) fill = of_class->second;
+      if (type == "uirArrow" && set && afp::number(*set, "Type", 0) >= 2) fill = "cmnArrowV";   // up and down
       if (!fill.empty()) {
         if (const Layout* f = lib_.layout(fill)) movie(*f, at, t, age, path, plate ? &size : nullptr);
         else rep_.unresolved.push_back(path + " <- " + fill);
@@ -179,11 +192,12 @@ class Player {
   }
 
   // The bar of cmnSlider as its script builds it (Slider.create, setValueMax, setValue), at the size for 1080 lines: a track with round ends that stands 3
-  // out of the part on either side, and in it one piece as long as the value, or as many blocks as the most it can be, each lit or not.
-  void slider(const afp::Package& near, const Part& p, bool blocks, const Mat& part, double part_width, const Tone& t, const std::string& path) {
-    constexpr double kEnd = 9, kHeight = 18, kEdge = 3, kCap = 6, kInner = 12, kLeast = 2 * kCap + 6, kTop = 12;
-    const double width = std::floor(part_width);   // PesUtils.getIntegerPixcels; measured: 458.9 gives a track of 464
-    const Mat at = part * Mat{1, 0, 0, 1, 0, kTop};
+  // out of the part on either side, and in it one piece as long as the value, or as many blocks as the most it can be, each lit or not. One to adjust leaves
+  // room for an arrow at either end.
+  void slider(const afp::Package& near, const Part& p, bool blocks, bool adjustable, const Mat& part, double part_width, const Tone& t, const std::string& path) {
+    constexpr double kEnd = 9, kHeight = 18, kEdge = 3, kCap = 6, kInner = 12, kLeast = 2 * kCap + 6, kTop = 12, kArrow = 36;
+    const double left = adjustable ? kArrow : 0, width = std::floor(part_width) - 2 * left - p.bar->beside;   // PesUtils.getIntegerPixcels; measured: 458.9 gives a track of 464
+    const Mat at = part * Mat{1, 0, 0, 1, left, kTop};
     const auto piece = [&](const char* name, double x, double y, double w, double h, bool mirrored, const Tone& tone) {
       const auto image = lib_.plate(near, name);
       if (!image) { rep_.unresolved.push_back(path + " <- picture " + name); return; }
@@ -203,18 +217,22 @@ class Player {
     const double value = std::clamp(p.bar->value, 0.0, p.bar->most);
     constexpr const char *kFillEnd = "cmnSlider-small-2-0", *kFill = "cmnSlider-small-2-1";
     if (!blocks) {
-      if (value > 0) run(0, kEdge, kLeast + (width - kLeast) * value / p.bar->most, kInner, kCap, kFillEnd, kFill, true, true, on);
+      const double filled = kLeast + (width - kLeast) * value / p.bar->most;
+      if (value > 0) run(0, kEdge, filled, kInner, kCap, kFillEnd, kFill, true, true, on);
+      if (p.bar->grip) piece("cmnSlider-2", filled - kLeast, 0, kLeast, kLeast, false, t);
       return;
     }
     const int n = int(p.bar->most);
-    // All blocks are equally wide in whole pixels; what is left over adds up, in single precision, until it makes a pixel.
-    const float each = float((width - 2 * kEdge + kEdge) / n - kEdge), over = each - std::floor(each);
-    float left_over = 0;
+    // All blocks are equally wide in whole pixels; what is left over adds up until it makes a pixel. The width the script reads must be a hair under the
+    // whole number: in all bars measured (15 in three captures: 3 blocks in 266 pixels, 11 and 12 in 134) the last pixel is not reached.
+    constexpr double kPixel = 1.001;
+    const double each = (width - 2 * kEdge + kEdge) / n - kEdge, over = each - std::floor(each);
+    double left_over = 0;
     double x = kEdge;
     for (int i = 0; i < n; ++i) {
       left_over += over;
       double w = std::floor(each);
-      if (left_over >= 1) { left_over -= 1; w += 1; }
+      if (left_over >= kPixel) { left_over -= 1; w += 1; }
       const double from = i == 0 ? x - kEdge : x, to = i == n - 1 ? x + w + kEdge : x + w;
       run(from, kEdge, to - from, kInner, kCap, kFillEnd, kFill, i == 0, i == n - 1, i < value ? on : off);
       x += w + kEdge;

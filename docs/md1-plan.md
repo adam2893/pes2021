@@ -69,7 +69,7 @@ Tactics and set-piece takers (S1E-4), cards and injuries from the match, weather
 ## The match engine's share (part 6; remarks of its session, 27 December 2026)
 
 - Read the hand-over, take the players' abilities from it, start the test view from it, give a report back in the agreed form. Its own estimate: 3 to 5 working hours, after its slice B is accepted.
-- **What it needs per player is in the setup already:** all abilities, height, stronger foot, use and accuracy of the weak foot, skills, playing style, position; the name by the player's number. **Missing: shirt numbers.** The career does not hold them (S2-B-3); the view shows names or places until it does.
+- **What it needs per player is in the setup already:** all abilities, height, stronger foot, use and accuracy of the weak foot, skills, playing style, position; the name by the player's number. Shirt numbers: the career holds them since 31 December 2026 (`Player::shirt`, stage UI-4); the hand-over does not pass them on yet, the view shows names or places.
 - Form and fitness change a player's abilities during a match; that rule is not ported there. The view says so and uses the plain abilities.
 - Whatever the view returns is a placeholder, never a result of the career, and gets its row in the register, section 10.
 

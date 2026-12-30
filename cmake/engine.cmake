@@ -12,6 +12,7 @@ add_library(pes_engine STATIC
   src/engine/formats/ftex/ftex.cpp
   src/engine/formats/geom/geom.cpp
   src/engine/formats/pesdb/pesdb.cpp
+  src/engine/formats/dds/dds.cpp
   src/engine/formats/png/png.cpp
   src/engine/formats/strcode/strcode.cpp
   src/engine/formats/strtab/strtab.cpp

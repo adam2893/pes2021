@@ -1,7 +1,7 @@
 {
   "schema": 3,
-  "reviewed_at": "2026-12-29",
-  "focus": "A month of a career can now be played through the original's own screens on the Mac, without typed commands: mail, schedule, table, squad and player pages, results, saving and loading, all built from the player's own game files. The project owner has played it. Next is the calendar that runs between two days, then the screens for running the club: transfers, training, scouts and money. Beside it the match engine goes on with an opponent on the pitch.",
+  "reviewed_at": "2026-12-30",
+  "focus": "The club can now be run through the original's own screens on the Mac: buying, selling and lending players, contracts, scouts, training, money, the manager's record and offers, shirt numbers, and the last day of the transfer window by the hour. All of it is built from the player's own game files. Next are the game plan with formations and tactics, then the remaining screens, dialogs and movements. Beside it the match engine goes on with an opponent on the pitch.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -95,19 +95,19 @@
     {
       "name": "Original menu runtime",
       "status": "mixed",
-      "text": "A layout player builds original menu screens from the player's own files. The main menu runs in a window, drawn by the graphics card, and is operated with keyboard or controller. Two more screens can only be looked at.",
-      "why": "The rules for placing the parts of a screen, for text and for moving between choices are reconstructed and measured on three screens. Other screens may need rules that are still missing, and no screen does anything beyond the menu itself yet.",
-      "implemented": "Layouts, plates, pictures, fonts, texts, masks and movements of three original screens; focus and pages of the main menu; a window with keyboard, controller and scaling.",
+      "text": "Original menu screens are built from the player's own files, drawn by the graphics card and operated with keyboard or controller. The career's screens from loading to saving work, and so do 26 screens for running the club.",
+      "why": "The rules for placing the parts of a screen, for text and for moving between choices are reconstructed and compared with 94 pictures of the running original. Counted strictly, 10 of the 26 club screens are complete and 16 lack something. The game plan, some dialogs, the movements between pages and all sound are still missing.",
+      "implemented": "Layouts, plates, pictures, fonts, texts, masks and movements; the main menu; a career's menu with mail, schedule, tables, squad and results; negotiations, search, scouting, training, money, the manager's record and offers, player status, team roles, shirt numbers and club performance; the staff's explanations and the questions before time goes on.",
       "static": "Formats and rules read from the original files and program.",
-      "runtime": "Every piece of three recorded menu pictures has its counterpart in ours, at most 0.08 pixel away; more than 99 percent of the pixels are practically equal. 26 recorded steps of the focus agree with the running original.",
-      "uncertainties": "Texts too wide for their box, most button pictures, blur and outlines, which button the original uses for what, windows of another shape than 16:9.",
+      "runtime": "The parts of 94 recorded pictures have their counterparts in ours within one pixel, apart from named exceptions. A transfer window played by buttons gave exactly the same career as the same steps typed as commands, at 58 of 58 points.",
+      "uncertainties": "Pages nobody recorded, such as the offers of national teams; Japanese and Chinese line breaks; blur and outlines; windows of another shape than 16:9; a real controller.",
       "blocked": "",
-      "next": "The first career screens: starting, continuing and loading a career, mail, schedule, tables and squad.",
+      "next": "The game plan: formations, tactics and the choice of the eleven.",
       "verification": [
         "runtime",
         "static"
       ],
-      "reviewed_at": "2026-12-28"
+      "reviewed_at": "2026-12-30"
     },
     {
       "name": "Match results for computer teams",
@@ -251,7 +251,7 @@
     {
       "name": "User transfer negotiations",
       "status": "mixed",
-      "text": "Offers, club and player responses, counteroffers, later rounds, permanent transfers and loans with a purchase clause work for tested paths. Incoming offers from computer clubs are generated, received, refused, accepted or countered by the user; an accepted sale completes as the game does, also after the manager asked for a higher fee. The manager can offer own players in exchange when buying, and the last day of a transfer window runs through its twelve hours. A player can be in one set of talks at a time, as in the original's menus, and players without a club can be signed. All of it can be used by typing commands; a refusal is given in the game's own words.",
+      "text": "Offers, club and player responses, counteroffers, later rounds, permanent transfers and loans with a purchase clause work for tested paths. Incoming offers from computer clubs are generated, received, refused, accepted or countered by the user; an accepted sale completes as the game does, also after the manager asked for a higher fee. The manager can offer own players in exchange when buying, and the last day of a transfer window runs through its twelve hours. A player can be in one set of talks at a time, as in the original's menus, and players without a club can be signed. All of it can be used on the original's screens or by typing commands; a refusal is given in the game's own words.",
       "why": "Every user-side step is implemented for tested paths and regression-tested, and several match recorded game runs. The subsystem stays mixed because some rare combinations stop with a report, the user's editing screens are taken as input, and regression tests do not prove exact negotiation probabilities or random-draw sequences.",
       "implemented": "Offer submission with optional terms, club and player responses, counteroffers and later rounds, loans with a purchase clause, the 'End negotiations' command, the eligibility check the menus run before each command; incoming offers: generation from player events (on by default), the computer agent's offer list and contract release, the user's refusal, acceptance and counter-offers, completing an accepted sale (also after counter-offers), exchange players when buying, long renewal talks, and the transfer deadline day.",
       "static": "Each step is reconstructed from the Windows executable and cross-checked against the PS4 build where useful, including the player's answer given when an incoming offer is made.",
@@ -266,24 +266,24 @@
         "regression",
         "resume"
       ],
-      "reviewed_at": "2026-12-26"
+      "reviewed_at": "2026-12-30"
     },
     {
       "name": "Career persistence",
       "status": "mixed",
-      "text": "Careers are kept in numbered save files and carried on after a restart, including pending negotiations and the hours of a transfer deadline day. Ten test careers were saved at every stop and continued in another process without a difference. The menus are outstanding.",
-      "why": "The save files are the project's own format, tested on macOS only. Original save files cannot be read, and the original's menus are not rebuilt.",
+      "text": "Careers are kept in numbered save files and carried on after a restart, including pending negotiations and the hours of a transfer deadline day. Ten test careers were saved at every stop and continued in another process without a difference. The original's screens for loading and saving work with them.",
+      "why": "The save files are the project's own format, tested on macOS only. Original save files cannot be read.",
       "implemented": "Numbered save files with the save before the last one, a check against damage, writes that never leave half a file, and a rule that later versions must read older saves. A career loaded while the program runs keeps what the original keeps.",
       "static": "What the original keeps when a second career is loaded without a restart was read in its code; it is not yet compared with the running game.",
       "runtime": "Ten test careers of up to five seasons, saved at every stop and continued in a new process: every state equal (comparison of the port with itself).",
       "uncertainties": "Original save files; a power cut during saving; Windows, where writing files is not built yet.",
       "blocked": "",
-      "next": "Save and load as commands of the playable career, later as menus.",
+      "next": "Reading the original's own save files is not planned yet.",
       "verification": [
         "resume",
         "regression"
       ],
-      "reviewed_at": "2026-12-26"
+      "reviewed_at": "2026-12-30"
     },
     {
       "name": "Cross-platform research",
@@ -993,6 +993,11 @@
       "date": "2026-12-29",
       "title": "A month of a career on the original's screens",
       "text": "Ten screens of the career are built from the player's own game files and joined to the reconstructed career. Played by buttons, 82 days came out exactly like the same days by typed commands. The project owner's test found that it works, and that the calendar between two days was missing from our lists."
+    },
+    {
+      "date": "2026-12-30",
+      "title": "Running the club on the original's screens",
+      "text": "Transfers, loans, contracts, scouts, training, money, the manager's record, shirt numbers and the last day of the transfer window now have their original screens, joined to the reconstructed career. Played by buttons, a transfer window came out exactly like the same steps typed as commands. Offers that cannot be refused are now asked about before time goes on, as in the original; the project owner's test found nothing unexpected but never met such an offer."
     }
   ],
   "roadmap": [
@@ -1064,8 +1069,8 @@
       "id": "UI",
       "name": "Original interface",
       "status": "active",
-      "summary": "Three of seven stages are finished: a month of a career can be played through the original's menus with keyboard or controller. Counted strictly, two of ten screens are complete (mailbox and saving) and eight work in part. Still missing: the calendar between two days, movements when career pages open, the news on the career's main page, filmed scenes, and all sounds. Matches are still decided by a stand-in. A real controller has not been tried.",
-      "reviewed_at": "2026-12-29",
+      "summary": "Four of seven stages are built: after a month of a career, the club can now be run through the original's menus with keyboard or controller. Counted strictly, 10 of the 26 new screens are complete and 16 lack something, such as marks for news or the sports director's comment. Still missing: the game plan, movements when career pages open, the news on the career's main page, filmed scenes, and all sounds. Matches are still decided by a stand-in. The project owner has tried the club's screens and found nothing unexpected. A real controller has not been tried.",
+      "reviewed_at": "2026-12-30",
       "track": "reconstruction"
     },
     {

@@ -25,6 +25,7 @@
 #include <cstdint>
 
 #include "ml/dev_phase.h"
+#include "ml/shirt_numbers.h"
 #include "ml/user_precheck.h"
 #include "ml_day.h"
 
@@ -152,7 +153,7 @@ inline bool roster_remove(World& w, Team& t, uint32_t player, const pes::team::R
   const Team before = g_remove_observer ? t : Team{};
   if (!remove_and_repair(w, t, player, rating)) return false;
   if (g_remove_observer) g_remove_observer(w, before, t, player);
-  if (is_club_team(t) && player < w.players.size()) w.players[player].team0 = kNoTeamSlot;
+  if (is_club_team(t) && player < w.players.size()) { w.players[player].team0 = kNoTeamSlot; w.players[player].shirt = 0; }
   if (player < w.dev.size()) phase_after_move(w.dev[player]);  // every caller is a transfer-manager move or departure (ml/dev_phase.h)
   return true;
 }
@@ -164,6 +165,7 @@ void add_and_rebuild(const World& w, Team& t, uint32_t player, const pes::team::
 
 inline void roster_add(World& w, Team& t, uint32_t player, const pes::team::RatingTables& rating) {
   add_and_rebuild(w, t, player, rating);
+  give_shirt(w, t, player);
   if (is_club_team(t) && player < w.players.size()) w.players[player].team0 = t.handle;
 }
 

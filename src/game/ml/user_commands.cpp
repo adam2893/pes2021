@@ -205,6 +205,7 @@ void after_user_move(World& w, const MlTables& t, const Move& m, uint16_t contra
     if (rng) {
       std::string issue;
       training_init(w, m.player, t.development.season_dev, t.development.training, *rng, &issue);
+      if (auto* entry = const_cast<World::TrainingEntry*>(find_training_entry(w, m.player)); entry && state_before == 3) entry->from_youth = true;
       if (!issue.empty()) issues.push_back(issue);
     } else {
       issues.push_back("user join: no generator passed; MLUser_Player_InitTraining (the training entry, Below draws) not run");
@@ -483,6 +484,27 @@ static CommandReport run_accept_offer(World& w, const MlTables& t, const UserCom
   return rep;
 }
 
+std::optional<Contract> renewal_draft(const World& w, const MlTables& t, uint32_t player) {
+  const Team* user = w.user_team();
+  const Contract* entry = find_entry(w.deals, player);
+  if (!user || !entry) return std::nullopt;
+  std::array<bool, 4> kept{};   // the kinds of bonus his contract has now
+  for (size_t k = 0; k < kept.size(); ++k) kept[k] = entry->options[k] != 0;
+  pes::competition::Xorshift128 none;   // not drawn from on this path
+  const std::optional<RenewalOffer> offer = create_renewal(w, t.development, *user, player, w.date, &kept, none);
+  if (!offer) return std::nullopt;
+  Contract c;
+  c.kind = kContractPlayer;
+  c.subject = player;
+  c.buyer = w.manager_club;
+  c.end = offer->end;
+  c.wage = offer->wage;
+  c.options = offer->options;
+  // Payload +0x10, the release fee (0x140EFFCD0 lines 197-218): the entry's value above 0 -> the larger of it and the offer value.
+  if (entry->offer_value > 0) c.offer_value = std::max(offer_value(w, t, player, user->handle), entry->offer_value);
+  return c;
+}
+
 // Dispatcher case 0x14 (session 143): UserClubTracker_CreateRenewalContract (0x140EFFCD0, a3 = 0) and the commit 0x140F0B060 with 0.
 static CommandReport run_renewal_offer(World& w, const MlTables& t, const UserCommand& cmd, DealsReport* r, pes::competition::Xorshift128* rng) {
   CommandReport rep;
@@ -505,28 +527,18 @@ static CommandReport run_renewal_offer(World& w, const MlTables& t, const UserCo
   const Contract* entry = find_entry(w.deals, p);
   if (!entry) return refuse(CommandResult::Invalid, "renewal: the player has no tracker entry (the creator returns)");
   if (!rng) return refuse(CommandResult::Unsupported, "renewal: no generator given (the player's answer may draw)");
-  if (cmd.renewal && (cmd.renewal->wage <= 0 || std::any_of(cmd.renewal->options.begin(), cmd.renewal->options.end(), [](int32_t v) { return v < 0; })))
-    return refuse(CommandResult::Invalid, "renewal: the wage must be positive and the option values not negative");
-  // a3 = 0: an option is set when the current contract has that kind (base + 10); no draw.
-  std::array<bool, 4> ui{};
-  for (size_t k = 0; k < ui.size(); ++k) ui[k] = entry->options[k] != 0;
-  const std::optional<RenewalOffer> offer = create_renewal(w, t.development, *user, p, w.date, &ui, *rng);
-  if (!offer) return refuse(CommandResult::Unsupported, "renewal: the creator's end date needs event 5 and the season month (not held)");
+  if ((cmd.wage && *cmd.wage <= 0) || (cmd.offer_value && *cmd.offer_value < 0) || (cmd.options && std::any_of(cmd.options->begin(), cmd.options->end(), [](int32_t v) { return v < 0; })))
+    return refuse(CommandResult::Invalid, "renewal: the wage must be positive, the release fee and the option values not negative");
+  std::optional<Contract> c = renewal_draft(w, t, p);
+  if (!c) return refuse(CommandResult::Unsupported, "renewal: the creator's end date needs event 5 and the season month (not held)");
   scout::DayCalendar cal(w, false, rep.issues);
   const std::optional<uint32_t> deadline = offer_round_deadline(w, cal, w.date, rep.issues);
   if (!deadline) return refuse(CommandResult::Unsupported, "renewal: the round deadline is not computable");
-  Contract c;
-  c.kind = kContractPlayer;
-  c.subject = p;
-  c.end = offer->end;
-  c.buyer = w.manager_club;
-  // The submit's option prune removes every option the creator made (status byte +2 clear; U2e criteria 2.6, as for the automatic
-  // request). guess: the options the user sets in the menu survive it (byte +2 set by the UI; not read).
-  c.wage = cmd.renewal ? cmd.renewal->wage : offer->wage;
-  if (cmd.renewal) c.options = cmd.renewal->options;
-  // Payload +0x10, the release fee (0x140EFFCD0 lines 197-218): the entry's value above 0 -> the larger of it and the offer value.
-  if (entry->offer_value > 0) c.offer_value = std::max(offer_value(w, t, p, user->handle), entry->offer_value);
-  const uint16_t id = register_contract(w.deals.station, std::move(c), 1);
+  // The submit's option prune removes every option the creator made (status byte +2 clear; U2e criteria 2.6, as for the automatic request); the options the user
+  // sets stay (the offer screen's commit sets the byte, 0x140B9DA20).
+  c->options = {};
+  set_player_terms(*c, cmd);
+  const uint16_t id = register_contract(w.deals.station, std::move(*c), 1);
   if (id == kNoContract) return refuse(CommandResult::Unsupported, "renewal: the station's u16 ids are exhausted");
   const Negotiation n{{Round{id, 1, w.date, *deadline}}};
   w.deals.lists[2].push_back(TrackerSlot{{n}});
@@ -574,12 +586,38 @@ CommandReport end_negotiations(World& w, size_t list, size_t index, DealsReport*
   return rep;
 }
 
+CommandReport withdraw_new_terms(World& w, size_t list, size_t index, DealsReport* r) {
+  CommandReport rep;
+  if (list >= w.deals.lists.size() || index >= w.deals.lists[list].size()) {
+    rep.issues.push_back("withdraw new terms: no such tracker slot");
+    return rep;
+  }
+  const std::vector<Negotiation> held = w.deals.lists[list][index].negotiations;
+  std::vector<Negotiation> own;
+  bool first_offers = true;
+  for (const Negotiation& n : held) {
+    if (n.rounds.empty()) continue;
+    const Contract* c = find_contract(w.deals.station, n.rounds.back().contract);
+    const bool mine = c && own_proposal(w, n.rounds.back(), *c);
+    if (mine) own.push_back(n);
+    if (!mine || n.rounds.size() > 1) first_offers = false;
+  }
+  if (first_offers) {
+    close_slot(w.deals, list, index, true, w.date, r);
+    std::erase_if(w.deals.lists[list], [](const TrackerSlot& s) { return s.negotiations.empty(); });
+  } else for (const Negotiation& n : own) withdraw_last_round(w.deals, n, r);
+  rep.result = CommandResult::Done;
+  return rep;
+}
+
+void rule_out_renewal(World& w, uint32_t player) {
+  w.deals.entry_state[player] = kEntryNoRenewal;
+  w.players[player].f14a &= ~6u;
+}
+
 CommandReport refuse_renewal(World& w, size_t index, DealsReport* r) {
   const std::optional<uint32_t> p = index < w.deals.lists[2].size() ? slot_subject(w.deals.station, w.deals.lists[2][index]) : std::nullopt;
-  if (p && *p < w.players.size()) {
-    w.deals.entry_state[*p] = kEntryNoRenewal;
-    w.players[*p].f14a &= ~6u;
-  }
+  if (p && *p < w.players.size()) rule_out_renewal(w, *p);
   return end_negotiations(w, 2, index, r);
 }
 
@@ -598,11 +636,63 @@ CommandReport set_player_listing(World& w, uint32_t player, const PlayerListing&
   return rep;
 }
 
+namespace {
+
+// UserClub_SignAtOnce (0x140F034D0): the game writes the offer itself, the agent agrees without a draw, and the deal is posted for `date`.
+bool sign_at_once(World& w, const MlTables& t, uint32_t player, uint32_t date, pes::competition::Xorshift128& rng, std::vector<std::string>& issues, DealsReport* r) {
+  OfferCommand offer;
+  offer.id = kCmdOfferTransfer;
+  offer.player = player;
+  offer.player_id = w.players[player].id30;
+  offer.buyer = w.manager_club;
+  offer.seller = w.players[player].team0;
+  offer.emergency = true;
+  const OfferReport made = run_user_offer(w, t, offer, r, &rng);
+  issues.insert(issues.end(), made.issues.begin(), made.issues.end());
+  // The last slot that holds the contract; every part agreed.
+  std::vector<TrackerSlot>& slots = w.deals.lists[0];
+  std::optional<size_t> at;
+  if (made.result == OfferReport::Result::Done && !made.contracts.empty())
+    for (size_t i = 0; i < slots.size(); ++i)
+      for (const Negotiation& n : slots[i].negotiations)
+        if (!n.rounds.empty() && n.rounds.back().contract == made.contracts.back()) at = i;
+  if (!at || !std::all_of(slots[*at].negotiations.begin(), slots[*at].negotiations.end(), [&](const Negotiation& n) {
+        const Contract* c = n.rounds.empty() ? nullptr : find_contract(w.deals.station, n.rounds.back().contract);
+        return c && (c->status == 3 || c->status == 4);
+      }))
+    return false;
+  for (const Negotiation& n : slots[*at].negotiations) commit_answer(w, *find_contract(w.deals.station, n.rounds.back().contract));
+  return post_deal_b(w, t, *at, date, false, r, issues, &rng) || date != w.date;   // a later day's deal waits in the queue
+}
+
+}  // namespace
+
 CommandReport run_user_command(World& w, const MlTables& t, const UserCommand& cmd, DealsReport* r, pes::competition::Xorshift128* rng) {
   CommandReport rep;
+  if (cmd.id == kCmdSignYouth) {
+    if (cmd.player >= w.players.size() || !in_youth_pool(w.players[cmd.player]) || !w.user_team()) { rep.issues.push_back("sign: not a player of the youth team"); return rep; }
+    if (!rng) { rep.result = CommandResult::Unsupported; rep.issues.push_back("sign: no generator"); return rep; }
+    // The day after, on a window's last day the same day (0x140F03D5E); whether a window is open is not asked.
+    rep.activation = day_has_event(w, w.date, kEventSummerWindowEnd) || day_has_event(w, w.date, kEventWinterWindowEnd) ? w.date : add_day(w.date);
+    if (sign_at_once(w, t, cmd.player, rep.activation, *rng, rep.issues, r)) rep.result = CommandResult::Done;
+    rep.executed = rep.activation == w.date;
+    return rep;
+  }
+  if (cmd.id == kCmdRelease) {
+    const Team* own = w.user_team();
+    if (!own || std::find(own->roster.begin(), own->roster.end(), cmd.player) == own->roster.end() || on_loan(w.players[cmd.player])) {
+      rep.issues.push_back("release: not a player under contract with your club");
+      return rep;
+    }
+    book_severance(w, cmd.player);
+    player_released(w, cmd.player, size_t(own - w.teams.data()), t.development.rating);
+    rep.activation = w.date;
+    rep.executed = true;
+    rep.result = CommandResult::Done;
+    return rep;
+  }
   if (cmd.id == kCmdOfferTransfer || cmd.id == kCmdOfferTransferB || cmd.id == kCmdOfferLoan || cmd.id == kCmdOfferShortLoan) {
-    const OfferReport o = run_user_offer(
-        w, t, OfferCommand{cmd.id, cmd.player, cmd.player_id, cmd.buyer, cmd.seller, cmd.buyout, cmd.buyout_value, cmd.buyout_wage, cmd.exchange}, r, rng);
+    const OfferReport o = run_user_offer(w, t, {cmd, cmd.id, cmd.player, cmd.player_id, cmd.buyer, cmd.seller}, r, rng);
     rep.result = o.result == OfferReport::Result::Done ? CommandResult::Done
                : o.result == OfferReport::Result::Unsupported ? CommandResult::Unsupported : CommandResult::Invalid;
     rep.issues = o.issues;
@@ -727,24 +817,7 @@ std::optional<uint32_t> emergency_signing(World& w, const MlTables& t, uint32_t 
   const uint32_t handle = club->handle;
   bool signed_on = false;
   if (best) {
-    OfferCommand offer{.id = kCmdOfferTransfer, .player = *best, .player_id = w.players[*best].id30, .buyer = handle, .seller = w.players[*best].team0};
-    offer.emergency = true;
-    const OfferReport made = run_user_offer(w, t, offer, r, &rng);
-    issues.insert(issues.end(), made.issues.begin(), made.issues.end());
-    // The last slot that holds the contract; every part agreed.
-    std::vector<TrackerSlot>& slots = w.deals.lists[0];
-    std::optional<size_t> at;
-    if (made.result == OfferReport::Result::Done && !made.contracts.empty())
-      for (size_t i = 0; i < slots.size(); ++i)
-        for (const Negotiation& n : slots[i].negotiations)
-          if (!n.rounds.empty() && n.rounds.back().contract == made.contracts.back()) at = i;
-    if (at && std::all_of(slots[*at].negotiations.begin(), slots[*at].negotiations.end(), [&](const Negotiation& n) {
-          const Contract* c = n.rounds.empty() ? nullptr : find_contract(w.deals.station, n.rounds.back().contract);
-          return c && (c->status == 3 || c->status == 4);
-        })) {
-      for (const Negotiation& n : slots[*at].negotiations) commit_answer(w, *find_contract(w.deals.station, n.rounds.back().contract));
-      signed_on = post_deal_b(w, t, *at, w.date, false, r, issues, &rng);
-    }
+    signed_on = sign_at_once(w, t, *best, w.date, rng, issues, r);
     const uint64_t ref = player_message(w, msg::kPlayerJoined, *best).a;
     for (World::Message& m : w.messages)
       if ((m.id == msg::kPlayerJoined || m.id == msg::kNewSigning) && m.a == ref) message_clear(m);

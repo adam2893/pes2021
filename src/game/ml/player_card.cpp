@@ -148,11 +148,49 @@ uint32_t personality_text(int scale, bool right) {
   return scale >= 0 && scale < 4 ? kWords[scale][right] : 0;
 }
 
-uint32_t playing_style_text(const pes::team::TrainingTables& t, int style) {
+uint32_t style_key_text(size_t key) {   // 0x140EA67B0
   static constexpr uint32_t kNames[22] = {kDash,   23068693, 23068694, 23068699, 2424834, 2424926, 2424927, 2424937, 2424938, 23068681, 2424928,
                                           2424929, 2424930,  2424939,  23068731, 2424932, 2424940, 2424934, 2424933, 23068734, 2424935, 2424936};
+  return key < 22 ? kNames[key] : kDash;
+}
+
+uint32_t playing_style_text(const pes::team::TrainingTables& t, int style) {
   const int key = style < 0 || size_t(style) >= t.style_keys.size() ? 0 : t.style_keys[size_t(style)];
-  return key >= 0 && key < 22 ? kNames[key] : kDash;
+  return style_key_text(key < 0 ? 0 : size_t(key));
+}
+
+namespace {
+// A row: how strong the fan-favourite bonus, the players' condition, training and team spirit are (0 none, 2 (S), 3 (M), 4 (L)), then up to three traits
+// and five special effects by number.
+struct Row { std::array<uint8_t, 4> strengths; std::vector<uint8_t> traits, special; };
+const std::array<Row, 23> kRows{{   // 0x142984F60
+    {}, {{}, {}, {0, 2}}, {{}, {}, {1, 2}}, {{0, 0, 0, 2}, {}, {}}, {{3, 0, 0, 3}, {8, 6}, {}}, {{2, 0, 0, 0}, {}, {}}, {{0, 2, 0, 0}, {}, {}}, {{0, 3, 3, 0}, {1}, {}},
+    {{0, 0, 2, 0}, {}, {}}, {{3, 0, 3, 0}, {3}, {}}, {{0, 3, 0, 3}, {1}, {}}, {{0, 0, 3, 3}, {8, 6}, {}}, {{3, 3, 0, 0}, {3}, {}}, {{3, 3, 3, 3}, {8, 7}, {}},
+    {{4, 2, 3, 2}, {2}, {9, 12}}, {{3, 4, 2, 2}, {2}, {10}}, {{2, 2, 4, 3}, {5}, {8}}, {{2, 3, 2, 4}, {9}, {11}}, {{4, 4, 4, 4}, {8, 7, 1}, {3}},
+    {{4, 4, 4, 4}, {8, 7, 4}, {3}}, {{}, {}, {1, 2, 5, 13}}, {{}, {}, {1, 2, 14, 6, 15}}, {{0, 3, 3, 0}, {}, {7}}}};
+}  // namespace
+
+std::array<int, 4> role_strengths(int phase) {   // 0x14153AA30, 0x140B786A0
+  std::array<int, 4> out{};
+  if (phase > 0 && phase < int(kRows.size())) for (size_t i = 0; i < 4; ++i) out[i] = std::max(kRows[size_t(phase)].strengths[i] - 1, 0);
+  return out;
+}
+
+RoleEffects role_effects(int phase) {
+  static constexpr std::array<uint32_t, 4> kBasic{18154273, 18154272, 18154275, 18154274}, kStrength{0, 18154280, 18154279, 18154278};   // 0x142985BD0, 0x142985BC0
+  static constexpr std::array<uint32_t, 10> kTraits{18154250, 18154261, 18154262, 18154242, 18154243, 18154244, 18154263, 18154264, 18154255, 18154255};   // 0x142984E50
+  static constexpr std::array<uint32_t, 16> kSpecial{18154256, 18154241, 18154265, 18154266, 18154268, 18154330, 18154238, 18154289,
+                                                     18154245, 18154267, 18154237, 18154289, 18154329, 18154331, 18154332, 18154334};    // 0x142984EA0
+  constexpr uint32_t kAllMatches = 18154276;
+  RoleEffects out;
+  if (phase <= 0 || phase >= int(kRows.size())) return out;
+  const Row& row = kRows[size_t(phase)];
+  const bool personality = phase >= 13 && phase <= 17;   // category 6 (0x14153CCB0)
+  for (size_t i = 0; i < 4; ++i)
+    if (row.strengths[i]) out.basic.push_back({i == 1 && personality ? kAllMatches : kBasic[i], kStrength[row.strengths[i] - 1u]});
+  for (const uint8_t t : row.traits) out.special.push_back({kTraits[t], 0});
+  for (const uint8_t e : row.special) out.special.push_back({kSpecial[e], 0});
+  return out;
 }
 
 uint32_t team_role_text(int phase) {

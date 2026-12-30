@@ -29,6 +29,7 @@
 #include <vector>
 
 #include "ml/ml_day.h"
+#include "ml/offer_terms.h"
 #include "competition/league_order.h"
 #include "ml/user_tracker.h"
 #include "scout/day_calendar.h"
@@ -92,23 +93,15 @@ std::optional<int32_t> offer_fee_cap(const World& w, const MlTables& t, uint32_t
 std::optional<int32_t> offer_transfer_fee(const World& w, const MlTables& t, const scout::DayCalendar& cal, uint32_t player, uint32_t buyer,
                                           uint32_t seller, bool loan, bool short_loan, uint32_t today, std::vector<std::string>& issues);
 
-struct OfferCommand {
+// The terms are the offer screen's edits; unset: the builder's draft. A transfer takes every term but the loan's, a loan the fee (its end is the command's) and
+// the option to buy. The option (its enable byte +2 = `buyout`) not enabled (the default) or of value 0: the submit's prune removes it with its held
+// PlayerContract (probe 100); enabled: both are registered, the PlayerContract first (probe 102).
+struct OfferCommand : OfferTerms {
   int id = 0;                  // kCmdOffer*
   uint32_t player = 0;         // command +4: the player ref's record index ...
   uint32_t player_id = 0;      // ... and its id (Player::id30); a ref that does not name the record is refused (Invalid)
   uint32_t buyer = 0xFFFFFFFFu;   // command +12
   uint32_t seller = 0xFFFFFFFFu;  // command +16
-  // A7 path L, loan commands only: the loan editor's buy-out terms (UI commit sub_140B9DA20, which the port has no UI for). `buyout` =
-  // the option's enable byte +2 (UI field 4); `buyout_value` = the option value after the UI multiplier (field 5), `buyout_wage` = the
-  // held PlayerContract's wage; unset keeps the builder's value. Not enabled (the default) or value 0: the submit's prune removes the
-  // option and its held PlayerContract (probe 100); enabled: both are registered, the PlayerContract first (probe 102).
-  bool buyout = false;
-  std::optional<int32_t> buyout_value;
-  std::optional<int32_t> buyout_wage;
-  // A transfer's exchange player (session 146): the record index of a player of the user club, who goes to the seller; the screen holds one
-  // (UI object +256). His value (record_value) comes off the cash fee. Which players the screen lists is not read: one of the squad, not on
-  // loan. A loan offer with one is Unsupported (the screen's gate for it is not read).
-  std::optional<uint32_t> exchange;
   // The emergency signing's offer (0x140F034D0): the rounds end today, the agent agrees at once, no offer-table entry.
   bool emergency = false;
 };
@@ -135,23 +128,26 @@ OfferReport run_user_offer(World& w, const MlTables& t, const OfferCommand& cmd,
 // No draw; the CPU's answer comes through deliver_negotiation (U2a). An unset term keeps the copied value. A fee or an exchange player
 // writes both fees as the screen's commit does (0x140B9DA20, 0x140BA07B0; session 146): the first fee is the gross fee; the fee is the gross
 // fee, for a transfer at most the release fee (UserOffer_FeeCap), less the exchange player's value and not below 0.
-constexpr uint32_t kNoExchange = 0xFFFFFFFFu;
-struct ReOffer {
-  int list = 0;                                   // 0, or 1 (A7 I4 / I4b: a counter-offer on an incoming offer; the user club is the seller; the round is kind 2),
-                                                  // or 2 (session 144: the user's renewal after the player's counter; round kind 1; Invalid after his refusal)
-  size_t slot = 0;                                // the slot of that list (the tracker's selected slot)
-  std::optional<int32_t> fee;                     // TeamContract: the gross fee
-  std::optional<uint32_t> exchange;               // list 0, a transfer: the exchange player as OfferCommand's; kNoExchange takes him out
-  std::optional<int32_t> wage;                    // PlayerContract
-  std::optional<uint32_t> end;
-  std::optional<std::array<int32_t, 4>> options;  // the four bonus option values, by option kind
-  std::optional<int32_t> offer_value;
-  // A loan's buy-out terms, as OfferCommand's (a loan takes `fee` and these; the contract terms above are Invalid there, and these on any
-  // other offer). Unset keeps the last round's option (session 146).
-  std::optional<bool> buyout;
-  std::optional<int32_t> buyout_value;
-  std::optional<int32_t> buyout_wage;
+void set_player_terms(Contract& pc, const OfferTerms& o);   // the terms of a contract, where they are set
+struct ReOffer : OfferTerms {   // unset: the last round's; a sale has no exchange player, a renewal the player's terms alone
+  int list = 0;                 // 0, or 1 (A7 I4 / I4b: a counter-offer on an incoming offer; the user club is the seller; the round is kind 2),
+                                // or 2 (session 144: the user's renewal after the player's counter; round kind 1; Invalid after his refusal)
+  size_t slot = 0;              // the slot of that list (the tracker's selected slot)
 };
+
+// The contracts a new offer or the next round starts from, before the user's terms and the prune: what the offer screen shows when it opens.
+struct OfferDraft {
+  std::optional<Contract> club, player;   // of a loan the club's alone; its option to buy is always held here
+  bool buyout_on = false;                 // whether that option was in the round before
+};
+// The first offer's (UserClub_BuildOfferDraft 0x140EFEDB0). nullopt + `why`: an input the World does not hold.
+std::optional<OfferDraft> offer_draft(const World& w, const MlTables& t, const scout::DayCalendar& cal, const OfferCommand& cmd, std::vector<std::string>& issues, const char*& why);
+// The next round's (0x140F006C0): the last round's contracts of the slot, a loan's option from the latest round that has one, else a new one.
+std::optional<OfferDraft> reoffer_draft(const World& w, const MlTables& t, const scout::DayCalendar& cal, size_t list, size_t slot, std::vector<std::string>& issues, const char*& why);
+// Why the offer screen's list (0x140C7AFD0, kind 11) turns down a player of the club as the one given in exchange. `why` is null when it takes him; `texts`:
+// the original's message, one text for each line; none where the port refuses and the original has no words.
+struct ExchangeRefusal { const char* why = nullptr; std::vector<uint32_t> texts; };
+ExchangeRefusal exchange_refusal(const World& w, uint32_t player);
 OfferReport run_user_reoffer(World& w, const MlTables& t, const ReOffer& cmd, DealsReport* r = nullptr,
                              pes::competition::Xorshift128* rng = nullptr);
 

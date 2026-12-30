@@ -1,0 +1,43 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x14156f9d0	reimplemented	exact	src/game/ml/user_finance.cpp severance	one shown amount of the game
+0x140efda70	reimplemented	behavioural	src/game/ml/user_finance.cpp book_severance	decompile; the 40 accrual rows are not held
+0x140f133d0	reimplemented	behavioural	src/game/ml/player_moves.cpp player_released	decompile; one release in the lab game (budgets, squad of 35)
+0x140f08f10	reimplemented	behavioural	src/game/ml/user_tracker.cpp withdraw_last_round	decompile
+0x140b92910	reimplemented	behavioural	src/platform/negotiation_screens.cpp deal_report, src/game/ml/user_finance.cpp take_budget_change	one capture
+0x14153a3e0	reimplemented	behavioural	src/game/ml/player_card.cpp role_effects	the window alone; one capture
+0x140fce5a0	reimplemented	behavioural	src/game/ml/manager_history.cpp decided competitions	680 dumps
+0x140fcf260	reimplemented	behavioural	src/game/ml/manager_history.cpp titles	680 dumps; a super cup of a calendar year's league in January to June is not counted
+0x1414deb60	reimplemented	behavioural	src/game/ml/manager_history.cpp notes of moves	680 dumps
+0x1414de600	reimplemented	behavioural	src/game/ml/manager_history.cpp notes of roles	decompile
+0x140b821d0	reimplemented	behavioural	src/game/ml/manager_view.cpp past_glories	one dump against the captured page
+0x140b72e40	reimplemented	behavioural	src/game/ml/manager_view.cpp season_record	one dump against two captured pages
+0x140b72860	reimplemented	behavioural	src/game/ml/manager_view.cpp season_record	ten players of each of two captured pages
+0x140b8ff20	reimplemented	behavioural	src/game/ml/manager_view.cpp diary_lines	decompile; one captured line
+0x140ac7170	reimplemented	behavioural	src/platform/squad_page.cpp open_favourites_list	seen in the lab game
+0x140ee66f0	reimplemented	behavioural	src/game/ml/manager_view.cpp offer_lines	decompile; three states captured
+0x1415141c0	reimplemented	behavioural	src/game/ml/manager_view.cpp league_outlook	decompile; no capture
+0x140b93e10	reimplemented	behavioural	src/platform/offers_pages.cpp OffersPage::menu	captures of three menus
+0x140c96810	reimplemented	behavioural	src/platform/offers_pages.cpp OffersPage::request	decompile; the own club captured
+0x141527490	reimplemented	exact	src/game/ml/shirt_numbers.cpp shirt_for	129 of 129 players who joined in six memory dumps
+0x140b7f4e0	reimplemented	behavioural	src/game/ml/shirt_numbers.cpp change_shirt	decompile; seen in the lab game
+0x140b7db10	reimplemented	behavioural	src/platform/club_pages.cpp ShirtNumbersPage::act	decompile; three captures
+0x140b36b90	reimplemented	behavioural	src/game/ml/club_view.cpp movements	decompile; three captures of the page
+0x140b37680	reimplemented	behavioural	src/game/ml/club_view.cpp movement	decompile; three captures of the page
+0x141521970	reimplemented	behavioural	src/game/ml/club_view.cpp called_up	decompile; one capture
+0x1415209b0	reimplemented	behavioural	src/game/ml/club_view.cpp absent_players	decompile; no bans, the career has no cards
+0x140e6c600	reimplemented	behavioural	src/screens/emblems.cpp player_picture	decompile; captures
+0x140b0be00	reimplemented	behavioural	src/game/ml/club_view.cpp player_results	decompile; equal to season_figures on three captured careers
+0x140c6a540	reimplemented	behavioural	src/game/ml/competition_view.cpp competitions_of, own_competitions	decompile; captures of the page
+0x14153aa60	reimplemented	behavioural	src/game/ml/club_view.cpp in_line_for	decompile; seven roles equal in the running game
+0x14153e0b0	reimplemented	behavioural	src/game/ml/club_view.cpp team_role	decompile; two captures
+0x140b760e0	reimplemented	behavioural	src/game/ml/club_view.cpp team_role	decompile; captures
+0x14153aa30	reimplemented	behavioural	src/game/ml/player_card.cpp role_strengths	decompile; one capture
+0x140ef3f80	reimplemented	behavioural	src/game/ml/user_commands.cpp after_user_move	decompile; the flag only, ten of ten entries of captured careers
+0x142182690	reimplemented	behavioural	src/platform/deadline_page.cpp open_hours_left	decompile; one capture
+0x142182d70	reimplemented	behavioural	src/screens/staff_report_view.cpp DeadlineLetterView::time	decompile; seen in the running game
+0x140b3dcd0	reimplemented	behavioural	src/screens/staff_report_view.cpp DeadlineLetterView::time	decompile; not seen
+0x140b85a50	reimplemented	behavioural	src/game/ml/going_on.cpp before_going_on	bids at the full release fee and free agreements; without the option another club used for a lent player
+0x140b85170	reimplemented	behavioural	src/game/ml/going_on.cpp before_going_on	the questions before the entries go on; without the call-up day, walkover and shirts
+0x140b865f0	reimplemented	behavioural	src/game/ml/going_on.cpp accept_forced_sales	accepts every collected bid through the ported command
+0x14151d0a0	reimplemented	exact	src/game/ml/going_on.cpp before_going_on	event and comparison of the years
+0x140cd1ea0	reimplemented	behavioural	src/game/ml/explained.cpp menu_explanation	the three letters of the career menu, one after the other

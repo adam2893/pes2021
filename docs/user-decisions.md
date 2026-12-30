@@ -2,6 +2,12 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 149, **UI-4 merged and closed, UI-5 begins** (2026-12-31, user; a pasted text beginning "The UI-4 playtest is complete"):
+  - Tasks 1 to 9 of the play test passed; task 10 (the question before a sale nobody can refuse) was not met and **stays registered as unverified by hand** (UI-P25).
+  - The four leftovers go to UI-6: UI-P14, UI-P17, UI-P19 and the rest of UI-P12.
+  - **S1b-M4, S1b-M6 and S1b-M7 join S1b-M2 and S1b-M3 in the next planned migration of the reference careers.** Their results still need the user's approval.
+  - Merge, push to the private GitHub repository, public status page and formal closing approved, subject to the usual checks after a merge. All open fidelity obligations and unverified behaviour stay in the register.
+  - UI-5 begins at once; work goes on through the approved roadmap under the existing standards.
 - Session 149, **UI-3 merged, UI-4 begins with the calendar** (2026-12-30, user; "yes" to the assistant's question after the play test):
   - Merge of `ui-3` into master, push to the private GitHub repository and update of the public status page approved. The missing calendar (UI-P23) is the first item of UI-4 and did not hold up the merge.
   - Not decided: whether S1b-M4 joins the next migration of the references; the review of the pace and the place of the audio milestone.

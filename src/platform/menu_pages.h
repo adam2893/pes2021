@@ -10,6 +10,7 @@
 
 #include "menu_window.h"
 #include "screens/dialog_view.h"
+#include "screens/list_dialog_view.h"
 #include "ui/library.h"
 #include "ui/shared_parts.h"
 
@@ -21,6 +22,7 @@ class Page {
   virtual void act(const MenuInput& in, uint32_t now) = 0;
   virtual ui::DrawList draw(uint32_t now, bool covered) const = 0;   // covered: a page that lies over it is open
   virtual std::vector<ui::ButtonHint> hints() const { return {}; }
+  virtual bool types() const { return false; }                       // letters are typed: keys of the menus that are letters are none here
   virtual void again(uint32_t) {}                                    // the page over it has been closed
   // What the original has behind it: a picture of its own, the moving background, that and the game's name, or the page below.
   enum class Behind : uint8_t { own, moving, named, page };
@@ -43,11 +45,16 @@ class Pages {
   // "return" stands for; without one it does nothing.
   void ask(screens::Question q, std::function<void(size_t answer, uint32_t now)> taken, std::optional<size_t> on_back, uint32_t now);
 
+  // A menu of the original's kind over the page. `taken` gets the number of the chosen row; the menu stays open below what that opens, until "return" or
+  // close_to.
+  void choose(screens::ListDialog d, std::function<void(size_t row, uint32_t now)> taken, uint32_t now);
+
   // Not a message of the original: it stands outside its picture, in the window's title (placeholder PH-6).
   void notice(std::string text);
   void missing(const std::string& what) { notice("\"" + what + "\" is not available in this program yet"); }
   const std::string& notice() const { return notice_; }
 
+  bool types() const { return !stack_.empty() && stack_.back()->types(); }
   void quit() { over_ = true; }
   bool over() const { return over_; }
 

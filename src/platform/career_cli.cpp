@@ -31,13 +31,19 @@
 #include "ml/career_view.h"
 #include "ml/date.h"
 #include "ml/deadline_day.h"
+#include "ml/going_on.h"
+#include "ml/manager_history.h"
 #include "ml/manager_offers.h"
 #include "ml/manager_posts.h"
 #include "ml/match_exchange.h"
 #include "ml/objectives_cycle.h"
 #include "ml/played_match.h"
+#include "ml/player_actions.h"
 #include "ml/save_slots.h"
 #include "ml/scenes.h"
+#include "ml/shirt_numbers.h"
+#include "ml/money_view.h"
+#include "ml/training_view.h"
 #include "ml/user_commands.h"
 #include "ml/user_offer.h"
 #include "ml/user_precheck.h"
@@ -745,6 +751,10 @@ class Program {
     if (v.kind != ValidatedCommand::Kind::Validated) refuse(c.id, v.player, v.precheck);
     if (v.report.result != CommandResult::Done) throw Refused(reason(v.report.issues));
     std::printf("Done.\n");
+    if (settles(c.id)) {
+      const BudgetChange by = take_budget_change(world());
+      if (by.transfer || by.salary) std::printf("  transfer budget %s%s, salary budget %s%s\n", by.transfer > 0 ? "+" : "", money_text(by.transfer).c_str(), by.salary > 0 ? "+" : "", money_text(by.salary).c_str());
+    }
     ran(c.id, v.report.issues);
   }
 
@@ -889,16 +899,31 @@ class Program {
     done_ = true;
   }
 
+  // The original's questions before time goes on (ml/going_on.h). Those that take only a yes are answered by the command itself.
+  void ask_first(const Line& l, GoingOn how) {
+    const auto q = before_going_on(world(), tables_, how);
+    if (!q || q->kind != GoingOnQuestion::Kind::sales) return;
+    std::string who;
+    for (const uint32_t p : q->players) who += (who.empty() ? "" : ", ") + player(p);
+    const std::string* yes = l.option("accept");
+    if (!yes || *yes != "yes") throw Refused(text(q->text) + " (" + who + ") Accept them in the talks, or add accept=yes to accept them all and go on.");
+    accept_forced_sales(world(), tables_, career_.rng);
+    unsaved_ = true;
+    std::printf("Accepted: the offers for %s.\n", who.c_str());
+  }
+
   void next(const Line& l) {
     const int64_t n = l.words.empty() ? 1 : number(l.words[0], "stops");
     for (int64_t i = 0; i < n && scene_ < 0; ++i) {
+      ask_first(l, view::calendar_view(world()).match ? GoingOn::match : GoingOn::day);
       step(kFar);
       new_answers(true);
     }
   }
 
-  void hour(const Line&) {
+  void hour(const Line& l) {
     if (!world().deadline_hours) throw Refused("this is no transfer deadline day");
+    ask_first(l, GoingOn::hour);
     ran(ml::kCmdHourPasses, {});
   }
 
@@ -906,7 +931,8 @@ class Program {
     if (l.words.empty()) throw Refused("until when? such as: go 2021-08-31");
     const uint32_t until = date_of(l.words[0]);
     if (day_number(until) <= day_number(world().date)) throw Refused("that day is over");
-    while (scene_ < 0 && step(until)) {
+    const auto asked = [&] { ask_first(l, view::calendar_view(world()).match ? GoingOn::match : GoingOn::day); return true; };
+    while (scene_ < 0 && asked() && step(until)) {
       if (new_answers(true) || world().deadline_hours || must_choose_club(world())) return;
     }
   }
@@ -1159,6 +1185,18 @@ class Program {
     command(c);
   }
 
+  void release(const Line& l) {
+    need_club();
+    UserCommand c;
+    c.id = kCmdRelease;
+    c.player = player_arg(l.text(), true);
+    const auto actions = view::player_actions(world(), tables_, view::NegotiationList::my_team, c.player);
+    if (!actions || std::find(actions->management.begin(), actions->management.end(), view::PlayerAction::release) == actions->management.end())
+      throw Refused("he cannot be released now");
+    if (!l.option("sure")) throw Refused("he goes at once and for good, for a severance of " + money_text(severance(world(), c.player)) + "; add sure=yes");
+    command(c);
+  }
+
   void accept(const Line& l) {
     const view::TalkView t = talk_arg(l);
     if (!t.can_accept) throw Refused(t.state == view::TalkState::Settled ? "that is settled already" : "the other side has not agreed; \"offers\" shows what it says");
@@ -1171,17 +1209,18 @@ class Program {
   }
 
   // The terms a person may set, by the words of "counter" and "renew".
-  void contract_terms(const Line& l, std::optional<int32_t>& wage, std::optional<uint32_t>& end, std::optional<std::array<int32_t, 4>>& bonus, const view::TalkView::Terms* now) {
-    if (const std::string* v = l.option("salary")) wage = money(*v, "salary");
-    if (const std::string* v = l.option("until")) end = date_of(*v);
+  void contract_terms(const Line& l, OfferTerms& o, const view::TalkView::Terms* now) {
+    if (const std::string* v = l.option("salary")) o.wage = money(*v, "salary");
+    if (const std::string* v = l.option("until")) o.end = date_of(*v);
+    if (const std::string* v = l.option("release")) o.offer_value = money(*v, "release");
     static constexpr const char* kKeys[] = {"appearance", "win", "goal", "cleansheet"};
     for (size_t k = 0; k < 4; ++k)
       if (const std::string* v = l.option(kKeys[k])) {
-        if (!bonus) {
-          bonus.emplace();
-          if (now) std::copy(now->bonuses.begin(), now->bonuses.end(), bonus->begin());
+        if (!o.options) {
+          o.options.emplace();
+          if (now) std::copy(now->bonuses.begin(), now->bonuses.end(), o.options->begin());
         }
-        (*bonus)[k] = money(*v, kKeys[k]);
+        (*o.options)[k] = money(*v, kKeys[k]);
       }
   }
 
@@ -1192,9 +1231,8 @@ class Program {
     o.slot = t.slot;
     const view::TalkView::Terms* own = nullptr;
     for (const auto& x : t.terms) if (x.personal) own = &x;
-    contract_terms(l, o.wage, o.end, o.options, own);
+    contract_terms(l, o, own);
     if (const std::string* v = l.option("fee")) o.fee = money(*v, "fee");
-    if (const std::string* v = l.option("release")) o.offer_value = money(*v, "release");
     if (const std::string* v = l.option("exchange")) o.exchange = *v == "none" ? kNoExchange : player_arg(*v, true);
     if (const std::string* v = l.option("option")) { o.buyout = *v != "no"; if (*v != "no" && *v != "yes") o.buyout_value = money(*v, "option"); }
     if (const std::string* v = l.option("option-salary")) o.buyout_wage = money(*v, "option-salary");
@@ -1223,13 +1261,7 @@ class Program {
     c.player = player_arg(l.text(), true);
     c.player_id = world().players[c.player].id30;
     if (world().players[c.player].team0 != club()->handle) throw Refused("he does not play for you");
-    std::optional<int32_t> wage;
-    std::optional<uint32_t> until;
-    std::optional<std::array<int32_t, 4>> bonus;
-    contract_terms(l, wage, until, bonus, nullptr);
-    if (until) throw Refused("the length of a renewal is the game's; you set the salary and the bonuses");
-    if (bonus && !wage) throw Refused("set the salary with the bonuses: salary=...");
-    if (wage) c.renewal = UserCommand::RenewalTerms{*wage, bonus.value_or(std::array<int32_t, 4>{})};
+    contract_terms(l, c, nullptr);
     command(c);
   }
 
@@ -1290,6 +1322,22 @@ class Program {
       throw Refused(focus ? "there are five points to give" : "his positions do not allow that style; \"train " + std::to_string(i) + "\" lists what he can train");
     unsaved_ = true;
     std::printf("Done.\n");
+  }
+
+  void budgets(const Line& l) {
+    need_club();
+    static constexpr std::array<uint32_t, view::kBudgetChoices> kNames{1901329, 1901330, 1901331, 3342530, 1901334, 5046283, 1901333};
+    auto choices = view::budget_choices(world());
+    if (!l.words.empty()) {
+      const auto n = number(l.words.front(), "line");
+      if (n < 1 || size_t(n) > choices.size()) throw Refused("the lines are 1 to " + std::to_string(choices.size()));
+      auto& c = choices[size_t(n - 1)];
+      c = c == view::Budget::transfers ? view::Budget::salaries : view::Budget::transfers;
+      view::set_budget_choices(world(), choices);
+      unsaved_ = true;
+    }
+    for (size_t i = 0; i < choices.size(); ++i)
+      std::printf("  %zu  %-28s %s\n", i + 1, text({kNames[i], {}}).c_str(), text({choices[i] == view::Budget::transfers ? 1639046u : 1639047u, {}}).c_str());
   }
 
   static constexpr const char* kGroups[] = {"weakest", "any", "forwards", "midfielders", "defenders", "goalkeepers"};
@@ -1355,12 +1403,57 @@ class Program {
     if (chosen) who.resize(who.size() - what.size() - 1);
     const uint32_t i = player_arg(who, true);
     if (!find_training_entry(world(), i) || world().players[i].team0 != club()->handle) throw Refused("he does not train with you");
+    const auto learns = [&](int wanted) {   // the original's page offers him only then; the one he learns now counts too
+      const auto& ids = tables_.development.dev.skill_ids;
+      const auto at = std::find(ids.begin(), ids.end(), wanted);
+      if (at == ids.end()) return false;
+      const auto all = view::skill_candidates(world(), tables_.development, size_t(at - ids.begin()));
+      const auto now = view::skill_in_training(world(), tables_.development);
+      return std::find(all.begin(), all.end(), i) != all.end() || (now && now->player == i && ids[now->skill] == wanted);
+    };
     if (!chosen) {
-      const auto now = view::player_view(world(), tables_.development, i).fields;
-      for (int f = int(view::Field::FirstComputerStyle); f < kNoSkill; ++f) if (!now[size_t(f)]) std::printf("  %3d  %s\n", f, field(f).c_str());
+      for (const int f : tables_.development.dev.skill_ids) if (learns(f)) std::printf("  %3d  %s\n", f, field(f).c_str());
       return;
     }
-    if (!set_skill_training(world(), i, number_of ? int(number(what, "skill")) : kNoSkill)) throw Refused("no such skill, or he has it already");
+    if (number_of && !learns(int(number(what, "skill")))) throw Refused("no such skill, or not one he can learn; \"skill <player>\" says what he can");
+    set_skill_training(world(), i, number_of ? int(number(what, "skill")) : kNoSkill);
+    unsaved_ = true;
+    std::printf("Done.\n");
+  }
+
+  void shirt(const Line& l) {
+    need_club();
+    const World& w = world();
+    if (l.words.empty()) {
+      std::map<uint16_t, uint32_t> by_number;
+      for (const view::PlayerView& p : view::squad_view(w, tables_.development, club()->handle)) by_number[w.players[p.player].shirt] = p.player;
+      for (const auto& [n, p] : by_number) std::printf("  %3d  #%-6u %s\n", n, p, player(p).c_str());
+      return;
+    }
+    const std::string n = l.words.back();
+    if (l.words.size() < 2 || !std::all_of(n.begin(), n.end(), [](unsigned char c) { return std::isdigit(c); })) throw Refused("shirt <player> <number>; without them: who has which");
+    std::string who = l.text();
+    who.resize(who.size() - n.size() - 1);
+    const uint32_t i = player_arg(who, true);
+    const auto wanted = number(n, "shirt");
+    if (wanted < 1 || wanted > kNoShirtLeft || !change_shirt(world(), i, uint16_t(wanted))) throw Refused("a player of your club, and a number from 1 to 999");
+    unsaved_ = true;
+    std::printf("%s has the number %d.\n", player(i).c_str(), w.players[i].shirt);
+  }
+
+  void favourites(const Line& l) {
+    need_club();
+    if (l.words.empty()) {
+      for (const auto& d : world().history.diaries)
+        if (d.ticked) std::printf("  %-26s%s\n", names_->player(world(), d.player).c_str(), d.registered ? "" : "  from tomorrow on");
+      return;
+    }
+    const bool off = l.words.size() > 1 && lower(l.words.back()) == "off";
+    std::string who = l.text();
+    if (off) who.resize(who.size() - 4);
+    const uint32_t i = player_arg(who, true);
+    if (off && favourite_registered(world(), i)) forget_favourite(world(), i);
+    else if (off != favourite_ticked(world(), i) || !tick_favourite(world(), i)) throw Refused("a favourite plays for you, there are eleven at most, and only a favourite can be given up");
     unsaved_ = true;
     std::printf("Done.\n");
   }
@@ -1453,9 +1546,9 @@ const std::vector<Program::Command>& Program::commands() {
       {"delete", "delete <slot> sure=yes", "remove a slot", &P::erase, false, false, Names::None, "sure=yes"},
       {"quit", "quit [sure=yes]", "end the program", &P::quit, false, false, Names::None, "sure=yes"},
       {"exit", "exit [sure=yes]", "the same", &P::quit, false, false, Names::None, "sure=yes"},
-      {"next", "next [n]", "go on to the next stop, or n stops", &P::next},
-      {"hour", "hour", "on a transfer deadline day: let one hour pass", &P::hour},
-      {"go", "go <date>", "go on to a date; stops when something needs you", &P::go},
+      {"next", "next [n] [accept=yes]", "go on to the next stop, or n stops", &P::next, true, false, Names::None, "accept=yes"},
+      {"hour", "hour [accept=yes]", "on a transfer deadline day: let one hour pass", &P::hour, true, false, Names::None, "accept=yes"},
+      {"go", "go <date> [accept=yes]", "go on to a date; stops when something needs you", &P::go, true, false, Names::None, "accept=yes"},
       {"answer", "answer <1|2|3>", "answer the scene that waits", &P::answer, true, true},
       {"status", "status", "date, club, money, next match", &P::status, true, true},
       {"squad", "squad [club]", "the players", &P::squad, true, true, Names::Teams},
@@ -1470,19 +1563,23 @@ const std::vector<Program::Command>& Program::commands() {
       {"results", "results [n]", "your last matches", &P::results, true, true},
       {"news", "news [number]", "your mail, or one mail", &P::news, true, true},
       {"finances", "finances", "budgets and income", &P::finances, true, true},
+      {"budgets", "budgets [<line>]", "which budget takes each kind of income; with a line's number: the other one", &P::budgets, true},
+      {"favourites", "favourites [<player> [off]]", "your favourite players, eleven at most; with a player: one more, or off", &P::favourites, true, false, Names::Own, "off"},
       {"objectives", "objectives", "what the owner wants", &P::objectives, true, true},
       {"offers", "offers", "all talks about players", &P::offers, true, true},
       {"buy", "buy <player> [exchange=<player>]", "offer for a player", &P::buy, true, false, Names::Others, "exchange="},
-      {"loan", "loan <player> [term=short] [option=yes|<fee>]", "ask for a player on loan", &P::loan, true, false, Names::Others, "term=short option=yes"},
+      {"loan", "loan <player> [term=short] [option=yes|<fee>] [option-salary=]", "ask for a player on loan", &P::loan, true, false, Names::Others, "term=short option= option-salary="},
       {"exercise", "exercise <player>", "buy a player you have on loan by his option", &P::exercise, true, false, Names::Own},
       {"accept", "accept <talks>", "agree: a purchase, an offer for your player, a renewal", &P::accept, true, false, Names::Talks},
       {"counter", "counter <talks> [fee=] [salary=] [until=] ...", "a new offer in open talks", &P::counter, true, false, Names::Talks, "fee= salary= until= release= appearance= win= goal= cleansheet= exchange= option= option-salary="},
       {"end", "end <talks>", "break off talks", &P::end, true, false, Names::Talks},
-      {"renew", "renew <player> [salary=] [bonuses]", "offer your player a new contract", &P::renew, true, false, Names::Own, "salary= appearance= win= goal= cleansheet="},
+      {"renew", "renew <player> [salary=] [until=] ...", "offer your player a new contract", &P::renew, true, false, Names::Own, "salary= until= release= appearance= win= goal= cleansheet="},
+      {"release", "release <player> sure=yes", "end a player's contract today, for a severance", &P::release, true, false, Names::Own, "sure=yes"},
       {"refuse", "refuse <talks>", "do not renew a contract", &P::refuse_talks, true, false, Names::Talks},
       {"list", "list <player> transfer|loan|above|refuse|off", "how you take offers for a player", &P::list, true, false, Names::Own, "transfer loan above refuse off"},
       {"train", "train <player> [<style number>, or areas=points]", "how a player trains; without a choice: what he can", &P::train, true, false, Names::Own, "shooting= passing= dribbling= defence= speed= strength= goalkeeping="},
       {"skill", "skill <player> [<number>|off]", "the skill a player learns; without a number: what he can", &P::skill, true, false, Names::Own, "off"},
+      {"shirt", "shirt [<player> <number>]", "a player's number, exchanged with whoever has it; without them: who has which", &P::shirt, true, false, Names::Own},
       {"scouts", "scouts", "your scouts' orders and finds", &P::scouts, true, true},
       {"scout", "scout <1|2|3> [on|off] [group= position= area= by= budget=]", "a scout's orders", &P::scout, true, false, Names::None, "on off group= position= area= by= budget=keep budget=ignore"},
       {"jobs", "jobs", "who offers you a post", &P::jobs, true, true},

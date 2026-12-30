@@ -10,8 +10,6 @@
 namespace pes::ml {
 namespace {
 
-constexpr uint16_t kSeasonFixParam = 0xFFE1;  // slots whose date must stay in the current season (FillEventSlots' fix)
-
 bool is_free(const CalendarSlot& s) { return s.type == kCalendarFreeSlot || s.type == 0; }
 
 // One day forward on the no-leap month table (the game's date step: sub_140B00730 / sub_140B025E0).
@@ -109,7 +107,7 @@ void fill_calendar(World& w, const CompetitionTables& t, uint32_t today, int sta
   auto fill_row = [&](CalendarRow& row) {
     calendar_prune_row(row, today);
     for (CalendarSlot& s : row)
-      if (s.param == kSeasonFixParam && !in_current_season(s.date, today, w.season_month)) s.param = 0xFFFF;
+      if (s.param == kRankKept && !in_current_season(s.date, today, w.season_month)) s.param = kRankHidden;
     add_events(row, t, date, user_class, own_fake_slots);
     date = next_day(date);
   };
@@ -149,6 +147,55 @@ void calendar_remove_type(World& w, int type) {
   for (CalendarRow& row : w.calendar)
     for (CalendarSlot& s : row)
       if (s.type == type) s = CalendarSlot{};
+}
+
+SeasonDays::SeasonDays(const World& w) {
+  const int month = w.season_month ? w.season_month : 7, year = date_year(w.date) - (date_month(w.date) < month);
+  first = make_date(year, month, 1);
+  next = make_date(year + 1, month, 1);
+}
+bool SeasonDays::has(uint32_t date) const { return !is_invalid_date(date) && !date_before(date, first) && date_before(date, next); }
+
+namespace {
+
+bool shown(const World& w, const SeasonDays& season, const CalendarSlot& e) {
+  if (e.type == 0 || e.type == kCalendarFreeSlot || e.param == kRankHidden || !season.has(e.date)) return false;
+  if (e.param < kRankFirstConditional) return true;
+  if (e.param >= kRankToday && e.date != w.date) return false;
+  constexpr int kFirstSeason = 2020;
+  switch (e.type) {
+    case 12: return date_year(season.first) != kFirstSeason;
+    case 21: return w.national_job != pes::competition::kInvalidTeamHandle;
+    case 22: return date_year(w.date) != kFirstSeason || date_month(w.date) > 7;
+    case 27: return date_month(e.date) != date_month(season.first) || date_year(season.first) != kFirstSeason;
+    case 33: case 34: case 35: case 36: case 37: case 38: case 39: case 40: case 51: case 53: case 54: case 55: return false;
+    default: return true;
+  }
+}
+
+// The position in the date's row; -1: no event is shown.
+int shown_position(const World& w, uint32_t date) {
+  if (w.calendar.size() != kCalendarRows) return -1;
+  const SeasonDays season(w);
+  const CalendarRow& row = w.calendar[size_t(calendar_row(date))];
+  int best = -1;
+  for (int k = 0; k < int(row.size()); ++k)
+    if (row[size_t(k)].date == date && shown(w, season, row[size_t(k)]) && (best < 0 || row[size_t(k)].param < row[size_t(best)].param)) best = k;
+  return best;
+}
+
+}  // namespace
+
+const CalendarSlot* calendar_shown_slot(const World& w, uint32_t date) {
+  const int k = shown_position(w, date);
+  return k < 0 ? nullptr : &w.calendar[size_t(calendar_row(date))][size_t(k)];
+}
+
+void calendar_keep_shown(World& w) {
+  const int k = shown_position(w, w.date);
+  if (k < 0) return;
+  CalendarSlot& e = w.calendar[size_t(calendar_row(w.date))][size_t(k)];
+  if (e.param >= kRankFirstConditional) e.param = kRankKept;
 }
 
 void calendar_add(World& w, int type, uint32_t date, uint16_t param) {

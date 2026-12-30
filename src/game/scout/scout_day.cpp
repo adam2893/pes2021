@@ -6,6 +6,7 @@
 #include "ml/calendar.h"
 #include "ml/date.h"
 #include "ml/messages.h"
+#include "ml/regulation_queries.h"
 #include "ml/user_renewal.h"
 #include "scout/club_plan.h"
 #include "scout/scout_step.h"
@@ -36,6 +37,20 @@ bool set_scout_order(ml::World& w, size_t scout, const ScoutOrder& o) {
   if (r.position != before.position || r.kind != before.kind || r.mode != before.mode || ((r.flags ^ before.flags) & 0x3FF) != 0 || uint8_t(r.w1c) != uint8_t(before.w1c))
     r.flags &= ~0x400u;  // the "nobody found" message may come again
   return true;
+}
+
+void scout_report_read(ml::World& w, size_t scout) {
+  if (w.scout && scout < w.scout->records.size()) w.scout->records[scout].flags &= ~0x800u;
+}
+
+ScoutArea scout_area(const ml::World& w, const ScoutTables& t, uint32_t region) {
+  ScoutArea out;
+  const auto row = std::find_if(t.filter_rows.begin(), t.filter_rows.end(), [&](const auto& r) { return r[0] == region; });
+  if (!t.filter_loaded || row == t.filter_rows.end()) return out;
+  out.country = area_country((*row)[1]);
+  for (const auto& [id, count] : w.regs)
+    if (const ml::World::RegWords* r = ml::reg_of(w, id); r && r->area() == int((*row)[1]) && (r->period() == 1 || r->period() == 6 || r->period() == 11)) out.competitions.push_back(id);
+  return out;
 }
 
 ScoutBlock scout_creation_block(uint32_t career_start) {

@@ -303,6 +303,12 @@ const std::vector<uint16_t>* queued_deal_of(const UserDeals& d, uint32_t player)
 // entries, in table order (empty entries skipped). The port matches the record index (the ref's low word), as clear_offer_entry does.
 std::vector<uint32_t> offer_table_players(const UserDeals& d);
 
+// The message 0x10C000C for a copy of a negotiation whose last round is taken back: ContractStation_OnMessageC (0x140F58CF0) hands it first to
+// the tracker (0x140EFBBC0: in every list and slot the negotiation about the same contract loses its last round, or goes when it was the only
+// one) and to the agent (0x140F963E0: lists 0..3 drop it; list 4 loses the round too, but not when its copy is shorter), then gives the
+// round's contract status 6 and releases it, unless the round before holds the same contract. Static; probable.
+void withdraw_last_round(UserDeals& d, const Negotiation& n, DealsReport* r = nullptr);
+
 // UserClubTracker_CloseSlot (0x140EF64A0). false when out of range. Closes the slot's negotiations whose last round's contract is live
 // (status 2, then on_slot_closed with today when `today_flag`, else today + 1) and empties the slot (it stays until compaction).
 // List 0: the slot subject's offer-table entry is cleared first (0x140EF9520, session 107).

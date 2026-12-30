@@ -119,6 +119,7 @@ UserDevPassReport user_dev_pass(World& w, const MlTables& t) {
     if (n >= 1 && n <= 0x16) {
       d.phase = n;
       d.bucket = phase_bucket_flag(t.development.dev, n) ? 1 : 0;
+      history_role_changed(w, idx, n);
       if (e) {
         e->since_phase = 0;
         World::Message m = player_message(w, msg::kRoleChanged, idx);

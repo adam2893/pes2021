@@ -45,8 +45,9 @@ struct Part {
   std::optional<float> alpha;           // its strength in place of the layout's, 0 to 1
   struct Spot { std::optional<float> x, y, width; float turn = 0; };   // width: its content's; turn: in radians, instead of the layout's own size and slant
   std::optional<Spot> spot;             // where a layout's script puts it, in the units of what it stands in
-  struct Bar { double value = 0, most = 1; Colour colour{0, 170, 140, 255}; };
-  std::optional<Bar> bar;               // of a uirSlider: how far it is filled, and the filling's colour
+  struct Bar { double value = 0, most = 1; Colour colour{0, 170, 140, 255}; bool grip = false; float beside = 0; bool stepped = false; };
+  std::optional<Bar> bar;               // of a uirSlider: how far it is filled, the filling's colour, whether a grip shows its end, what is left for a number at its right;
+                                        // stepped: the player sets it, in as many blocks as its most, though the layout does not say so
   std::vector<std::pair<float, float>> outline;   // of a clip: an area drawn over it, in its own units, in the colour `area`
   Colour area{0, 0, 0, 0};
   bool flat = false;                    // an emblem drawn as a plain picture, not on its flat model: whole pixels by rounding

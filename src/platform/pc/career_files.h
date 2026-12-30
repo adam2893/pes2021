@@ -77,6 +77,7 @@ std::map<uint32_t, uint32_t> teams_of_coaches(const pes::vfs::Vfs& vfs);
 // PlayerAssignment.bin by Team.bin id, for every team of the file (career_clubs keeps only the ranked clubs).
 struct FileSquad {
   std::vector<uint32_t> roster;  // player ids in squad order
+  std::vector<uint16_t> shirts;  // their numbers
   uint8_t captain = 0xFF;        // the index in it of the first row with the flag; so the six set-piece takers
   std::array<uint8_t, 6> takers{0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 };

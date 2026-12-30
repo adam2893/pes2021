@@ -75,6 +75,11 @@ int run_menu_window(const MenuWindow& w) {
     }
     const uint32_t now = clock.at(double(start - begun) / 1e9);
     runs = w.act(buttons.next(start / 1000000), now) && runs;
+    if (const bool types = w.types && w.types(); types != SDL_TextInputActive(screen.window)) {
+      if (types) SDL_StartTextInput(screen.window);
+      else SDL_StopTextInput(screen.window);
+      buttons.typing(types);
+    }
     if (w.title && w.title() != title) SDL_SetWindowTitle(screen.window, (title = w.title()).c_str());
     if (target) {   // none while the window is minimised
       list = w.draw(now);

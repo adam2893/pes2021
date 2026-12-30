@@ -48,6 +48,10 @@ void clear_finance(World::Finance& f, uint32_t date) {  // 0x140EF6AF0; the last
   f.expense = 0;
   f.entries.assign(300, {});
   f.ledger.clear();
+  f.clear_severances();
+  f.merchandise.clear();
+  f.settled.items = {};
+  f.settled.expense = 0;
   for (auto& p : f.pending) p = {};
   f.season_date = date;
   f.attendance = 0, f.step_add = 0, f.month_settled = false, f.month_income = f.month_wages = 0;  // the port's own notes on the last step

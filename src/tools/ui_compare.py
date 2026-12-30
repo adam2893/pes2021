@@ -10,6 +10,7 @@ quadrilateral without a partner.
 """
 import collections
 import json
+import math
 import sys
 
 
@@ -21,7 +22,7 @@ def quads(vertices, strip):
         for v in vertices[i:i + n]:
             if v[:4] not in seen:
                 seen.append(v[:4])
-        yield sorted(seen), vertices[i][4:8]
+        yield sorted(seen, key=lambda c: [math.floor(c[0] + 0.27), math.floor(c[1] + 0.27), c[2:]]), vertices[i][4:8]   # corners that are equal but for the last digits; hardly any lies at .73
 
 
 def visible(q, colour, mul):

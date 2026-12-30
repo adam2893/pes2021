@@ -50,31 +50,6 @@ uint32_t announced(int event) {
   }
 }
 
-struct Season {
-  uint32_t first, next;   // the first day, and the first of the season after it
-  explicit Season(const World& w) {
-    const int month = w.season_month ? w.season_month : 7, year = date_year(w.date) - (date_month(w.date) < month);
-    first = make_date(year, month, 1);
-    next = make_date(year + 1, month, 1);
-  }
-  bool has(uint32_t date) const { return !is_invalid_date(date) && !date_before(date, first) && date_before(date, next); }
-};
-
-bool shown(const World& w, const Season& season, const CalendarSlot& e) {
-  if (e.type == 0 || e.type == kCalendarFreeSlot || e.param == 0xFFFF || !season.has(e.date)) return false;
-  if (e.param < 0xFFEB) return true;
-  if (e.param >= 0xFFF5 && e.date != w.date) return false;
-  constexpr int kFirstSeason = 2020;
-  switch (e.type) {
-    case 12: return date_year(season.first) != kFirstSeason;
-    case 21: return w.national_job != kNoTeam;
-    case 22: return date_year(w.date) != kFirstSeason || date_month(w.date) > 7;
-    case 27: return date_month(e.date) != date_month(season.first) || date_year(season.first) != kFirstSeason;
-    case 33: case 34: case 35: case 36: case 37: case 38: case 39: case 40: case 51: case 53: case 54: case 55: return false;
-    default: return true;
-  }
-}
-
 // The rounds of the two continental cups that show only once their draw is over: the round of 16, the quarter-finals, the semi-finals.
 bool drawn(const World& w, const Match& m) {
   if (m.reg != 4 && m.reg != 6) return true;
@@ -96,7 +71,7 @@ TextLine event_line(int event) {
 }
 
 std::vector<ScheduleDayView> season_schedule(const World& w) {
-  const Season season(w);
+  const SeasonDays season(w);
   std::vector<std::string> issues;
   const pes::scout::DayCalendar window(w, false, issues);
   std::vector<ScheduleDayView> out;
@@ -105,12 +80,10 @@ std::vector<ScheduleDayView> season_schedule(const World& w) {
     if (date_month(date) == 2 && date_day(date) == 29) continue;   // the career's calendar has none
     ScheduleDayView v;
     v.day = day_of(date);
-    const CalendarSlot* best = nullptr;
-    if (!w.calendar.empty())
-      for (const CalendarSlot& e : w.calendar[size_t(calendar_row(date))])
-        if (e.date == date && shown(w, season, e) && (!best || e.param < best->param)) best = &e;
-    if (best) {
+    v.window = window.window_open(date);
+    if (const CalendarSlot* best = calendar_shown_slot(w, date)) {
       v.event = best->type;
+      v.until_reached = best->param >= kRankToday && best->param < kRankHidden;
       v.text = v.event == 2 && !window.window_open(date) ? TextLine{kNegotiationDay, {}} : event_line(v.event);
     }
     out.push_back(std::move(v));
@@ -121,6 +94,7 @@ std::vector<ScheduleDayView> season_schedule(const World& w) {
     if (!his || m.home == kNoTeam || m.away == kNoTeam || !season.has(m.date) || !drawn(w, m)) continue;
     ScheduleDayView& v = out[size_t((calendar_row(m.date) - first + int(kCalendarRows)) % int(kCalendarRows))];
     v.match = match_view(m);
+    v.until_reached = false;
     v.round = round_text(w, m);
   }
   return out;

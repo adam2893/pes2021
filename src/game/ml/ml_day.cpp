@@ -572,6 +572,8 @@ bool stops_for_manager(const World& w, uint32_t date) {
   return event_day_status(w, date, w.duty_from, w.august_start) == 2;
 }
 
+bool stands_at_stop(const World& w) { return w.scenes_day == w.date; }
+
 void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, const MlOptions& opt) {
   DayReport local;
   DayReport& R = report ? *report : local;
@@ -593,7 +595,8 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   const bool august_step = w.august_start;
   manager_step_begins(w);
   // What the stop shows before the user proceeds: here, so that 1 July's scenes see the season the switch has built.
-  if (opt.objective_cycle) {
+  const bool passes_by = opt.person_plays && !stands_at_stop(w);
+  if (opt.objective_cycle && !passes_by) {
     if (opt.scene_answer) run_stop_scenes(w, t, opt.scene_answer, opt.manager.carries_out_dismissal, rng, R.scenes);
     else if (const int id = next_scene(w, t, R.scenes); id >= 0) throw std::logic_error("run_day: story scene " + std::to_string(id) + " waits for the manager");
   }
@@ -606,6 +609,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   std::vector<PlayedMatch> played;
   if (opt.play_match) played = play_matches_of_today(w, t, rng, opt, &R.unsupported);
   manager_goes_on(w);
+  if (opt.person_plays && !passes_by) calendar_keep_shown(w);
   if (!august_step) {
     w.scene_active = true;
     followers_proceed(w);
@@ -622,7 +626,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // daily update (which clears the flag). probes 38 and 40: the predicted flag equals the dump's on 24 of 24 stops.
   // The +4 bit 30 test is not repeated: at the stop no match dated today holds a result yet (the sim sets the bit), and a
   // World record that does is the stop's own result filled in by the caller (ml_consistency copies the user's results).
-  const bool stop_status_2 = stops_for_manager(w, w.date);
+  const bool stop_status_2 = opt.person_plays ? !passes_by : stops_for_manager(w, w.date);
 
   // +0x13C >> 6 & 0xFFF rises by one per step for every player who played (flag +0xC bit 22) in a match dated in the step,
   // capped at 3000: probe 44, 1,737 of 1,738 players on one step, the other at the cap (confirmed, 7 steps). Code not found.
@@ -818,6 +822,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   awards_day(w, t);  // EventCompeResultListener on event 11, which ML_DayDriver sends just before that caller (0x141304B3B)
   players_of_year_day(w, t, rng);
   coach_of_year_day(w, rng);
+  history_day_ends(w);
   const bool before_season = !is_invalid_date(w.season_start) && date_before(w.date, w.season_start);
   if (!before_season) {
     const UserDevPassReport ud = user_dev_pass(w, t);
@@ -1253,10 +1258,11 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // settlement below with it (both come from the one call, so the month's turn is asked for the date the step starts from).
   // ML_FameAwards_OnEvent runs just before it, in the same region.
   if (!august_step) popularity_awards_day(w, t.competitions);
-  if (w.finance.loaded && !august_step) settle_user_finance(w, t, w.day);
+  // Calendar_IsWindowMonthTurn: then the day's items are paid with the month's, not before them.
+  const bool month_settles = !w.job.took_over && t.finance.complete() && window_month_turn(w, t.competitions);
+  if (w.finance.loaded && !august_step) settle_user_finance(w, t, w.day, -1, month_settles);
   old_boys_day(w, t);
   messages_driver_day(w);
-  const bool month_turn = window_month_turn(w, t.competitions);  // Calendar_IsWindowMonthTurn
   const uint32_t old_month = w.date >> 16 & 0xFF;
   const uint32_t old_date = w.date;
   w.date = found ? next_date : date_from_day_number_impl(today + 1);
@@ -1281,7 +1287,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // not 0: it is the payout of the players' bonus clauses (pay_bonus_clauses). Item 0 is scaled first
   // (Finance_GateScale, below). The headroom is wage_headroom (loans and pending signings, B6 F2); prize money is credit_user_result.
   w.finance.month_settled = false;
-  if (w.finance.loaded && !august_step && !w.job.took_over && month_turn && t.finance.complete())
+  if (w.finance.loaded && !august_step && month_settles)
     if (const Team* u = w.user_team()) {
       auto& f = w.finance;
       int64_t sum = 0, wages = 0;
@@ -1308,8 +1314,15 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
               for (int tr : t.development.boost.traits[size_t(ph)]) if (tr == 9) { ++n; break; }
             }
         }
-        if (n) f.items[0] = finance_clamp(int64_t(float(f.items[0]) * (1.0f + 0.1f * float(n))));
+        if (n) {
+          const int32_t before = f.items[0];
+          f.items[0] = finance_clamp(int64_t(float(before) * (1.0f + 0.1f * float(n))));
+          if (f.items[0] != before) f.notice = {World::Finance::Notice::Kind::gate_raised, 10 * n};
+        }
       }
+      if (!f.first_month_told) f.notice = {World::Finance::Notice::Kind::first_month, 0};
+      f.first_month_told = true;
+      f.settled = {f.items, f.dest, f.expense, f.expense_dest, std::exchange(f.notice, {})};
       for (size_t i = 0; i < 6; ++i) {
         if (!f.items[i]) continue;
         int32_t& b = f.dest[i] == 0 ? f.transfer : f.wage;
@@ -1325,9 +1338,10 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       f.expense = 0;
       f.transfer_snapshot = f.transfer;
       f.headroom = wage_headroom(w);
-      // Then 0x14133C7E0 ends with four setters called with 0 (session 106, decompile, probable): +0x16ECBFC and +0x16ECC00 (not
-      // modelled), Finance_SetLastFee and Finance_SetWageCommitment. The ledger is not cleared.
+      // Then 0x14133C7E0 ends with four setters called with 0 (session 106, decompile, probable): +0x16ECBFC (not
+      // modelled), the last severance, Finance_SetLastFee and Finance_SetWageCommitment. The ledger is not cleared.
       f.last_fee = 0;
+      f.last_severance = 0;
       f.wage_commit = 0;
     }
   // Contract expiry: on 1 September every club player whose contract ends in August of this year leaves his club, after the
@@ -1379,6 +1393,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     }
   }
   manager_day_reached(w);
+  history_day_reached(w, t.competitions);
   if (calendar_has_event(w, 1, w.date)) {  // 1 July: a new season for the manager
     scenes_reset_season(w, t.scenes);
   }

@@ -49,6 +49,13 @@ struct ScoutOrder {
   bool within_budget = true;
 };
 bool set_scout_order(ml::World& w, size_t scout, const ScoutOrder& order);
+// The manager has read that this scout finds nobody (0x140B45940): the mark at his order goes.
+void scout_report_read(ml::World& w, size_t scout);
+
+// What an order's region is to the menu: its country (-1: the whole world or a part of it), and the competitions there that keep their clubs from season to
+// season, whose emblems stand on the map (0x140B6A6F0).
+struct ScoutArea { int country = -1; std::vector<int> competitions; };
+ScoutArea scout_area(const ml::World& w, const ScoutTables& t, uint32_t region);
 
 // The scout block of a new career: ScoutComponent_InitBlock (0x140F1C8F0) and then MLSetup_TransferSteps_Run's third pass (0x140F1DEB0), which
 // dates every record with the career's first day and makes record 0 active (kind 0) and the others inactive (kind 1). Draws nothing.

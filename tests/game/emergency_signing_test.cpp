@@ -12,8 +12,10 @@
 #include <vector>
 
 #include "ml/messages.h"
+#include "ml/player_actions.h"
 #include "ml/user_commands.h"
 #include "ml/user_offer.h"
+#include "ml/user_precheck.h"
 #include "ml/world_diff.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
@@ -217,6 +219,28 @@ int main() {
     const size_t before = none.user_team()->roster.size();
     sell(none, t, gone, buyer, rng, issues);
     CHECK(none.user_team()->roster.size() == before - 1 && count_messages(none, msg::kEmergencySigning) == 1);
+  }
+  {  // the same signing chosen by the manager in the youth player's menu: the day after, without a notice of an emergency
+    World w = start;
+    Xorshift128 rng = seed;
+    using view::NegotiationList, view::PlayerAction;
+    const auto command = view::action_command(w, PlayerAction::sign_youth, NegotiationList::youth, *youth);
+    CHECK(command && command->id == kCmdSignYouth);
+    World full = w;
+    full.deals.lists[0].resize(kMostPurchases);
+    CHECK(check_command(full, t, *command).precheck.code == 18);
+    const size_t headcount = w.user_team()->roster.size();
+    const int32_t salaries = wage_headroom(w);
+    const ValidatedCommand v = run_validated_command(w, t, *command, nullptr, &rng);
+    CHECK(v.kind == ValidatedCommand::Kind::Validated && v.report.result == CommandResult::Done && !v.report.executed);
+    CHECK(!in_club(w, *youth) && w.deals.queued.size() == 1 && wage_headroom(w) == salaries - offer_wage(start, t.development, *youth, w.manager_club));
+    const auto actions = view::player_actions(w, t, NegotiationList::youth, *youth);
+    CHECK(actions && actions->transfer.empty());
+    CHECK(run_validated_command(w, t, *command, nullptr, &rng).kind == ValidatedCommand::Kind::Rejected && w.deals.queued.size() == 1);
+    CHECK(v.report.activation == date_from_day_number(day_number(w.date) + 1));
+    run_due_user_deals(w, t, v.report.activation, nullptr, &issues, &rng);
+    CHECK(in_club(w, *youth) && w.user_team()->roster.size() == headcount + 1 && (w.players[*youth].w13c & 0xF) == 0);
+    CHECK(count_messages(w, msg::kEmergencySigning) == 0);
   }
   std::printf(fails ? "emergency_signing_test: %d failed\n" : "emergency_signing_test: ok\n", fails);
   return fails ? 1 : 0;

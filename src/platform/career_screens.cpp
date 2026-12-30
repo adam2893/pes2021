@@ -13,6 +13,7 @@ using view::kNoTeam;
 
 // Numbers in the game's text files.
 constexpr uint32_t kJanuary = 1638812, kRank = 1638552;
+constexpr uint32_t kTransferWindow = 1638977;
 constexpr uint32_t kDate = 7078092, kMonthDay = 7078093, kMonthList = 17694856, kTime = 7078117, kHashtag = 3342528;
 
 std::string grouped(uint64_t n) {   // 385,479
@@ -148,6 +149,62 @@ std::vector<pes::screens::ScheduleDay> CareerScreens::schedule(const std::vector
     }
   }
   return out;
+}
+
+pes::screens::CalendarContent CareerScreens::calendar(uint32_t from, uint32_t to) const {
+  using Content = pes::screens::CalendarContent;
+  using Picture = pes::screens::CalendarPicture;
+  const std::vector<view::ScheduleDayView> season = view::season_schedule(world());
+  const std::vector<pes::screens::ScheduleDay> shown = schedule(season);
+  const long n = long(season.size());
+  const auto row = [&](uint32_t date) {
+    const view::Day day = view::day_of(date);
+    for (long i = 0; i < n; ++i) if (season[size_t(i)].day.month == day.month && season[size_t(i)].day.day == day.day) return i;
+    return 0L;
+  };
+  const auto ring = [&](long i) { return size_t((i % n + n) % n); };
+  const long today = row(to);
+  Content c;
+  c.passed = ring(today - row(from));
+  if (c.passed > Content::kMost) c.passed = 1;   // as the original, which has room for no more
+  const long first = today - long(c.passed);
+  const auto picture = [&](long i) {
+    const view::ScheduleDayView& v = season[ring(i)];
+    const pes::screens::ScheduleDay& d = shown[ring(i)];
+    Picture p{Picture::Kind::none, 0, d.text, 0, d.teams, d.names};
+    if (v.match) {
+      p.kind = Picture::Kind::match;
+      p.ground = 5;   // 6 for a meeting of rivals (UI-P23)
+      p.competition = d.competition;
+    } else if (v.event) {
+      p.kind = Picture::Kind::event;
+      switch (v.event) {
+        case 2: case 9: p.ground = 1; break;
+        case 13: case 26: p.ground = 14; break;
+        case 12: p.ground = 15; break;
+        case 27: case 28: case 29: case 30: case 48: p.ground = 4; break;
+        case 21: case 22: p.ground = 3; break;
+        default: break;
+      }
+    }
+    return p;
+  };
+  for (long i = 0; i < long(Content::kLead + c.passed + 2 * Content::kSheet); ++i) {
+    const long at = first - long(Content::kLead) + i;
+    const view::ScheduleDayView& v = season[ring(at)];
+    Content::Day& d = c.days.emplace_back();
+    d.day = v.day.day;
+    if (at >= 0 && at < n) {   // the days of another season stand without what is on them
+      d.icon = shown[size_t(at)].icon;
+      d.competition = shown[size_t(at)].competition;
+    }
+    d.title = shown[ring(at)].month;
+    if (v.window) d.title += " / " + s_.names.text(kTransferWindow);
+  }
+  c.first = picture(first);
+  c.last = picture(today);
+  c.last_comes_late = season[size_t(today)].until_reached;
+  return c;
 }
 
 std::vector<pes::screens::MailRow> CareerScreens::mails(const std::vector<size_t>& box) const {

@@ -178,6 +178,12 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   const auto tactics = career_tactics(vfs, exe);
   if (!tactics.empty() && read_tactic_options(exe).empty()) c.issues.push_back("the options of the coaches' tactics were not found in the executable");
   auto assign = career_assignments(vfs);
+  {
+    std::map<std::pair<uint32_t, uint32_t>, uint16_t> shirts;
+    for (const auto& [team, squad] : assign)
+      for (size_t k = 0; k < squad.roster.size(); ++k) shirts.emplace(std::pair{team, squad.roster[k]}, squad.shirts[k]);
+    pes::ml::creation_shirts(w, shirts);
+  }
   if (rating.complete()) {
     std::map<uint32_t, uint32_t> record;
     for (size_t i = 0; i < w.players.size(); ++i) record.emplace(w.players[i].id30, uint32_t(i));
@@ -277,7 +283,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   c.training_growth = w.training;
   std::vector<uint32_t> user_before;
   if (const pes::ml::Team* u = w.user_team()) user_before = u->roster;
-  c.squads = pes::ml::return_expired_loans(w.players, w.teams, rosters, cs.season_start);
+  c.squads = pes::ml::return_expired_loans(w, rosters, cs.season_start);
   {  // each move's FUN_140F17A60: the moved player's phase after the move
     std::map<uint32_t, uint32_t> index;
     for (uint32_t i = 0; i < w.players.size(); ++i) index.emplace(w.players[i].id30, i);

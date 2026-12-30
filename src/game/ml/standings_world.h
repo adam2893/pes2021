@@ -13,6 +13,7 @@
 namespace pes::ml {
 
 // The team's slot of the regulation, or nullptr when it has none.
+bool plays_in(const World& w, const Team& t, int reg);   // it has a slot for the regulation or stands in its list of teams
 const pes::competition::CompetitionSlot* competition_slot(const Team& t, int reg);
 pes::competition::CompetitionSlot* competition_slot(Team& t, int reg);
 

@@ -23,6 +23,10 @@ struct ListedCompetition {
   bool operator==(const ListedCompetition&) const = default;
 };
 std::vector<ListedCompetition> competitions_of(const World& w, int category);
+std::vector<ListedCompetition> own_competitions(const World& w);   // of the manager's club; empty without one
+// Where the figures of a match are counted (0x140B0BE00): with its league, and the league that a split round belongs to; those of a cup with the whole competition.
+std::vector<ListedCompetition> counted_in(const World& w, int regulation);
+void sort_competitions(const World& w, std::vector<ListedCompetition>& list);   // as the pages list them (0x140EAE260)
 std::vector<uint32_t> competition_teams(const World& w, const ListedCompetition& c);
 
 enum class CompetitionPage : uint8_t { win_loss = 0, rankings = 1, group_stage = 2, fixtures = 6, goals = 7, assists = 8, regulations = 9, titles = 10, team = 11, players = 12 };

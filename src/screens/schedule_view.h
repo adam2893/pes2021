@@ -26,6 +26,8 @@ struct ScheduleDay {
   std::optional<std::array<std::string, 2>> goals;
 };
 
+const char* icon_label(ScheduleDay::Icon icon);   // how the layouts call it
+
 struct Opponent {
   uint32_t team = 0;
   std::string name;

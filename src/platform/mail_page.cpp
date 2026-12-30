@@ -23,7 +23,7 @@ class MailPage : public Page {
   std::vector<ui::ButtonHint> hints() const override { return {{ui::kReturnButton, pages_.text(kReturn)}}; }
 
  private:
-  // The original marks a mail as read when it gets the focus (0x140B43AD0); that the first one is read as the page opens is a guess.
+  // The original marks a mail as read when it gets the focus (0x140B43AD0); the first one as the page opens (seen in the running original, 30 December 2026).
   void read() {
     if (box_.empty()) return;
     const size_t at = box_[view_.focus()];

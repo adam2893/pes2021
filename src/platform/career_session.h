@@ -8,6 +8,7 @@
 
 #include "file_storage.h"
 #include "ml/career.h"
+#include "ml/player_search.h"
 #include "ml/save_slots.h"
 #include "pc/career_names.h"
 #include "vfs/vfs.h"
@@ -27,6 +28,7 @@ struct CareerSession {
   CareerNames names;
   pes::ml::Career career;          // his matches are played by the stand-in unless the owner sets another play_match
   std::string manager;             // his name
+  pes::ml::view::SearchMemory search;   // of this career, never saved
   bool open = false, unsaved = false;
   int slot = 1;                    // of the last save or load
 

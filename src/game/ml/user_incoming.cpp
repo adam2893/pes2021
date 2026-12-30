@@ -22,10 +22,7 @@ void post_incoming_offer(World& w, const MlTables& t, const Contract& tc, std::v
   const std::optional<bool> cap = pays_fee_cap(w, t, &tc);
   if (!cap) issues.push_back("incoming offer: the fee cap is not decidable; message 0x52 not posted");
   else if (*cap) post(amount_message(msg::kFeeCapOffer, tc.fee_first));
-  // sub_140EE8770: no fee, no exchange player, and the player's tracker state 2 or 3.
-  const auto st = w.deals.entry_state.find(tc.player);
-  if (tc.fee_first <= 0 && tc.members.empty() && st != w.deals.entry_state.end() && (st->second == 2 || st->second == 3))
-    post(amount_message(msg::kFreeAgreement, tc.fee_first));
+  if (leaves_for_nothing(w, &tc)) post(amount_message(msg::kFreeAgreement, tc.fee_first));
 }
 
 }  // namespace

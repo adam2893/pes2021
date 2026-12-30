@@ -127,6 +127,8 @@ struct ScheduleDayView {
   TextLine round;                 // of the match (round_text)
   int event = 0;                  // the number of the calendar's event; 0: none
   TextLine text;                  // of the event
+  bool window = false;            // a transfer window is open
+  bool until_reached = false;     // the page of the passing days shows this event only once the day has come (0x140B00E20)
 };
 std::vector<ScheduleDayView> season_schedule(const World& w);   // 365 days from the first of the month in which the career's year begins
 TextLine event_line(int event);  // the words of a calendar event; text 0 when it has none
@@ -156,6 +158,7 @@ struct TalkView {
     uint32_t other = kNoTeam;                                          // the other side; kNoTeam: the player himself
     uint16_t contract = 0;                                             // its number, for a command about it
     uint64_t mark = 0;                                                 // changes with every new offer and answer
+    bool in_force = false;                                             // the deal is done and waits for its day
     bool personal = false;                                             // terms with the player, else with a club
     int64_t fee = 0;                                                   // with a club
     Day loan_until;                                                    // a loan, else a transfer
@@ -165,6 +168,7 @@ struct TalkView {
     Day contract_until;                                                // with the player
     int64_t salary = 0, release_fee = 0;
     std::array<int64_t, 4> bonuses{};                                  // appearance, win, goal, clean sheet
+    std::optional<int64_t> before;                                     // the fee or the salary of the round before
   };
   std::vector<Terms> terms;
 };
@@ -210,6 +214,7 @@ std::vector<ObjectiveView> objectives_view(const World& w);
 // The three scouts; empty when the career has none. The numbers of a scout's order are those of its command.
 struct ScoutView {
   bool active = false, keeps_limits = false;
+  bool nobody = false, news = false;      // he finds nobody for this order; something the manager has not seen
   uint32_t group = 0, position = 0, region = 0, mode = 0;
   struct Found { uint32_t player = 0; Day day; };
   std::vector<Found> found;
@@ -217,7 +222,7 @@ struct ScoutView {
 std::vector<ScoutView> scouts_view(const World& w);
 
 // The players the manager's club has lent out.
-struct LentView { uint32_t player = 0, to = kNoTeam; Day until; };
+struct LentView { uint32_t player = 0, to = kNoTeam; Day until; std::optional<int64_t> option; };   // option: what the club may buy him for
 std::vector<LentView> lent_view(const World& w);
 
 // The player a stored reference names; nothing when it names none.

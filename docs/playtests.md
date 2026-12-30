@@ -11,6 +11,56 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
+## UI-4: running the club (done by the user 31 December 2026; tasks 1 to 9 passed, task 10 not met)
+
+- **Milestone:** UI-4 (`docs/ui4-plan.md`). About 30 minutes; the tasks can be done in any order and in parts.
+- **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-4/play.sh`. Its own folder `saves` holds a new career with Anderlecht (1 July 2020) in place 1 and the same career on 31 August 2020, the last day of the transfer window, in place 2. Your other careers are not touched.
+- **What it is:** the original's pages for transfers, scouts, training, money, the manager and the club, built from your own game files. Buttons as in UI-3; "Y" (keyboard W) opens the mailbox, LB / RB and LT / RT turn pages and lists.
+
+| # | Task | Expected |
+|---|---|---|
+| 1 | Load place 1; open some pages for the first time (Player Status, Skill Training, Club Performance) | a letter of the staff explains each page, once in the career |
+| 2 | "Next" to 1 August. "Team Management", "Negotiations", "Advanced Search": look for a player, send him an offer; ask for another one on loan | the offer page with its bars; afterwards the staff's letter |
+| 3 | "Next" for a few stops; look at "Other Teams" and the mailbox | answers come after some days; accept, ask for other terms, or end the talks |
+| 4 | "My Team": renew a contract; open "Transfer Policy" of another player; release one you do not need | a question before the release, with what it costs |
+| 5 | "Scouting": give a scout an order | the six settings with the map; players found after some days |
+| 6 | "Training", then "Skill Training": change one player's training, let one learn a skill | the change stands in the list |
+| 7 | "Manager's Office": account, budget settings, "Management Career" with favourites, "Manager Offers" | figures of your club; tick a favourite player |
+| 8 | "My Team Info": Player Status, Team Role List, Club Performance. "Team Management": exchange two shirt numbers | the numbers have changed sides |
+| 9 | Load place 2: "Skip One Hour", make an offer, go on to the end of the day | the letter with the clock; offers cost hours; at the end a question |
+| 10 | If an offer pays the full release fee, or a player leaves for nothing: "Next" | a question first: "Return" or "Accept Offer". It may not happen in your test |
+
+- **Known limits, please ignore:** no sound; pages appear without movement (UI-6); no 3D figures, films, news or diary; no marks for something new; the sports director makes no comment; the development sheet and the two pages for tactics say that they are missing; the match is played by a stand-in; game plan, rankings and system settings are not there yet (UI-5, UI-6).
+- **Please note:** anything that behaves differently from PES 2021, with the page it was on; a screenshot helps.
+
+**Verdict (user, 31 December 2026):** tasks 1 to 9 passed "as far as I could tell", with no unexpected behaviour. **Task 10 was not met and stays unverified by hand** (register UI-P25).
+
+| Dimension | Verdict |
+|---|---|
+| Automated correctness | pass s160b: 247 of 247 tests, all ten careers identical to the references |
+| Fidelity to the original | 94 pictures compared, exceptions named; 16 of 26 screens lack something (`docs/ui4-plan.md` section 5) |
+| Integration | a transfer window by buttons equals the typed one, 58 of 58 |
+| Play | passed for tasks 1 to 9; task 10 open |
+
+## UI-4, first part: the calendar between two stops (done by the user 30 December 2026: fine)
+
+- **Verdict (user, build 6438165a):** "okay, done, i think its fine?" No differences named; whether the optional comparison beside the original (task 5) was done was not said.
+
+- **Milestone:** UI-4, first item (UI-P23, found by the user in the play test of UI-3). About 5 to 10 minutes.
+- **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-4-calendar-fixed/play.sh`. Its own folder `saves` holds a copy of a new career with Anderlecht (1 July 2020) in place 1.
+- **What it is:** the page "Advance Time" of PES 2021 with its movement, built from your own game files. Buttons as in UI-3.
+
+| # | Task | Expected |
+|---|---|---|
+| 1 | Load place 1, "Advance Time", "Next" | 1 August comes without the calendar, as in the original on the first day of a season |
+| 2 | "Next" again, several times, to the first match (22 August) | the career goes from 1 to 16, 21 and 22 August, as the original does; the calendar slides in, the light goes from day to day, the picture above changes, the page goes by itself; a day of negotiations gets its icon a moment after the light has arrived |
+| 3 | "My Team Info", "Schedule", scroll up to 1 August | "Negotiation Day" stands on the days the career stopped on, and on no other day of the window |
+| 4 | "Skip Match", then "Next" | results, table, then the calendar with the next event |
+| 5 | If you like: the same steps in the original beside it | the same order, speed and pictures |
+
+- **Found by the user in the first build (`ui-4-calendar`), repaired:** the career stopped on every day of the transfer window, so every day kept "Negotiation Day". Now only days on which something waits for you are stops.
+- **Known limits, please ignore:** no sound; a match against a rival has the ordinary picture; the other pages still appear without movement (UI-6); news and films are missing as before.
+
 ## UI-3: a month of a career on the original's screens (done by the user 30 December 2026; works, presentation incomplete)
 
 - **Milestone:** UI-3, the first playable career (`docs/ui3-plan.md`). About 25 minutes.

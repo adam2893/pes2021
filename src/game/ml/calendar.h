@@ -57,6 +57,23 @@ void calendar_refill(World& w, const CompetitionTables& t, uint32_t today);
 // has go, his new league's come, over all days of the season that contains today. Call it with the new club set. Without a club in a league nothing goes.
 void calendar_new_club(World& w, const CompetitionTables& t);
 
+// The ranks of a slot (CalendarSlot::param), the lowest of a day is the one shown: from kRankToday it shows only on its own day, from
+// kRankFirstConditional only under the event's condition, kRankHidden never. A stop's event that has been shown gets kRankKept.
+inline constexpr uint16_t kRankKept = 0xFFE1, kRankFirstConditional = 0xFFEB, kRankToday = 0xFFF5, kRankHidden = 0xFFFF;
+
+// The days of the career's season that contains today.
+struct SeasonDays {
+  uint32_t first, next;   // the first day, and the first of the season after it
+  explicit SeasonDays(const World& w);
+  bool has(uint32_t date) const;
+};
+
+// The event a page shows on a day (Calendar_ChooseShownSlot 0x141516880, 0x14151EEE0); null: none.
+const CalendarSlot* calendar_shown_slot(const World& w, uint32_t date);
+
+// The manager leaves the stop: its shown event stays visible for the season (ML_DayStep_RefreshTodayEvents 0x141306BF0). Read by the pages only.
+void calendar_keep_shown(World& w);
+
 // Test and constructor helper: puts {type, param, date} into the first free slot of the date's row (no duplicate of type and date).
 void calendar_add(World& w, int type, uint32_t date, uint16_t param = 0xFFFF);
 // Test helper: frees every slot of `type`.

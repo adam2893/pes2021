@@ -257,6 +257,7 @@ std::vector<Country> parse_countries(const uint8_t* d, size_t n) {
   for (size_t i = 0; i < out.size(); ++i) {
     const uint8_t* r = &raw[i * kCountrySize];
     out[i].id = uint16_t(bit_field(r, kCountrySize, 10, 9));
+    out[i].place = uint16_t(bit_field(r, kCountrySize, 0, 10));
     out[i].region = r[4];
     out[i].confederation = r[5];
     for (const auto& [language, at] : kNames) out[i].names.emplace(language, cstr(&r[at], 0x46));

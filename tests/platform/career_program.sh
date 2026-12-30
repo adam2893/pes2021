@@ -25,6 +25,10 @@ match
 results
 news
 finances
+budgets
+budgets 1
+budgets 1
+budgets 8
 objectives
 offers
 scouts
@@ -88,6 +92,15 @@ player $MAN
 skill $MAN
 skill $MAN 500
 skill $MAN off
+shirt
+shirt $MAN 77
+shirt $MAN
+shirt
+favourites $MAN
+favourites $MAN
+favourites
+favourites $MAN off
+favourites $MAN off
 list $MAN transfer above
 list $MAN off
 renew $MAN
@@ -110,6 +123,11 @@ has "$W/second.out" '^Failed: save file: the slot is empty'
 has "$W/second.out" 'training: .* 3, .* 2'
 has "$W/second.out" '^Refused: there are five points to give'
 has "$W/second.out" '^Refused: no such skill'
+has "$W/second.out" '^Refused: a favourite plays for you'
+has "$W/second.out" ' has the number 77\.'
+has "$W/second.out" "^   77  #$MAN "
+has "$W/second.out" '^Refused: shirt <player> <number>'
+has "$W/second.out" 'from tomorrow on'
 has "$W/second.out" 'abilities: Offensive Awareness [0-9]+'
 has "$W/second.out" '^Refused: he plays for you'
 has "$W/second.out" '^Refused: the open career has changed'
@@ -144,6 +162,7 @@ next
 exercise leandro silva
 exercise 3246
 next 2
+answer 2
 player 3246
 ask 100
 take 100
@@ -209,6 +228,14 @@ sed -n 's/^    role [1-6]: //p' "$W/tactics.own" | while read -r who; do awk '/^
 [ ! -s "$W/tactics.strangers" ] || { echo "a taker is not in the squad: $W/tactics.strangers"; fails=$((fails + 1)); }
 [ "$(grep -cE '^[0-9a-f]{16}$' "$W/tactics.out")" = 2 ] && [ "$(grep -E '^[0-9a-f]{16}$' "$W/tactics.out" | uniq | wc -l)" -eq 1 ] || { echo "looking at the tactics changed the career"; fails=$((fails + 1)); }
 
+# The end of a contract: only with the word for it, and the player is gone then.
+printf '%s\n' 'new 101 seed=5 seed2=6' 'release xhaka' 'release xhaka sure=yes' 'release xhaka sure=yes' squad 'exit sure=yes' > "$W/release.txt"
+play "$W/release.txt" "$W/release.out"; [ $? = 0 ] || { echo "the session with the release failed"; fails=$((fails + 1)); }
+awk '/^> squad$/ {f = 1; next} /^> / {f = 0} f' "$W/release.out" > "$W/release.squad"
+[ "$(grep -c '^Done' "$W/release.out")" = 1 ] || { echo "not one release: $W/release.out"; fails=$((fails + 1)); }
+has "$W/release.squad" 'LENO'
+not "$W/release.squad" 'XHAKA'
+
 # No command of the list is left out of these scripts.
 for c in $(sed -n '/^> help/,/^> status/s/^  \([a-z][a-z]*\) .*/\1/p' "$W/first.out"); do
   grep -qE "^$c( |$)" "$W"/*.txt || { echo "no script types \"$c\""; fails=$((fails + 1)); }
@@ -247,4 +274,10 @@ sed 's/"report":"1 /"report":"2 /' "$1" > "$W/version.txt"
 has "$W/version.out" '^Failed: a match report of version 2; this program reads version 1'
 sed 's/^chance .*/chance 1/' "$1" > "$W/other.txt"
 "$HOST" --data "$DATA" --career --saves "$W/other" --script "$W/other.txt" > "$W/other.out" 2>&1; [ $? = 2 ] || { echo "a changed log was not noticed"; fails=$((fails + 1)); }
+# The stops of the transfer window: the days between them pass without one. The original, filmed with the same club and settings (30 December 2026), stops on
+# 1, 16, 21 and 22 August. After the first match a scouting report, which comes by chance, can add a stop.
+{ echo 'new 174 seed=5 seed2=6'; for i in 1 2 3 4; do printf 'next\nanswer 2\nanswer 2\nanswer 2\n'; done; echo 'quit sure=yes'; } > "$W/stops.txt"
+play "$W/stops.txt" "$W/stops.out"
+STOPS=$(grep -E '^2020-[0-9-]+$' "$W/stops.out" | tr '\n' ' ')
+[ "$STOPS" = "2020-08-01 2020-08-16 2020-08-21 2020-08-22 " ] || { echo "other stops than the original: $STOPS"; fails=$((fails + 1)); }
 [ $fails = 0 ] && echo "career program: ok"; exit $fails

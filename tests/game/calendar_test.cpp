@@ -102,6 +102,25 @@ int main() {
     fill_calendar(g, t1.competitions, make_date(2023, 7, 1), calendar_row(make_date(2023, 7, 1)), 1, true);
     CHECK(!calendar_has_event(g, 1, make_date(2023, 7, 1)));
 
+    // The event of a day that a page shows, and what a stop leaves behind.
+    {
+      World h;
+      h.date = make_date(2020, 8, 1);
+      for (int day : {1, 2, 3}) calendar_add(h, 9, make_date(2020, 8, day), 0xFFF5);
+      calendar_add(h, 59, make_date(2020, 8, 1), 0xFFFF);
+      CHECK(calendar_shown_slot(h, h.date)->type == 9);
+      CHECK(!calendar_shown_slot(h, make_date(2020, 8, 2)));      // only on its own day
+      calendar_keep_shown(h);
+      h.date = make_date(2020, 8, 3);
+      CHECK(calendar_shown_slot(h, make_date(2020, 8, 1)) && calendar_shown_slot(h, make_date(2020, 8, 1))->param == kRankKept);
+      CHECK(!calendar_shown_slot(h, make_date(2020, 8, 2)));      // no stop there
+      calendar_add(h, 1, h.date, 1);
+      calendar_keep_shown(h);
+      CHECK(calendar_shown_slot(h, h.date)->param == 1);          // shown on every day anyway: untouched
+      h.date = make_date(2021, 7, 1);
+      CHECK(!calendar_shown_slot(h, make_date(2020, 8, 1)));      // another season
+    }
+
     // CR-6: the dated table round-trips through both save kinds and is hashed.
     const pes::competition::Xorshift128 rng{{1, 2, 3, 4}};
     for (const bool session : {false, true}) {

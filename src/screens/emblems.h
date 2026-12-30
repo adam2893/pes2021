@@ -16,6 +16,10 @@ std::string team_emblem(ui::Library& lib, uint32_t team, float width, Ground gro
 // `competition`: the emblem's number (of the competition's record), 0 = none.
 std::string competition_emblem(ui::Library& lib, uint32_t competition, float width, Ground ground = Ground::dark);
 
+// A player's portrait by his number; a player the career has made shows the one of the player he is made from, one without a portrait the original's
+// picture for that (0x140E6C600).
+std::string player_picture(ui::Library& lib, uint32_t player);
+
 // Whether a club's colour is so light that what stands on it has to be black.
 struct ClubColour { uint8_t r = 0, g = 0, b = 0; };
 Ground ground_of(ClubColour c);

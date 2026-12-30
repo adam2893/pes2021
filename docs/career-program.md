@@ -148,7 +148,7 @@ Whether the career starts in July or in August follows from the club's league, a
 
 | Command | What it does |
 |---|---|
-| `next [n]` | on to the next stop, or `n` stops |
+| `next [n] [accept=yes]` | on to the next stop, or `n` stops; days on which nothing waits for you pass by. An offer that cannot be refused (full release fee, or free at the end of a contract) has to be accepted first: in the talks, or all together with `accept=yes` (also with `hour` and `go`) |
 | `hour` | on a transfer deadline day: one hour passes |
 | `go <date>` | on to a date; stops earlier when a scene, an answer in talks or the transfer deadline day needs you |
 | `answer <1, 2 or 3>` | answers the scene that waits; until then only looking is possible |
@@ -173,17 +173,26 @@ hour pass without doing anything, `next` ends the day.
 | `offers` | all talks about players: `b1` you buy, `s1` you sell, `r1` a renewal. Talks keep their number until they end; after `load` they are numbered afresh |
 | `scouts`, `jobs` | your scouts and what they found; who offers you a post |
 
+**Money**
+
+| Command | What it does |
+|---|---|
+| `budgets [<line>]` | shows which budget takes gate receipts, sales, prizes, the owner's bonus and contract options; with the number of a line, that one goes to the other budget from now on |
+| `shirt [<player> <number>]` | a player's number, exchanged with whoever has it; without them: who has which number |
+| `favourites [<player> [off]]` | your favourite players, eleven at most; one is registered from the next day on, and his page keeps his diary |
+
 **Players**
 
 | Command | What it does |
 |---|---|
 | `buy <player> [exchange=<player>]` | offers for a player; with a player of yours in exchange |
-| `loan <player> [term=short] [option=yes]` | asks for him on loan, for half a season with `term=short`, with an option to buy |
+| `loan <player> [term=short] [option=yes] [option-salary=]` | asks for him on loan, for half a season with `term=short`, with an option to buy (`option=` also takes a fee) and his salary then |
 | `exercise <player>` | buys a player you have on loan by that option |
 | `accept <talks>` | agrees: the purchase that was accepted, an offer for your player, a renewal |
 | `counter <talks> [fee=] [salary=] [until=] [release=] [appearance=] [win=] [goal=] [cleansheet=] [exchange=] [option=]` | a new offer; what you leave out stays |
 | `end <talks>` | breaks talks off |
-| `renew <player> [salary=] [appearance=] [win=] [goal=] [cleansheet=]` | offers your player a new contract; without terms, the ones the game proposes |
+| `release <player> sure=yes` | ends a player's contract today; the severance comes from the transfer budget |
+| `renew <player> [salary=] [until=] [release=] [appearance=] [win=] [goal=] [cleansheet=]` | offers your player a new contract; without terms, the ones the game proposes |
 | `refuse <talks>` | lets a contract run out |
 | `list <player> transfer`, `loan`, `above`, `refuse` or `off` | on the transfer or loan list, only offers above his value, no offers, or none of it |
 
@@ -208,7 +217,7 @@ As in the original:
 | `train <player>` | lists what he can train |
 | `train <player> <number>` | trains him towards a playing style; 0 is balanced |
 | `train <player> shooting=2 speed=3` | focused training: five points on `shooting`, `passing`, `dribbling`, `defence`, `speed`, `strength`, `goalkeeping` |
-| `skill <player>`, `skill <player> <number, or off>` | lists the skills he can learn; the one he learns now, one player at a time. The original's menu may offer fewer |
+| `skill <player>`, `skill <player> <number, or off>` | lists the skills he can learn; the one he learns now, one player at a time; who can learn what is the original's rule |
 | `scout <1, 2 or 3> [on or off] [group=] [position=] [area=] [by=] [budget=]` | a scout's orders; `scouts` shows them, and a wrong word lists the right ones |
 
 **Your posts**

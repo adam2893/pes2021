@@ -269,6 +269,9 @@ pes::team::TrainingTables read_training_tables(const std::string& exe) {
   const std::string skills = pe_read(exe, 0x1428C2EB0, 48 * 8);
   for (size_t i = 0; i < skills.size() / 8; ++i)
     if (const uint32_t id = pe_u32(skills, i * 8); id >= 60 && id < 108) t.skill_sessions[id - 60] = int32_t(pe_u32(skills, i * 8 + 4));
+  const std::string needs = pe_read(exe, 0x1429843F0, 88 * 12), before = pe_read(exe, 0x142984810, 6 * 8);
+  for (size_t i = 0; i < needs.size() / 12; ++i) t.skill_needs.push_back({int32_t(pe_u32(needs, i * 12)), int32_t(pe_u32(needs, i * 12 + 4)), int32_t(pe_u32(needs, i * 12 + 8))});
+  for (size_t i = 0; i < before.size() / 8; ++i) t.skill_before.push_back({int32_t(pe_u32(before, i * 8)), int32_t(pe_u32(before, i * 8 + 4))});
   const std::string kinds = pe_read(exe, 0x142983D90, 156 * 8);  // the rows of the 21 styles; the others are answered without the table
   for (size_t i = 0; i < kinds.size() / 8; ++i)
     if (const uint32_t kind = pe_u32(kinds, i * 8); kind >= 1 && kind <= 21) t.kind_positions.push_back({int32_t(kind), int32_t(pe_u32(kinds, i * 8 + 4))});

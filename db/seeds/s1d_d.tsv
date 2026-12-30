@@ -20,7 +20,7 @@
 0x14153b020	SkillTraining_SquadBonus	probable	no	0x14153B360 (own trait 2: -10) + 0x14153B050 (club has a player with trait 3: -5) (decompile)
 0x14153b050	SkillTraining_ClubTraitBonus	probable	no	-5 when a player of the club has trait 3 in his role's row (decompile)
 0x14153b360	SkillTraining_OwnTraitBonus	probable	no	-10 when the player's role has trait 2 (decompile)
-0x140c7afd0	UI_PlayerList_OnChoose	probable	no	(list): what choosing a player does, by the list's kind (+0x90): skill training clears every target of the user table and sets the chosen one; kind 11 (exchange player) turns down who retires, is moving, is in other offers or in open talks (decompile, both read in session 149 and before; the other kinds not)
+0x140c7afd0	UI_PlayerList_OnChoose	probable	no	(list): what choosing a player does, by the list's kind (+0x90): skill training clears every target of the user table and sets the chosen one; kind 11 (exchange player) turns down who retires, is moving, is in other offers or in open talks (decompile, both read in session 149 and before; the other kinds not); the refusals of kind 11 and their texts 17891423, 18154045, 17891616, 17891422, 17891615 read 2026-12-30
 0x140bad520	Menu_SkillTraining_SetTargetB	probable	no	the same from a second screen (decompile)
 0x140f786e0	AppearanceBonusOption_IsDue	probable	no	the current match is played, the player's club is in it and his entry has the played bit (disassembly; probes 51 and 114: 13 payments)
 0x140f795e0	GoalBonusOption_IsDue	probable	no	as the appearance option for an entry with a goal or more; not on loan (disassembly; probes 51 and 114)
@@ -30,7 +30,7 @@
 0x140f776d0	ContractOption_RunIfDueB	probable	no	slot +0x60 true -> slot +0x68; the resale option answers false there too, so its share is never paid (disassembly)
 0x140f21560	Contract_RunMatchOptions	probable	no	ContractOption_RunIfDueB for each live option of a contract (disassembly)
 0x140f56b80	ContractStation_PayMatchBonuses	probable	no	Contract_RunMatchOptions for each contract of status 5; first part of MLDay_TrackerComponentsStep (disassembly)
-0x140ac7170	Menu_Squad_MarkPlayer	guess	no	a list screen's input: sets flag 8 of the player's entry in the 80 at EditData +0x1719B84, which 0x140FCD5D0 turns into message 0x3A (disassembly, part)
+0x140ac7170	Menu_Squad_MarkPlayer	probable	no	confirm in the list of favourite players: sets or clears flag 8 of the entry in the 80 at EditData +0x1719B84, which the next day turns into a registered favourite; asks before a registered one is given up (decompile; seen in the lab game)
 0x1414bc960	DevEntries_GetByIndex	probable	no	entry i of 80 (0x15FC bytes each) at EditData +0x1719B84 (disassembly)
 0x140fd41a0	SpecialTitleSet_DecideByRating	probable	no	slot 2 of mode::offline::SpecialTitleSet*: every player of the region's leagues by rating + class, first three decided and published (decompile; run in spec_players_of_year.py)
 0x140fd40e0	SpecialTitleSetUEFA_Record	probable	no	kind 1 of the six lists at EditData +0x1824478; vtable 0x1427FF3A8 (RTTI)

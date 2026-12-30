@@ -36,12 +36,17 @@ constexpr uint32_t kPalette[] = {   // 0xAABBGGRR
 constexpr int kFontColours[] = {0, 43, 61, 42, 1, 9, 17, 25, 33, 45, 73, 74, 75, 76};
 
 // Codes in a text: 0x11 and a letter. 'c' and eight hexadecimal digits (red, green, blue, alpha; small letters) set the
-// colour, 's' ends it (probable). The original has twelve more (pictures of buttons, spaces, sizes): not supported, false.
+// colour, 's' ends it (probable), 'i' and a digit set how far the lines after it are indented. The original has eleven more (pictures of buttons, spaces, sizes): not supported, false.
 constexpr char kCode = 0x11;
-bool read_code(std::string_view s, size_t& i, std::optional<Colour>& colour) {
+bool read_code(std::string_view s, size_t& i, std::optional<Colour>& colour, int& indent) {
   const char kind = i + 1 < s.size() ? s[i + 1] : '\0';
   i += 2;
   if (kind == 's') { colour.reset(); return true; }
+  if (kind == 'i') {   // 0x140E29A30: 24 units each
+    const char c = i < s.size() ? s[i++] : '\0';
+    indent = c >= '0' && c <= '9' ? 24 * (c - '0') : 0;
+    return true;
+  }
   if (kind != 'c' || i + 8 > s.size()) return false;
   uint8_t v[4] = {};
   for (size_t k = 0; k < 8; ++k, ++i) {
@@ -94,7 +99,8 @@ TextLayout layout_text(std::string_view s, float x, float y, float width, const 
   struct Letter { const wfnt::Glyph* g; int font; std::optional<Colour> colour; };
   std::optional<Colour> colour;   // from a code in the text
   std::vector<std::vector<Letter>> lines(1);
-  std::vector<int> widths(1, 0);
+  std::vector<int> widths(1, 0), starts(1, 0);   // starts: how far each line is indented, part of its width
+  int indent = 0;
   out.line_start.push_back(0);
   const int room = width > 0 ? int(std::ceil(width / st.scale)) : 0;   // the original lays out in whole font units
   const bool wraps = st.wrap && room > 0;
@@ -104,7 +110,7 @@ TextLayout layout_text(std::string_view s, float x, float y, float width, const 
   char32_t word_first = 0;
   struct Break { size_t letters; int width; size_t start; };
   std::optional<Break> back;      // after the last blank in the later part of the line
-  const auto new_line = [&](size_t start) { lines.emplace_back(); widths.push_back(0); out.line_start.push_back(start); back.reset(); };
+  const auto new_line = [&](size_t start) { lines.emplace_back(); widths.push_back(indent); starts.push_back(indent); out.line_start.push_back(start); back.reset(); };
   // The last word before a line's end, or one that begins with a sign that no line may begin with, may stand out by a tenth; the text is made narrower then.
   const auto end_word = [&](bool last) {
     const int total = widths.back() + word_width;
@@ -127,7 +133,7 @@ TextLayout layout_text(std::string_view s, float x, float y, float width, const 
       widths.back() = at.width;
       new_line(at.start);
       lines.back() = std::move(moved);
-      widths.back() = moved_width;
+      widths.back() += moved_width;
     }
     if (!fits()) { new_line(next); return; }
     lines.back().push_back(l);
@@ -137,7 +143,9 @@ TextLayout layout_text(std::string_view s, float x, float y, float width, const 
   for (size_t i = 0; i < s.size();) {
     if (word.empty()) word_start = i;
     if (s[i] == kCode) {
-      if (!read_code(s, i, colour)) ++out.missing;
+      if (i + 1 < s.size() && s[i + 1] == 'i') end_word(false);   // it still belongs to the line as it was
+      if (!read_code(s, i, colour, indent)) ++out.missing;
+      if (st.align) indent = 0;
       continue;
     }
     const char32_t cp = next_cp(s, i);
@@ -175,7 +183,7 @@ TextLayout layout_text(std::string_view s, float x, float y, float width, const 
     }
     const float fixed = st.align == 1 ? x + width / 2 : st.align == 2 ? x + width : x;   // what stays in its place
     const int baseline = info->baseline + int(n) * pitch;
-    int pen = 0;
+    int pen = starts[n];
     for (const Letter& l : lines[n]) {
       const wfnt::Glyph& g = *l.g;
       if (g.w && g.h) {

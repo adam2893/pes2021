@@ -30,7 +30,7 @@ Font::Font(std::vector<uint8_t> blob) : blob_(std::move(blob)) {
   for (size_t i = 0; i < count; ++i) {
     const uint8_t* p = &blob_[table + 16 * i];
     Glyph& g = glyphs_[i];
-    g = {le32(p), p[4], p[5], p[6], p[7], p[8], p[9], p[10], le32(p + 12)};
+    g = {le32(p), p[4], p[5], p[6], p[7], int8_t(p[8]), int8_t(p[9]), p[10], le32(p + 12)};
     const size_t bytes = bpp_ == 4 ? size_t((g.w + 1) / 2) * g.h : size_t(g.w) * g.h * 4;
     if (g.data_offset > n || bytes > n - g.data_offset) fail("glyph data out of range");
     if (i && glyphs_[i - 1].code >= g.code) fail("glyph table not strictly ascending");

@@ -40,21 +40,26 @@
 #include <vector>
 
 #include "ml/ml_day.h"
+#include "ml/offer_terms.h"
 #include "ml/user_tracker.h"
 
 namespace pes::scout { class DayCalendar; }
 
 namespace pes::ml {
 
+constexpr int kCmdRelease = 1;         // the menu's "Release" (0x140CC5FB0, 0x140EF8CD0): `player` of the manager's club leaves today for a severance
 constexpr int kCmdAcceptOffer = 2;     // dispatcher case 2: list 1, the user's acceptance of a CPU offer (A7 path I, stage I1)
 constexpr int kCmdAcceptPurchase = 3;  // dispatcher case 3: list 0, two contract ids and the slot
 constexpr int kCmdAcceptRenewal = 4;     // dispatcher case 4: AnswerNegotiation(contract_a, list 2) + PostDeal_B(2): the user accepts a renewal
+constexpr int kCmdSignYouth = 5;         // the youth player's menu, "Sign" (0x140CC5A10): UserClub_SignAtOnce for `player`, due tomorrow, on a window's last day at once
 constexpr int kCmdRenewalOffer = 0x14;   // dispatcher case 0x14: the renewal creator (a3 = 0) and the commit, for `player`
 constexpr int kCmdExerciseBuyOut = 0x12;  // dispatcher case 0x12: UserClub_ExerciseBuyOutOption(contract_a)
+// Whether the command settles something at once, so that the budgets' changes are told after it (take_budget_change); an offer does not.
+constexpr bool settles(int command) { return command <= kCmdSignYouth || command == kCmdExerciseBuyOut; }
 constexpr uint32_t kMsgDealList1 = 0x10C0009;  // SdComponent_PostDeal_A -> station -> TransferManager (mode 1, ExecuteDeal_B)
 constexpr uint32_t kMsgUserBuyout = 0x10C0017;  // TransferManager_PostMessage17: a kind-3 move of the user club
 
-struct UserCommand {
+struct UserCommand : OfferTerms {   // the terms: of the offer commands and of the renewal offer, else unset
   int id = 0;
   uint16_t contract_a = kNoContract;  // command +20 (case 3: answered first)
   uint16_t contract_b = kNoContract;  // command +22
@@ -64,17 +69,6 @@ struct UserCommand {
   uint32_t player_id = 0;
   uint32_t buyer = 0xFFFFFFFFu;
   uint32_t seller = 0xFFFFFFFFu;
-  // Loan offers 0xC / 0xD (A7 path L): the buy-out terms of OfferCommand (ml/user_offer.h).
-  bool buyout = false;
-  std::optional<int32_t> buyout_value;
-  std::optional<int32_t> buyout_wage;
-  // Renewal offer 0x14 (session 143): the terms the user set in the menu; nullopt: the creator's draft as it stands.
-  struct RenewalTerms {
-    int32_t wage = 0;
-    std::array<int32_t, 4> options{};  // by option kind; 0 = none
-  };
-  std::optional<RenewalTerms> renewal;
-  std::optional<uint32_t> exchange;  // transfer offers 0xB / 0x13: OfferCommand's exchange player (session 146)
 };
 
 enum class CommandResult {
@@ -136,9 +130,17 @@ void run_due_user_deals(World& w, const MlTables& t, uint32_t today, DealsReport
 // Invalid (nothing changes) when the list or index is out of range, as CloseSlot returns 0 then; an empty slot is closed with no effect.
 CommandReport end_negotiations(World& w, size_t list, size_t index, DealsReport* r = nullptr);
 
+// "Don't renegotiate" (the menu's rows 27 and 28 through 0x140CC4510; UserClubTracker 0x140F08F10): the manager takes his waiting new terms
+// back and the club's or player's last word stands again (withdraw_last_round for each negotiation of the slot whose last round is his own).
+// Talks with nothing but his first offers are closed today. Invalid as by end_negotiations. Static.
+CommandReport withdraw_new_terms(World& w, size_t list, size_t index, DealsReport* r = nullptr);
+
 // "Refuse the contract renewal" (0x140CC19D0, its dialog 0x15) on slot `index` of list 2: the player's entry state becomes kEntryNoRenewal (no offer of
 // the daily events, no better terms asked), he leaves both lists, and the talks end as by end_negotiations. Static.
 CommandReport refuse_renewal(World& w, size_t index, DealsReport* r = nullptr);
+// The draft of the user's renewal offer (0x140EFFCD0, a3 = 0; no draw), of a player with a tracker entry. nullopt: no event 5 or season month.
+std::optional<Contract> renewal_draft(const World& w, const MlTables& t, uint32_t player);
+void rule_out_renewal(World& w, uint32_t player);   // the same without talks
 
 // The messages of these actions (messages.h kPurchaseAccepted .. kTalksEndedByUser) are the negotiation screen's (0x140CC19D0), stored just before the
 // action: commands 3, 2 and 4, and end_negotiations. The bulk answer 0x140B865F0 (the sales chosen on the squad screen) stores kSaleAccepted after its

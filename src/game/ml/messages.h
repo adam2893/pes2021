@@ -49,6 +49,7 @@ inline constexpr uint32_t kPlayerJoinedNote = 0x36;    // a: player; with kPlaye
 inline constexpr uint32_t kTransferListed = 0x37;      // a: player the manager has put on, or left on, the transfer list
 inline constexpr uint32_t kWindowLastDay = 0x38;       // no payload
 inline constexpr uint32_t kRoleChanged = 0x39;         // a: player, w28: his new role (development phase); from the user development pass
+inline constexpr uint32_t kFavouriteRegistered = 0x3A; // a: player the manager has ticked as a favourite the day before
 inline constexpr uint32_t kClubOffer = 0x3B;           // team: the club that offers the manager a post, w2c: today
 inline constexpr uint32_t kRequestRefused = 0x3C;      // team: the club he had asked, w2c: today
 inline constexpr uint32_t kInterestEnded = 0x3F;       // a: player, team: the club whose interest ended without an offer
@@ -137,14 +138,20 @@ void messages_outer_day(World& w, const CompetitionTables& t, bool stop_status_2
 // leaves: kPlayerLeft, kPlayerLeftFree for a kind-0 move without a fee; his own joining records stay. One who joins: kNewSigning, kPlayerJoined and kPlayerJoinedNote, or kLoanEnded for kind 2.
 void user_club_move(World& w, const UserMoveRecord& m, DealsReport* r = nullptr);
 
-// UserClub_NegotiationAlive (0x140EE7440) != 0: talks about the player in the user's tracker list 0 (he buys), 1 (he sells) or 2 (a renewal). The
-// first slot about him decides, by its last rounds (0x140EE61B0): a contract that is in force or unset does not count. Without a slot: a
-// kTalksEndedByUser or kTalksClosed record about him and that list.
-bool negotiation_alive(const World& w, size_t list, uint32_t player);
-// Its value 8: the first slot about him is agreed, or accepted in the round the manager decides; only the last word is missing.
-bool negotiation_agreed(const World& w, size_t list, uint32_t player);
-// The states 1 to 4, 6 and 8 of the same function: talks that are neither refused nor over.
-bool in_open_talks(const World& w, size_t list, uint32_t player);
+// How talks about a player stand, by the numbers of UserClub_NegotiationAlive (0x140EE7440 with 0x140EE61B0). `sent` / `sent_again`: the manager's own
+// offer waits, the second from the second pair of rounds on; `offered` / `offered_again`: the other side's; `accepted`: they agreed to his;
+// `ended`: over, but the message about it is still there; `agreed`: only the last word is missing.
+enum class TalksState : uint8_t { none, sent, offered, sent_again, accepted, refused, offered_again, ended, agreed };
+// In the user's tracker list 0 (he buys), 1 (he sells) or 2 (a renewal). The first slot about him decides, by its last rounds: a contract that is in
+// force or unset does not count. Without a slot: a kTalksEndedByUser or kTalksClosed record about him and that list.
+TalksState talks_state(const World& w, size_t list, uint32_t player);
+inline bool negotiation_alive(const World& w, size_t list, uint32_t player) { return talks_state(w, list, player) != TalksState::none; }
+inline bool negotiation_agreed(const World& w, size_t list, uint32_t player) { return talks_state(w, list, player) == TalksState::agreed; }
+// Neither refused nor over.
+inline bool in_open_talks(const World& w, size_t list, uint32_t player) {
+  const TalksState s = talks_state(w, list, player);
+  return s != TalksState::none && s != TalksState::refused && s != TalksState::ended;
+}
 
 // kBigTransfer for a move between other clubs of a player of class 6 or more.
 void big_transfer_message(World& w, uint32_t player, uint32_t from, uint32_t to, bool loan);

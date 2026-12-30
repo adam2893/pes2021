@@ -7,6 +7,7 @@
 #include "career_screens.h"
 #include "club_pages.h"
 #include "competition_page.h"
+#include "deadline_page.h"
 #include "mail_page.h"
 #include "ml/career_texts.h"
 #include "ml/career_view.h"
@@ -30,7 +31,7 @@ using menu::CareerEntry;
 constexpr uint32_t kFar = 1u << 24 | 1u << 16 | 9999u;   // 1 January 9999
 // Texts of the game.
 constexpr uint32_t kReturn = 0x6C0029, kNo = 0x6C0007, kYes = 0x6C0006, kConfirm = 0x6C0023, kSkipMatch = 0x1900FC, kSkipQuestion = 0x11101B3, kLeaveQuestion = 0x12B0082;
-constexpr uint32_t kEndDay = 0x1110122, kTransfersLeft = 0x11602A1, kRenewalsLeft = 0x11602A2, kHoursLeft = 0x104003C;
+constexpr uint32_t kEndDay = 0x1110122, kTransfersLeft = 0x11602A1, kRenewalsLeft = 0x11602A2;
 
 class CareerPage : public Page {
  public:
@@ -139,14 +140,11 @@ class CareerPage : public Page {
     pages_.ask({"", pages_.text(text), {{pages_.text(kNo)}, {pages_.text(kYes)}}}, [this](size_t answer, uint32_t then) { if (answer == 1) go_on(then); }, 0, now);
   }
 
-  // The original shows a page of the staff's report as the hour passes; here a dialog with the game's words for the hours left (placeholder PH-8).
   void hour_passes(uint32_t now) {
     const auto left = ml::career_command_ran(s_.career, s_.tables, ml::kCmdHourPasses);
     s_.unsaved = true;
     build(now);
-    std::string text = pages_.text(kHoursLeft);
-    if (const size_t at = text.find("%d"); at != std::string::npos) text.replace(at, 2, std::to_string(left.value_or(0)));
-    pages_.ask({"", text, {{pages_.text(kConfirm)}}}, [](size_t, uint32_t) {}, 0, now);
+    open_hours_left(pages_, s_, left.value_or(0), [](uint32_t) {}, now);
   }
 
   void go_on(uint32_t now) {

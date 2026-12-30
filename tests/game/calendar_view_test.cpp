@@ -5,6 +5,7 @@
 #include <string>
 
 #include "screens/calendar_view.h"
+#include "screens/staff_report_view.h"
 #include "vfs/vfs.h"
 
 using namespace pes;
@@ -33,6 +34,11 @@ int main() {
       const auto last = jump.draw(now - 9);   // the last one at rest, with nothing drawn before it
       if (last.empty() || !jump.draw(now).empty()) { std::printf("FAIL %zu days: its end is not drawn\n", c.passed); ++bad; }
     }
+    // The clock of the last day of the transfer window, seen in the original at 4, 7 and 10 seconds.
+    using Letter = screens::DeadlineLetterView;
+    for (const auto& [hours, seconds, shown] : {std::tuple{11u, 0u, "11:00:05"}, {11u, 4u, "11:00:01"}, {11u, 5u, "11:00:00"}, {11u, 7u, "10:59:58"}, {11u, 10u, "10:59:55"}, {1u, 6u, "0:59:59"},
+                                               {0u, 0u, "0:00:05"}, {0u, 5u, "0:00:00"}, {0u, 90u, "0:00:00"}})
+      if (Letter::time(hours, seconds) != shown) { std::printf("FAIL %u hours, %u seconds: %s\n", hours, seconds, Letter::time(hours, seconds).c_str()); ++bad; }
   } catch (const std::exception& e) { std::printf("FAIL %s\n", e.what()); return 1; }
   std::printf(bad ? "FAILED\n" : "calendar view ok\n");
   return bad ? 1 : 0;

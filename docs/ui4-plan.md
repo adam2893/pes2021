@@ -31,7 +31,7 @@ On 30 December the original was walked through in the lab copy, career Anderlech
 | 7 | A scout's order with the map (`scoutSetting`) | **built 30 December** | all six settings | which positions and areas | |
 | 8 | Players to Watch, Listed Players, search results | **built 30 December** | players, menu of offers | | |
 | 9 | Advanced Search: 15 conditions, their lists and dialogs, the wheel of clubs and countries, presets | **built 30 December** | all of it | | |
-| 10 | Report of the hours of the deadline day (`staffReport`) | layout known (the staff's letter uses it) | hours (PH-8) | its texts | |
+| 10 | Letter of the hours on the last day (`staffReport`) | **built 31 December** (exact in one capture; tried in the running game) | hours | the letter that the window is closed was not seen | |
 | 11 | Training, Youth Team Training | **built 30 December** | style of each player | | |
 | 12 | Choice of a training (`trainingSelect`), focused training | **built 30 December** | styles, points of an area, abilities, progress, arrows | | |
 | 13 | Skill Training (`trainingSkillSettingsTeam`) and its members | **built 30 December** | all 41 skills (none is left out), days, requirements, players able to learn | | the staff's words at the first visit (UI-P24) |

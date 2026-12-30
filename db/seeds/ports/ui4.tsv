@@ -33,3 +33,6 @@
 0x140b760e0	reimplemented	behavioural	src/game/ml/club_view.cpp team_role	decompile; captures
 0x14153aa30	reimplemented	behavioural	src/game/ml/player_card.cpp role_strengths	decompile; one capture
 0x140ef3f80	reimplemented	behavioural	src/game/ml/user_commands.cpp after_user_move	decompile; the flag only, ten of ten entries of captured careers
+0x142182690	reimplemented	behavioural	src/platform/deadline_page.cpp open_hours_left	decompile; one capture
+0x142182d70	reimplemented	behavioural	src/screens/staff_report_view.cpp DeadlineLetterView::time	decompile; seen in the running game
+0x140b3dcd0	reimplemented	behavioural	src/screens/staff_report_view.cpp DeadlineLetterView::time	decompile; not seen

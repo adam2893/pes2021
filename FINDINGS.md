@@ -10785,3 +10785,17 @@ Static source: the Windows binary, because the pages were captured from the Wind
 - **Tests:** `ui_unit`, `career_view` (every player with a role stands under it once), `ui_screens_golden` (now 93 pictures), `world_save_versions` with a sample of version 46, `menu_career` looks at the list twice.
 
 **Cross-platform coverage.** Windows only: the captures of the Windows game settle what the pages show. No PS4 pass.
+
+## 2026-12-31: the letter on the last day of the transfer window (stage UI-4, Tracks B and C)
+
+Gameplay: on 31 August and 31 January, after an hour is skipped or a deal has cost hours, the staff's letter shows the clock of the last day and how long the window stays open. A plain dialog stood in its place (PH-8, removed).
+
+Static source: the Windows binary. Code: `DeadlineLetterView` in `src/screens/staff_report_view.{h,cpp}`, `open_hours_left` in `src/platform/deadline_page.{h,cpp}`.
+
+- **Two pages share the letter's layout.** Every command that costs hours goes through `MenuModeMLNegociationCountDown`, which takes them off (0x140B3CB10, known). With hours left it closes at once (0x140B3D250) and orders the waiting page (0x140E98C50), which is seen while the clubs do their business and can be confirmed when they are done. With no hour left it stays and says that the window is closed.
+- **The waiting page (probable; one capture equal, 129 quadrilaterals within 0.02 pixel; seen in the running game).** Its text goes by the hours left: six and more, two to five, one (0x142182690). The clock begins five seconds before the full hour, goes on into the next one, and the page leaves by itself after 36 seconds (0x142182D70). All of that was seen in the lab copy on 31 December, except the texts for few hours.
+- **The end of the window (static; not seen).** The clock runs from five seconds to zero and stays (0x140B3DCD0) under the text of 0x140B3D630; it waits for the player. It comes only when a command takes the last hour: "Next" and "Yes" go straight to the calendar, seen in the lab copy.
+- **Difference.** Our clubs are done before the letter opens, so it can be confirmed from the start.
+- **Tests:** `ui_screens_golden` (94 pictures), the clock in `calendar_view`, `menu_career` skips an hour.
+
+**Cross-platform coverage.** Windows only: the page was captured and tried in the Windows game. No PS4 pass.

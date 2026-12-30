@@ -11,6 +11,7 @@
 #include "ml/career_view.h"
 #include "ml/date.h"
 #include "ml/offer_sheet.h"
+#include "deadline_page.h"
 #include "negotiation_screens.h"
 #include "player_screens.h"
 #include "screens/offer_view.h"
@@ -27,7 +28,7 @@ using Mode = OfferSheet::Mode;
 using Line = screens::OfferLine;
 
 // Texts of the game.
-constexpr uint32_t kNo = 0x6C0007, kYes = 0x6C0006, kOk = 0x6C0019, kConfirm = 0x6C0023, kReturn = 0x6C0029, kUndo = 2621630, kHoursLeft = 0x104003C;
+constexpr uint32_t kNo = 0x6C0007, kYes = 0x6C0006, kOk = 0x6C0019, kConfirm = 0x6C0023, kReturn = 0x6C0029, kUndo = 2621630;
 constexpr uint32_t kTeam = 7077976, kPlayer = 1901357, kWithClub = 1901349, kWithPlayer = 1901359, kNoClub = 1901155;
 constexpr uint32_t kFee = 1900798, kSalary = 3342504, kResale = 1901312, kTraded = 1901159, kOneYear = 1901266, kHalfYear = 1901267, kOption = 1901158, kOptionFee = 1901308,
                    kOptionSalary = 1901309, kYears = 1900719, kNumberOfYears = 1900846, kRelease = 1901294, kAppearance = 1901152, kGoal = 1901153, kWin = 1901197, kCleanSheet = 1901310;
@@ -215,8 +216,7 @@ bool tell_refusal(Pages& pages, const CareerSession& s, int command, uint32_t pl
 void command_ran(Pages& pages, CareerSession& s, int command, const ActionCalls& calls, uint32_t now) {
   const auto hours = ml::career_command_ran(s.career, s.tables, command);
   if (!hours) return;
-  if (*hours == 0) { calls.day_over(now); return; }
-  pages.ask({"", s.names.text(kHoursLeft, {std::to_string(*hours)}), {{pages.text(kOk)}}}, [](size_t, uint32_t) {}, 0, now);   // in the place of the staff's report (placeholder PH-8)
+  open_hours_left(pages, s, *hours, *hours ? [](uint32_t) {} : calls.day_over, now);
 }
 
 std::string start_question(const CareerSession& s, bool over_budget) {

@@ -530,6 +530,17 @@ DrawList negotiation_window(Library& lib, const std::string& which, uint32_t fra
   return made;
 }
 
+// Its letter on the last day of the transfer window, with eleven hours left.
+DrawList deadline_letter(Library& lib, uint32_t frame, SceneReport& report) {
+  std::string text = text_of(lib, 17039420);
+  text.replace(text.find("%d"), 2, "11");
+  pes::screens::DeadlineLetterView v(lib, text, 174);
+  v.clock(11, 4);
+  DrawList made = moving_background(lib).draw(0, &report);
+  for (const DrawList& d : {v.draw(frame, &report), footer(lib, {{kConfirmButton, "Confirm"}}, &report)}) made.insert(made.end(), d.begin(), d.end());
+  return made;
+}
+
 // The letter after that career has let a player go.
 DrawList staff_report(Library& lib, uint32_t frame, SceneReport& report) {
   const pes::screens::StaffReportView v(lib, {text_of(lib, 3342558), "You have let VAN CROMBRUGGE go.\n" + text_of(lib, 17891609),
@@ -1098,6 +1109,7 @@ int main(int argc, char** argv) {
     else if (a[0].starts_with("search_") || a[0].starts_with("request_")) made = searching(lib, a[0], frame, report);
     else if (a[0].rfind("money_", 0) == 0) made = money(lib, a[0], frame, report);
     else if (a[0].rfind("training_", 0) == 0 || a[0].rfind("skill_", 0) == 0) made = training(lib, a[0], frame, report);
+    else if (a[0] == "deadline_letter") made = deadline_letter(lib, frame, report);
     else if (a[0] == "staff_report") made = staff_report(lib, frame, report);
     else if (a[0].rfind("negotiation_", 0) == 0) made = negotiation_offer(lib, a[0], frame, report);
     else if (a[0] == "schedule" || a[0] == "schedule_match") made = schedule_page(lib, a[0] == "schedule_match", frame, report);

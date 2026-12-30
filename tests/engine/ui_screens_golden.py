@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""93 pictures of menu screens built from the game's files against captures of the original (28 to 30 December 2026).
+"""94 pictures of menu screens built from the game's files against captures of the original (28 to 30 December 2026).
 
 usage: ui_screens_golden.py <ui_screen>; needs PES_DATA and PES_PRIVATE (the captures), skipped (77) without them.
 Every visible quadrilateral of the capture has one of ours within 0.1 pixel and none is left over; the texture
@@ -55,7 +55,7 @@ for screen, capture, frame, quads, dyed, other in (
         ('negotiation_menu', club / 'c352258', 58, 964, [], []),
         ('negotiation_policy', club / 'c1273292', 29, 1076, [], []), ('negotiation_refused', club / 'c1277119', 41, 1074, [], []),
         ('negotiation_role', club / 'c1291731', 30, 859, [], []),
-        ('staff_report', club / 'c1386320', 60, 194, [], []), ('exchange_list', club / 'c1423330', 30, 364, [], []),
+        ('staff_report', club / 'c1386320', 60, 194, [], []), ('deadline_letter', club / 'c2480257', 60, 129, [], []), ('exchange_list', club / 'c1423330', 30, 364, [], []),
         ('training_kinds', club / 'c2174255', 33, 1092, [], []), ('training_focus', club / 'c2235129', 10, 966, [], []),
         ('skill_training', club / 'c2199430', 33, 657, [], []), ('skill_question', club / 'c2199987', 18, 814, [], []), ('skill_nobody', club / 'c2218207', 39, 634, [], []),
         ('scout_orders', club / 'c1549510', 19, 350, [], []), ('scout_second', club / 'c1521189', 38, 346, [], []),

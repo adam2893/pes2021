@@ -14,9 +14,6 @@
 
 namespace pes::screens {
 
-// The word in the coloured box, by its position from the goal to the front: GK, CB, LB, RB, DMF, CMF, LMF, RMF, AMF, LWF, RWF, SS, CF. None: "---".
-void position_icon(ui::Scene& s, const std::string& part, std::optional<int> position);
-
 class PlayerListView {
  public:
   static constexpr size_t kRows = 14;                    // on a page

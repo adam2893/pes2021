@@ -9,23 +9,15 @@
 #include <variant>
 #include <vector>
 
+#include "screens/player_parts.h"
 #include "ui/library.h"
 #include "ui/scene.h"
 
 namespace pes::screens {
 
 // Who he is (layout playerListInfoBasicB).
-struct PlayerFacts {
-  using Graph = std::array<double, 6>;                         // shooting, passing, strength, defending, speed, dribbling, each 0 to 1
-  enum class Foot : uint8_t { right, left, both };
-  std::string name, rating;
-  int position = 0;                                            // see position_icon
-  Foot foot = Foot::right;
-  Graph graph{};
-  std::optional<Graph> other;                                  // of the player he is compared with
-  std::array<int, 13> pitch{};                                 // by position: 0 cannot play there, 1, 2
-  std::string nationality, league, team, playing_style, age;
-  struct Inspire { std::string what; int stars = 0; };
+struct PlayerFacts : PlayerPictures {
+  std::string name, rating, nationality, league, team, playing_style, age;
   std::array<Inspire, 3> inspires;
 };
 
@@ -47,14 +39,12 @@ struct PlayerRows {
 // His role in the club (layout playerListInfoRole).
 struct PlayerRole {
   std::string role;
-  struct Scale { std::string left, right; double at = 0.5; };  // 0: wholly the left word, 1: the right one
   std::array<Scale, 4> personality;
   double impact = 0, impact_joined = 0;                        // 0 to 1; what he had when he came is drawn over what he has
 };
 
 // How well he plays each position (layout playerListInfoAptitude).
 struct PlayerPositions {
-  struct Mastery { std::string rank; ui::Colour colour; double part = 0; };
   std::array<Mastery, 13> positions;
 };
 

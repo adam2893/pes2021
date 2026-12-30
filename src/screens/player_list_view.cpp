@@ -3,6 +3,8 @@
 #include <array>
 #include <utility>
 
+#include "screens/player_parts.h"
+
 namespace pes::screens {
 namespace {
 
@@ -18,11 +20,6 @@ ui::Library& opened(ui::Library& lib) {
 std::string choice(size_t i) { return kList + "/choice_" + std::to_string(i); }
 
 }  // namespace
-
-void position_icon(ui::Scene& s, const std::string& part, std::optional<int> position) {
-  static constexpr std::array<const char*, 13> kLabels{"GK", "CB", "LSB", "RSB", "DMF", "CMF", "LMF", "RMF", "OMF", "LWG", "RWG", "ST", "CF"};
-  s.part(part).label = "position_" + std::string(position && size_t(*position) < kLabels.size() ? kLabels[size_t(*position)] : "none");
-}
 
 PlayerListView::PlayerListView(ui::Library& lib, std::vector<std::string> titles, uint32_t now) : titles_(std::move(titles)), scene_(opened(lib), "playerListBaseCompare") {
   scene_.part("main/window/loaderTex_model").visible = false;   // the player as a model: with the graphics of the match (register UI-P16)

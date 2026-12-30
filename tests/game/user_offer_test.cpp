@@ -4,6 +4,7 @@
 // 657,599; both rounds {kind 1, 29 Aug 2022, 31 Aug 2022}; offer-table entry 0 {Davies, 657,599, flag 1}; list 0; ids in draft order.
 // The scout records are not in EditData: the table's flag 1 says the player was scouted, so the test seeds one scout slot with him (the
 // fee's 0.7 factor then applies; the fee without it is printed as the counter-check). Needs PES_DATA and PES_PRIVATE (skips with 77).
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -14,6 +15,8 @@
 #include <vector>
 
 #include "ml/calendar.h"
+#include "ml/offer_sheet.h"
+#include "ml/career_values.h"
 #include "ml/user_commands.h"
 #include "ml/world_save.h"
 #include "ml/world_state.h"
@@ -318,7 +321,7 @@ int main() {
     CHECK(run_user_command(x, t, c, nullptr).result == CommandResult::Invalid);
     c.player_id = x.players[plain[0]].id30; c.buyer = c.seller;
     CHECK(run_user_command(x, t, c, nullptr).result == CommandResult::Unsupported);
-    c.id = 5; c.buyer = x.manager_club;  // case 5 (sub_140F034D0): not ported (0x14 is the renewal offer since session 143)
+    c.id = 0x11; c.buyer = x.manager_club;  // case 0x11: not ported
     CHECK(run_user_command(x, t, c, nullptr).result == CommandResult::Unsupported);
     CHECK(snap(x) == before);
     World y = base;  // no scout records held
@@ -443,6 +446,77 @@ int main() {
     if (r2.contracts.size() == 1) {
       const Contract* b = find_contract(ld.world.deals.station, r2.contracts[0]);
       CHECK(b && !b->buyout);
+    }
+  }
+
+  // ---------------- The offer screen's rows (ml/offer_sheet.h) ----------------
+  const auto command = [&](const World& x, int id, uint32_t p, uint32_t seller) {
+    UserCommand c;
+    c.id = id; c.player = p; c.player_id = x.players[p].id30; c.buyer = x.manager_club; c.seller = seller;
+    return c;
+  };
+  // An offer sent as the screen opens is the offer without any terms.
+  std::string why;
+  for (const auto& [id, p] : {std::pair{kCmdOfferTransfer, kDavies}, {kCmdOfferLoan, plain[0]}, {kCmdOfferShortLoan, plain[1]}, {kCmdOfferTransfer, plain[2]}}) {
+    World x = seeded({kDavies}), y = x;
+    UserCommand c = command(x, id, p, x.players[p].team0);
+    CHECK(run_user_command(x, t, c).result == CommandResult::Done);
+    const std::optional<OfferSheet> s = open_offer(y, t, c, why);
+    CHECK(s && !s->changed() && !s->later && s->loan() == (id != kCmdOfferTransfer));
+    if (!s) { std::printf("  %s\n", why.c_str()); continue; }
+    static_cast<OfferTerms&>(c) = offer_terms(y, t, *s);
+    CHECK(run_user_command(y, t, c).result == CommandResult::Done && snap(x) == snap(y));
+  }
+  // A transfer: the steps of the game's table 0x1426B3000 on the amounts of the captured offer for Davies.
+  {
+    World x = seeded({kDavies});
+    x.players[kDavies].f147 |= kF147OfferValue;   // his club asks the release fee
+    UserCommand c = command(x, kCmdOfferTransfer, kDavies, kBayern);
+    std::optional<OfferSheet> s = open_offer(x, t, c, why);
+    CHECK(s && s->rows.size() == 9 && s->cap == 657599);
+    if (s) {
+      const auto at = [&](OfferItem item) { const OfferRow* r = s->row(item); return r ? r->at : -1; };
+      CHECK(at(OfferItem::fee) == 5 && at(OfferItem::resale) == 0 && at(OfferItem::exchange) == 0 && at(OfferItem::wage) == 5 && at(OfferItem::years) == 0);
+      CHECK(at(OfferItem::release_fee) == 6 && at(OfferItem::appearance) == 0 && at(OfferItem::win) == 0 && at(OfferItem::clean_sheet) == 0 && at(OfferItem::goal) == -1);   // a defender
+      CHECK(!set_row(*s, OfferItem::fee, 12) && !set_row(*s, OfferItem::fee, 5) && set_row(*s, OfferItem::fee, 4) && s->changed());
+      CHECK(offer_terms(x, t, *s).fee == 304623);        // 338,470 x 0.9
+      CHECK(set_row(*s, OfferItem::fee, 11) && offer_terms(x, t, *s).fee == 657599);   // the last step: the release fee
+      CHECK(set_row(*s, OfferItem::resale, 3) && set_row(*s, OfferItem::wage, 7) && set_row(*s, OfferItem::years, 2) && set_row(*s, OfferItem::release_fee, 0) && set_row(*s, OfferItem::win, 1));
+      const OfferTerms o = offer_terms(x, t, *s);
+      CHECK(o.resale == 15 && o.wage == 52580 && o.end == make_date(2025, 8, 31) && o.offer_value == 0);   // 43,817 x 1.2
+      CHECK(o.options && (*o.options)[0] == 0 && (*o.options)[1] > 0 && (*o.options)[2] == 0 && (*o.options)[3] == 0);
+      static_cast<OfferTerms&>(c) = o;
+      const CommandReport sent = run_user_command(x, t, c);
+      CHECK(sent.result == CommandResult::Done && sent.contracts.size() == 2);
+      const Contract* tc = sent.contracts.size() == 2 ? find_contract(x.deals.station, sent.contracts[0]) : nullptr;
+      const Contract* pc = tc ? find_contract(x.deals.station, sent.contracts[1]) : nullptr;
+      CHECK(tc && tc->fee == 657599 && tc->resell && tc->resell->byte_c == 15);
+      CHECK(pc && pc->wage == 52580 && pc->end == make_date(2025, 8, 31) && pc->offer_value == 0 && pc->options == *o.options);
+      // The next round starts from what was sent; the bonus on its own amount, at the middle step.
+      const std::optional<OfferSheet> next = open_reoffer(x, t, 0, 0, why);
+      CHECK(next && next->later && !next->changed() && next->row(OfferItem::resale)->at == 3 && next->row(OfferItem::win)->at == 5 && next->row(OfferItem::release_fee)->at == 0 && next->row(OfferItem::years)->at == 2);
+      if (next) { const OfferTerms n = offer_terms(x, t, *next); CHECK(n.fee == 657599 && n.resale == 15 && n.wage == o.wage && n.end == o.end && *n.options == *o.options); }
+      for (OfferRow& r : s->rows) undo_row(*s, r.item);
+      CHECK(!s->changed());
+      // A player in exchange: his value comes off the cash.
+      uint32_t own = 0;
+      while (x.players[own].team0 != x.manager_club) ++own;
+      set_exchange(*s, own);
+      CHECK(s->changed() && at(OfferItem::exchange) == 1 && offer_terms(x, t, *s).exchange == own && offer_cash(x, t, *s) == std::max(0, 338470 - record_value(x, t.development.rating, own)));
+      x.finance.transfer = offer_cash(x, t, *s) - 1;
+      CHECK(offer_over_budget(x, t, *s));
+    }
+  }
+  // A loan: the price and the salary of the option move only with the option.
+  {
+    const World x = seeded({});
+    std::optional<OfferSheet> s = open_offer(x, t, command(x, kCmdOfferLoan, plain[0], x.players[plain[0]].team0), why);
+    CHECK(s && s->rows.size() == 4 && !s->draft.player && !s->row(OfferItem::loan_length));
+    if (s) {
+      CHECK(!set_row(*s, OfferItem::buyout_fee, 6) && offer_terms(x, t, *s).buyout == false);
+      CHECK(set_row(*s, OfferItem::buyout, 1) && set_row(*s, OfferItem::buyout_fee, 6));
+      const OfferTerms o = offer_terms(x, t, *s);
+      CHECK(o.buyout == true && o.buyout_value == int32_t(float(s->draft.club->buyout->value) * 1.1f) && o.buyout_wage == s->draft.club->buyout->wage);
     }
   }
 

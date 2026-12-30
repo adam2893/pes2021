@@ -16,6 +16,9 @@ constexpr uint32_t kHelpButton = 0x670003, kConfirmButton = 0x670012, kReturnBut
 // Throws std::runtime_error for a button text whose picture is not known.
 void footer_hints(Scene& footer, Library& lib, const std::vector<ButtonHint>& hints);
 
+// Confirm and return, as every dialog has them.
+std::vector<ButtonHint> dialog_hints(Library& lib);
+
 // The hints as a scene of their own at the foot of the screen, at rest.
 DrawList footer(Library& lib, const std::vector<ButtonHint>& hints, SceneReport* report = nullptr);
 
@@ -41,6 +44,11 @@ void choice_plates(Scene& s, const std::string& page, int count, int columns, co
 
 // The focus on a choice: its plate glows and its texts turn green.
 void focus_choice(Scene& s, const std::string& choice, const std::vector<std::string>& texts, uint32_t since = 0);
+
+// cmnSelector as its script lays it out for the room it gets: an arrow at each end, the word in the middle.
+void selector_room(Scene& s, const std::string& part, float width);
+// The same of a uirSlider to adjust: its arrows; the bar itself is Part::bar.
+void slider_room(Scene& s, const std::string& part, float width);
 
 // The bar beside a list (uirScroll): `total` rows, `visible` of them on the page, `first` the one on top. Without more rows than places there is none.
 // The original's rule (0x140E7E380, 0x140E7E4B0): the grip is the visible share of the bar but at least its own drawn height, and travels the rest.

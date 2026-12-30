@@ -75,6 +75,11 @@ void footer_hints(Scene& s, Library& lib, const std::vector<ButtonHint>& hints) 
   }
 }
 
+std::vector<ButtonHint> dialog_hints(Library& lib) {
+  const auto text = [&](uint32_t n) { return std::string(lib.text(n).value_or("")); };
+  return {{kConfirmButton, text(0x6C0023)}, {kReturnButton, text(0x6C0029)}};
+}
+
 DrawList footer(Library& lib, const std::vector<ButtonHint>& hints, SceneReport* report) {
   constexpr uint32_t kAtRest = 1000;   // a frame at which every movement in has ended
   Scene s(lib, "cmnFooter");
@@ -158,6 +163,26 @@ void focus_choice(Scene& s, const std::string& choice, const std::vector<std::st
     s.part(p).since = since;
   }
   for (const auto& t : texts) s.part(choice + "/" + t).text_colour = kFocusedText;
+}
+
+namespace {
+void arrows_of(Scene& s, const std::string& part, float width) {
+  constexpr float kWidth = 400;
+  s.part(part + "/main/arrow_1").move.first = width - kWidth;
+  s.part(part + "/main/arrow_1/arrow_1/flip").label = "flip_right";
+  s.part(part + "/main/arrow_0/arrow_0/flip").label = "flip_left";
+}
+}  // namespace
+
+void selector_room(Scene& s, const std::string& part, float width) {
+  constexpr float kText = 328, kArrow = 36;
+  arrows_of(s, part, width);
+  s.part(part + "/main/text").widen = (width - 2 * kArrow) / kText;
+}
+
+void slider_room(Scene& s, const std::string& part, float width) {
+  arrows_of(s, part, width);
+  for (const char* other : {"slider_mc", "text", "abilityNumber"}) s.part(part + "/main/" + other).visible = false;
 }
 
 void scroll_bar(Scene& s, const std::string& part, size_t total, size_t visible, size_t first) {

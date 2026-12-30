@@ -27,7 +27,7 @@ class DialogView {
 
   bool move(ui::Step step, uint32_t now);   // whether the focus went to another answer
   size_t focus() const { return q_.focus; }
-  std::vector<ui::ButtonHint> hints() const;
+  std::vector<ui::ButtonHint> hints() const { return ui::dialog_hints(lib_); }
   ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr) const;
 
  private:

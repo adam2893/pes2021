@@ -203,8 +203,9 @@ struct Manager {
       u.player_id = w.players[u.player].id30;
       std::string text = "renew " + std::to_string(u.player);
       if (k == 1) {
-        u.renewal = UserCommand::RenewalTerms{w.players[u.player].wage * 2, {10, 20, 0, 0}};
-        text += " salary=" + std::to_string(int64_t(u.renewal->wage) * 100) + " appearance=1000 win=2000";
+        u.wage = w.players[u.player].wage * 2;
+        u.options = {{10, 20, 0, 0}};
+        text += " salary=" + std::to_string(int64_t(*u.wage) * 100) + " appearance=1000 win=2000";
       }
       command(text, u);
     }

@@ -225,7 +225,7 @@ TalkView talk_view(const World& w, TalkKind kind, size_t slot) {
       x.loan_until = day_of(c->loan_date);
       for (const uint64_t m : c->members) x.exchange.push_back(uint32_t(m & 0xFFFF));
       if (c->buyout) x.option_to_buy = c->buyout->value;
-      if (c->resell) x.resale_share = c->resell->value;
+      if (c->resell) x.resale_share = c->resell->byte_c;
     }
     if (before) x.before = x.personal ? before->wage : before->fee;
     v.terms.push_back(std::move(x));

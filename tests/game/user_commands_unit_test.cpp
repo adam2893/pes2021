@@ -106,7 +106,7 @@ static Deal add_deal(World& w, int32_t fee = kFee, uint32_t loan_date = kDateInv
   w.deals.lists[0].push_back({{c}});
   return d;
 }
-static UserCommand accept(const Deal& d) { return {kCmdAcceptPurchase, d.pc, d.tc, 0}; }
+static UserCommand accept(const Deal& d) { return {{}, kCmdAcceptPurchase, d.pc, d.tc, 0}; }
 static uint8_t status_of(const World& w, uint16_t id) { const Contract* c = find_contract(w.deals.station, id); return c ? c->status : 0xFF; }
 static bool in_roster(const World& w, size_t team, uint32_t p) {
   for (uint32_t x : w.teams[team].roster) if (x == p) return true;
@@ -125,7 +125,7 @@ static UserCommand add_talks(World& w, bool loan, std::vector<uint64_t> exchange
   if (loan) tc.loan_date = make_date(2023, 6, 30);
   TrackerSlot s;
   const uint16_t club = register_contract(w.deals.station, tc, 3);
-  UserCommand c{kCmdAcceptPurchase, club, kNoContract, uint32_t(w.deals.lists[0].size())};
+  UserCommand c{{}, kCmdAcceptPurchase, club, kNoContract, uint32_t(w.deals.lists[0].size())};
   if (!loan) {
     Contract pc;
     pc.kind = kContractPlayer; pc.subject = kTarget; pc.buyer = kUser; pc.wage = kWage; pc.end = kEnd;
@@ -143,7 +143,7 @@ static UserCommand add_bid(World& w, uint32_t player, uint32_t buyer) {
   tc.kind = kContractTeam; tc.subject = kUser; tc.player = player; tc.buyer = buyer; tc.fee = tc.fee_first = kFee;
   const uint16_t id = register_contract(w.deals.station, tc, 1);
   w.deals.lists[1].push_back({{{{{id, 1, kDateInvalid, kDateInvalid}}}}});
-  return {kCmdAcceptOffer, id, kNoContract, uint32_t(w.deals.lists[1].size() - 1)};
+  return {{}, kCmdAcceptOffer, id, kNoContract, uint32_t(w.deals.lists[1].size() - 1)};
 }
 static UserCommand offer(int id, uint32_t player) {
   UserCommand c;
@@ -217,6 +217,15 @@ static void one_player_once(const MlTables& t) {
     const auto kept = [&](auto&& change) { World w = base; change(w); return not_offered(w, kCmdOfferTransfer, kTarget, {}).has_value(); };
     CHECK(!kept([](World&) {}));
     CHECK(kept([](World& w) { w.players[kTarget].w13c |= 0x10; }) && kept([](World& w) { w.players[kTarget].w13c |= 0x20; }));
+    {  // but the one just borrowed can be bought: another menu of the original, without that rule
+      World w = world(deadline);
+      w.teams[1].roster.erase(std::find(w.teams[1].roster.begin(), w.teams[1].roster.end(), kTarget));
+      w.teams[0].roster.push_back(kTarget);
+      w.players[kTarget].w13c |= 0x30;
+      CHECK(not_offered(w, kCmdOfferTransfer, kTarget, {}));
+      w.players[kTarget].f14a |= 1;
+      CHECK(!not_offered(w, kCmdOfferTransfer, kTarget, {}));
+    }
     CHECK(kept([](World& w) { w.players[kTarget].age = 45; }) && !kept([](World& w) { w.players[kTarget].age = 44; }));
   }
   {  // An exchange player: no offer for him while he is in one, no agreement once he is gone.
@@ -432,7 +441,7 @@ int main() {
       else d = add_deal(w);
       if (k == 2) continue;                                           // the v105 case is supported since session 133 (E3 (g))
       UserCommand cmd = accept(d);
-      if (k == 3) cmd.id = 5;                                         // commands 5 / 0x11 are not ported
+      if (k == 3) cmd.id = 0x11;                                      // not ported
       const auto s0 = snap(w);
       CHECK(run_user_command(w, t, cmd, nullptr).result == CommandResult::Unsupported);
       CHECK(snap(w) == s0);
@@ -467,9 +476,9 @@ int main() {
     World w = make_world(make_date(2023, 1, 31));
     const Deal d = add_deal(w);
     const auto s0 = snap(w);
-    CHECK(run_user_command(w, t, {kCmdAcceptPurchase, 200, d.tc, 0}, nullptr).result == CommandResult::Invalid);
-    CHECK(run_user_command(w, t, {kCmdAcceptPurchase, d.pc, d.tc, 7}, nullptr).result == CommandResult::Invalid);
-    CHECK(run_user_command(w, t, {kCmdAcceptPurchase, d.pc, d.rival, 0}, nullptr).result == CommandResult::Invalid);
+    CHECK(run_user_command(w, t, {{}, kCmdAcceptPurchase, 200, d.tc, 0}, nullptr).result == CommandResult::Invalid);
+    CHECK(run_user_command(w, t, {{}, kCmdAcceptPurchase, d.pc, d.tc, 7}, nullptr).result == CommandResult::Invalid);
+    CHECK(run_user_command(w, t, {{}, kCmdAcceptPurchase, d.pc, d.rival, 0}, nullptr).result == CommandResult::Invalid);
     CHECK(snap(w) == s0);
   }
   {  // E4 (b): the PlayerContract's round is the user's own proposal (kind 1, buyer = user): its answer is skipped, PostDeal_B runs

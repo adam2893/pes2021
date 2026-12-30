@@ -18,6 +18,7 @@
 #include "ml/match_exchange.h"
 #include "ml/messages.h"
 #include "ml/negotiation_view.h"
+#include "ml/player_actions.h"
 #include "ml/player_card.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
@@ -122,7 +123,18 @@ int main() {
     for (const Match& m : w.matches)
       if (m.home == w.manager_club || m.away == w.manager_club) for (const auto& e : m.result[m.home == w.manager_club ? 0 : 1]) by_club += e.goals;
     expect(scored > 0 && scored <= by_club, at + "goals of the squad: " + std::to_string(scored) + " of " + std::to_string(by_club));
-    for (const uint32_t p : view::youth_players(w)) expect(in_youth_pool(w.players[p]) && w.players[p].team0 == w.manager_club, at + "a youth player");
+{   // the lists of the negotiations
+      using L = view::NegotiationList;
+      const auto mine = view::negotiation_players(w, L::my_team);
+      const auto& squad = w.user_team()->roster;
+      const auto lent = view::lent_view(w);
+      const auto borrowed = std::count_if(squad.begin(), squad.end(), [&](uint32_t p) { return on_loan(w.players[p]); });
+      expect(mine.size() == squad.size() - size_t(borrowed) + lent.size() && std::set<uint32_t>(mine.begin(), mine.end()).size() == mine.size() && mine.front() == squad[w.user_team()->slots[0]], at + "My Team");
+      for (size_t i = 0; i < lent.size(); ++i) expect(mine[mine.size() - lent.size() + i] == lent[i].player, at + "the lent players come last");
+      const auto others = view::negotiation_players(w, L::other_teams);
+      expect(std::is_sorted(others.begin(), others.end()) && std::adjacent_find(others.begin(), others.end()) == others.end(), at + "Other Teams");
+      for (const uint32_t p : view::negotiation_players(w, L::youth)) expect(in_youth_pool(w.players[p]), at + "a youth player");
+    }
     expect(tables > 10 && listed.contains({league, false}) != listed.contains({league, true}), at + "the manager's league");
 
     // Rounds: every match of a competition has a title, a league's round holds each club once, and the table of its evening counts what was played by then.
@@ -249,6 +261,78 @@ int main() {
            {0, {}, S::none}, {0, {{1, 1}}, S::sent}, {0, {{2, 1}}, S::refused}, {0, {{2, 1}, {1, 2}}, S::offered}, {0, {{2, 1}, {2, 2}, {1, 1}}, S::sent_again},
            {0, {{1, 1}, {1, 2}}, S::offered_again}, {0, {{3, 1}}, S::agreed}, {0, {{1, 1}, {3, 2}}, S::accepted}, {0, {{4, 1}}, S::agreed}, {1, {{1, 1}}, S::offered}, {1, {{2, 1}, {1, 2}}, S::sent_again}})
     expect(state(list, rounds) == expected, "talks in list " + std::to_string(list) + " after " + std::to_string(rounds.size()) + " rounds: " + std::to_string(int(state(list, rounds))));
+  // The menu of a player: what is offered at each state of the talks (0x140B52380, 0x140B52770, 0x140B52990, 0x140B52DA0, 0x140B51ED0).
+  {
+    using L = view::NegotiationList;
+    using A = view::PlayerAction;
+    using List = std::vector<A>;
+    struct Of { int tracker = -1; std::vector<std::pair<int, int>> rounds; int entry = 0; uint32_t w13c = 0, f14a = 0; int32_t fee = 50; bool window = true; int phase = 0; int loan = 0; uint32_t hours = 0; bool deadline = false; };
+    const auto career = [](const Of& c) {   // loan: 1 borrowed without an option to buy, 2 with it, 3 with it used, 4 lent out with it used
+      World x;
+      x.players.resize(1), x.dev.resize(1), x.teams.resize(1);
+      x.date = make_date(2021, 1, 10);
+      x.teams[0].handle = x.manager_club = 174u << 14, x.teams[0].user = true;
+      if (c.loan != 4) x.teams[0].roster = {0};
+      x.players[0].w13c = c.w13c, x.players[0].f14a = c.f14a | (c.loan ? 1u : 0u), x.dev[0].phase = c.phase;
+      x.contract_gate = c.window, x.deals.entries_known = true, x.deadline_hours = c.hours, x.deadline_started = c.deadline;
+      if (c.entry) x.deals.entry_state[0] = uint8_t(c.entry);
+      const auto contract = [&](uint8_t kind, int status) {
+        Contract k;
+        k.id = uint16_t(5 + x.deals.station.contracts.size()), k.kind = kind, k.status = uint8_t(status), k.player = 0, k.subject = 0, k.fee = k.fee_first = c.fee;
+        x.deals.station.contracts.push_back(k);
+        return k.id;
+      };
+      if (c.tracker >= 0) {
+        Negotiation n;
+        for (const auto& [status, whose] : c.rounds) { Round one; one.contract = contract(c.tracker == 2 ? kContractPlayer : kContractTeam, status), one.kind = uint8_t(whose); n.rounds.push_back(one); }
+        x.deals.lists[size_t(c.tracker)].push_back({{n}});
+      }
+      if (c.loan) {
+        const uint16_t id = contract(kContractTeam, 5);
+        Contract& k = x.deals.station.contracts.back();
+        k.loan_date = make_date(2021, 7, 1), k.serial = 1;
+        if (c.loan > 1) k.buyout.emplace().byte_10 = c.loan > 2;
+        (c.loan == 4 ? x.deals.loaned_out : x.deals.loaned_in).push_back({id, 1});
+      }
+      return x;
+    };
+    const auto check = [&](const std::string& what, L list, const Of& c, const List& renewal, const List& transfer, const List& management) {
+      const auto a = view::player_actions(career(c), t, list, 0);
+      expect(a && a->renewal == renewal && a->transfer == transfer && a->management == management, "menu: " + what);
+    };
+    const List all{A::list, A::transfer_policy, A::release}, kept{A::list, A::transfer_policy}, one{A::list}, young{A::list, A::loan_list}, answers{A::accept, A::renegotiate, A::end_talks};
+    check("nobody talks", L::my_team, {}, {A::renew}, {}, all);
+    check("the last season of a listed player", L::my_team, {.w13c = 1u << 26 | 1u << 25}, {A::renew}, {}, {A::unlist, A::release});
+    expect(!view::player_actions(career({.window = false}), t, L::my_team, 0), "without a calendar the menu is not known");
+    check("a player with a role", L::my_team, {.phase = 3}, {A::renew}, {}, {A::list, A::team_role, A::transfer_policy, A::release});
+    check("a renewal on hold", L::my_team, {.entry = 2}, {A::refuse_renewal, A::renew}, {}, all);
+    check("no renewal", L::my_team, {.entry = 3}, {}, {}, all);
+    check("a renewal offered", L::my_team, {.tracker = 2, .rounds = {{1, 1}}}, {A::end_renewal}, {}, all);
+    check("a renewal answered", L::my_team, {.tracker = 2, .rounds = {{1, 1}, {1, 2}}}, {A::accept_renewal, A::renegotiate_renewal, A::end_renewal}, {}, all);
+    check("a renewal he asked for", L::my_team, {.tracker = 2, .rounds = {{1, 1}, {3, 2}}, .entry = 1}, {A::accept_renewal, A::renegotiate_renewal, A::refuse_renewal}, {}, all);
+    check("a renewal refused", L::my_team, {.tracker = 2, .rounds = {{2, 1}}}, {}, {}, all);
+    check("a bid", L::my_team, {.tracker = 1, .rounds = {{1, 1}}}, {A::renew}, answers, all);
+    check("a bid answered", L::my_team, {.tracker = 1, .rounds = {{1, 1}, {1, 2}}}, {A::renew}, {A::keep_offer}, all);
+    check("a sale agreed", L::my_team, {.tracker = 1, .rounds = {{4, 1}}}, {}, {}, one);
+    check("a bid of nothing as his contract runs out", L::my_team, {.tracker = 1, .rounds = {{1, 1}}, .entry = 3, .fee = 0}, {}, {A::accept}, kept);
+    check("lent out, bought there", L::my_team, {.loan = 4}, {A::renew}, {A::receive_fee}, one);
+    check("our offer", L::other_teams, {.tracker = 0, .rounds = {{1, 1}}}, {}, {A::end_talks}, one);
+    check("their answer", L::other_teams, {.tracker = 0, .rounds = {{1, 1}, {3, 2}}}, {}, answers, one);
+    check("their answer after the last hour", L::other_teams, {.tracker = 0, .rounds = {{1, 1}, {3, 2}}, .deadline = true}, {}, {A::accept, A::end_talks}, one);
+    check("borrowed", L::other_teams, {.loan = 1}, {}, {A::start_talks}, one);
+    check("borrowed with an option", L::other_teams, {.loan = 2}, {}, {A::exercise_option}, one);
+    check("borrowed, the option used", L::other_teams, {.loan = 3}, {}, {}, one);
+    check("a youth player", L::youth, {}, {}, {A::sign_youth}, young);
+    check("a youth player on the loan list", L::youth, {.f14a = 4}, {}, {A::sign_youth}, {A::list, A::unloan_list});
+    check("a bid for a youth player", L::youth, {.tracker = 1, .rounds = {{1, 1}}}, {}, {A::accept, A::renegotiate, A::end_talks, A::sign_youth}, young);
+    check("a youth player signed", L::youth, {.tracker = 0, .rounds = {{4, 1}}}, {}, {}, young);
+
+    const World talking = career({.tracker = 0, .rounds = {{4, 1}}});
+    expect(view::negotiation_players(talking, L::other_teams) == std::vector<uint32_t>{0} && view::talks_slot(talking, 0, 0) == 0u && !view::talks_slot(talking, 1, 0), "an agreed move waits for its day");
+    World done = talking;
+    done.deals.station.contracts[0].status_date = done.date;
+    expect(view::negotiation_players(done, L::other_teams).empty(), "a move of today is done");
+  }
   Match m;
   pes::match::Report r;
   r.players[0].push_back({.player = 7});

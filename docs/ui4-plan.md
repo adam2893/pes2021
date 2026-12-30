@@ -24,8 +24,8 @@ On 30 December the original was walked through in the lab copy, career Anderlech
 | 0 | Calendar between two stops | **built 30 December** | | | UI-P23 |
 | 1 | Negotiations, six tiles (`negotiationMenu`) | **built 30 December** | date, both budgets, the lists | when a tile is closed | marks of something new |
 | 2 | My Team, Other Teams, Youth Team (`negotiation`, 6 or 5 pages) | **built 30 December** (partly: UI-P24) | players, offers and terms, market value, contract, clubs in contact, transfer policy, season figures, abilities, positions, skills, role, personality | status line, the sports director's comment | marks of something new; development sheet (UI-P17) |
-| 3 | The player's menu on it (dialog) | known kind | renew, sign, accept, renegotiate, end, transfer policy | which entry when | **release a player** (S2-B-3), listed players, "Team Role Effect" (UI-P18) |
-| 4 | Offer conditions (`negotiationChange`): transfer, loan, renewal, new offer | new | every term and its command; questions before it (`user_precheck`) | **steps and ends of the bars** (UI-T1), comment, "players available to negotiate" | |
+| 3 | The player's menu on it (dialog) | **built 30 December** (not yet: don't renegotiate, receive the fee, transfer policy, release, role effect) | renew, sign, accept, renegotiate, end, transfer policy | which entry when | **release a player** (S2-B-3), listed players, "Team Role Effect" (UI-P18) |
+| 4 | Offer conditions (`negotiationChange`): transfer, loan, renewal, new offer | **built 30 December** (partly: UI-P24; no capture of a loan or of a later round) | every term and its command; questions before it (`user_precheck`) | **steps and ends of the bars** (UI-T1), comment, "players available to negotiate" | |
 | 5 | Choice of an exchange player | player list | players | who is offered | |
 | 6 | Scouting instructions (`scoutSettingList`) | new | orders and players found | | marks of something new |
 | 7 | A scout's order with the map (`scoutSetting`) | new | all six settings | which positions and areas | |

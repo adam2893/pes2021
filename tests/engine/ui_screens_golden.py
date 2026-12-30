@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""23 menu screens built from the game's files against captures of the original (28 to 30 December 2026).
+"""25 menu screens built from the game's files against captures of the original (28 to 30 December 2026).
 
 usage: ui_screens_golden.py <ui_screen>; needs PES_DATA and PES_PRIVATE (the captures), skipped (77) without them.
 Every visible quadrilateral of the capture has one of ours within 0.1 pixel and none is left over; the texture
@@ -11,6 +11,7 @@ On the pages about competitions the corners of the emblems are grey, which the e
 the number of such emblems is given. On the page of the passing days the original has a letter in each of the 14 days of the
 sheet above, which its mask hides until the first turn: we leave them out. The guests' emblem of its match stands one
 pixel to the right of the original's (`moved`); how the original rounds there is not known.
+The renewal's page was captured without the title's logo.
 """
 import os
 import pathlib
@@ -25,6 +26,7 @@ if not os.environ.get('PES_DATA') or not study.is_dir() or not career.is_dir() o
     print('ui_screens_golden: skipped (needs PES_DATA and the captures in PES_PRIVATE)')
     sys.exit(77)
 failed = 0
+logo = ['only in ours: 1 picture main/titleLogo']
 hidden = ['only in the capture: 14 letter']
 diary = ['only in the capture: 1 picture', 'only in ours: 1 picture main/window/p_journal/journal_img']
 for screen, capture, frame, quads, dyed, other in (
@@ -40,13 +42,16 @@ for screen, capture, frame, quads, dyed, other in (
         ('calendar', career / 'c31515', 31, 191, [], hidden), ('calendar', career / 'c31558', 153, 220, [], hidden),
         ('competitions_question', career / 'c38820', 23, 356, 6, []), ('competitions_league', career / 'c39764', 39, 492, 21, []),
         ('negotiations', club / 'c362285', 1, 431, [], []),
-        ('negotiation_sale', club / 'c350020', 35, 793, [], []), ('negotiation_bid', club / 'c362862', 20, 754, [], [])):
+        ('negotiation_sale', club / 'c350020', 35, 793, [], []), ('negotiation_bid', club / 'c362862', 20, 754, [], []),
+        ('negotiation_menu', club / 'c352258', 58, 964, [], []),
+        ('offer_transfer', club / 'c370206', 25, 870, [], []), ('offer_renewal', club / 'c352959', 35, 551, [], logo)):
     with tempfile.TemporaryDirectory() as tmp:
         ours = os.path.join(tmp, 'ours.jsonl')
         built = subprocess.run([sys.argv[1], screen, '--frame', str(frame), '--jsonl', ours], capture_output=True, text=True)
         made = subprocess.run([sys.executable, '-I', str(root / 'src/tools/ui_compare.py'), ours, str(capture) + '.jsonl',
                                '--all', '--limit', '0.1'], capture_output=True, text=True)
-    left_out = 14 if other is hidden else bool(other)
+    left_out = 14 if other is hidden else 0 if other is logo else bool(other)
+    drawn = quads - 14 if other is hidden else quads + 1 if other is logo else quads
     moved = capture.name == 'c31558'
     alone = [line for line in made.stdout.splitlines() if line.startswith('only in')]
     rows = [line.split() for line in made.stdout.splitlines()[1:-1] if not line.startswith('only in')]
@@ -54,7 +59,7 @@ for screen, capture, frame, quads, dyed, other in (
     texture = [r[0] for r in rows if float(r[3]) > 0.05]
     last = made.stdout.splitlines()[-1] if made.stdout else made.stderr
     ok = (built.returncode == 0 and 'unresolved 0, too wide 0, missing letters 0' in built.stdout and made.returncode == (1 if other else 0)
-          and 'paired %d of %d in the capture (ours %d); largest distance %s' % (quads - left_out, quads, quads - (left_out if other is hidden else 0), '1.05' if moved else '0.0') in last
+          and 'paired %d of %d in the capture (ours %d); largest distance %s' % (quads - left_out, quads, drawn, '1.05' if moved else '0.0') in last
           and all(r[0].endswith('/imageMatch/emblem_away') for r in rows if moved and float(r[2]) > 0.1)
           and len(alone) == len(other) and all(a.startswith(o) for a, o in zip(alone, other)) and not texture
           and (colour == dyed or len(colour) == dyed and all('emblem' in part for part in colour)))

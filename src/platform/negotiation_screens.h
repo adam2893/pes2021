@@ -8,12 +8,16 @@
 #include "career_screens.h"
 #include "career_session.h"
 #include "ml/career_view.h"
+#include "ml/player_actions.h"
 #include "ml/player_card.h"
 #include "screens/negotiation_view.h"
 
 namespace pes::platform {
 
-enum class NegotiationList : uint8_t { my_team, other_teams, youth };
+using ml::view::NegotiationList;
+
+// The date and what may still be spent, at the top of every page about players and money.
+ui::Scene budgets(ui::Library& lib, const CareerSession& session, const CareerScreens& contents);
 
 screens::NegotiationRow negotiation_row(const CareerSession& session, NegotiationList list, const ml::view::PlayerCard& player);
 
@@ -21,5 +25,11 @@ screens::NegotiationRow negotiation_row(const CareerSession& session, Negotiatio
 size_t negotiation_pages(NegotiationList list);
 struct NegotiationPanel { std::string title; screens::NegotiationPage page; };
 NegotiationPanel negotiation_panel(ui::Library& lib, const CareerSession& session, const CareerScreens& screens, NegotiationList list, const ml::view::PlayerCard& player, size_t page);
+
+// What the original asks before a choice of the player's menu is carried out: accept, accept_renewal, exercise_option or sign_youth.
+std::string action_question(const CareerSession& session, const CareerScreens& screens, ml::view::PlayerAction action, NegotiationList list, uint32_t player);
+
+// A question as the original ends it (0x140CC2CF0): on the transfer deadline day with the hours `command` takes, then "Proceed?".
+std::string with_proceed(const CareerSession& session, std::string question, int command);
 
 }  // namespace pes::platform

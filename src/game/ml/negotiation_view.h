@@ -34,7 +34,6 @@ SeasonFigures season_figures(const World& w, const MlTables& t, uint32_t player)
 // Clubs that turned to the player lately (0x140F2B8F0): the first of an event's five leaves when the event's days are over.
 std::vector<uint32_t> clubs_in_contact(const World& w, uint32_t player);
 
-std::vector<uint32_t> youth_players(const World& w);                      // of the manager's club, by their numbers
-std::vector<uint32_t> players_in_talks(const World& w, TalkKind kind);   // each once, in the order of the talks
+std::vector<uint32_t> youth_players(const World& w);                      // by their numbers; only the manager's club has some
 
 }  // namespace pes::ml::view

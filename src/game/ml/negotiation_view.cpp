@@ -58,13 +58,7 @@ std::vector<uint32_t> clubs_in_contact(const World& w, uint32_t player) {
 
 std::vector<uint32_t> youth_players(const World& w) {
   std::vector<uint32_t> out;
-  for (uint32_t p = 0; p < w.players.size(); ++p) if (w.dev[p].present && in_youth_pool(w.players[p]) && w.players[p].team0 == w.manager_club) out.push_back(p);
-  return out;
-}
-
-std::vector<uint32_t> players_in_talks(const World& w, TalkKind kind) {
-  std::vector<uint32_t> out;
-  for (const TalkView& t : talks(w, kind)) if (t.player && std::find(out.begin(), out.end(), *t.player) == out.end()) out.push_back(*t.player);
+  for (uint32_t p = 0; p < w.players.size(); ++p) if (w.dev[p].present && in_youth_pool(w.players[p])) out.push_back(p);
   return out;
 }
 

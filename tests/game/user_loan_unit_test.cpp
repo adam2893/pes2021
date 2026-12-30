@@ -99,7 +99,7 @@ static Loan add_loan(World& w, bool enabled) {
   w.deals.lists[0].push_back(TrackerSlot{{Negotiation{{{l.rival, 2, kDateInvalid, kDateInvalid}}}}});
   return l;
 }
-static UserCommand accept_loan(const Loan& l) { return {kCmdAcceptPurchase, l.tc, kNoContract, 0}; }
+static UserCommand accept_loan(const Loan& l) { return {{}, kCmdAcceptPurchase, l.tc, kNoContract, 0}; }
 static UserCommand exercise(uint16_t id) { UserCommand c; c.id = kCmdExerciseBuyOut; c.contract_a = id; return c; }
 static const Contract* C(const World& w, uint16_t id) { return find_contract(w.deals.station, id); }
 static bool in_roster(const World& w, size_t team, uint32_t p) {

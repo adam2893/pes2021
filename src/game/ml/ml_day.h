@@ -185,6 +185,9 @@ struct Team {
 inline bool on_loan(const Player& p) { return (p.f14a & 1u) != 0; }
 inline bool transfer_listed(const Player& p) { return (p.f14a & 2u) != 0; }
 inline bool loan_listed(const Player& p) { return (p.f14a & 4u) != 0; }
+inline void set_loan_listed(Player& p, bool on) { p.f14a = on ? p.f14a | 4u : p.f14a & ~4u; }
+inline bool watched(const Player& p) { return (p.w13c >> 25 & 1) != 0; }   // one of the manager's "Listed Players"
+inline void set_watched(Player& p, bool on) { p.w13c = on ? p.w13c | 1u << 25 : p.w13c & ~(1u << 25); }
 inline bool ends_career(const Player& p) { return (p.w13c >> 26 & 1) != 0; }  // set for the season after which he retires
 inline uint32_t popularity(const Player& p) { return p.f13c; }
 inline bool in_youth_pool(const Player& p) { return (p.w13c & 0xF) == 3; }

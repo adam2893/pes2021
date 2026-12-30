@@ -12,6 +12,7 @@ Every visible quadrilateral of the capture has one of ours within 0.1 pixel, wit
     "Development Sheet", which are placeholders here: only their frame, title and page number are compared;
   - later: the negotiations were captured six weeks into another career: the date, a bid for the player, two of his abilities, his release fee (drawn at
     random when a career begins); and the original's button "Help", which moves the others along.
+Then one choice in a player's menu is carried through to the career.
 """
 import os
 import pathlib
@@ -71,5 +72,15 @@ for _, name, capture, paired, quads in steps + talks:
     failed += not ok
     print(f'{name}: {"ok" if ok else "FAILED"} {lines[-1] if lines else "nothing compared"}')
     for line in wrong[:10]: print('  ', line)
+
+# A choice of a youth player's menu reaches the career: he is signed there, the career is kept in slot 2, and he comes the day after.
+youth = 'down,right,take,down,down,take,take,right,take,down,take,down,down,right,take,take,take,right,take,back,back,back,right,right,right,right,take,take,down,take'
+subprocess.run([screen, 'walk', str(work / 'saves'), youth, '--frame', '1000'], check=True, timeout=300, stdout=subprocess.DEVNULL)
+(work / 'youth.txt').write_text('load 2\nsquad\ngo 2020-07-02\nstatus\nsquad\nquit sure=yes\n')
+said = subprocess.run([host, '--data', os.environ['PES_DATA'], '--career', '--saves', str(work / 'saves'), '--script', str(work / 'youth.txt')],
+                      stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300).stdout
+signed = 'HANNAWALD' not in said.split('> go')[0] and 'HANNAWALD' in said.split('> status')[-1]
+failed += not signed
+print(f'youth player signed in the menu: {"ok" if signed else "FAILED"}')
 print('squad list golden: %s' % ('FAILED' if failed else 'ok'))
 sys.exit(1 if failed else 0)

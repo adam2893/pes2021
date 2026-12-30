@@ -183,7 +183,7 @@ hour pass without doing anything, `next` ends the day.
 | `accept <talks>` | agrees: the purchase that was accepted, an offer for your player, a renewal |
 | `counter <talks> [fee=] [salary=] [until=] [release=] [appearance=] [win=] [goal=] [cleansheet=] [exchange=] [option=]` | a new offer; what you leave out stays |
 | `end <talks>` | breaks talks off |
-| `renew <player> [salary=] [appearance=] [win=] [goal=] [cleansheet=]` | offers your player a new contract; without terms, the ones the game proposes |
+| `renew <player> [salary=] [until=] [release=] [appearance=] [win=] [goal=] [cleansheet=]` | offers your player a new contract; without terms, the ones the game proposes |
 | `refuse <talks>` | lets a contract run out |
 | `list <player> transfer`, `loan`, `above`, `refuse` or `off` | on the transfer or loan list, only offers above his value, no offers, or none of it |
 

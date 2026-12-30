@@ -1171,17 +1171,18 @@ class Program {
   }
 
   // The terms a person may set, by the words of "counter" and "renew".
-  void contract_terms(const Line& l, std::optional<int32_t>& wage, std::optional<uint32_t>& end, std::optional<std::array<int32_t, 4>>& bonus, const view::TalkView::Terms* now) {
-    if (const std::string* v = l.option("salary")) wage = money(*v, "salary");
-    if (const std::string* v = l.option("until")) end = date_of(*v);
+  void contract_terms(const Line& l, OfferTerms& o, const view::TalkView::Terms* now) {
+    if (const std::string* v = l.option("salary")) o.wage = money(*v, "salary");
+    if (const std::string* v = l.option("until")) o.end = date_of(*v);
+    if (const std::string* v = l.option("release")) o.offer_value = money(*v, "release");
     static constexpr const char* kKeys[] = {"appearance", "win", "goal", "cleansheet"};
     for (size_t k = 0; k < 4; ++k)
       if (const std::string* v = l.option(kKeys[k])) {
-        if (!bonus) {
-          bonus.emplace();
-          if (now) std::copy(now->bonuses.begin(), now->bonuses.end(), bonus->begin());
+        if (!o.options) {
+          o.options.emplace();
+          if (now) std::copy(now->bonuses.begin(), now->bonuses.end(), o.options->begin());
         }
-        (*bonus)[k] = money(*v, kKeys[k]);
+        (*o.options)[k] = money(*v, kKeys[k]);
       }
   }
 
@@ -1192,9 +1193,8 @@ class Program {
     o.slot = t.slot;
     const view::TalkView::Terms* own = nullptr;
     for (const auto& x : t.terms) if (x.personal) own = &x;
-    contract_terms(l, o.wage, o.end, o.options, own);
+    contract_terms(l, o, own);
     if (const std::string* v = l.option("fee")) o.fee = money(*v, "fee");
-    if (const std::string* v = l.option("release")) o.offer_value = money(*v, "release");
     if (const std::string* v = l.option("exchange")) o.exchange = *v == "none" ? kNoExchange : player_arg(*v, true);
     if (const std::string* v = l.option("option")) { o.buyout = *v != "no"; if (*v != "no" && *v != "yes") o.buyout_value = money(*v, "option"); }
     if (const std::string* v = l.option("option-salary")) o.buyout_wage = money(*v, "option-salary");
@@ -1223,13 +1223,7 @@ class Program {
     c.player = player_arg(l.text(), true);
     c.player_id = world().players[c.player].id30;
     if (world().players[c.player].team0 != club()->handle) throw Refused("he does not play for you");
-    std::optional<int32_t> wage;
-    std::optional<uint32_t> until;
-    std::optional<std::array<int32_t, 4>> bonus;
-    contract_terms(l, wage, until, bonus, nullptr);
-    if (until) throw Refused("the length of a renewal is the game's; you set the salary and the bonuses");
-    if (bonus && !wage) throw Refused("set the salary with the bonuses: salary=...");
-    if (wage) c.renewal = UserCommand::RenewalTerms{*wage, bonus.value_or(std::array<int32_t, 4>{})};
+    contract_terms(l, c, nullptr);
     command(c);
   }
 
@@ -1478,7 +1472,7 @@ const std::vector<Program::Command>& Program::commands() {
       {"accept", "accept <talks>", "agree: a purchase, an offer for your player, a renewal", &P::accept, true, false, Names::Talks},
       {"counter", "counter <talks> [fee=] [salary=] [until=] ...", "a new offer in open talks", &P::counter, true, false, Names::Talks, "fee= salary= until= release= appearance= win= goal= cleansheet= exchange= option= option-salary="},
       {"end", "end <talks>", "break off talks", &P::end, true, false, Names::Talks},
-      {"renew", "renew <player> [salary=] [bonuses]", "offer your player a new contract", &P::renew, true, false, Names::Own, "salary= appearance= win= goal= cleansheet="},
+      {"renew", "renew <player> [salary=] [until=] ...", "offer your player a new contract", &P::renew, true, false, Names::Own, "salary= until= release= appearance= win= goal= cleansheet="},
       {"refuse", "refuse <talks>", "do not renew a contract", &P::refuse_talks, true, false, Names::Talks},
       {"list", "list <player> transfer|loan|above|refuse|off", "how you take offers for a player", &P::list, true, false, Names::Own, "transfer loan above refuse off"},
       {"train", "train <player> [<style number>, or areas=points]", "how a player trains; without a choice: what he can", &P::train, true, false, Names::Own, "shooting= passing= dribbling= defence= speed= strength= goalkeeping="},

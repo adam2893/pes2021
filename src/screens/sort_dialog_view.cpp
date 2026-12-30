@@ -18,15 +18,6 @@ ui::Library& opened(ui::Library& lib) {
 
 std::string row_part(size_t i) { return kMain + "/p_list/c_list_" + std::to_string(i); }
 
-// cmnSelector as its script lays it out for the room it gets: an arrow at each end, the word in the middle.
-void lay_out_selector(ui::Scene& s, const std::string& part, float width) {
-  constexpr float kWidth = 400, kText = 328, kArrow = 36;
-  s.part(part + "/main/arrow_1").move.first = width - kWidth;
-  s.part(part + "/main/arrow_1/arrow_1/flip").label = "flip_right";
-  s.part(part + "/main/arrow_0/arrow_0/flip").label = "flip_left";
-  s.part(part + "/main/text").widen = (width - 2 * kArrow) / kText;
-}
-
 }  // namespace
 
 SortDialogView::SortDialogView(ui::Library& lib, std::string title, std::vector<Row> rows, uint32_t now) : rows_(std::move(rows)), scene_(opened(lib), "sortDialog") {
@@ -39,9 +30,9 @@ SortDialogView::SortDialogView(ui::Library& lib, std::string title, std::vector<
     scene_.part(row_part(i)).visible = i < rows_.size();
     if (i >= rows_.size()) continue;
     scene_.part(row_part(i) + "/text_item").text = rows_[i].name;
-    scene_.part(row_part(i) + "/plate/plate_slice_").label = i % 2 ? "color_1" : "color_0";
+    scene_.part(row_part(i) + "/plate/plate_slice_/plate_slice_4").label = i % 2 ? "color_1" : "color_0";
     const ui::Box& room = boxes.at(row_part(i) + "/selector");
-    lay_out_selector(scene_, row_part(i) + "/selector", room.x1 - room.x0);
+    ui::selector_room(scene_, row_part(i) + "/selector", room.x1 - room.x0);
   }
   show(now);
 }

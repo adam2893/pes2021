@@ -5,7 +5,7 @@
 //     below (what lies under the main menu; --frame counts from the press of the button), career (the main menu of a career, before the
 //     first match), career_list (the same with the first tab's list open),
 //     career_question (the question that "Skip Match" asks), load, save, save_again (the lists of saves),
-//     mail (the mailbox on the first day), negotiations (its six tiles), negotiation_sale, negotiation_bid (its lists "My Team" and "Other Teams"), schedule, schedule_match (the season by day, on 1 August and on the first match day), fixtures (that round before it is played),
+//     mail (the mailbox on the first day), negotiations (its six tiles), negotiation_sale, negotiation_bid (its lists "My Team" and "Other Teams"), negotiation_menu (a player's menu in the first), offer_transfer, offer_renewal (the conditions of an offer), schedule, schedule_match (the season by day, on 1 August and on the first match day), fixtures (that round before it is played),
 //     calendar (the days from 27 to 29 August going by; --frame is the moment)
 //     categories, competitions (the lists of competitions), competitions_question, competitions_league (the second with its question),
 //     results (a round's matches), table, table_before (the league's table after the round and before it)
@@ -33,9 +33,11 @@
 #include "screens/career_menu_view.h"
 #include "screens/competition_pages.h"
 #include "screens/dialog_view.h"
+#include "screens/list_dialog_view.h"
 #include "screens/competition_lists.h"
 #include "screens/mail_view.h"
 #include "screens/negotiation_view.h"
+#include "screens/offer_view.h"
 #include "screens/tiles_view.h"
 #include "screens/main_menu_view.h"
 #include "screens/save_list_view.h"
@@ -274,8 +276,33 @@ DrawList negotiations(Library& lib, uint32_t frame, SceneReport& report) {
   return made;
 }
 
+// The conditions of an offer: for a player of another club (offer_transfer), or a contract to his own (offer_renewal).
+DrawList offer(Library& lib, bool renewal, uint32_t frame, SceneReport& report) {
+  using K = pes::screens::OfferLine::Kind;
+  const auto bar = [](const char* name, int at, int last = 11) { return pes::screens::OfferLine{K::bar, name, "", at, last}; };
+  pes::screens::OfferContent c;
+  const std::vector<pes::screens::OfferLine> player{{K::heading, "Player"}, bar("Annual salary", 5), {K::choice, "Contract Length", renewal ? "5 years" : "2 years"}, bar("Release Fee", 0, 12),
+                                               bar("Appearance Bonus", 0), bar("Win Bonus", 0), bar("Clean Sheet Option", 0)};
+  if (!renewal) c.lines = {{K::heading, "Team"}, bar("Transfer Fee", 5), bar("Sell On Option", 0), {K::box, "Players to be traded"}};
+  c.lines.insert(c.lines.end(), player.begin(), player.end());
+  if (!renewal) c.panels.push_back({"Negotiations with FORTALEZA", "Transfer Fee", "\xC2\xA5 70,000,000", {{"Sell On Option", "Off"}, {"Players to be traded", "Off"}}, "His club is open to the idea of selling the player to us."});
+  c.panels.push_back({renewal ? "Negotiations with O. VRANJE\xC5\xA0" : "Negotiations with J. QUINTERO", "Annual salary", renewal ? "\xC2\xA5 68,150,000" : "\xC2\xA5 96,237,500",
+                      {{"Contract ends", renewal ? "8/31/2025" : "8/31/2022"}, {"Release Fee", "Off"}, {"Appearance Bonus", "Off"}, {"Win Bonus", "Off"}, {"Clean Sheet Option", "Off"}},
+                      renewal ? "He's satisfied with our club, so negotiations should go smoothly." : "The player has a good impression of our club. That should give us some leeway in the negotiations."});
+  pes::screens::OfferView v(lib, 0);
+  v.content(std::move(c), 0);
+  DrawList out = moving_background(lib).draw(0, &report);
+  const auto add = [&](const DrawList& d) { out.insert(out.end(), d.begin(), d.end()); };
+  add(header(lib).draw(kAtRest, &report));
+  add_budgets(out, lib, report);
+  add(v.draw(frame, &report));
+  add(footer(lib, {{kReturnButton, "Return"}}, &report));
+  return out;
+}
+
 // "My Team" of that career with a bid for the last player of the squad, and "Other Teams" with the club's own bid for one.
-DrawList negotiation_offer(Library& lib, bool buying, uint32_t frame, SceneReport& report) {
+DrawList negotiation_offer(Library& lib, const std::string& which, uint32_t frame, SceneReport& report) {
+  const bool buying = which == "negotiation_bid", menu = which == "negotiation_menu";
   using pes::screens::NegotiationRow;
   using Offer = pes::screens::NegotiationOffer;
   constexpr uint32_t kOurs = 174, kBidder = 5354, kSeller = 2404;
@@ -307,8 +334,15 @@ DrawList negotiation_offer(Library& lib, bool buying, uint32_t frame, SceneRepor
   DrawList made = moving_background(lib).draw(0, &report);
   const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
   add(pes::screens::team_header(lib, kOurs, "ANDERLECHT").draw(kAtRest, &report));
-  add(view.draw(frame, &report));
+  add(view.draw(frame, &report, menu));
   add_budgets(made, lib, report);
+  if (menu) {
+    const pes::screens::ListDialogView d(lib, {"O. VRANJE\xC5\xA0", {{text(1900723), true}, {text(1901250)}, {text(1638655), true}, {text(1901110)}, {text(1900653)}, {text(1900581)},
+                                                                    {text(1901251), true}, {text(36044815)}, {text(1901252)}, {text(1900600)}}}, 0);
+    add(d.draw(frame, &report));
+    add(footer(lib, d.hints(), &report));
+    return made;
+  }
   std::vector<ButtonHint> hints{{kConfirmButton, "Confirm"}, {kReturnButton, "Return"}, {pes::ui::kXButton, text(2621542)}};
   if (!buying) hints.insert(hints.begin(), {pes::ui::kHelpButton, "Help"});
   add(footer(lib, hints, &report));
@@ -514,8 +548,9 @@ int main(int argc, char** argv) {
     else if (a[0] == "results" || a[0] == "fixtures" || a[0] == "table" || a[0] == "table_before") made = round_page(lib, a[0], frame, report);
     else if (a[0].rfind("categories", 0) == 0 || a[0].rfind("competitions", 0) == 0) made = competitions_page(lib, a[0], frame, report);
     else if (a[0] == "mail") made = mail_page(lib, frame, report);
+    else if (a[0] == "offer_transfer" || a[0] == "offer_renewal") made = offer(lib, a[0] == "offer_renewal", frame, report);
     else if (a[0] == "negotiations") made = negotiations(lib, frame, report);
-    else if (a[0] == "negotiation_sale" || a[0] == "negotiation_bid") made = negotiation_offer(lib, a[0] == "negotiation_bid", frame, report);
+    else if (a[0].rfind("negotiation_", 0) == 0) made = negotiation_offer(lib, a[0], frame, report);
     else if (a[0] == "schedule" || a[0] == "schedule_match") made = schedule_page(lib, a[0] == "schedule_match", frame, report);
     else if (a[0] == "calendar") made = calendar_page(lib, frame, report);
     else if (a[0] == "walk") made = walk(data, a.at(1), a.at(2), frame);

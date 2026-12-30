@@ -1,5 +1,6 @@
 #include "negotiation_pages.h"
 
+#include <algorithm>
 #include <iterator>
 #include <memory>
 #include <optional>
@@ -9,6 +10,7 @@
 #include "ml/career_view.h"
 #include "ml/negotiation_view.h"
 #include "ml/player_card.h"
+#include "negotiation_actions.h"
 #include "negotiation_screens.h"
 #include "player_screens.h"
 #include "screens/competition_pages.h"
@@ -20,15 +22,7 @@ namespace {
 
 namespace view = ml::view;
 
-constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029, kTransferBudget = 1639046, kSalaryBudget = 1639047, kSort = 0x280066, kNoPlayers = 13500685, kNoTalks = 17694940, kOk = 0x6C0019;   // texts of the game
-
-// The date and what may still be spent, at the top of every page about players and money.
-ui::Scene budgets(Pages& pages, const CareerSession& s, const CareerScreens& contents) {
-  const auto f = ml::view::finance_view(s.career.world);
-  const auto sum = [](int64_t hundreds) { return "\xC2\xA5 " + yen(hundreds); };
-  return ui::information_bar(pages.lib(), contents.date(ml::view::day_of(s.career.world.date)),
-                             {{pages.text(kTransferBudget), sum(f.transfer_budget)}, {pages.text(kSalaryBudget), sum(f.salary_free)}});
-}
+constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029, kSort = 0x280066, kNoPlayers = 13500685, kNoTalks = 17694940, kOk = 0x6C0019;   // texts of the game
 
 // The program's own table (0x140B6C660), in its order.
 const std::vector<screens::Tile>& ways() {
@@ -40,21 +34,19 @@ const std::vector<screens::Tile>& ways() {
 // The players of a list, in the order it begins with.
 std::vector<view::PlayerCard> players_of(const CareerSession& s, NegotiationList list) {
   const ml::World& w = s.career.world;
-  const uint32_t club = view::manager_view(w).club;
-  if (club == view::kNoTeam) return {};
-  if (list == NegotiationList::my_team) return view::squad_cards(w, s.tables, club);
+  if (view::manager_view(w).club == view::kNoTeam) return {};
   std::vector<view::PlayerCard> out;
-  for (const uint32_t p : list == NegotiationList::youth ? view::youth_players(w) : view::players_in_talks(w, view::TalkKind::Purchase)) out.push_back(view::player_card(w, s.tables, p));
+  for (const uint32_t p : view::negotiation_players(w, list)) out.push_back(view::player_card(w, s.tables, p));
   return out;
 }
 
 // "My Team", "Other Teams" and "Youth Team": who is talked about, and beside the list the pages about the focused one.
 class NegotiationListPage : public Page {
  public:
-  NegotiationListPage(Pages& pages, CareerSession& session, const CareerScreens& contents, NegotiationList list, std::vector<view::PlayerCard> players, uint32_t now)
-      : pages_(pages), s_(session), contents_(contents), list_(list), listed_(std::move(players)), players_(listed_),
+  NegotiationListPage(Pages& pages, CareerSession& session, const CareerScreens& contents, NegotiationList list, std::vector<view::PlayerCard> players, std::function<void(uint32_t)> day_over, uint32_t now)
+      : pages_(pages), s_(session), contents_(contents), list_(list), listed_(std::move(players)), players_(listed_), day_over_(std::move(day_over)),
         head_(screens::team_header(pages.lib(), view::team_id(view::manager_view(session.career.world).club), contents.club(view::manager_view(session.career.world).club))),
-        view_(pages.lib(), now) { budgets_.emplace(budgets(pages_, s_, contents_)); rows(0, now); }
+        view_(pages.lib(), now) { budgets_.emplace(budgets(pages_.lib(), s_, contents_)); rows(0, now); }
 
   void act(const MenuInput& in, uint32_t now) override {
     if (in.step) { if (view_.move(*in.step, now)) panel(); return; }
@@ -63,13 +55,14 @@ class NegotiationListPage : public Page {
     if (in.x) {
       open_sorting(pages_, sorting_, [this](Sorting chosen, uint32_t then) {
         sorting_ = chosen;
+        sorted_ = true;
         players_ = listed_;
         sort_players(s_, players_, chosen);
         rows(0, then);
       }, now);
       return;
     }
-    if (in.confirm) pages_.missing(s_.names.listed_player(s_.career.world, players_[view_.focus()].player.player));
+    if (in.confirm) open_player_menu(pages_, s_, contents_, list_, players_[view_.focus()].player.player, {[this](uint32_t then) { fresh(then); }, day_over_}, now);
   }
   ui::DrawList draw(uint32_t now, bool covered) const override {
     ui::DrawList out = head_.draw(now);
@@ -80,6 +73,18 @@ class NegotiationListPage : public Page {
   Behind behind() const override { return Behind::moving; }
 
  private:
+  // Something was done about the focused player: the list again, with the focus on him or, if he has left it, on the one in his place.
+  void fresh(uint32_t now) {
+    const uint32_t player = players_[view_.focus()].player.player;
+    const size_t place = view_.focus();
+    listed_ = players_of(s_, list_);
+    if (listed_.empty()) { pages_.close(now); return; }
+    players_ = listed_;
+    if (sorted_) sort_players(s_, players_, sorting_);
+    const auto at = std::find_if(players_.begin(), players_.end(), [&](const view::PlayerCard& p) { return p.player.player == player; });
+    budgets_.emplace(budgets(pages_.lib(), s_, contents_));
+    rows(at != players_.end() ? size_t(at - players_.begin()) : std::min(place, players_.size() - 1), now);
+  }
   void rows(size_t focus, uint32_t now) {
     std::vector<screens::NegotiationRow> rows;
     for (const auto& p : players_) rows.push_back(negotiation_row(s_, list_, p));
@@ -96,7 +101,9 @@ class NegotiationListPage : public Page {
   const CareerScreens& contents_;
   NegotiationList list_;
   std::vector<view::PlayerCard> listed_, players_;   // in the list's own order, and as it is sorted
+  std::function<void(uint32_t)> day_over_;
   Sorting sorting_;
+  bool sorted_ = false;
   size_t page_ = 0;                                  // of the right part, from 0
   ui::Scene head_;
   screens::NegotiationView view_;
@@ -105,8 +112,8 @@ class NegotiationListPage : public Page {
 
 class NegotiationsPage : public Page {
  public:
-  NegotiationsPage(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t now)
-      : pages_(pages), s_(session), contents_(contents), tiles_(pages.lib(), ways(), 0, now) { again(now); }
+  NegotiationsPage(Pages& pages, CareerSession& session, const CareerScreens& contents, std::function<void(uint32_t)> day_over, uint32_t now)
+      : pages_(pages), s_(session), contents_(contents), day_over_(std::move(day_over)), tiles_(pages.lib(), ways(), 0, now) { again(now); }
 
   void act(const MenuInput& in, uint32_t now) override {
     if (in.step) { tiles_.move(*in.step, now); return; }
@@ -125,26 +132,27 @@ class NegotiationsPage : public Page {
     return out;
   }
   std::vector<ui::ButtonHint> hints() const override { return {{ui::kConfirmButton, pages_.text(kConfirm)}, {ui::kReturnButton, pages_.text(kReturn)}}; }
-  void again(uint32_t) override { budgets_.emplace(budgets(pages_, s_, contents_)); }
+  void again(uint32_t) override { budgets_.emplace(budgets(pages_.lib(), s_, contents_)); }
 
  private:
   void open_list(NegotiationList list, uint32_t now) {
     auto players = players_of(s_, list);
     if (players.empty()) { pages_.ask({"", pages_.text(list == NegotiationList::other_teams ? kNoTalks : kNoPlayers), {{pages_.text(kOk)}}}, [](size_t, uint32_t) {}, 0, now); return; }
-    pages_.open(std::make_shared<NegotiationListPage>(pages_, s_, contents_, list, std::move(players), now));
+    pages_.open(std::make_shared<NegotiationListPage>(pages_, s_, contents_, list, std::move(players), day_over_, now));
   }
 
   Pages& pages_;
   CareerSession& s_;
   const CareerScreens& contents_;
+  std::function<void(uint32_t)> day_over_;
   screens::TilesView tiles_;
   std::optional<ui::Scene> budgets_;
 };
 
 }  // namespace
 
-void open_negotiations(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t now) {
-  pages.open(std::make_shared<NegotiationsPage>(pages, session, contents, now));
+void open_negotiations(Pages& pages, CareerSession& session, const CareerScreens& contents, std::function<void(uint32_t now)> day_over, uint32_t now) {
+  pages.open(std::make_shared<NegotiationsPage>(pages, session, contents, std::move(day_over), now));
 }
 
 }  // namespace pes::platform

@@ -142,7 +142,12 @@ class Player {
         else picture(*l.package, p->picture, m, t, path);
         return;
       }
-      if (type == "uirSlider") { if (p && p->bar) slider(*l.package, *p, set && afp::number(*set, "Divide", 0) != 0, at, size.w, t, path); return; }
+      if (type == "uirSlider") {
+        const bool adjustable = set && afp::number(*set, "Control", 1) == 0;
+        if (p && p->bar) slider(*l.package, *p, set && afp::number(*set, "Divide", 0) != 0, adjustable, at, size.w, t, path);
+        if (const Layout* arrows = adjustable ? lib_.layout("cmnSlider") : nullptr) movie(*arrows, at, t, age, path);   // shared_parts.h slider_room leaves its arrows alone
+        return;
+      }
       std::string fill = p ? p->movie : std::string();
       if (fill.empty() && set) fill = afp::text(*set, "SwfName");
       const bool plate = fill.empty() && type.rfind("uirPlate", 0) == 0;
@@ -181,11 +186,12 @@ class Player {
   }
 
   // The bar of cmnSlider as its script builds it (Slider.create, setValueMax, setValue), at the size for 1080 lines: a track with round ends that stands 3
-  // out of the part on either side, and in it one piece as long as the value, or as many blocks as the most it can be, each lit or not.
-  void slider(const afp::Package& near, const Part& p, bool blocks, const Mat& part, double part_width, const Tone& t, const std::string& path) {
-    constexpr double kEnd = 9, kHeight = 18, kEdge = 3, kCap = 6, kInner = 12, kLeast = 2 * kCap + 6, kTop = 12;
-    const double width = std::floor(part_width);   // PesUtils.getIntegerPixcels; measured: 458.9 gives a track of 464
-    const Mat at = part * Mat{1, 0, 0, 1, 0, kTop};
+  // out of the part on either side, and in it one piece as long as the value, or as many blocks as the most it can be, each lit or not. One to adjust leaves
+  // room for an arrow at either end.
+  void slider(const afp::Package& near, const Part& p, bool blocks, bool adjustable, const Mat& part, double part_width, const Tone& t, const std::string& path) {
+    constexpr double kEnd = 9, kHeight = 18, kEdge = 3, kCap = 6, kInner = 12, kLeast = 2 * kCap + 6, kTop = 12, kArrow = 36;
+    const double left = adjustable ? kArrow : 0, width = std::floor(part_width) - 2 * left;   // PesUtils.getIntegerPixcels; measured: 458.9 gives a track of 464
+    const Mat at = part * Mat{1, 0, 0, 1, left, kTop};
     const auto piece = [&](const char* name, double x, double y, double w, double h, bool mirrored, const Tone& tone) {
       const auto image = lib_.plate(near, name);
       if (!image) { rep_.unresolved.push_back(path + " <- picture " + name); return; }
@@ -210,8 +216,8 @@ class Player {
     }
     const int n = int(p.bar->most);
     // All blocks are equally wide in whole pixels; what is left over adds up, in single precision, until it makes a pixel.
-    const float each = float((width - 2 * kEdge + kEdge) / n - kEdge), over = each - std::floor(each);
-    float left_over = 0;
+    const double each = (width - 2 * kEdge + kEdge) / n - kEdge, over = each - std::floor(each);
+    double left_over = 0;
     double x = kEdge;
     for (int i = 0; i < n; ++i) {
       left_over += over;

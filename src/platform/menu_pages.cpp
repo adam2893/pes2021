@@ -7,9 +7,11 @@
 namespace pes::platform {
 namespace {
 
-class QuestionPage : public Page {
+// A dialog over the page below: one answer closes it. `View` is what it looks like.
+template <class View, class Content>
+class DialogPage : public Page {
  public:
-  QuestionPage(Pages& pages, screens::Question q, std::function<void(size_t, uint32_t)> taken, std::optional<size_t> on_back, uint32_t now)
+  DialogPage(Pages& pages, Content q, std::function<void(size_t, uint32_t)> taken, std::optional<size_t> on_back, uint32_t now)
       : pages_(pages), view_(pages.lib(), std::move(q), now), taken_(std::move(taken)), on_back_(on_back) {}
 
   void act(const MenuInput& in, uint32_t now) override {
@@ -25,7 +27,7 @@ class QuestionPage : public Page {
 
  private:
   Pages& pages_;
-  screens::DialogView view_;
+  View view_;
   std::function<void(size_t, uint32_t)> taken_;
   std::optional<size_t> on_back_;
 };
@@ -44,7 +46,11 @@ void Pages::close_to(size_t depth, uint32_t now) {
 }
 
 void Pages::ask(screens::Question q, std::function<void(size_t, uint32_t)> taken, std::optional<size_t> on_back, uint32_t now) {
-  open(std::make_shared<QuestionPage>(*this, std::move(q), std::move(taken), on_back, now));
+  open(std::make_shared<DialogPage<screens::DialogView, screens::Question>>(*this, std::move(q), std::move(taken), on_back, now));
+}
+
+void Pages::choose(screens::ListDialog d, std::function<void(size_t, uint32_t)> taken, uint32_t now) {
+  open(std::make_shared<DialogPage<screens::ListDialogView, screens::ListDialog>>(*this, std::move(d), std::move(taken), std::nullopt, now));
 }
 
 void Pages::notice(std::string text) {

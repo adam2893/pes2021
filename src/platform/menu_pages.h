@@ -10,6 +10,7 @@
 
 #include "menu_window.h"
 #include "screens/dialog_view.h"
+#include "screens/list_dialog_view.h"
 #include "ui/library.h"
 #include "ui/shared_parts.h"
 
@@ -42,6 +43,9 @@ class Pages {
   // A question of the original's kind. `taken` gets the number of the answer, after the question is closed; `on_back`: the answer that the button for
   // "return" stands for; without one it does nothing.
   void ask(screens::Question q, std::function<void(size_t answer, uint32_t now)> taken, std::optional<size_t> on_back, uint32_t now);
+
+  // A menu of the original's kind over the page. `taken` gets the number of the chosen row, after the menu is closed; "return" closes it.
+  void choose(screens::ListDialog d, std::function<void(size_t row, uint32_t now)> taken, uint32_t now);
 
   // Not a message of the original: it stands outside its picture, in the window's title (placeholder PH-6).
   void notice(std::string text);

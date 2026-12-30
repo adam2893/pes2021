@@ -63,6 +63,7 @@ std::map<uint32_t, FileSquad> career_assignments(const pes::vfs::Vfs& vfs) {
     FileSquad& t = out[r.team_id];
     const uint8_t index = uint8_t(std::min<size_t>(t.roster.size(), 0xFF));
     t.roster.push_back(r.player_id);
+    t.shirts.push_back(uint16_t(r.shirt + 1));   // the file counts from 0
     if (r.captain && t.captain == 0xFF) t.captain = index;
     for (size_t role = 0; role < t.takers.size(); ++role)
       if ((r.takes >> role & 1) != 0 && t.takers[role] == 0xFF) t.takers[role] = index;

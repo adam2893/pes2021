@@ -40,6 +40,7 @@
 #include "ml/player_actions.h"
 #include "ml/save_slots.h"
 #include "ml/scenes.h"
+#include "ml/shirt_numbers.h"
 #include "ml/money_view.h"
 #include "ml/training_view.h"
 #include "ml/user_commands.h"
@@ -1403,6 +1404,26 @@ class Program {
     std::printf("Done.\n");
   }
 
+  void shirt(const Line& l) {
+    need_club();
+    const World& w = world();
+    if (l.words.empty()) {
+      std::map<uint16_t, uint32_t> by_number;
+      for (const view::PlayerView& p : view::squad_view(w, tables_.development, club()->handle)) by_number[w.players[p.player].shirt] = p.player;
+      for (const auto& [n, p] : by_number) std::printf("  %3d  #%-6u %s\n", n, p, player(p).c_str());
+      return;
+    }
+    const std::string n = l.words.back();
+    if (l.words.size() < 2 || !std::all_of(n.begin(), n.end(), [](unsigned char c) { return std::isdigit(c); })) throw Refused("shirt <player> <number>; without them: who has which");
+    std::string who = l.text();
+    who.resize(who.size() - n.size() - 1);
+    const uint32_t i = player_arg(who, true);
+    const auto wanted = number(n, "shirt");
+    if (wanted < 1 || wanted > kNoShirtLeft || !change_shirt(world(), i, uint16_t(wanted))) throw Refused("a player of your club, and a number from 1 to 999");
+    unsaved_ = true;
+    std::printf("%s has the number %d.\n", player(i).c_str(), w.players[i].shirt);
+  }
+
   void favourites(const Line& l) {
     need_club();
     if (l.words.empty()) {
@@ -1541,6 +1562,7 @@ const std::vector<Program::Command>& Program::commands() {
       {"list", "list <player> transfer|loan|above|refuse|off", "how you take offers for a player", &P::list, true, false, Names::Own, "transfer loan above refuse off"},
       {"train", "train <player> [<style number>, or areas=points]", "how a player trains; without a choice: what he can", &P::train, true, false, Names::Own, "shooting= passing= dribbling= defence= speed= strength= goalkeeping="},
       {"skill", "skill <player> [<number>|off]", "the skill a player learns; without a number: what he can", &P::skill, true, false, Names::Own, "off"},
+      {"shirt", "shirt [<player> <number>]", "a player's number, exchanged with whoever has it; without them: who has which", &P::shirt, true, false, Names::Own},
       {"scouts", "scouts", "your scouts' orders and finds", &P::scouts, true, true},
       {"scout", "scout <1|2|3> [on|off] [group= position= area= by= budget=]", "a scout's orders", &P::scout, true, false, Names::None, "on off group= position= area= by= budget=keep budget=ignore"},
       {"jobs", "jobs", "who offers you a post", &P::jobs, true, true},

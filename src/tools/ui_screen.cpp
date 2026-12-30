@@ -35,6 +35,7 @@
 #include "ml/career_texts.h"
 #include "screens/career_menu_view.h"
 #include "screens/competition_pages.h"
+#include "screens/club_pages_view.h"
 #include "screens/dialog_view.h"
 #include "screens/list_dialog_view.h"
 #include "screens/policy_view.h"
@@ -295,6 +296,30 @@ DrawList negotiations(Library& lib, uint32_t frame, SceneReport& report) {
 // "Management Career" in the captured career of LIVERPOOL R on 29 August 2022 (manager_tiles, manager_titles, manager_titles_end, manager_season,
 // manager_season_before), and in the other captured career the titles before the first one (manager_titles_none) and a favourite player's page
 // (manager_favourite), with the question whether to forget the player (manager_question).
+// The club's pages. club_numbers: the players' numbers; _picked: with the first one to be exchanged; _moved: and the focus on the fourth.
+DrawList club_page(Library& lib, const std::string& which, uint32_t frame, SceneReport& report) {
+  using namespace pes::screens;
+  DrawList made = moving_background(lib).draw(0, &report);
+  const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
+  std::vector<pes::ui::ButtonHint> hints{{kReturnButton, "Return"}};
+  if (which.starts_with("club_numbers")) {
+    std::map<uint16_t, ShirtNumbersView::Holder> all{{1, {0, "ALISSON"}}, {2, {2, "N. TAGLIAFICO"}}, {3, {4, "FABINHO"}}, {4, {1, "V. VAN DIJK"}}, {5, {5, "G. WIJNALDUM"}},
+        {6, {4, "LUCAS LEIVA"}}, {7, {5, "LUIS ALBERTO"}}, {9, {12, "ROBERTO FIRMINO"}}, {10, {9, "S. MANÉ"}}, {11, {10, "M. SALAH"}}, {12, {1, "J. GOMEZ"}}, {14, {5, "J. HENDERSON"}},
+        {16, {0, "A. MERET"}}, {17, {8, "W. HARRINGTON"}}, {18, {8, "T. MINAMINO"}}, {19, {10, "Á. DI MARÍA"}}, {20, {0, "M. NEUER"}}, {21, {2, "L. SPINAZZOLA"}}, {22, {12, "J. DEFOE"}},
+        {23, {10, "X. SHAQIRI"}}, {26, {2, "A. ROBERTSON"}}, {27, {12, "D. ORIGI"}}, {29, {12, "A. BARNES"}}, {30, {8, "J. BEARNE"}}, {32, {1, "J. MATIP"}}, {48, {9, "C. JONES"}}};
+    ShirtNumbersView view(lib, all, 0);
+    if (which != "club_numbers") view.pick(1, 0);
+    if (which == "club_numbers_moved") view.move({pes::ui::Direction::down, true}, 0);
+    add(team_header(lib, 173, "LIVERPOOL R").draw(kAtRest, &report));
+    add(view.draw(frame, &report));
+    if (view.picked()) hints = {{kReturnButton, "Cancel"}};
+    if (view.can_confirm()) hints.insert(hints.begin(), {kConfirmButton, "Confirm"});
+    hints.push_back({pes::ui::kXButton, "Player Info"});
+  }
+  add(footer(lib, hints, &report));
+  return made;
+}
+
 DrawList manager(Library& lib, const std::string& which, uint32_t frame, SceneReport& report) {
   using namespace pes::screens;
   DrawList made = moving_background(lib).draw(0, &report);
@@ -985,6 +1010,7 @@ int main(int argc, char** argv) {
     else if (a[0].rfind("categories", 0) == 0 || a[0].rfind("competitions", 0) == 0) made = competitions_page(lib, a[0], frame, report);
     else if (a[0] == "mail") made = mail_page(lib, frame, report);
     else if (a[0] == "offer_transfer" || a[0] == "offer_renewal") made = offer(lib, a[0] == "offer_renewal", frame, report);
+    else if (a[0].starts_with("club_")) made = club_page(lib, a[0], frame, report);
     else if (a[0].starts_with("manager_")) made = manager(lib, a[0], frame, report);
     else if (a[0] == "negotiations") made = negotiations(lib, frame, report);
     else if (a[0] == "negotiation_policy" || a[0] == "negotiation_refused" || a[0] == "negotiation_role") made = negotiation_window(lib, a[0], frame, report);

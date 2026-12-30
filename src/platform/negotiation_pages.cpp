@@ -7,6 +7,7 @@
 #include <utility>
 #include <vector>
 
+#include "club_pages.h"
 #include "ml/career_view.h"
 #include "ml/negotiation_view.h"
 #include "ml/player_card.h"
@@ -48,7 +49,7 @@ class NegotiationListPage : public Page {
  public:
   NegotiationListPage(Pages& pages, CareerSession& session, const CareerScreens& contents, NegotiationList list, std::vector<view::PlayerCard> players, std::function<void(uint32_t)> day_over, uint32_t now)
       : pages_(pages), s_(session), contents_(contents), list_(list), listed_(std::move(players)), players_(listed_), day_over_(std::move(day_over)),
-        head_(screens::team_header(pages.lib(), view::team_id(view::manager_view(session.career.world).club), contents.club(view::manager_view(session.career.world).club))),
+        head_(club_head(pages, session, contents)),
         view_(pages.lib(), now) { budgets_.emplace(budgets(pages_.lib(), s_, contents_)); rows(0, now); }
 
   void act(const MenuInput& in, uint32_t now) override {

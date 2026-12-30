@@ -142,7 +142,7 @@ class FavouritePage : public Page {
   }
   void show() {
     const ml::World& w = s_.career.world;
-    FavouritePlayerView::Player p{s_.names.listed_player(w, players_[at_]), 0, {}};   // the career has no shirt numbers yet: none is shown
+    FavouritePlayerView::Player p{s_.names.listed_player(w, players_[at_]), w.players[players_[at_]].shirt, {}};
     for (const view::DiaryLine& l : view::diary_lines(w, s_.tables, players_[at_])) {
       const std::string when = l.season ? season_text(s_, *l.season)
                                         : s_.names.text(kDay, {std::to_string(ml::date_year(l.date)), s_.names.text(kMonths + uint32_t(ml::date_month(l.date)) - 1), std::to_string(ml::date_day(l.date))});

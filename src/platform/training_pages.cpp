@@ -6,6 +6,7 @@
 #include <utility>
 #include <vector>
 
+#include "club_pages.h"
 #include "ml/career_texts.h"
 #include "ml/player_card.h"
 #include "ml/player_search.h"
@@ -27,11 +28,6 @@ using view::Field;
 constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029, kNo = 0x6C0007, kYes = 0x6C0006, kOk = 0x6C0019;
 constexpr uint32_t kFocusPointsLeft = 42008608, kDays = 1704342, kDaysLeft = 3342459, kOver = 3342462, kOrHigher = 3342460, kAlreadyHas = 3342461, kRemark = 1639034,
                    kInTraining = 3342468, kOthers = 36765717, kSelectPlayer = 17694878, kNobody = 17694879, kSuspend = 17694880;
-
-ui::Scene club_head(Pages& pages, const CareerSession& s, const CareerScreens& contents) {
-  const uint32_t team = view::manager_view(s.career.world).club;
-  return screens::team_header(pages.lib(), view::team_id(team), contents.club(team));
-}
 
 class TrainingPage : public Page {
  public:

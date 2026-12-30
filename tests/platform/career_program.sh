@@ -92,6 +92,10 @@ player $MAN
 skill $MAN
 skill $MAN 500
 skill $MAN off
+shirt
+shirt $MAN 77
+shirt $MAN
+shirt
 favourites $MAN
 favourites $MAN
 favourites
@@ -120,6 +124,9 @@ has "$W/second.out" 'training: .* 3, .* 2'
 has "$W/second.out" '^Refused: there are five points to give'
 has "$W/second.out" '^Refused: no such skill'
 has "$W/second.out" '^Refused: a favourite plays for you'
+has "$W/second.out" ' has the number 77\.'
+has "$W/second.out" "^   77  #$MAN "
+has "$W/second.out" '^Refused: shirt <player> <number>'
 has "$W/second.out" 'from tomorrow on'
 has "$W/second.out" 'abilities: Offensive Awareness [0-9]+'
 has "$W/second.out" '^Refused: he plays for you'

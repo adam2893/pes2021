@@ -138,6 +138,8 @@ struct Player {
   // only by ML_UserClub_DailyUpdate (0x1413309F2, with bit 27; not ported). Bits 3, 5, 7: 0 at creation (probe 62), writers not read.
   uint8_t f147 = 0;
   uint32_t joined = kDateInvalid;     // +0x168: the day he joined his club for good (a loan and its end leave it; execute_moves)
+  uint16_t shirt = 0;                 // his number in his club (team +0x29A by the place in the squad); 0 in no club. ml/shirt_numbers.h
+  uint16_t shirt_wanted = 0;          // +0x140 bits 7-16: the number he had when the career was made. Belongs to the running program: no save holds it
   uint32_t id30 = 0;                  // +0x30: the record id, the high dword of every squad ref to this record (a regen keeps it: FINDINGS 2026-11-18)
 };
 

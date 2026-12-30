@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <initializer_list>
+#include <optional>
 #include <set>
 #include <stdexcept>
 #include <vector>
@@ -124,6 +125,29 @@ struct Player {
     ++squads;
   }
   int squads = 0;
+
+  // "Edit Player Number": the first two numbers change sides.
+  void look_at_numbers() {
+    const auto& w = career().world;
+    const auto holder = [&](uint16_t n) -> std::optional<uint32_t> {
+      for (const uint32_t p : w.user_team()->roster) if (w.players[p].shirt == n) return p;
+      return std::nullopt;
+    };
+    const auto one = holder(1), two = holder(2);
+    if (!one && !two) throw std::runtime_error("nobody has the number 1 or 2");
+    press({Key::right, Key::take, Key::down, Key::down, Key::down, Key::down, Key::down, Key::take});
+    if (app.depth() != kCareer + 1) throw std::runtime_error("the numbers were not opened");
+    press({Key::take, Key::page, Key::page, Key::back, Key::up});                    // picked and given up
+    for (int n = 0; n < 8; ++n) press({Key::page});
+    press({Key::take, Key::right, Key::take});
+    if (holder(1) != two || holder(2) != one) throw std::runtime_error("the numbers were not exchanged");
+    typed << "shirt #" << (one ? *one : *two) << (one ? " 2\n" : " 1\n");
+    press({Key::back, Key::back, Key::left});
+    if (app.depth() != kCareer) throw std::runtime_error("the numbers were not left");
+    check();
+    ++numbers;
+  }
+  int numbers = 0;
 
   // The club's money: the account with one explanation and two breakdowns, the report when there is one, and one income sent to the other budget.
   void look_at_money() {
@@ -307,6 +331,7 @@ int main(int argc, char** argv) {
     if (stops % 8 == 0) p.look_at_competitions();
     if (stops % 8 == 4) p.look_at_squad();
     if (stops % 4 == 2) p.look_at_money();
+    if (stops == 1 || stops == 6) p.look_at_numbers();
     if (stops == 3 || stops == 9) p.look_at_manager();
     if (stops % 5 == 0) p.read_mails();
     if (pes::ml::view::calendar_view(p.career().world).match) {
@@ -336,5 +361,5 @@ int main(int argc, char** argv) {
   }
   if (kept_days == 0) { std::printf("the schedule does not keep the days of the stops\n"); return 1; }
   std::printf("by buttons: %d days, %d stops, %d matches, %d answers, %d looks at the schedule, %d at the competitions, %d at the mailbox, saved and loaded: %s, %d pictures\n", int(day(p) - first), stops, matches, p.answers, p.looks, p.competitions, p.letters, kept ? "yes" : "no", p.drawn);
-  return matches > 0 && p.answers > 0 && p.letters > 0 && p.squads > 0 && p.moneys > 0 && p.reports > 0 && p.managers == 2 && p.given_up == 1 && kept ? 0 : 1;
+  return matches > 0 && p.answers > 0 && p.letters > 0 && p.squads > 0 && p.numbers == 2 && p.moneys > 0 && p.reports > 0 && p.managers == 2 && p.given_up == 1 && kept ? 0 : 1;
 }

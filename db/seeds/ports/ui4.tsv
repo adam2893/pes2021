@@ -18,3 +18,6 @@
 0x1415141c0	reimplemented	behavioural	src/game/ml/manager_view.cpp league_outlook	decompile; no capture
 0x140b93e10	reimplemented	behavioural	src/platform/offers_pages.cpp OffersPage::menu	captures of three menus
 0x140c96810	reimplemented	behavioural	src/platform/offers_pages.cpp OffersPage::request	decompile; the own club captured
+0x141527490	reimplemented	exact	src/game/ml/shirt_numbers.cpp shirt_for	129 of 129 players who joined in six memory dumps
+0x140b7f4e0	reimplemented	behavioural	src/game/ml/shirt_numbers.cpp change_shirt	decompile; seen in the lab game
+0x140b7db10	reimplemented	behavioural	src/platform/club_pages.cpp ShirtNumbersPage::act	decompile; three captures

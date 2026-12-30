@@ -14,7 +14,7 @@ GAME = ROOT / "src/game"
 FREE = ("ml/world_save.cpp",)
 OWNERS = {
     "teams": "ml/national_squads.cpp ml/player_moves.cpp",  # players between teams; a national squad is loans of players
-    "players": "ml/manager_posts.cpp ml/ml_day.cpp ml/player_moves.cpp ml/season_switch.cpp ml/user_commands.cpp ml/winter_switch.cpp",  # player_moves: club, contract, loan; ml_day: condition, morale, matches; season_switch and winter_switch: age, new players; the manager's orders; his posts
+    "players": "ml/manager_posts.cpp ml/ml_day.cpp ml/player_moves.cpp ml/season_switch.cpp ml/shirt_numbers.cpp ml/user_commands.cpp ml/winter_switch.cpp",  # player_moves: club, contract, loan; ml_day: condition, morale; shirt_numbers: the number, matches; season_switch and winter_switch: age, new players; the manager's orders; his posts
     "club_team_lineup": "",
     "cpu_club_budgets": "",
     "manager_club": "ml/manager_posts.cpp",

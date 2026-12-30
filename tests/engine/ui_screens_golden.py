@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""69 pictures of menu screens built from the game's files against captures of the original (28 to 30 December 2026).
+"""83 pictures of menu screens built from the game's files against captures of the original (28 to 30 December 2026).
 
 usage: ui_screens_golden.py <ui_screen>; needs PES_DATA and PES_PRIVATE (the captures), skipped (77) without them.
 Every visible quadrilateral of the capture has one of ours within 0.1 pixel and none is left over; the texture
@@ -14,7 +14,8 @@ pixel to the right of the original's (`moved`); how the original rounds there is
 The renewal's page was captured without the title's logo, the search's positions while the name of the song was shown; there the
 plate of the pitch is 0.4 pixel wider than the original's. The search's wheel has two scripts that we do not carry out, without
 an effect on the picture; for its leagues the original sends four or five masks that hide nothing. On a favourite player's page the
-original shows its own picture of the player's 3D figure, which we do not have.
+original shows its own picture of the player's 3D figure, which we do not have. In the foot of the page with the players' numbers the
+box of the blank in "Player Info", on which nothing is to be seen, is two pixels narrower than ours; why is not known.
 """
 import os
 import pathlib
@@ -83,6 +84,7 @@ for screen, capture, frame, quads, dyed, other in (
         ('manager_offer_accepted', club / 'c3092337', 35, 220, [row], []), ('manager_offer_declined', club / 'c3094383', 29, 203, [row], []),
         ('request_leagues', club / 'c2561384', 84, 176, [], fewer_masks), ('request_question', club / 'c2560647', 37, 225, [card], fewer_masks),
         ('manager_favourite', club / 'c2853956', 0, 109, [], figure), ('manager_question', club / 'c2856554', 20, 287, [], figure),
+        ('club_numbers', club / 'c38439', 37, 541, [], []), ('club_numbers_picked', club / 'c39088', 5, 533, [], []), ('club_numbers_moved', club / 'c41059', 23, 541, [], []),
         ('offer_transfer', club / 'c370206', 25, 870, [], []), ('offer_renewal', club / 'c352959', 35, 551, [], logo)):
     with tempfile.TemporaryDirectory() as tmp:
         ours = os.path.join(tmp, 'ours.jsonl')
@@ -91,14 +93,15 @@ for screen, capture, frame, quads, dyed, other in (
                                '--all', '--limit', '0.1'], capture_output=True, text=True)
     left_out = {id(hidden): 14, id(logo): 0, id(song): 38, id(masks): 5, id(fewer_masks): 4}.get(id(other), len(other) > 0)
     drawn = quads + 1 if other is logo else quads if other is diary else quads - left_out
-    moved = {'c31558': ('/imageMatch/emblem_away', '1.05'), 'c1812462': ('windowRight/plate/plate_slice_/plate_slice_4', '0.39')}.get(capture.name)
+    moved = {'c31558': ('/imageMatch/emblem_away', '1.05'), 'c1812462': ('windowRight/plate/plate_slice_/plate_slice_4', '0.39'),
+             'c38439': ('footer/button_2/text', '2.00'), 'c39088': ('footer/button_1/text', '2.00'), 'c41059': ('footer/button_2/text', '2.00')}.get(capture.name)
     scripts = 2 if screen in ('search_leagues', 'search_clubs', 'search_countries', 'request_leagues', 'request_question') else 0
     alone = [line for line in made.stdout.splitlines() if line.startswith('only in')]
     rows = [line.split() for line in made.stdout.splitlines()[1:-1] if not line.startswith('only in')]
     colour = [r[0] for r in rows if float(r[4]) > 0.5]
     texture = [r[0] for r in rows if float(r[3]) > 0.05]
     last = made.stdout.splitlines()[-1] if made.stdout else made.stderr
-    ok = (built.returncode == 0 and 'unresolved %d, too wide 0, missing letters 0' % scripts in built.stdout and made.returncode == (1 if other else 0)
+    ok = (built.returncode == 0 and 'unresolved %d, too wide 0, missing letters 0' % scripts in built.stdout and made.returncode == (1 if other or moved else 0)
           and 'paired %d of %d in the capture (ours %d); largest distance %s' % (quads - left_out, quads, drawn, moved[1] if moved else '0.0') in last
           and all(r[0].endswith(moved[0]) for r in rows if moved and float(r[2]) > 0.1)
           and len(alone) == len(other) and all(a.startswith(o) for a, o in zip(alone, other)) and not texture

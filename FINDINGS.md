@@ -10736,3 +10736,18 @@ Static source: the Windows binary, chosen because the pages could be seen in the
 - **Tests:** `manager_offers` (words of the lines on a captured day, both outcomes of a finished league, the five parts of the world); `menu_career` asks a club twice by buttons and looks at a club's players, and the same career by typed commands agrees.
 
 **Cross-platform coverage.** Windows only: captures and ordinary code of the Windows game settle every question met. No PS4 pass.
+
+## 2026-12-31: the players' shirt numbers and "Edit Player Number" (stage UI-4, Tracks B and C)
+
+Gameplay: every club player of the career now has his shirt number. A new career takes them from the game's files, a player who joins a club gets one by the original's rule, and the manager exchanges numbers on the original's page. This was the missing half of S2-B-3 and one of the two things the match view lacked.
+
+Static source: the Windows binary, because the memory dumps that settle the rule are of the Windows game. Code: `src/game/ml/shirt_numbers.{h,cpp}`, `src/screens/club_pages_view.{h,cpp}`, `src/platform/club_pages.{h,cpp}`; save version 45 (`Player::shirt`).
+
+- **Where they come from (confirmed).** The file of the squads holds the number less one in ten bits (record +0x0C). After a career is made all 17,289 numbers of club players equal the captured career (`career_squads`), and so do the 17,289 numbers a player wants to keep: the setup (0x14126C640) copies the club number into bits 7 to 16 of the player's +0x140 and the national number into the ten bits after them.
+- **A player who joins (confirmed on 129 of 129).** The rule (0x141527490, from 0x140F13E90): the number he had when the career was made, if it is free; else the first free one of a short list for his position; else the lowest free one that is not kept for others (1, 12 and 16 for goalkeepers, 2 and 3 for defenders); 999 when none is left. Six memory dumps one to three days apart: 129 players joined, all with the rule's number, and 79,688 others kept theirs. Clubs of the computer never change a number.
+- **After loading (probable, a behaviour of the original that is kept).** The numbers a player wants to keep are in no save of the original; the loader (0x1412E4C60) leaves the memory's bits as they are. In a career that was loaded nobody has a wish, in the session in which it was made everybody has. Our program does the same: the wish belongs to the running program.
+- **The page (confirmed against three captures, now 83 pictures in `ui_screens_golden`).** 541 of 541, 533 of 533 and 541 of 541 quadrilaterals; one box, of the blank between two words in the foot, on which nothing is to be seen, is two pixels wider in ours. Ten pages of a hundred numbers, 51 seen at once. The first confirm picks a place, taken or empty, the second exchanges what the two hold, at once (0x140B7DB10, 0x140B7F4E0); at the place of the picked number the page offers nothing on any of the ten pages, as the original. How the focus moves was seen in the lab game.
+- **Not there:** "Player Info" from this page (the page of one player is not built, 0x140B7DE10), the numbers in national teams (UI-P24).
+- **Tests:** `shirt_numbers`, `career_squads`, `ui_screens_golden`; `menu_career` exchanges two numbers by buttons twice and the same career by the new command `shirt` agrees; `career_program`.
+
+**Cross-platform coverage.** Windows only: file, dumps and captures of the Windows game settle rule and values. No PS4 pass.

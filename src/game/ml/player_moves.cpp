@@ -325,6 +325,7 @@ void execute_moves(World& w, const pes::team::RatingTables& rating, const std::v
     if (m.from == kNoTeamSlot && (pl.w13c & 0xF) == 3 && m.to == w.manager_club) pl.loan_owner = m.to;
     if (Team* b = w.team_of(m.to)) {
       add_and_rebuild(w, *b, m.player, rating);  // Team_Squad_AddPlayer: appended, then the lineup
+      give_shirt(w, *b, m.player);
       pl.w13c &= ~0xFu;
       w.dev[m.player].state = 0;
       if (!m.loan) {

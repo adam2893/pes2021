@@ -5,6 +5,7 @@
 
 #include "calendar_page.h"
 #include "career_screens.h"
+#include "club_pages.h"
 #include "competition_page.h"
 #include "mail_page.h"
 #include "ml/career_texts.h"
@@ -115,6 +116,7 @@ class CareerPage : public Page {
       case CareerEntry::training: open_training_list(pages_, s_, contents_, false, now); return;
       case CareerEntry::youth_training: open_training_list(pages_, s_, contents_, true, now); return;
       case CareerEntry::skill_training: open_skill_training(pages_, s_, contents_, now); return;
+      case CareerEntry::shirt_numbers: open_shirt_numbers(pages_, s_, contents_, now); return;
       case CareerEntry::account: open_account(pages_, s_, now); return;
       case CareerEntry::budget_report: open_budget_report(pages_, s_); return;
       case CareerEntry::budget_settings: open_budget_settings(pages_, s_, now); return;

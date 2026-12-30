@@ -274,3 +274,7 @@
 0x1415112f0	Text_MonthName	probable	no	name of a month, text 1638812 on (decompile; capture) (stage UI-4)
 0x140ade830	TransferRequestPage_Open	probable	no	choice of a club with a message at first, another one while a request runs (decompile; captures) (stage UI-4)
 0x140c96810	TransferRequestPage_ClubAvailable	probable	no	not the own club, nor one that has made an offer (decompile; the own one captured) (stage UI-4)
+0x141527490	Team_ShirtNumberFor	probable	no	the wanted number if free, else a list by position, else the lowest free one not kept for others (decompile; 129 of 129 in dumps) (stage UI-4)
+0x140b7db10	ShirtNumbersPage_Confirm	probable	no	the first confirm picks a place, the second exchanges (decompile; seen in the lab game) (stage UI-4)
+0x140b7f4e0	ShirtNumbersPage_Exchange	probable	no	exchanges what two numbers hold in the team's list (decompile; seen in the lab game) (stage UI-4)
+0x140b7de10	ShirtNumbersPage_OpenPlayer	probable	no	stores the player and opens his page; nothing on an empty place (decompile; seen in the lab game) (stage UI-4)

@@ -4,6 +4,7 @@
 #include <stdexcept>
 
 #include "match/stand_in.h"
+#include "ml/shirt_numbers.h"
 #include "ml/world_save.h"
 #include "pc/career_files.h"
 #include "pc/construct_world.h"
@@ -47,6 +48,7 @@ std::vector<std::string> CareerSession::load(int number, pes::ml::SlotFile which
   if (s.alt) career.alt = *s.alt;
   std::vector<std::string> notes;
   if (read.world_version < 40) notes = pes::ml::complete_tactics(career.world, career_tactics(vfs, exe), teams_of_coaches(vfs), tables.development.rating);
+  if (read.world_version < 45) pes::ml::complete_shirts(career.world);
   slot = number;
   manager = read.title;
   if (info) *info = std::move(read);

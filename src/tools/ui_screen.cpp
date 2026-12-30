@@ -37,6 +37,7 @@
 #include "screens/competition_pages.h"
 #include "screens/club_pages_view.h"
 #include "screens/dialog_view.h"
+#include "screens/emblems.h"
 #include "screens/list_dialog_view.h"
 #include "screens/policy_view.h"
 #include "screens/player_search_view.h"
@@ -315,6 +316,55 @@ DrawList club_page(Library& lib, const std::string& which, uint32_t frame, Scene
     if (view.picked()) hints = {{kReturnButton, "Cancel"}};
     if (view.can_confirm()) hints.insert(hints.begin(), {kConfirmButton, "Confirm"});
     hints.push_back({pes::ui::kXButton, "Player Info"});
+  } else if (which == "club_performance") {
+    ClubPerformanceView view(lib, 0);
+    add(header(lib).draw(kAtRest, &report));
+    add(view.draw(frame, &report));
+    hints.insert(hints.begin(), {kConfirmButton, "Confirm"});
+  } else if (which.starts_with("club_results")) {
+    const bool cup = which == "club_results_cup";
+    std::vector<PlayerResultsView::Row> rows;
+    const auto row = [&](int position, const char* name, int games, int goals, int assists, const char* rating) {
+      rows.push_back({position, name, {std::to_string(games), std::to_string(goals), std::to_string(assists), rating, "0", "0"}});
+    };
+    const char* const none = "---";
+    row(0, "ALISSON", 1, 0, 0, "6.2"), row(1, "J. GOMEZ", 1, 0, 0, "6.0"), row(1, "V. VAN DIJK", 1, 0, 0, "6.1"), row(3, "T. ALEXANDER-ARNOLD", 1, 0, 0, "6.2");
+    row(2, "A. ROBERTSON", 1, 0, 0, "5.8"), row(4, "FABINHO", 1, 0, 0, "6.0"), row(5, "J. HENDERSON", 0, 0, 0, none), row(5, "LUIS ALBERTO", 1, 0, 0, "5.5");
+    row(10, "M. SALAH", 1, 0, 0, "6.1"), row(9, "S. MANÉ", 1, 1, 0, "6.3"), row(12, "ROBERTO FIRMINO", 1, 0, 1, "6.0"), row(0, "M. NEUER", 0, 0, 0, none);
+    row(1, "J. MATIP", 0, 0, 0, none), row(2, "N. TAGLIAFICO", 0, 0, 0, none), row(5, "G. WIJNALDUM", 1, 0, 0, "5.5"), row(10, "X. SHAQIRI", 0, 0, 0, none);
+    if (!cup) {
+      const auto season = [&](size_t at, int games, int goals, int assists, const char* rating) { rows[at].values = {std::to_string(games), std::to_string(goals), std::to_string(assists), rating, "0", "0"}; };
+      season(0, 6, 0, 0, "6.2"), season(1, 6, 0, 0, "5.9"), season(2, 6, 0, 0, "6.1"), season(3, 6, 0, 2, "6.2"), season(4, 6, 0, 0, "5.7"), season(5, 6, 0, 1, "5.9");
+      season(6, 4, 0, 1, "5.4"), season(7, 6, 0, 3, "5.5"), season(8, 6, 2, 0, "6.2"), season(9, 6, 3, 0, "6.1"), season(10, 6, 4, 1, "5.8"), season(14, 2, 0, 0, "5.5");
+    }
+    while (rows.size() < 28) row(0, "", 0, 0, 0, none);
+    std::vector<PlayerResultsView::Page> pages(7, {cup ? "2022-2023  European Super Cup" : "Overall Records", rows});
+    PlayerResultsView view(lib, pages);
+    if (cup) view.turn(1), view.turn(1);
+    add(team_header(lib, 173, "LIVERPOOL R").draw(kAtRest, &report));
+    add(view.draw(frame, &report));
+    hints.insert(hints.begin(), {pes::ui::kHelpButton, "Help"});
+  } else if (which.starts_with("club_status")) {
+    using View = PlayerStatusView;
+    using enum View::Arrow;
+    std::vector<View::Row> rows;
+    const auto row = [&](uint32_t id, const char* name, int position, int rating, const char* words, View::Arrow arrow = none) { rows.push_back({player_picture(lib, id), name, position, rating, words, arrow}); };
+    View::Kind kind = View::Kind::absent;
+    if (which == "club_status") {
+      kind = View::Kind::called_up;
+      row(0, "ALISSON", 0, 91, "BRAZIL National Team"), row(0, "J. GOMEZ", 1, 86, "ENGLAND National Team"), row(0, "V. VAN DIJK", 1, 90, "NETHERLANDS National Team");
+      row(0, "T. ALEXANDER-ARNOLD", 3, 91, "ENGLAND National Team"), row(0, "A. ROBERTSON", 2, 85, "SCOTLAND National Team"), row(0, "FABINHO", 4, 86, "BRAZIL National Team");
+      row(0, "J. HENDERSON", 5, 83, "ENGLAND National Team"), row(0, "G. WIJNALDUM", 5, 83, "NETHERLANDS National Team"), row(0, "M. SALAH", 10, 89, "EGYPT National Team");
+      for (int i = 0; i < 11; ++i) row(0, "S. MANÉ", 9, 89, "SENEGAL National Team");
+    } else if (which == "club_status_moves") {
+      kind = View::Kind::movements;
+      row(0, "W. HARRINGTON", 8, 72, "Joined", in), row(0, "A. MERET", 0, 86, "Joined", in), row(0, "Á. DI MARÍA", 10, 85, "Joined", in), row(0, "M. NEUER", 0, 88, "Joined", in);
+      row(0, "J. DEFOE", 12, 73, "Joined", in), row(0, "L. SPINAZZOLA", 2, 79, "Joined", in), row(0, "LUCAS LEIVA", 4, 76, "Joined", in), row(0, "A. BARNES", 12, 70, "Joined", in);
+      row(0, "LUIS ALBERTO", 5, 84, "Joined", in), row(0, "N. TAGLIAFICO", 2, 82, "Joined", in);
+    }
+    add(header(lib).draw(kAtRest, &report));
+    add(View(lib, kind, rows).draw(frame, &report));
+    hints.insert(hints.begin(), {pes::ui::kHelpButton, "Help"});
   }
   add(footer(lib, hints, &report));
   return made;

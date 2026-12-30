@@ -159,7 +159,7 @@ class Player {
       if (plate) fill = "cmn" + type.substr(3);
       if (fill.empty() && (type.rfind("uirHeadline", 0) == 0 || type.rfind("uirHelpBox", 0) == 0)) fill = "cmn" + type.substr(3);
       static const std::map<std::string, std::string> kLayoutOf{{"uirAbilityNumber", "cmnAbilityNumber"}, {"uirSelector", "cmnSelector"}, {"uirArrow", "cmnArrowH"},
-                                                          {"uirIconPosition", "cmnIconPosition"}, {"uirIconAbsence", "cmnIconAbsence"}};
+                                                          {"uirIconPosition", "cmnIconPosition"}, {"uirIconAbsence", "cmnIconAbsence"}, {"uirIconPenaltyCard", "cmnIconPenaltyCard"}};
       if (const auto of_class = kLayoutOf.find(type); fill.empty() && of_class != kLayoutOf.end()) fill = of_class->second;
       if (type == "uirArrow" && set && afp::number(*set, "Type", 0) >= 2) fill = "cmnArrowV";   // up and down
       if (!fill.empty()) {

@@ -1,16 +1,23 @@
 #include "club_pages.h"
 
+#include <algorithm>
+#include <cstdio>
 #include <iterator>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
 
+#include "competition_page.h"
 #include "ml/career_view.h"
+#include "ml/club_view.h"
 #include "ml/shirt_numbers.h"
+#include "player_screens.h"
 #include "screens/club_pages_view.h"
 #include "screens/competition_pages.h"
+#include "screens/emblems.h"
 
 namespace pes::platform {
 namespace {
@@ -19,6 +26,8 @@ namespace view = ml::view;
 
 // Texts of the game.
 constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029, kCancel = 7077928, kPlayerInfo = 1704102;
+constexpr uint32_t kOverall = 1638970, kTwoYears = 1638891, kNoRating = 32964794;
+constexpr uint32_t kNationalTeam = 1704187, kReleased = 1704619, kRetires = 39976961, kBorrowed = 18154053, kJoined = 1704044, kLent = 4915270;
 
 class ShirtNumbersPage : public Page {
  public:
@@ -83,7 +92,131 @@ class ShirtNumbersPage : public Page {
   screens::ShirtNumbersView view_;
 };
 
+class PlayerStatusPage : public Page {
+ public:
+  PlayerStatusPage(Pages& pages, CareerSession& session, const CareerScreens& contents) : pages_(pages), s_(session), contents_(contents) { show(); }
+
+  void act(const MenuInput& in, uint32_t now) override {
+    if (in.back) { pages_.close(now); return; }
+    if (in.turn) { page_ = (page_ + (in.turn > 0 ? 1 : View::kPages - 1)) % View::kPages; show(); return; }
+    if (in.step && in.step->direction == ui::Direction::up) view_->roll(-1);
+    if (in.step && in.step->direction == ui::Direction::down) view_->roll(1);
+  }
+  ui::DrawList draw(uint32_t now, bool) const override { return view_->draw(now); }
+  std::vector<ui::ButtonHint> hints() const override { return {{ui::kReturnButton, pages_.text(kReturn)}}; }
+
+ private:
+  using View = screens::PlayerStatusView;
+
+  void show() {
+    const ml::World& w = s_.career.world;
+    const auto kind = View::Kind(page_);
+    std::vector<View::Row> rows;
+    const auto row = [&](uint32_t player, std::string words, View::Arrow arrow = View::Arrow::none) {
+      const view::PlayerView p = view::player_view(w, s_.tables.development, player);
+      rows.push_back({screens::player_picture(pages_.lib(), p.id), s_.names.listed_player(w, player), int(p.position), p.rating, std::move(words), arrow});
+    };
+    if (kind == View::Kind::called_up) {
+      for (const auto& c : view::called_up(w)) row(c.player, s_.names.text(kNationalTeam, {contents_.club(c.nation)}));
+    } else if (kind == View::Kind::absent) {
+      for (const uint32_t p : view::absent_players(w)) row(p, out_for(s_, w.players[p].days_out));
+    } else {
+      using enum view::Movement::Kind;
+      for (const auto& m : view::movements(w, s_.tables)) {
+        const auto arrow = m.kind == none ? View::Arrow::none : m.kind == borrowed || m.kind == joined ? View::Arrow::in : View::Arrow::out;
+        const uint32_t words = m.kind == released ? kReleased : m.kind == retires ? kRetires : m.kind == borrowed ? kBorrowed : m.kind == joined ? kJoined : kLent;
+        const std::string club = m.kind == borrowed || m.kind == lent ? contents_.club(m.team) : "";
+        row(m.player, m.kind == none ? "" : s_.names.text(words, {club}), arrow);
+      }
+    }
+    view_.emplace(pages_.lib(), kind, std::move(rows));
+  }
+
+  Pages& pages_;
+  CareerSession& s_;
+  const CareerScreens& contents_;
+  size_t page_ = 0;
+  std::optional<View> view_;
+};
+
+class PlayerResultsPage : public Page {
+ public:
+  PlayerResultsPage(Pages& pages, const CareerSession& session, const CareerScreens& contents)
+      : pages_(pages), head_(club_head(pages, session, contents)), view_(pages.lib(), contents_of(session)) {}
+
+  void act(const MenuInput& in, uint32_t now) override {
+    if (in.back) { pages_.close(now); return; }
+    if (in.turn) { view_.turn(in.turn); return; }
+    if (in.step && in.step->direction == ui::Direction::up) view_.roll(-1);
+    if (in.step && in.step->direction == ui::Direction::down) view_.roll(1);
+  }
+  ui::DrawList draw(uint32_t now, bool) const override {
+    ui::DrawList out = head_.draw(now), page = view_.draw(now);
+    out.insert(out.end(), std::make_move_iterator(page.begin()), std::make_move_iterator(page.end()));
+    return out;
+  }
+  std::vector<ui::ButtonHint> hints() const override { return {{ui::kReturnButton, pages_.text(kReturn)}}; }
+  Behind behind() const override { return Behind::moving; }
+
+ private:
+  using View = screens::PlayerResultsView;
+
+  static std::vector<View::Page> contents_of(const CareerSession& s) {
+    const ml::World& w = s.career.world;
+    const int year = int(ml::date_year(w.date)) - (int(ml::date_month(w.date)) < w.season_month ? 1 : 0);
+    std::vector<View::Page> out;
+    for (const view::PlayerResults& r : view::player_results(w, s.tables)) {
+      View::Page page{r.competition ? s.names.text(kTwoYears, {std::to_string(year), std::to_string(year + 1)}) + "  " +
+                                          (r.competition->whole ? s.names.whole_competition(r.competition->competition) : s.names.competition(r.competition->competition))
+                                    : s.names.text(kOverall), {}};
+      for (const auto& row : r.rows) {
+        char rating[16];
+        std::snprintf(rating, sizeof rating, "%.1f", double(float(row.ratings) / float(std::max(row.rated, 1)) / 10.0f));
+        page.rows.push_back({int(view::player_view(w, s.tables.development, row.player).position), s.names.listed_player(w, row.player),
+                             {std::to_string(row.matches), std::to_string(row.goals), std::to_string(row.assists), row.rated ? rating : s.names.text(kNoRating),
+                              std::to_string(row.yellow), std::to_string(row.red)}});
+      }
+      out.push_back(std::move(page));
+    }
+    return out;
+  }
+
+  Pages& pages_;
+  ui::Scene head_;
+  View view_;
+};
+
+class ClubPerformancePage : public Page {
+ public:
+  ClubPerformancePage(Pages& pages, const CareerSession& session, const CareerScreens& contents, uint32_t now)
+      : pages_(pages), s_(session), contents_(contents), view_(pages.lib(), now) {}
+
+  void act(const MenuInput& in, uint32_t now) override {
+    if (in.step) { view_.move(*in.step, now); return; }
+    if (in.back) { pages_.close(now); return; }
+    if (!in.confirm) return;
+    if (view_.entry() == screens::ClubPerformanceView::Entry::competitions) open_own_competitions(pages_, s_, contents_, now);
+    else pages_.open(std::make_shared<PlayerResultsPage>(pages_, s_, contents_));
+  }
+  ui::DrawList draw(uint32_t now, bool) const override { return view_.draw(now); }
+  std::vector<ui::ButtonHint> hints() const override { return {{ui::kConfirmButton, pages_.text(kConfirm)}, {ui::kReturnButton, pages_.text(kReturn)}}; }
+
+ private:
+  Pages& pages_;
+  const CareerSession& s_;
+  const CareerScreens& contents_;
+  screens::ClubPerformanceView view_;
+};
+
 }  // namespace
+
+void open_club_performance(Pages& pages, const CareerSession& session, const CareerScreens& contents, uint32_t now) {
+  if (session.career.world.user_team()) pages.open(std::make_shared<ClubPerformancePage>(pages, session, contents, now));
+}
+
+void open_player_status(Pages& pages, CareerSession& session, const CareerScreens& contents) {
+  if (session.career.world.user_team()) pages.open(std::make_shared<PlayerStatusPage>(pages, session, contents));
+}
 
 ui::Scene club_head(Pages& pages, const CareerSession& session, const CareerScreens& contents) {
   const uint32_t team = view::manager_view(session.career.world).club;

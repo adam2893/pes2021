@@ -17,8 +17,8 @@ std::vector<ui::ButtonHint> both_hints(const Pages& pages) { return {{ui::kConfi
 // What follows what is the original's (its flow files CmnCompeInfoMenu, CmnCompeSelectMenu, CmnPostCompeMenuReturn): from a table back to this list.
 class CompetitionPage : public Page {
  public:
-  CompetitionPage(Pages& pages, const CareerSession& session, const CareerScreens& contents, int category, uint32_t now)
-      : pages_(pages), s_(session), contents_(contents), list_(view::competitions_of(session.career.world, category)), names_(contents.competitions(list_)),
+  CompetitionPage(Pages& pages, const CareerSession& session, const CareerScreens& contents, std::vector<view::ListedCompetition> list, uint32_t now)
+      : pages_(pages), s_(session), contents_(contents), list_(std::move(list)), names_(contents.competitions(list_)),
         view_(pages.lib(), names_, now) { teams(); }
 
   void act(const MenuInput& in, uint32_t now) override {
@@ -65,7 +65,7 @@ class CategoryPage : public Page {
   void act(const MenuInput& in, uint32_t now) override {
     if (in.step && view_.move(*in.step, now)) { competitions(); return; }
     if (in.back) { pages_.close(now); return; }
-    if (in.confirm && !categories_.empty()) pages_.open(std::make_shared<CompetitionPage>(pages_, s_, contents_, categories_[view_.focus()], now));
+    if (in.confirm && !categories_.empty()) pages_.open(std::make_shared<CompetitionPage>(pages_, s_, contents_, view::competitions_of(s_.career.world, categories_[view_.focus()]), now));
   }
   ui::DrawList draw(uint32_t now, bool) const override { return view_.draw(now); }
   std::vector<ui::ButtonHint> hints() const override { return both_hints(pages_); }
@@ -84,6 +84,10 @@ class CategoryPage : public Page {
 
 void open_competitions(Pages& pages, const CareerSession& session, const CareerScreens& contents, uint32_t now) {
   pages.open(std::make_shared<CategoryPage>(pages, session, contents, now));
+}
+
+void open_own_competitions(Pages& pages, const CareerSession& session, const CareerScreens& contents, uint32_t now) {
+  pages.open(std::make_shared<CompetitionPage>(pages, session, contents, view::own_competitions(session.career.world), now));
 }
 
 }  // namespace pes::platform

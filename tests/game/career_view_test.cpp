@@ -14,6 +14,7 @@
 
 #include "ml/career_formations.h"
 #include "ml/career_view.h"
+#include "ml/club_view.h"
 #include "ml/competition_view.h"
 #include "ml/match_exchange.h"
 #include "ml/messages.h"
@@ -113,6 +114,29 @@ int main() {
       }
     }
     const int league = *view::manager_view(w).league;
+    // The club's pages: its competitions, and what its players did in them; a match counts once in all and once in the part it belongs to.
+    const auto own = view::own_competitions(w);
+    expect(std::find(own.begin(), own.end(), view::ListedCompetition{league, false}) != own.end(), at + "the league is among the club's competitions");
+    for (const auto& c : own) expect(listed.count({c.competition, c.whole}) == 1, at + "own competition " + std::to_string(c.competition));
+    const auto results = view::player_results(w, t);
+    expect(results.size() >= 3 && !results[0].competition, at + "results by competition");
+    for (size_t i = 0; i < results[0].rows.size(); ++i) {
+      const auto& all = results[0].rows[i];
+      const auto f = view::season_figures(w, t, all.player);
+      expect(all.matches == f.matches && all.goals == f.goals && all.assists == f.assists, at + "all results of player " + std::to_string(all.player));
+      int most = 0, sum = 0;
+      for (size_t k = 1; k < results.size(); ++k) most = std::max(most, results[k].rows[i].matches), sum += results[k].rows[i].matches;
+      expect(most <= all.matches && sum >= all.matches, at + "results by competition of player " + std::to_string(all.player));
+    }
+    for (size_t k = 1; k < results.size(); ++k)
+      for (size_t o = 1; o < k; ++o) expect(results[k].competition != results[o].competition, at + "two pages for one competition");
+    const auto& roster = w.team_of(w.manager_club)->roster;
+    const auto in_squad = [&](uint32_t p) { return std::find(roster.begin(), roster.end(), p) != roster.end(); };
+    for (const auto& c : view::called_up(w)) expect(in_squad(c.player) && w.team_of(c.nation)->national, at + "called up");
+    for (const uint32_t p : view::absent_players(w)) expect(in_squad(p), at + "absent");
+    for (const auto& m : view::movements(w, t)) expect(m.kind == view::Movement::Kind::lent || m.kind == view::Movement::Kind::joined || in_squad(m.player), at + "movement");
+    std::printf("%s%zu own competitions, %zu pages of results, %zu called up, %zu absent, %zu movements\n", at.c_str(), own.size(), results.size(), view::called_up(w).size(),
+                view::absent_players(w).size(), view::movements(w, t).size());
     // The page of negotiations: what the squad did this season is no more than what the club's matches hold, and one player's grade is a mark of a match.
     int scored = 0, by_club = 0;
     for (const uint32_t p : w.team_of(w.manager_club)->roster) {

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""83 pictures of menu screens built from the game's files against captures of the original (28 to 30 December 2026).
+"""89 pictures of menu screens built from the game's files against captures of the original (28 to 30 December 2026).
 
 usage: ui_screens_golden.py <ui_screen>; needs PES_DATA and PES_PRIVATE (the captures), skipped (77) without them.
 Every visible quadrilateral of the capture has one of ours within 0.1 pixel and none is left over; the texture
@@ -85,6 +85,8 @@ for screen, capture, frame, quads, dyed, other in (
         ('request_leagues', club / 'c2561384', 84, 176, [], fewer_masks), ('request_question', club / 'c2560647', 37, 225, [card], fewer_masks),
         ('manager_favourite', club / 'c2853956', 0, 109, [], figure), ('manager_question', club / 'c2856554', 20, 287, [], figure),
         ('club_numbers', club / 'c38439', 37, 541, [], []), ('club_numbers_picked', club / 'c39088', 5, 533, [], []), ('club_numbers_moved', club / 'c41059', 23, 541, [], []),
+        ('club_status', club / 'c19735', 20, 424, [], []), ('club_status_nobody', club / 'c20373', 20, 80, [], []), ('club_status_moves', club / 'c21021', 20, 274, [], []),
+        ('club_performance', club / 'c32242', 37, 602, [], []), ('club_results', club / 'c33207', 20, 411, [], []), ('club_results_cup', club / 'c35995', 20, 425, [], []),
         ('offer_transfer', club / 'c370206', 25, 870, [], []), ('offer_renewal', club / 'c352959', 35, 551, [], logo)):
     with tempfile.TemporaryDirectory() as tmp:
         ours = os.path.join(tmp, 'ours.jsonl')

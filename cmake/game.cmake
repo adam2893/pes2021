@@ -114,7 +114,7 @@ add_library(pes_game STATIC
   src/game/ml/career_values.cpp
   src/game/ml/career_view.cpp
   src/game/ml/career_view_schedule.cpp
-  src/game/ml/player_card.cpp src/game/ml/negotiation_view.cpp src/game/ml/player_actions.cpp src/game/ml/player_search.cpp src/game/ml/training_view.cpp src/game/ml/money_view.cpp src/game/ml/manager_view.cpp src/game/ml/offer_sheet.cpp
+  src/game/ml/club_view.cpp src/game/ml/player_card.cpp src/game/ml/negotiation_view.cpp src/game/ml/player_actions.cpp src/game/ml/player_search.cpp src/game/ml/training_view.cpp src/game/ml/money_view.cpp src/game/ml/manager_view.cpp src/game/ml/offer_sheet.cpp
   src/game/ml/competition_view.cpp
   src/game/ml/club_rank_day.cpp
   src/game/ml/coaches.cpp

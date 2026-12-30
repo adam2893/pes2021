@@ -136,6 +136,13 @@ int main() {
   CHECK(t.glyphs.size() == 4 && t.missing == 1 && t.glyphs[1].x == 5 && t.line_width[0] == 20);
   CHECK(!t.glyphs[0].colour && t.glyphs[1].colour && t.glyphs[1].colour->r == 0xf0 && t.glyphs[1].colour->b == 0x33 && !t.glyphs[2].colour);
 
+  t = layout_text("A\x11" "i1\nA\nAA A\x11" "i0\nA", 0, 0, 0, st, words);   // from the next line on: 24 units a step
+  CHECK(t.missing == 0 && t.glyphs[0].x == 0 && t.glyphs[1].x == 24 && t.glyphs[2].x == 24 && t.glyphs[6].x == 0 && t.line_width[1] == 29);
+  st.wrap = true;
+  t = layout_text("\x11" "i1\nAAA A A", 0, 0, 49, st, words);   // a broken line keeps the place, and the room is so much smaller
+  CHECK(t.line_width.size() == 3 && t.glyphs[4].x == 24);
+  st = {};
+
   // Raster: a 2 x 1 picture, half transparent on the right, over nothing and over itself; cut at the canvas' edge.
   auto picture = std::make_shared<Image>();
   picture->width = 2; picture->height = 1; picture->bytes = {255, 0, 0, 255, 0, 255, 0, 128};

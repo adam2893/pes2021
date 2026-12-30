@@ -43,10 +43,10 @@ On 30 December the original was walked through in the lab copy, career Anderlech
 | 19 | Results and Squad List by season | **built 31 December** | this season | | seasons before |
 | 20 | Favorite Players (eleven) | **built 31 December** | players | what "registered" does | the list |
 | 21 | Manager Offers, acceptance, transfer request with choice of a club (`offerList`, `offerAccept`, `teamSelectSingle`) | **built 31 December** | offers, request, both commands, squads, strengths | | |
-| 22 | Player Status, three pages | list | national call-ups, injuries and bans | order | who has left |
+| 22 | Player Status, three pages | **built 31 December** (exact in three captures) | national call-ups, injuries, movements | "Help" (UI-P24) | bans: the career has no cards (UI-P24) |
 | 23 | Team Role List (`teamRoleList`) | new | roles, their players and levels | who is in line for a role, texts | |
 | 24 | Edit Player Number (`editUniformNumberSet`) | **built 31 December** (exact in three captures) | the numbers of the files and the rule for who joins, both exact; the exchange; the command `shirt`; save version 45 | "Player Info" from here | the numbers in national teams (UI-P24) |
-| 25 | Club Performance, menu | list | competitions entered, a player's figures | | statistics by month (need the match's statistics: UI-6 and the match engine) |
+| 25 | Club Performance, menu | **built 31 December** (menu and Player Results exact in three captures) | competitions entered, a player's figures | | statistics by month (need the match's statistics: UI-6 and the match engine) |
 
 **Together:** 25 screens of the first level, about 40 with their sub-pages, 15 kinds that do not exist yet. Of what they show, the career has the larger part. **Missing in the career are six things** (releasing a player was the seventh, built 30 December): changing a shirt number, the budget settings as a command, listed players, favourite players, titles and squads of past seasons, and what the manager has already seen. The last four need a place in the save: one change of the format (version 42), together with "explained once" (UI-P20).
 

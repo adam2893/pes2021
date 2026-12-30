@@ -42,6 +42,12 @@ std::string competition_emblem(ui::Library& lib, uint32_t competition, float wid
   return kFolder + "emblem_dummy.png";
 }
 
+std::string player_picture(ui::Library& lib, uint32_t player) {
+  for (const uint32_t id : {player & 0x8FFFFFFFu, player & 0x3FFFFu})
+    if (const std::string file = kFolder + "player/" + std::to_string(id) + ".dds"; lib.file(file)) return file;
+  return kFolder + "blank/player-dummy.png";
+}
+
 Ground ground_of(ClubColour c) { return c.r / 255.0f * 0.299f + c.g / 255.0f * 0.587f + c.b / 255.0f * 0.114f > 0.5f ? Ground::light : Ground::dark; }
 
 }  // namespace pes::screens

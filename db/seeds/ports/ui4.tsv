@@ -21,3 +21,10 @@
 0x141527490	reimplemented	exact	src/game/ml/shirt_numbers.cpp shirt_for	129 of 129 players who joined in six memory dumps
 0x140b7f4e0	reimplemented	behavioural	src/game/ml/shirt_numbers.cpp change_shirt	decompile; seen in the lab game
 0x140b7db10	reimplemented	behavioural	src/platform/club_pages.cpp ShirtNumbersPage::act	decompile; three captures
+0x140b36b90	reimplemented	behavioural	src/game/ml/club_view.cpp movements	decompile; three captures of the page
+0x140b37680	reimplemented	behavioural	src/game/ml/club_view.cpp movement	decompile; three captures of the page
+0x141521970	reimplemented	behavioural	src/game/ml/club_view.cpp called_up	decompile; one capture
+0x1415209b0	reimplemented	behavioural	src/game/ml/club_view.cpp absent_players	decompile; no bans, the career has no cards
+0x140e6c600	reimplemented	behavioural	src/screens/emblems.cpp player_picture	decompile; captures
+0x140b0be00	reimplemented	behavioural	src/game/ml/club_view.cpp player_results	decompile; equal to season_figures on three captured careers
+0x140c6a540	reimplemented	behavioural	src/game/ml/competition_view.cpp competitions_of, own_competitions	decompile; captures of the page

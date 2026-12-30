@@ -34,7 +34,7 @@
 0x140e28580	UITextLayout_PlaceVertical	probable	no	vertical place of the lines (IDA decompile, stage UI-1)
 0x140e295d0	UITextLayout_EndLine	probable	no	closes a line (IDA decompile, stage UI-1)
 0x140e29a60	UITextLayout_LineBreak	probable	no	handler of a line break (IDA decompile, stage UI-1)
-0x140e29ab0	UITextLayout_LineOffset	probable	no	line number x pitch, in whole units (IDA decompile, stage UI-1)
+0x140e29ab0	UITextLayout_End	probable	no	line number x pitch, in whole units (IDA decompile, stage UI-1)
 0x140e29b30	UITextLayout_Space	probable	no	handler of a space: a word is measured with it (IDA decompile, stage UI-1)
 0x140e2a920	UITextLayout_Letters	probable	no	handler of a run of letters (IDA decompile, stage UI-1)
 0x140e2ab10	UIText_ReadCode	probable	no	codes in a text: line feed, tabulator, 0x11 with a letter; 0x11 c and eight hexadecimal digits = colour (IDA decompile, stage UI-1)

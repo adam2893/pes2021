@@ -91,11 +91,6 @@ std::vector<int> finished_user_competitions(const World& w) {
   std::vector<int> out;
   const Team* u = w.user_team();
   if (!u) return out;
-  const auto entered = [&](int reg) {
-    if (competition_slot(*u, reg)) return true;
-    const auto it = w.reg_teams.find(reg);
-    return it != w.reg_teams.end() && std::find(it->second.begin(), it->second.end(), u->handle) != it->second.end();
-  };
   const auto is_final = [&](const Match& m) {
     const World::RegWords* r = reg_of(w, m.reg);
     if (!r) return false;
@@ -108,7 +103,7 @@ std::vector<int> finished_user_competitions(const World& w) {
   };
   for (const Match& m : w.matches) {
     if (!has_date(m.date) || date_before(m.date, w.finance.season_date) || date_before(w.date, m.date)) continue;
-    if (std::find(out.begin(), out.end(), m.reg) != out.end() || !entered(m.reg)) continue;
+    if (std::find(out.begin(), out.end(), m.reg) != out.end() || !plays_in(w, *u, m.reg)) continue;
     if (period_of(*reg_of(w, m.reg)) != 6 && is_final(m)) out.push_back(m.reg);
   }
   return out;

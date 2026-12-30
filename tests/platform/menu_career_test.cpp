@@ -149,6 +149,24 @@ struct Player {
   }
   int numbers = 0;
 
+  // The other pages about the club, to look at only: the three of "Player Status", then "Club Performance" with its competitions and results.
+  void look_at_club() {
+    const auto at = [&](size_t depth, const char* page) { if (app.depth() != depth) throw std::runtime_error(std::string("not opened or not left: ") + page); };
+    press({Key::right, Key::right, Key::take, Key::down, Key::down, Key::take});
+    at(kCareer + 1, "Player Status");
+    press({Key::down, Key::page, Key::page, Key::down, Key::up, Key::page, Key::back, Key::back, Key::take, Key::down, Key::down, Key::down, Key::down, Key::take});
+    at(kCareer + 1, "Club Performance");
+    press({Key::take, Key::down});
+    at(kCareer + 2, "the club's competitions");
+    press({Key::back, Key::down, Key::take, Key::page, Key::down, Key::page});
+    at(kCareer + 2, "Player Results");
+    press({Key::back, Key::back, Key::back, Key::left, Key::left});
+    at(kCareer, "Club Performance");
+    check();
+    ++clubs;
+  }
+  int clubs = 0;
+
   // The club's money: the account with one explanation and two breakdowns, the report when there is one, and one income sent to the other budget.
   void look_at_money() {
     press({Key::right, Key::right, Key::right, Key::take, Key::down, Key::down, Key::take});
@@ -332,6 +350,7 @@ int main(int argc, char** argv) {
     if (stops % 8 == 4) p.look_at_squad();
     if (stops % 4 == 2) p.look_at_money();
     if (stops == 1 || stops == 6) p.look_at_numbers();
+    if (stops == 2 || stops == 8) p.look_at_club();
     if (stops == 3 || stops == 9) p.look_at_manager();
     if (stops % 5 == 0) p.read_mails();
     if (pes::ml::view::calendar_view(p.career().world).match) {
@@ -361,5 +380,5 @@ int main(int argc, char** argv) {
   }
   if (kept_days == 0) { std::printf("the schedule does not keep the days of the stops\n"); return 1; }
   std::printf("by buttons: %d days, %d stops, %d matches, %d answers, %d looks at the schedule, %d at the competitions, %d at the mailbox, saved and loaded: %s, %d pictures\n", int(day(p) - first), stops, matches, p.answers, p.looks, p.competitions, p.letters, kept ? "yes" : "no", p.drawn);
-  return matches > 0 && p.answers > 0 && p.letters > 0 && p.squads > 0 && p.numbers == 2 && p.moneys > 0 && p.reports > 0 && p.managers == 2 && p.given_up == 1 && kept ? 0 : 1;
+  return matches > 0 && p.answers > 0 && p.letters > 0 && p.squads > 0 && p.numbers == 2 && p.clubs == 2 && p.moneys > 0 && p.reports > 0 && p.managers == 2 && p.given_up == 1 && kept ? 0 : 1;
 }

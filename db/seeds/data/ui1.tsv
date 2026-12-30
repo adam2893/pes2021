@@ -10,7 +10,7 @@
 0x1427d0b88	table	UIPlate_NormalVtable	probable	no	functions of menu::NodeRectPlateNormal; bytes read from the pinned exe (stage UI-1)
 0x1427b2268	table	UIFooter_ButtonTexts	probable	no	text numbers of the button pictures: 0x670003 Help, 0x670004 Start, 0x670012 confirm, 0x670013 return, 0x670008 X, 0x670005 Y, ...; bytes read from the pinned exe (stage UI-1); the letters corrected on 29 Dec 2026 (stage UI-3, captured footers)
 0x1434c0668	table	UIText_PictureLetters	probable	no	button codes of texts -> letters U+E000 ... of the button font; bytes read from the pinned exe (stage UI-1)
-0x1434c0a20	table	UITextLayout_Handlers	probable	no	handler of each kind of text piece (letters 0x140E2A920, space 0x140E29B30, line break 0x140E29A60, line offset 0x140E29AB0); bytes read from the pinned exe (stage UI-1)
+0x1434c0a20	table	UITextLayout_Handlers	probable	no	handler of each kind of text piece (letters 0x140E2A920, space 0x140E29B30, line break 0x140E29A60, end of the text 0x140E29AB0); bytes read from the pinned exe (stage UI-1)
 0x1434c08d0	table	UIText_Palette	probable	no	80 interface colours, ported as kPalette in ui/text.cpp; bytes read from the pinned exe (stage UI-1)
 0x1427b5108	table	UIText_FontColours	probable	no	layout value FontColor -> palette number, ported as kFontColours; bytes read from the pinned exe (stage UI-1)
 0x1427af650	table	UIFont_Table	probable	no	42 fonts: file, substitute, baseline, pitch; ported as kFonts; bytes read from the pinned exe (stage UI-1)

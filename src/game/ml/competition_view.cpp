@@ -8,6 +8,7 @@
 #include "ml/awards.h"
 #include "ml/career_view.h"
 #include "ml/regulation_queries.h"
+#include "ml/standings_world.h"
 #include "scout/day_calendar.h"
 
 namespace pes::ml::view {
@@ -157,21 +158,57 @@ CategoryName category_name(int category) {   // 0x1415787C0, 0x1414CDBE0
   return {};
 }
 
-std::vector<ListedCompetition> competitions_of(const World& w, int category) {   // the builder 0x140C6A540, its order 0x140EAE260
-  std::vector<std::pair<int, ListedCompetition>> rows;   // by the regulation that it is sorted by
+void sort_competitions(const World& w, std::vector<ListedCompetition>& list) {
+  const auto sorted_by = [&](const ListedCompetition& c) { return c.whole ? leading_part(w, reg_of(w, c.competition)->kind) : c.competition; };
+  std::stable_sort(list.begin(), list.end(), [&](const auto& a, const auto& b) { return stands_before(w, sorted_by(a), sorted_by(b)); });
+}
+
+std::vector<ListedCompetition> counted_in(const World& w, int regulation) {
+  const Words* r = reg_of(w, regulation);
+  if (!r) return {};
+  constexpr int kPlayOff = 23, kSplitLeague = 11;
+  const int period = period_of(*r);
+  if (!is_league_type(period) && period != kPlayOff) return {{parts_of(w, r->kind).front(), true}};
+  std::vector<ListedCompetition> out{{regulation, false}};
+  int league = -1;
+  if (period >= 12 && period <= 15) {   // 0x1414CDA80, 0x1414CECD0
+    for (const auto& [id, _] : w.regs) if (const Words* o = reg_of(w, id); o && league < 0 && area_of(*o) == area_of(*r) && period_of(*o) == kSplitLeague) league = id;
+  } else if (period == 7 || period == 8) {   // 0x141547670
+    league = r->w76;
+  }
+  if (league >= 0) out.insert(out.begin(), {league, false});
+  return out;
+}
+
+namespace {
+std::vector<ListedCompetition> listed(const World& w, const std::vector<int>& regulations) {   // a country's one by one, else each whole competition once
+  std::vector<ListedCompetition> out;
   std::vector<int> codes;
-  for (const int id : shown_of(w, category)) {
-    if (id == 149 || id == 150 || id == 157 || id == 158) continue;   // Competition_ML_IsExcludedRegulationId
-    if (by_parts(category)) { rows.push_back({id, {id, false}}); continue; }
+  for (const int id : regulations) {
+    if (by_parts(area_of(*reg_of(w, id)))) { out.push_back({id, false}); continue; }
     const int code = reg_of(w, id)->kind;
     if (std::find(codes.begin(), codes.end(), code) != codes.end()) continue;
     codes.push_back(code);
-    rows.push_back({leading_part(w, code), {parts_of(w, code).front(), true}});
+    out.push_back({parts_of(w, code).front(), true});
   }
-  std::stable_sort(rows.begin(), rows.end(), [&](const auto& a, const auto& b) { return stands_before(w, a.first, b.first); });
-  std::vector<ListedCompetition> out;
-  for (const auto& [_, row] : rows) out.push_back(row);
+  sort_competitions(w, out);
   return out;
+}
+}  // namespace
+
+std::vector<ListedCompetition> competitions_of(const World& w, int category) {   // the builder 0x140C6A540
+  std::vector<int> regs = shown_of(w, category);
+  std::erase_if(regs, [](int id) { return id == 149 || id == 150 || id == 157 || id == 158; });   // Competition_ML_IsExcludedRegulationId
+  return listed(w, regs);
+}
+
+std::vector<ListedCompetition> own_competitions(const World& w) {   // the same builder in its mode 2
+  std::vector<int> regs;
+  const Team* club = w.user_team();
+  if (!club) return {};
+  for (const auto& [id, _] : w.regs)
+    if (const Words* r = reg_of(w, id); r && r->type != 4 && r->w230 <= 1 && period_of(*r) != 6 && plays_in(w, *club, id)) regs.push_back(id);
+  return listed(w, regs);
 }
 
 std::vector<uint32_t> competition_teams(const World& w, const ListedCompetition& c) {   // 0x140B08E20

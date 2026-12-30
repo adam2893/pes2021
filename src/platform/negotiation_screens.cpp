@@ -131,7 +131,7 @@ NegotiationOffer offer(ui::Library& lib, const CareerSession& s, const Texts& t,
   o.status = status(w, t, about, kind, p);
   if (contract) {
     o.with = t.listed(player);
-    o.picture = "common/render/symbol/player/" + std::to_string(p.player.id) + ".dds";
+    o.picture = screens::player_picture(lib, p.player.id);
   } else {
     if (about.club) o.with = t.club(about.club->other), o.picture = screens::team_emblem(lib, view::team_id(about.club->other), buying ? kSmallEmblem : kLargeEmblem);
     const bool counts = about.club && !about.club->in_force;

@@ -171,23 +171,24 @@ void shot_out_of_a_trap(const std::string& data, int press) {
   CHECK(out_of == 7 && struck > 0);
 }
 
+// The goalkeeper has stood for ten frames; then the ball is at `from` and flies.
+void ball_before_goal(Practice& p, const MatchState& fresh, bool kept, const Vec3& from, const Vec3& speed) {
+  Controlled c;
+  c.place = {0, 0, 20};
+  if (kept) c.keeper = Vec3{51.0f, 0, 0};
+  p.restore(fresh);
+  set_up(p, c);
+  for (int frame = 0; frame < 10; ++frame) p.frame({});
+  const auto shot = std::make_unique<MatchState>(p.state());
+  shot->ball.now.position = shot->ball_body = from, shot->ball.now.velocity = speed, shot->ball.new_path = true;
+  rebuild_path(shot->ball, shot->ball_path.next, p.ground().stadium.ball, p.ground().stadium.world, {});
+  p.restore(*shot);
+}
+
 // A shot at a goal that has a goalkeeper: he decides on a save by himself and makes it. The same shot at an empty goal goes in. Put back in the middle of the save the scene goes on bit for bit.
 // `holds`: his first touch is a catch. A ball that he only parries he may pick up later, as recorded goalkeepers do.
 void saved_shot(Practice& empty, Practice& first, Practice& second, const MatchState& fresh, const Vec3& from, const Vec3& speed, bool holds) {
-  Controlled c;
-  c.place = {0, 0, 20};
-  constexpr Vec3 kPlace{51.0f, 0, 0};
-  const auto begins = [&](Practice& p, bool kept) {
-    p.restore(fresh);
-    c.keeper = kept ? std::optional(kPlace) : std::nullopt;
-    set_up(p, c);
-    for (int frame = 0; frame < 10; ++frame) p.frame({});   // he stands
-    const auto shot = std::make_unique<MatchState>(p.state());
-    shot->ball.now.position = shot->ball_body = from, shot->ball.now.velocity = speed, shot->ball.new_path = true;
-    rebuild_path(shot->ball, shot->ball_path.next, p.ground().stadium.ball, p.ground().stadium.world, {});
-    p.restore(*shot);
-  };
-  begins(empty, false), begins(first, true), begins(second, true);
+  ball_before_goal(empty, fresh, false, from, speed), ball_before_goal(first, fresh, true, from, speed), ball_before_goal(second, fresh, true, from, speed);
   auto snapshot = std::make_unique<MatchState>();
   constexpr int kFrames = 160;
   constexpr float kLine = kPitch.goal.line;
@@ -216,6 +217,29 @@ void saved_shot(Practice& empty, Practice& first, Practice& second, const MatchS
   std::printf("shot from %.0f m at %.0f km/h: %d frames equal, work %d, saves for %d frames, first touch of kind %d, has the ball for %d, %s without him, %s\n", kLine - from.x, 3.6f * length(speed), equal, task, saving, touch, held, goal ? "goal" : "no goal",
               let_in ? "goal" : "no goal");
   CHECK(equal == kFrames && saving > 5 && goal && !let_in && (touch == kCatch) == holds && touch != 0);
+}
+
+// A ball that lies a step before him: he bends down by himself and has it in his hands. Put back while he bends down the scene goes on bit for bit.
+void loose_ball(Practice& first, Practice& second, const MatchState& fresh) {
+  constexpr int32_t kPicksUp = 69;
+  for (Practice* p : {&first, &second}) ball_before_goal(*p, fresh, true, {49.9f, 0.11f, 0.3f}, {});
+  auto snapshot = std::make_unique<MatchState>();
+  constexpr int kFrames = 200;
+  int equal = 0, bends = 0, from = 0, held = 0;
+  for (int frame = 0; frame < kFrames; ++frame) {
+    const MatchState& s = first.state();
+    first.frame({}), second.frame({});
+    if (s.actions[Practice::kKeeper].kind == kPicksUp && ++bends == 5) {
+      from = frame, *snapshot = second.state();
+      for (int i = 0; i < kAstray; ++i) second.frame({});
+      CHECK(checksum(second.state()) != checksum(*snapshot));
+      second.restore(*snapshot);
+    }
+    equal += checksum(s) == checksum(second.state());
+    held += s.control.owner == Practice::kKeeper;
+  }
+  std::printf("loose ball: %d frames equal, bends down from frame %d for %d, has the ball for %d\n", equal, from - 4, bends, held);
+  CHECK(equal == kFrames && bends > 20 && bends < 100 && held > kFrames - from - 30);
 }
 
 // The opponent holds the press button and nothing else while the player runs off with the ball or stands with it: he comes by himself, and a duel for the
@@ -379,6 +403,7 @@ int main() {
   Practice empty(data, c.traits, c.seed);
   saved_shot(empty, first, second, *fresh, {36, 0.3f, -2}, {22, 3, 1.5f}, true);
   saved_shot(empty, first, second, *fresh, {34, 0.3f, 3}, {30, 1, -8.5f}, false);
+  loose_ball(first, second, *fresh);
   std::printf("practice: %s\n", fails ? "FAILED" : "passed");
   return fails != 0;
 }

@@ -5,6 +5,7 @@
 
 #include "match/action_groups.h"
 #include "match/body_height.h"
+#include "match/high_ball.h"
 #include "match/next_play.h"
 #include "match/pitch_lines.h"
 #include "match/save_kick.h"
@@ -718,14 +719,6 @@ SaveChance judge_later_parry(const SaveSituation& s, const SaveJudgeView& view, 
 SaveChance judge_later_punch(const SaveSituation& s, const SaveJudgeView& view, const SaveFrom& from, int32_t waits, int32_t last) { return Judge(s, view).punch_later(from, waits, last); }
 SaveChance judge_tackle(const SaveSituation& s, const SaveJudgeView& view) { return Judge(s, view).look_for_tackle(); }
 bool others_first(const SaveSituation& s, const SaveJudgeView& view) { return Judge(s, view).others_first(); }
-bool stays_high(const MatchBoard& board, int32_t player) {
-  const float over = static_cast<float>(board.players.at(static_cast<size_t>(player)).height_cm) * 0.01f / 1.8f * kBodyHeights[11] + 0.1f;
-  const auto second = static_cast<int32_t>(board.rate), last = static_cast<int32_t>(board.rate * 1.1f);
-  for (int32_t n = 0; board.ball.point(n).position.y <= over;) {
-    if ((n += second / 6) > last) return false;
-  }
-  return true;
-}
 
 SeenBall seen_ball(const KeeperSight& he, const Vec3& ball) {
   const PitchMeasures& pitch = he.pitch;

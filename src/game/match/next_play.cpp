@@ -140,6 +140,31 @@ int32_t frames_to_pass(const BallPath& path, const Vec3& place) {
   return 0;
 }
 
+// Between two bounces by halving, then the best of the parts.
+int32_t nearest_frame(const BallPath& path, const Vec3& place) {
+  const auto far = [&](int32_t i) { return level_squared(path.point(i).position, place); };
+  const auto within = [&](int32_t from, int32_t to) {            // 0x140A54770
+    const int32_t last = to - 1;
+    int32_t part = (to - from) / 2 + (to - from) % 2, at = std::min(part + from, last);
+    while (part != 1) {
+      const bool ahead = far(at) > far(at + 1);
+      part = part % 2 + part / 2;
+      at = ahead ? std::min(part + at, last) : std::max(at - part, from);
+    }
+    if (far(at) > far(at + 1)) return at + 1;
+    return at > from && far(at) > far(at - 1) ? at - 1 : at;
+  };
+  int32_t from = 0, best = -1;
+  while (from < kLast) {                                         // 0x140A54910
+    const auto& bounces = path.bounces.frames;
+    const auto next = std::find_if(bounces.begin(), bounces.end(), [&](int32_t f) { return f > from; });
+    const int32_t to = next == bounces.end() ? kLast : *next, found = within(from, to);
+    if (best < 0 || far(best) > far(found)) best = found;
+    from = to + 1;
+  }
+  return best;
+}
+
 namespace {
 // The first men of both sides, and who of them has it. 0x140461420
 int32_t of_two(const MatchBoard& b, const NextPlayView& v, int32_t before, const std::array<int32_t, 2>& first) {

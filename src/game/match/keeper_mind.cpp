@@ -127,7 +127,7 @@ class Mind {
     plans.comes_out(d, m);
     if (d.task != KeeperTask::presses) {
       m.comes_out = false;
-    } else if (!v.asks.may_handle || !in_area(m.comes_out_to)) {
+    } else if (!v.asks.may_handle || !in_area(he.meets_ball)) {
       d.task = passed_to_him() ? KeeperTask::gets_pass : KeeperTask::presses_outside;
     }
   }
@@ -177,11 +177,12 @@ class Mind {
 
 }  // namespace
 
+bool marked_to_dip(const KeeperMindView& v) { return v.touch.kind == kShot && (v.touch.marks >> 12 & 1) != 0 && v.asks.board.ball.bounces.frames[0] != 0; }
 bool shot_dips(const KeeperMindView& v) {
   const MatchBoard& b = v.asks.board;
   const BoardPlayer& he = b.players.at(static_cast<size_t>(v.asks.player));
   if (v.touch.kind != kShot) return false;
-  if ((v.touch.marks >> 12 & 1) != 0 && b.ball.bounces.frames[0] != 0) return true;
+  if (marked_to_dip(v)) return true;
   // One from above his waist that comes down a metre or two before him.
   if (v.touch.place.y < 1.0f || level_squared(he.place, v.touch.place) > 100.0f || kmh_from(length(b.ball.step(0, b.rate)), b.rate) < 30.0f) return false;
   for (int32_t n = 0; n < BallPath::kPoints; ++n) {

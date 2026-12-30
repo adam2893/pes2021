@@ -23,7 +23,6 @@ struct ReactionView {
   bool ball_placed = false;                  // FlightCause::Placed
   bool helped = false;                       // a user who lets the game help him plays his side; meaning not established
   Vec3 ball_before;                          // Ball::last_velocity
-  Vec3 comes_out_to;                         // KeeperMemory's
   struct {
     int32_t player = kNoPlayer;              // who has the ball, or else plays it next (NextPlay::player; the original partly takes the first of the other side)
     int32_t gait = 0;                        // as `gait`; 5: he stops it dead (probable)

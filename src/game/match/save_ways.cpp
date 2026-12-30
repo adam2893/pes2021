@@ -17,9 +17,10 @@ constexpr int32_t kPenaltyKick = 6;       // SaveSituation::restart
 float turned_by(float a, float b) { return std::fabs(turn(a, b)); }
 }  // namespace
 
-KeeperWays::KeeperWays(const SaveSituation& situation, const SaveJudgeView& look, const SaveDecisionView& decision)
+KeeperWays::KeeperWays(const SaveSituation& situation, const SaveJudgeView& look, const SaveDecisionView& decision, bool picks_up)
     : s(situation), v(look), d(decision), b(look.board), he(b.players.at(static_cast<size_t>(look.player))), opponents(b.others_of(look.player)), rate(static_cast<int32_t>(s.rate)),
-      first(static_cast<int32_t>(s.rate / 6.0f - 1.0f)), last(static_cast<int32_t>(s.rate * 1.1f)), to_ball(math::wrapped_degrees(s.from_ball + 180.0f)) {}
+      first(static_cast<int32_t>(s.rate / 6.0f - 1.0f)), last(static_cast<int32_t>(s.rate * 1.1f)), to_ball(math::wrapped_degrees(s.from_ball + 180.0f)),
+      picks_up_(picks_up) {}
 
 float KeeperWays::off(float way) const { return turned_by(s.facing, way); }
 float KeeperWays::ability_34(float from) const { return ramp_up(static_cast<float>(s.ability_34), from, 99.0f); }

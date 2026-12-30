@@ -35,8 +35,10 @@ struct BoardPlayer {
   bool gave_up = false;            // his kick was broken off
   int32_t limb = 19;               // the part of him that is to meet it, limb_at_ball(); 10 is his head
   float ball_way = 0;              // where it goes from there
+  int32_t glides = 255;            // frames for which his step still glides to the touch, 0 in the last one; 255 without a glide, and rules that ask for "more than" count that too
   // Where he himself means to meet the ball (BallPlan): what he goes by, and his newest answer.
   Vec3 meets_ball, newest_meeting;
+  int32_t soon = 0, run_frames = 0;   // until he can have it, and until he meets it at a run
 
   bool before_touch() const { return played < touch; }
   int32_t rest() const { return touch > played ? touch - played : 0; }   // until its touch

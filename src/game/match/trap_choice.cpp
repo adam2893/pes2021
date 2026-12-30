@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "match/body_height.h"
+#include "match/next_play.h"
 #include "match/player_move_rules.h"
 #include "match/section_reader.h"
 #include "match/trap_rules.h"
@@ -87,31 +88,7 @@ float TrapRules::ball_kmh(int32_t match_frames) const {
   return kmh_from(std::sqrt(squared(step)), rate());
 }
 
-// The point of the path nearest to a place: between two bounces by halving, then the best of the parts.
-int32_t TrapRules::nearest_frame(const Vec3& place) const {
-  const auto far = [&](int32_t i) { return level_squared(ball_at(i), place); };
-  const auto within = [&](int32_t from, int32_t to) {            // 0x140A54770
-    const int32_t last = to - 1;
-    int32_t part = (to - from) / 2 + (to - from) % 2, at = std::min(part + from, last);
-    while (part != 1) {
-      const bool ahead = far(at) > far(at + 1);
-      part = part % 2 + part / 2;
-      at = ahead ? std::min(part + at, last) : std::max(at - part, from);
-    }
-    if (far(at) > far(at + 1)) return at + 1;
-    return at > from && far(at) > far(at - 1) ? at - 1 : at;
-  };
-  constexpr int32_t kLast = BallPath::kPoints - 1;
-  int32_t from = 0, best = -1;
-  while (from < kLast) {                                         // 0x140A54910
-    const auto& bounces = s.ball.bounces.frames;
-    const auto next = std::find_if(bounces.begin(), bounces.end(), [&](int32_t f) { return f > from; });
-    const int32_t to = next == bounces.end() ? kLast : *next, found = within(from, to);
-    if (best < 0 || far(best) > far(found)) best = found;
-    from = to + 1;
-  }
-  return best;
-}
+int32_t TrapRules::nearest_frame(const Vec3& place) const { return match::nearest_frame(s.ball, place); }
 
 int32_t TrapRules::pace() const {
   const float side = std::fabs(math::turn(p.facing, math::direction_degrees(last_step())));

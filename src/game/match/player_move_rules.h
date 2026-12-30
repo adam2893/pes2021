@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "anim/animation_data.h"
+#include "match/pitch_math.h"
 #include "match/player_move.h"
 
 namespace pes::match {
@@ -18,6 +19,13 @@ inline float turned_towards(float from, float to, float most) {
   const float way = turn_between(from, to), sign = way >= 0.0f ? 1.0f : -1.0f;
   return math::wrapped_degrees(math::wrapped_degrees(from) + std::min(sign * way, most) * sign);
 }
+// The same, but always to the side of `most`, the long way round if need be. 0x140A92AB0
+inline float turned_round(float from, float to, float most) {
+  float by = turn_between(from, to);
+  if (by * most < 0.0f) by -= (by >= 0.0f ? 1.0f : -1.0f) * 360.0f;
+  return math::wrapped_degrees(from + (std::fabs(most) > std::fabs(by) ? by : most));
+}
+inline void go_on(Vec3& place, float way, float metres) { go(place, math::wrapped_degrees(way), metres); }
 inline bool same_side(float a, float b) { return (a >= 0.0f) == (b >= 0.0f); }
 inline float limited(float v, float least, float most) { return v <= most ? std::max(least, v) : most; }
 inline int32_t limited(int32_t v, int32_t least, int32_t most) { return v <= most ? std::max(least, v) : most; }

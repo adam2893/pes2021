@@ -35,7 +35,7 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
     for _ in range(int(count)):
         flip = lambda p: int(r.random() < p)
         given = bytearray(k.situation())
-        work = pick((0, 5, 17, 21, 52, 62, 62, 63, 63, 64, 65, 66, 67, 68, 70, 71, 72, 74, 75, 76, 77, 78, 79, 80, 83, 85, 85))
+        work = pick((0, 5, 17, 21, 52, 62, 62, 63, 63, 64, 65, 66, 67, 68, 70, 71, 72, 74, 75, 76, 77, 78, 79, 80, 83, 85, 85, 87, 87))
         action = SAVES[work] if work in SAVES and flip(0.7) else pick((0, 2, 2, 2, 3, 3, 56, 57, 58, 59, 60, 61, 65, 66, 68, 69, 71, 13))
         played = r.randrange(0, 30)
         touch = pick((0, played, played + 1, r.randrange(1, 40)))
@@ -51,7 +51,7 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
         put(k.circumstances + 72, '6B', 1, 1, 0, 0, 0, 0), put(k.decided + 2168, 'i', 0)
         taker, = struct.unpack('<i', m.read(k.info + 5948, 4))
         put(k.info + 5952, 'i', taker), put(k.info + 4564, 'i', 0), put(k.info + 5492, 'i', 6), put(k.info + 6005, 'B', 0), put(squad + 1765, 'B', 0), put(k.lists + 155660, 'i', 255)
-        made.update(decided=pick((0, 0, 5, 21, 52, 62, 63, 67, 68, 70, 71, 72, 74, 75, 77, 77, 80, 85)), tactics=pick((63, 63, 63, 0, 3, 5, 21, 52, 62)), leaves=r.randrange(1, 40), work=-1)
+        made.update(decided=pick((0, 0, 5, 21, 52, 62, 63, 67, 68, 70, 71, 72, 74, 75, 77, 77, 80, 85, 87)), tactics=pick((63, 63, 63, 0, 3, 5, 21, 52, 62)), leaves=r.randrange(1, 40), work=-1)
         always, wakes, watchful, stays, over, leaves, before = flip(0.04), flip(0.08), flip(0.1), flip(0.2), int(played >= made['leaves']), flip(0.3), flip(0.95)
         put(of_side + 108, 'B', always), put(unit + 2448, 'B', wakes), put(squad + 46814, 'B', watchful), put(squad + 1767, 'B', stays), put(k.his + 9312, 'I', 0x20 * leaves), put(unit + 41828, 'i', 77 * before)
         put(squad + 597, 'B', flip(0.5)), put(squad + 120, 'i', pick((0, 7, 255))), put(unit + 41872, '2i', work, action), put(k.minds[0] + 86, 'B', 0)

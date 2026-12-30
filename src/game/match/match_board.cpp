@@ -43,11 +43,12 @@ MatchBoard board_of(const MatchState& state, std::span<const PlayerTraits, 22> t
     o.played = frames_played(state.bodies[p], motion.clip, {setting.animation, 1.0f, match.rate});
     if (has_touch(action.kind)) o.touch = shown_touch_frame(state, p, setting.animation, match.rate), o.limb = limb_at_ball(setting.animation.info, motion, action.touch);
     o.way = motion.way, o.kmh = kmh_from(level(o.step, {}), match.rate), o.ball_way = ball_way(action), o.looks_at = watched(state.gazes[p], ball.point(0).position);
+    if (const PlayerBody::Glide& glide = state.bodies[p].glide; glide.frames != 0) o.glides = glide.frames - glide.frame;
     o.touched = state.control.touch_player == number && match.frame - state.control.touch_frame < action.frames;
     o.gave_up = is_open_play_kick(action.kind) && action.kick.step == KickStep::broken_off;
     o.lies = action.kind == kStaggers && action.stagger.step == 1;
     o.work = action.task, o.height_cm = static_cast<int32_t>(traits[p].height), o.jump = traits[p].jump;
-    o.meets_ball = state.plans[p].at, o.newest_meeting = state.plans[p].newest;
+    o.meets_ball = state.plans[p].at, o.newest_meeting = state.plans[p].newest, o.soon = state.plans[p].soon, o.run_frames = state.plans[p].run_frames;
     arrival = {number, state.plans[p].listed};
   }
   for (auto& side : b.arrivals) std::ranges::stable_sort(side, {}, &Arrival::frames);

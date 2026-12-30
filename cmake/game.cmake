@@ -19,6 +19,7 @@ add_library(pes_game STATIC
   src/game/match/ball_frame.cpp
   src/game/match/ball_launch.cpp
   src/game/match/ball_meeting.cpp
+  src/game/match/ball_pick_up.cpp
   src/game/match/ball_plans.cpp
   src/game/match/ball_motion.cpp
   src/game/match/ball_path.cpp
@@ -69,6 +70,7 @@ add_library(pes_game STATIC
   src/game/match/player_dribble_turns.cpp
   src/game/match/player_frame.cpp
   src/game/match/player_frame_kick.cpp
+  src/game/match/player_frame_pick_up.cpp
   src/game/match/player_frame_skill.cpp
   src/game/match/player_frame_stagger.cpp
   src/game/match/player_frame_tackle.cpp
@@ -118,6 +120,9 @@ add_library(pes_game STATIC
   src/game/match/keeper_reaction.cpp
   src/game/match/ease_off.cpp
   src/game/match/keeper_place.cpp
+  src/game/match/keeper_press.cpp
+  src/game/match/high_ball.cpp
+  src/game/match/keeper_out.cpp
   src/game/match/keeper_run.cpp
   src/game/match/keeper_work.cpp
   src/game/match/way_plan.cpp

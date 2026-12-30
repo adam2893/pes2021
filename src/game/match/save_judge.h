@@ -37,7 +37,7 @@ struct SaveJudgeView {
   int32_t asked_gait = 0;          // 0 to 4: he is sent at more than 0, 0.05, 8, 13.5 and 22 km/h
   Vec3 looks_at;
   Vec3 met_last;                   // where he decided to meet the ball the last time
-  bool lets_come = false;          // widens the angles at which he waits for a slow ball (byte 6572 of his decisions, meaning not established)
+  bool lets_come = false;          // when he last went for the ball he let it come to him (KeeperPlay::lets_come): it widens the angles at which he waits for a slow one
   struct Marks {
     int32_t one_height = 0;        // for so many match frames after a reaction he looks at one height only:
     bool only_low = false, only_high = false;
@@ -89,7 +89,5 @@ SaveChance judge_later_punch(const SaveSituation& s, const SaveJudgeView& view, 
 SaveChance judge_tackle(const SaveSituation& s, const SaveJudgeView& view);
 // Somebody else meets the ball on its way to where he can have it. 0x140508600, asked for no frame
 bool others_first(const SaveSituation& s, const SaveJudgeView& view);
-// The ball does not come down to where he can reach it within the next second or so. 0x1405082D0
-bool stays_high(const MatchBoard& board, int32_t player);
 
 }  // namespace pes::match

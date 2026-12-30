@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "anim/animation_data.h"
+#include "match/action_groups.h"
 #include "match/ball_reach.h"
 #include "match/kick_choice.h"
 #include "match/kick_order.h"
@@ -199,9 +200,9 @@ void begin_action(PlayerAction& action, int32_t kind, PlayerMovement& motion, Pl
   else if (kind == kTackles) action.tackle.step = 0;
   else if (slides(kind)) action.slide.step = 0;
   else if (kind == kDuel) action.duel.step = 0;
-  else if (saves(kind)) action.save.step = 0;
+  else if (saves_or_picks_up(kind)) action.save.step = 0;
   else if (kind == kTraps) action.kick.facing_before = motion.facing;
-  else if (!is_open_play_kick(kind) && kind != kSkill && kind != kDodge && kind != kBlock && !saves(kind)) motion.state = MoveState::entering;
+  else if (!is_open_play_kick(kind) && kind != kSkill && kind != kDodge && kind != kBlock && !saves_or_picks_up(kind)) motion.state = MoveState::entering;
 }
 
 DribbleOrder dribble_order(const PlayerOrder& order) {
@@ -236,7 +237,7 @@ struct Parts {
     if (setting.dueling.any()) duel.emplace(state, order, traits, s, setting);
     dodge.emplace(state, order, traits, s, setting);
     if (setting.blocking.on) block.emplace(state, order, traits, s, setting);
-    if (saves(s.action) || (order.save && setting.saving.given)) save.emplace(state, order, traits, s, setting);
+    if (saves_or_picks_up(s.action) || ((order.save || order.action == kPicksUp) && setting.saving.given)) save.emplace(state, order, traits, s, setting);
     if (state.actions[static_cast<size_t>(s.player)].by_table) table.emplace(state, order, traits, s, setting, dribble_order(order), dribbling_view(state, traits, s, setting));
   }
   std::optional<KickFrame> kick;
@@ -321,10 +322,14 @@ bool lets_go_for_duel(const PlayerAction& action, const PlayerMovement& motion, 
 bool take_action(PlayerAction& action, const PlayerOrder& order, PlayerMovement& motion, PlayerBody& body, const MoveSituation& s, Parts& parts) {
   int32_t asked = order.action;
   const bool off_feet = staggers_or_falls(action.kind);
-  if (action.kind == kTackles || slides(action.kind) || saves(action.kind)) return false;
+  if (action.kind == kTackles || slides(action.kind) || saves_or_picks_up(action.kind)) return false;
   if (order.save && parts.save && parts.save->begins()) {
     end_action(action, motion, s, parts);
     begin_action(action, static_cast<int32_t>(order.save->kind), motion, body, s);
+    return false;
+  }
+  if (asked == kPicksUp) {
+    if (parts.save && parts.save->begins_pick_up()) end_action(action, motion, s, parts), begin_action(action, kPicksUp, motion, body, s);
     return false;
   }
   if (order.kick) {
@@ -570,9 +575,10 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
     if (action.slide.step == 0) parts.slide->begin();
     else out = parts.slide->play(order, next);
     if (next) begin_action(action, *next, motion, body, s);
-  } else if (saves(action.kind)) {
+  } else if (saves_or_picks_up(action.kind)) {
     std::optional<int32_t> next;
-    if (action.save.step == 0) parts.save->begin(next);
+    if (action.kind == kPicksUp) parts.save->pick_up(next);
+    else if (action.save.step == 0) parts.save->begin(next);
     else parts.save->play(next);
     if (next) begin_action(action, *next, motion, body, s);
   } else if (is_open_play_kick(action.kind)) {
@@ -609,7 +615,7 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
   }
   if (action.parts.takes != 0 && match.touch_player == player && match.touch_frame == match.frame) let_go_after_touch(action.parts, action.kind, action.duel.step, ball_use(action));
   forget_after_touch(action.parts, player, action.kind, match);
-  if (saves(action.kind) && parts.save) out = parts.save->meets_ball();
+  if (saves_or_picks_up(action.kind) && parts.save) out = parts.save->meets_ball();
   carry_ball(state, player, traits, setting.animation, match.rate);
   reach_for_opponent(state, order, s, before, last_step);
   for (int32_t* count : {&action.frames, &action.since_stagger, &action.since_duel, &action.since_tackle, &action.since_ball_action, &action.since_dodge}) *count = std::min(*count + 1, kMostFrames);

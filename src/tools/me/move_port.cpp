@@ -9,6 +9,8 @@
 #include <vector>
 
 #include "anim/animation_data.h"
+#include "match/action_groups.h"
+#include "match/ball_pick_up.h"
 #include "match/keeper_play.h"
 #include "match/arm_reach.h"
 #include "match/keeper_move.h"
@@ -1229,7 +1231,7 @@ int32_t step_shown(const PlayerAction& a, const PlayerMovement& m) {
   if (a.kind == kTackles) return a.tackle.step;
   if (pes::match::slides(a.kind)) return a.slide.step;
   if (a.kind == kDuel) return a.duel.step;
-  if (saves(a.kind)) return a.save.step;
+  if (saves_or_picks_up(a.kind)) return a.save.step;
   if (a.kind == 4) return static_cast<int32_t>(a.dribble.step);
   if (a.kind == 7) return static_cast<int32_t>(a.trap.step_now);
   return is_open_play_kick(a.kind) ? static_cast<int32_t>(a.kick.step) : static_cast<int32_t>(m.state);
@@ -1511,7 +1513,7 @@ void run_contact_follow(Blocks b) {
       if (saves(asked)) save_order(request, asked, order.save.emplace());
       bool gives_up = false, leaves = false;
       request(1893, gives_up), request(2148, leaves), order.leaves_save = gives_up || leaves;
-      if (asked == 3) order.action = 3;
+      if (asked == 3 || asked == kPicksUp) order.action = asked;
       if (pressing == 3 && match.goalkeepers[static_cast<size_t>(team_of(both[k]))] == both[k]) {
         constexpr int32_t kLevel = 500;   // of the computer in the recorded match
         const PlayerDecision own = keeper_order(*state, both[k], traits, match, setting, kLevel);
@@ -1519,9 +1521,11 @@ void run_contact_follow(Blocks b) {
         order.save = own.order.save, order.leaves_save = own.order.leaves_save;
         if (!order.save && saves(asked)) order.action = 3;
         KeeperPlay& mind = state->keepers[static_cast<size_t>(team_of(both[k]))];
-        if (!order.save) mind.move = order.move;
+        const bool bends = own.order.action == kPicksUp;
+        if (bends) order.action = kPicksUp;
+        if (!order.save && !bends) mind.move = order.move;
         worked_out[k] = own.order, worked_out[k].action = own.order.save ? static_cast<int32_t>(own.order.save->kind) : own.order.action;
-        if (order.save) order.move = own.order.move;
+        if (order.save || bends) order.move = own.order.move;
         else order.move.kind = recorded_kind;
       }
       int32_t covering = 0;  // of his team

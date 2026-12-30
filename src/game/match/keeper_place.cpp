@@ -7,6 +7,7 @@
 
 #include "match/action_groups.h"
 #include "match/body_height.h"
+#include "match/high_ball.h"
 #include "match/match_state.h"
 #include "match/next_play.h"
 #include "match/pitch_lines.h"
@@ -24,21 +25,13 @@ constexpr int32_t kTraps = 7, kShoots = 10, kBlocksKick = 14, kSkill = 18;   // 
 constexpr int32_t kHead = 10;                                    // BoardPlayer::limb
 constexpr int32_t kNear = 10;                                    // PlaceMemory::mode
 constexpr int32_t kOpponentHas = 1, kOwnSideHas = 2, kAlone = 3; // PlaceMemory::rule
-constexpr int32_t kLast = BallPath::kPoints - 1;
 constexpr float kNever = 250.0f;                                 // a time of arrival
 constexpr float kBallBehindLine = kBallRadius * 3.0f;
 
 constexpr bool passes(int32_t kind) { return (kind >= 1 && kind <= 3) || kind == 16; }
 constexpr float sign(float v) { return v >= 0.0f ? 1.0f : -1.0f; }
-// From one way towards another by so many degrees at most, always to the side of `most`, the long way round if need be. 0x140A92AB0
-float turned_round(float from, float to, float most) {
-  float by = turn_between(from, to);
-  if (by * most < 0.0f) by -= sign(by) * 360.0f;
-  return math::wrapped_degrees(from + (std::fabs(most) > std::fabs(by) ? by : most));
-}
 float off(float from, float to) { return std::fabs(turn_between(from, to)); }
 constexpr Vec3 on_ground(const Vec3& place) { return {place.x, 0.0f, place.z}; }
-void go_on(Vec3& place, float way, float metres) { go(place, math::wrapped_degrees(way), metres); }
 
 class Placing {
  public:
@@ -76,9 +69,7 @@ class Placing {
     if (std::fabs(place.x) > pitch.goal.line - metres) place.x = sign(place.x) * (pitch.goal.line - metres);
   }
 
-  bool flies_over() const;
-  int32_t frames_down() const;
-  bool high_ball() const;
+  bool high_ball() const { return match::high_ball(b, v.player); }
   bool cross_reaches_him(const Vec3& there, float closer) const;
 
   bool guards_against_next(const Vec3& soon);
@@ -124,41 +115,6 @@ class Placing {
   const int32_t frames;                         // match frames in a second
   const Vec3 behind{-(pitch.goal.line + 1.0f) * side, 0.0f, 0.0f};   // his goal: a metre behind the middle of its line. All lines begin here
 };
-
-// 0x1405082D0
-bool Placing::flies_over() const {
-  const float over = static_cast<float>(he.height_cm) * 0.01f / 1.8f * 2.585f + 0.1f;
-  for (int32_t n = 0; ball(n).y <= over;) {
-    if ((n += frames / 6) > static_cast<int32_t>(rate * 1.1f)) return false;
-  }
-  return true;
-}
-
-// When the ball is down at his reach again. 0x140507770
-int32_t Placing::frames_down() const {
-  const float over = static_cast<float>(he.height_cm) * 0.01f / 1.8f * 2.585f;
-  if (ball_step().y <= 0.0f || ball().y > over) {
-    int32_t n = 0;
-    while (n < kLast && !(ball(n).y < over)) ++n;
-    return n;
-  }
-  for (int32_t n = 0; n <= kLast; ++n) if (!(ball(n).y > over) && !(b.ball.step(n, rate).y >= 0.0f)) return n;
-  return 0;
-}
-
-// 0x1405083A0
-bool Placing::high_ball() const {
-  float his = is_player(first_other().player) ? static_cast<float>(static_cast<int32_t>(first_other().frames)) : 1000.0f;
-  int32_t who = first_other().player;
-  if (is_player(first().player) && his > static_cast<float>(static_cast<int32_t>(first().frames))) his = static_cast<float>(static_cast<int32_t>(first().frames)), who = first().player;
-  if (!is_player(who)) return false;
-  const BoardPlayer& o = player(who);
-  const int32_t n = at_the_ball(o.action) && o.touch != 0 && o.played <= o.touch ? std::min(o.touch - o.played, kLast) : frames_to_pass(b.ball, b.next_place);
-  const float size = static_cast<float>(o.height_cm) / 180.0f;
-  if (ball(n).y > (kBodyHeights[7] * size + kBodyHeights[6] * size) * 0.5f) return true;
-  if (his > static_cast<float>(frames) * 0.4f + static_cast<float>(frames_down())) return false;
-  return flies_over();
-}
 
 // A pass that crosses before the goal and that he is at before the first opponent.
 bool Placing::cross_reaches_him(const Vec3& there, float closer) const {

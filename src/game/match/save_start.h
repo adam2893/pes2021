@@ -43,6 +43,7 @@ SaveStart start_save(const SaveSituation& s, const SaveChoice& c);
 struct SaveMemory {
   int32_t step = 0;                   // 1 the step before it, 2 the movement, 3 the ball has come, 4 gets up with it, 6 lets the movement end
   int32_t began = 0, touched = 0;     // match frames: the save, and the last touch of the ball before it
+  int32_t ended = -2;                 // match frame in which he gave it up or was through with it
   Vec3 meets;                         // where he means to have the ball
   SaveClass wanted;
   FirstStep before;
@@ -68,7 +69,7 @@ struct SaveMemory {
   SaveRecoil recoil;
   SaveHands hands;
 };
-static_assert(sizeof(SaveMemory) == 29 * sizeof(int32_t) + sizeof(SaveRecoil) + sizeof(SaveHands) + sizeof(Vec3) + sizeof(SaveClass) + sizeof(FirstStep) + sizeof(SaveStart));
+static_assert(sizeof(SaveMemory) == 30 * sizeof(int32_t) + sizeof(SaveRecoil) + sizeof(SaveHands) + sizeof(Vec3) + sizeof(SaveClass) + sizeof(FirstStep) + sizeof(SaveStart));
 static_assert(sizeof(FirstStep) == 7 * sizeof(int32_t) + sizeof(Vec3) && sizeof(SaveStart) == 11 * sizeof(int32_t) + 4 * sizeof(Vec3));
 
 }  // namespace pes::match

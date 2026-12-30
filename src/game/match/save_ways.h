@@ -1,7 +1,7 @@
 // What a goalkeeper can do about the ball: the answers that his decision (save_decision.h) asks for.
 // Source: PES2021.exe 1.01.00, 0x14058F220 (fast ball), 0x14058F430 (holds it), 0x140586A10 (timing), 0x14058EC10 (snaps), 0x140587A60 (loose ball), 0x140506BA0 (sees it off).
-// fidelity: exact against the original functions run in the emulation oracle, with made-up situations (save_ways_check.py). Not ported yet, and answered with "no": blocks, clearances,
-// makeshift saves and picking up a ball that lies still.
+// fidelity: exact against the original functions run in the emulation oracle, with made-up situations (save_ways_check.py). Not ported yet, and answered with "no": blocks, clearances
+// and makeshift saves.
 #pragma once
 
 #include <optional>
@@ -12,8 +12,8 @@ namespace pes::match {
 
 class KeeperWays final : public SaveWays {
  public:
-  // All of the same frame.
-  KeeperWays(const SaveSituation& situation, const SaveJudgeView& look, const SaveDecisionView& decision);
+  // All of the same frame. `picks_up`: he may begin to bend down for the ball and choose_pick_up finds a movement for it.
+  KeeperWays(const SaveSituation& situation, const SaveJudgeView& look, const SaveDecisionView& decision, bool picks_up);
 
   const SavePlan& plan(int32_t last, bool thorough) override;
   bool planned() const override { return plan_.has_value(); }
@@ -29,7 +29,7 @@ class KeeperWays final : public SaveWays {
   Clearance clears(int32_t) override { return missing(), Clearance{}; }
   bool makeshift(int32_t) override { return missing(); }
   bool sees_off(bool late, int32_t frame) override;
-  bool picks_up() override { return missing(); }
+  bool picks_up() override { return picks_up_; }
 
   bool asked_missing() const { return asked_missing_; }   // one of the answers above was a placeholder
 
@@ -53,6 +53,7 @@ class KeeperWays final : public SaveWays {
   const float to_ball;                                   // direction, at the beginning of the frame
   std::optional<SavePlan> plan_;
   std::optional<Snap> snap_;
+  const bool picks_up_;
   bool asked_missing_ = false;
 };
 

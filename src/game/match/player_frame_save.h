@@ -6,6 +6,7 @@
 
 #include <optional>
 
+#include "match/ball_pick_up.h"
 #include "match/player_frame.h"
 #include "match/save_choice.h"
 #include "match/save_touch.h"
@@ -16,6 +17,9 @@ bool may_begin_save(const MatchState& state, int32_t player);   // his present a
 // The situation as the search for a save wants it: all but the order and SaveSituation::seen.
 SaveSituation save_situation(const MatchState& state, const MoveSituation& around, const PlayerTraits& traits, const PlayerSetting& setting);
 
+// The same for a ball that he bends down for. player_frame_pick_up.cpp
+PickUpSituation pick_up_situation(const MatchState& state, const MoveSituation& around, const PlayerTraits& traits, const PlayerSetting& setting);
+
 class SaveFrame {
  public:
   SaveFrame(MatchState& state, const PlayerOrder& order, const PlayerTraits& traits, const MoveSituation& around, const PlayerSetting& setting);
@@ -23,6 +27,8 @@ class SaveFrame {
   bool begins() const;                         // whether his present action lets go of him for what he is asked
   void begin(std::optional<int32_t>& next);
   void play(std::optional<int32_t>& next);
+  bool begins_pick_up() const;                 // the same three for a ball that he bends down for: player_frame_pick_up.cpp
+  void pick_up(std::optional<int32_t>& next);
   PlayerFrame meets_ball();                    // last of all: whether he plays the ball in this frame, and what comes of it
   bool holds_ball() const;                     // in his hands
   int32_t opponent_time() const;               // first_at_ball() of the others

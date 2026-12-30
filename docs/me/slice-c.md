@@ -276,7 +276,7 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
 - **Two mistakes that this comparison found.** The chest, the upper arms and a goalkeeper's forearms were 1, 0.8 and 3 cm away from the original's (they had been measured, now they are taken from the original's own table, which is the same for
   every player); and an arm that is led out of its reach stayed bent by 15 degrees, where the original stretches it straight. The legs do keep such a bend, in both. After that the parried ball of `far` went from 11.8 cm to 0.0. All parts of the coarse body are now within
   0.3 cm and 1 degree of the original's while he saves, except the head and feet that are being led.
-- **After the save** he walks with the ball in his hands as the original does (`lob`, 77 frames; next section but one). Kicking and throwing it and going after a ball he has parried (action 69: `hard`, `high`, `slow`, `wide`) are not ported.
+- **After the save** he walks with the ball in his hands as the original does (`lob`, 77 frames; next section but one). Kicking and throwing it are not ported. How he picks up a ball he has parried: "Coming out, running out, picking the ball up" below.
 - **Where the ball sits in a hand** is a table of its own, `HoldData`: for a few movements the way from the wrist to the ball, zero for most. The first version of the port took the offset of the touch (`HitData`) instead and was 10 cm off.
 - **What the comparison found that the checks of single modules could not** (they set the inputs themselves): "the way he goes" in the search is the direction of his trunk (+40), not of his next step; the "mean step" (0x141EB50B0) is the last step,
   the mean of the last ten (asked for 2 to 9) or of the last twenty (asked for 10 to 19), never of two; the last step of the glide before a dive is always half (the original tests the reach of the save *before* this one, which is empty; its own bug, kept); a speed that a rule sets holds for both clips of
@@ -284,7 +284,7 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
 - **Not there yet,** marked `shortcut:` in the code: a second save out of the first (0x140753AD0, 0x140766520), an opponent who challenges him while he holds the ball (0x140764AF0), getting up faster for a loose ball (0x140764FA0), being run into while
   he lies (0x14075C320), the way around the post with movement 358, aiming anew in flight (0x1407682E0), a foot led to the ball (0x1407615E0), the body let down on the led legs (0x140759C90), the extra height of a jump, playing for time (needs the score,
   slice E), the penalty shoot-out (slice E). Who is first at the ball goes by the times of arrival since 30 December.
-- To come: kicking, throwing and dropping the ball he holds, going after a parried ball, a held ball given up outside the penalty area; when he begins a save (C4).
+- To come: kicking, throwing and dropping the ball he holds, a held ball given up outside the penalty area.
 
 ## What is ported of C3: the goalkeeper's own way of moving (30 December)
 
@@ -386,13 +386,17 @@ the player, gets ready when he is about to shoot, waits out his reaction time an
 | lob | runs, then catches for 20 frames | the same, run and catch begun in the same frames |
 | near | late block | **nothing**: the late block is not ported |
 
-After the hard and the wide shot the original comes out and picks the loose ball up; the port, which cannot do either, waits and catches it.
+After the hard and the wide shot both come out and pick the loose ball up. **Four of the ten shots (`hard`, `high`, `lob`, medium high) are the same decision by decision, work and action, in every recorded frame from the first to the last.** What is left in the others:
+`near` needs the late block; in `slow` he sets out two frames early and in `cross` two frames of the end differ, because the recordings do not hold when the others get to the ball; in `far`, `low` and `cross` some frames ask for another
+way of looking (action 2 or 3) with the same work, and after the wide shot for two frames.
 
 - **Everything is in the original's frame now, from the first row on.** Until 30 December every decision came one frame early. The cause was the port's order of a frame, not a rule; the order below is measured in the running original.
 - **What he does goes by his memory of the frame before.** At the start of a frame the original hands out what everybody knows of everybody: places, works, where each means to meet the ball, what each has in mind. What a player works out in the frame, nobody uses before the next one, the
   player himself included: a goalkeeper runs to the place that he planned one frame ago. Only the decision itself (which work, which save) counts at once. `KeeperPlay` keeps the old memory for that (`before_`, `decided_before_` in `keeper_play.cpp`), and all plans are renewed together (`renew_plans`).
+- **Three things come a frame later than the port had them** (found 30 December by following the recorded shots to their end, then seen in the running original): his side counts his reaction time down after everybody has decided (0x1404F6D58), draws its conclusion from a ball in his hands
+  in the frame after the catch, and in the frame after a save has ended he decides nothing new (byte 325 of his action, whose meaning is thereby known).
 - **Two names were wrong** and are corrected: what was called the kind of the last shot is the way he stands (4 bent low, 5 and 6 upright), and what was called his waiting is for how many frames his work has been the same. No rule changed.
-- **Where he stands and goes** is ported now, see the next section. **Placeholders:** coming out, what he does after a catch; meanwhile he keeps his place, or stands where he is with the ball in his hands. The level of the computer is 500, as in the recorded match, and his abilities in the practice are given by hand.
+- **Where he stands and goes** is ported now, see the next section. **Placeholders:** getting ready before a shot, what he does after a catch; meanwhile he keeps his place, or stands where he is with the ball in his hands. The level of the computer is 500, as in the recorded match, and his abilities in the practice are given by hand.
 - **Shortcuts,** marked in the code: whom a pass is meant for, the marks of a shot (one that dips is taken for a plain one) and the kinds of restart are not in the state; the ball's way during a skill move is not published before its touch.
 
 ## The run for a save (30 December)
@@ -429,14 +433,31 @@ While nothing asks him for a save he keeps a place between the ball and his goal
   somewhere (he runs instead of keeping his eyes on the ball); in the other he has caught the ball in that very frame, and the place that he would go to is 18 cm off. Neither is explained.
 - **With everything of his own** the port needs to know where the ball is played next. After a wide, a hard and a high shot his place is the original's within a few centimetres as long as he keeps it. After the low and the medium high shot it is up to 5 m off: the original expects a
   field player's touch there, whose decision the port does not make yet (slice D). His pace and action differ in those frames, too.
-- **He picks up what he has parried.** Since the port knows how long he needs to a place, the goalkeeper of the practice gets up after a hard shot, goes to the ball and takes it, about two seconds after the parry. The recorded originals do the same after the wide and the hard shot (with
-  the movement for picking up, which is not ported yet; here he uses a low catch).
+- **He picks up what he has parried.** Since the port knows how long he needs to a place, the goalkeeper of the practice gets up after a hard shot, goes to the ball and takes it, about two seconds after the parry. The recorded originals do the same after the wide and the hard shot.
 - **Turns of more than a full circle:** 32 of 30,000 cases of the estimate were different at first, all of them skill moves that spin more than once. The original takes only the rest of the turn.
 - **A number the decompiler had lost:** the first man at the ball counts within a lane 1.0 m wide, all others within 0.7 m. The made-up cases found it (25 of 12,000 different).
 - **Kept from the original although it looks unintended:** when he runs past the place on the way to a stop, metres are compared with a square of metres. The estimate also keeps the time to full speed of one question for the next one in the same frame, even if only one of them keeps his eyes on the
   ball; that one is **not** ported and named in `reach_time.h`.
 - **Not there:** gestures; the restarts, among them corner, free kick and penalty (slice E); how he plays with a lead of four goals; one player with rules of his own, whom the original names by his number (33185); the tactics' defence line (slice D; now the place of the last man); a tired player's
   slower pace (0x140512CD0, 0x1405BE1B0); going round other players and closed areas on the way (`AvoidPlayer`, `AvoidArea`); the turn before he sets off (0x140514E10).
+
+## Coming out, running out, picking the ball up (30 December)
+
+A ball that nobody has yet, or that an opponent runs with: does he leave his goal for it, how does he run at it, and how does he take one that lies there.
+
+| Part | Original | Where | Beside the original, made-up cases |
+|---|---|---|---|
+| whether he comes out: for a loose ball, a high one, a man with the ball; against the times of the others, his own men included | 0x142115100 with 0x1421162C0, 0x142115620, 0x1421153C0 | `keeper_out.cpp`, `high_ball.cpp` | 48,100 frames, 0 different |
+| the run (work 62, `KeeperPress`): where to, how fast, when he lets the opponent come, stands beside him, or waits for the ball | 0x1409D2010, 0x1409D36B0, 0x1409D45E0, 0x1409D42D0, 0x1409D4300, 0x1409D1860 | `keeper_press.cpp` | 22,700 frames, 0 different |
+| the movement he bends down with (action 69, `PickupBall`), five clips, and when it is out of the question | 0x140744850 | `ball_pick_up.cpp` | 19,000, 0 different |
+| the frames of it: glide, turn, hands, when he may still change his mind | 0x1407447F0, 0x140744270, 0x140744680 | `player_frame_pick_up.cpp` | in the recordings |
+
+- **In the running original,** which was given a hard shot and a cross: whether he comes out, 36 frames of the first equal; how he runs, 14 and 75 frames, all equal. A mark that nothing in the port reads (`KeeperDecision::weighed`) differs in 19 frames of the cross and in 22 of a slow ball; not explained.
+- **In the recorded shots, by himself:** against the cross he sets out in the original's frame and runs as long (81 frames); after the hard and the wide shot he sets out, stands for a frame and bends down in the original's frames. The movement for picking up equals the original in all 43 recorded frames of
+  it (clip, state, place within 1.0 cm, facing within 0.1 degrees); he has the ball in the original's frame.
+- **An order that he is already carrying out is put aside.** While he bends down he would order the same again; the original keeps such orders apart (0x1409F4DB0) and lets him press meanwhile. `shortcut:` the port does that for this action only.
+- **In the practice** he does the same; the test `practice` has a scene for it, with a snapshot put back while he bends down.
+- **Not there:** his eyes on the ball once he has it (0x1407558C0); the commands of a user who plays the goalkeeper.
 
 ## What players do most, and the order of the rest of C2
 

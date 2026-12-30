@@ -17,6 +17,8 @@ namespace pes::match {
 
 // The first frame of the path in which the ball is as far from where it is now as this place is; 249, or the frame it lands in, when it does not get that far or goes elsewhere.
 int32_t frames_to_pass(const BallPath& path, const Vec3& place);
+// The point of the path nearest to a place, over the ground. 0x140A4D340, 0x140A54910
+int32_t nearest_frame(const BallPath& path, const Vec3& place);
 
 // What the two rules need beyond the picture of the pitch.
 struct NextPlayView {

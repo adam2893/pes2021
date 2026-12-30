@@ -126,6 +126,7 @@ Vec3 glide(PlayerBody::Glide& g, const Vec3& own, float rate) {
     g.settling = g.settle;
     return g.now = (at < 1.0f ? g.first + at * (g.middle - g.first) : g.middle + (at - 1.0f) * (g.last - g.middle)) + g.extra;
   }
+  g.frame = g.frames = 0;   // its last step was in an earlier frame
   if (g.slide > 0) {
     --g.slide;
     return g.now = g.drag * g.now;

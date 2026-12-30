@@ -38,11 +38,13 @@ class Places(Walks):
         for at in (self.target, self.pace, self.action, self.looks, self.random, self.asked): m.define(at, bytes(64), 'made up', 'made up')
         self.reach, self.held = 0, 0
 
-        def runs(e) -> None: m.write(self.asked, m.read(m.reg('r8'), 12)); m.reg('rax', self.reach)
         def holds(e) -> None: m.reg('rax', self.held if struct.unpack('<I', m.read(m.reg('rdx'), 4))[0] > 21 else 0)
-        m.replace(RUNS, runs), m.replace(HOLDS, holds), m.mu.ctl_flush_tb()
+        m.replace(RUNS, lambda e: self.runs()), m.replace(HOLDS, holds), m.mu.ctl_flush_tb()
         self.behaviours = {p: m.pointer(PLAYERS + 8 * p) + BEHAVIOUR for p in (0, 11)}
         self.backwards = 0                       # situations where a run for a save changes how he holds himself
+
+    def runs(self) -> None:                      # how soon he is somewhere
+        self.m.write(self.asked, self.m.read(self.m.reg('r8'), 12)), self.m.reg('rax', self.reach)
 
     def way_to(self, a: tuple, b: tuple) -> float:   # the game's own direction
         self.bodies.put(self.vector, '3f', *a), self.bodies.put(self.vector + 32, '3f', *b)
@@ -118,7 +120,8 @@ class Places(Walks):
         s['reach'] = r.randrange(0, 60)
         return s
 
-    def measure(self, s: dict) -> tuple[bytes, bytes]:
+    def lay_out(self, s: dict) -> tuple[list, list, tuple]:
+        """Writes the situation; the players and the ball's path as the port gets them, and its velocity."""
         m, put, whole, lists = self.m, self.bodies.put, self.whole, self.lists
         me, side, at = s['me'], s['side'], s['at']
         team, half = me // 11, self.half[0]
@@ -182,7 +185,13 @@ class Places(Walks):
         put(self.circumstances + 4, 'i', me), put(self.circumstances + 40, 'Q', 0), put(self.circumstances + 64, 'Q', m.pointer(m.pointer(PLAYERS + 8 * me) + 2008)), put(self.random, '8I', *(s['seed'],) * 8)
         put(self.decided, '1664i', *(0,) * 1664), put(self.decided + 6592, 'Q', self.random), put(self.decided + 2164, 'i', 63), put(self.decided + 2252, 'i', 8), put(self.asked, '3f', 0, 0, 0)
         self.reach, self.held = s['reach'], s['held']
+        return players, path, velocity
 
+    def measure(self, s: dict) -> tuple[bytes, bytes]:
+        m, put, whole = self.m, self.bodies.put, self.whole
+        players, path, velocity = self.lay_out(s)
+        me, side = s['me'], s['side']
+        team, data, (kind, by, number, when) = me // 11, self.data(me), s['log']
         thing = self.behaviours[me]
         remembered = lambda: tuple(v for offset, kind in FIELDS for v in whole(thing + offset, kind))
         logged = whole(self.log + 80, '3h')

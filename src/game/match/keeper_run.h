@@ -28,13 +28,16 @@ struct KeeperRunView {
   bool no_steps = false;           // as StepSituation
 };
 
-// What he asks while he plans.
-class KeeperRunQuestions {
+class KeeperQuestions {
  public:
-  virtual ~KeeperRunQuestions() = default;
+  virtual ~KeeperQuestions() = default;
   // Match frames that he needs to a place at a pace from 0 to 4; 0 when no time is known. time_to_reach
   virtual int32_t frames_to(const Vec3& place, int32_t pace, bool stops, bool looks_elsewhere) = 0;
   virtual bool others_first() = 0;                                                             // save_judge.h
+};
+// What he asks while he plans.
+class KeeperRunQuestions : public KeeperQuestions {
+ public:
   virtual SavePlan::Catch catches_now(int32_t last) = 0;                                       // judge_saves, once a frame
   virtual LaterCatch catches(const SaveFrom& from, int32_t waits, int32_t last) = 0;           // judge_later_*
   virtual SaveChance punches(const SaveFrom& from, int32_t waits, int32_t last) = 0;

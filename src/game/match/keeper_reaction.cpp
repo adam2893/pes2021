@@ -193,7 +193,7 @@ class Reaction {
     if (beside < 60.0f) return share;
     float ahead = ramp_down(std::fabs(turn_between(attack, to)), 70.0f, 140.0f);
     const auto left_of = [&](float way) { return turn_between(attack, way) >= 0.0f; };
-    if (beside >= 140.0f && ahead < 0.2f && left_of(to_him) == left_of(direction(b.ball.point(0).position, v.comes_out_to))) ahead = 0.2f;
+    if (beside >= 140.0f && ahead < 0.2f && left_of(to_him) == left_of(direction(b.ball.point(0).position, he.meets_ball))) ahead = 0.2f;
     return ahead * share;
   }
 };

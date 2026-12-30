@@ -18,8 +18,8 @@ from save_judge_check import OTHERS, Judge
 
 MIND, CHOOSES, PLANS_RUN, COMES_OUT, PENALTY, SQUAD, OF_PLAYER = 0x142104C90, 0x142112A50, 0x14210AAD0, 0x142115100, 0x142114940, 0x140A489D0, 0x140A3AF90
 POINTS = 120
-GIVEN = '<' + '27i' + '17f' + '6i4f' + 22 * '3f3ff5i' + f'{3 * POINTS}f'
-OUT = '<13i4f'
+GIVEN = '<' + '27i' + '17f' + '6if' + 22 * '3f3ff5i' + f'{3 * POINTS}f'
+OUT = '<13if'
 direction = lambda a, b: math.degrees(math.atan2(b[0] - a[0], b[2] - a[2])) % 360
 
 
@@ -39,7 +39,7 @@ class Minds(Judge):
             if name == 'choose': self.asked['ready', struct.unpack('<i', m.read(reg(order) + 8, 4))[0]] += 1
             if task >= 0: put(reg(order) + 8, 'i', task)
         def runs(e) -> None: self.asked['plan'] += 1; put(reg('r8') + 4836, 'f', self.answers['waits'])
-        def comes(e) -> None: decides('comes', 'rcx'), put(reg('r9') + 5140, '3f', *self.answers['to']), put(reg('r9') + 5026, 'B', self.answers['out'])
+        def comes(e) -> None: decides('comes', 'rcx'), put(reg('r9') + 5026, 'B', self.answers['out'])
         m.replace(CHOOSES, lambda e: decides('choose', 'rcx')), m.replace(PENALTY, lambda e: decides('penalty', 'rcx')), m.replace(PLANS_RUN, runs), m.replace(COMES_OUT, comes)
         m.replace(OTHERS, lambda e: reg('rax', self.answers['others'])), m.mu.ctl_flush_tb()
 
@@ -55,7 +55,7 @@ class Minds(Judge):
         calm = scene == 'shooter' and flip(0.75)   # nothing else is going on
         tasks = lambda: pick((-1, 0, 62, 62, 67, 68, 70, 71, 72, 74, 77, 80, 85, 21))
         self.answers = {'choose': (tasks(), tasks()), 'comes': (pick((-1, -1, 62, 0)),), 'penalty': (pick((-1, 77, 83, 70)),), 'waits': f32(pick((r.uniform(-2, 2), r.uniform(0, 30)))),
-                        'out': flip(0.5), 'to': inside(pick((r.uniform(-1, 20), 16.5)), r.uniform(-25, 25)), 'others': flip(0.15)}
+                        'out': flip(0.5), 'others': flip(0.15)}
         self.asked.clear()
 
         # He, and the ball: a shot at the goal, one about to be made, one that has been deflected near him.
@@ -130,14 +130,14 @@ class Minds(Judge):
         squad = self.squad[0]
         put(squad + 1700, 'i', reaction), put(squad + 242, 'B', at_once), put(squad + 596, 'b', side), put(self.table(6600, 0) + 325, 'B', busy), put(self.member + 57, 'B', keeps)
         put(self.stats[0] + 22, 'B', ability), put(self.data(0) + 1544, 'i', shot), put(self.data(0) + 1368, 'f', trunk)
-        begun, waits, one_height, out, before = flip(0.25), f32(r.uniform(-1, 20)), pick((0, 0, 1, 5)), flip(0.5), inside(r.uniform(5, 20), 0)
+        begun, waits, one_height, out, before = flip(0.25), f32(r.uniform(-1, 20)), pick((0, 0, 1, 5)), flip(0.5), inside(pick((r.uniform(-1, 20), 16.5)), r.uniform(-25, 25))
         mind = self.minds[0]
         put(mind + 4808, 'B', begun), put(mind + 4836, 'f', waits), put(mind + 5012, 'i', one_height), put(mind + 5009, '2B', 0, 0), put(mind + 5016, 'B', 0), put(mind + 5019, 'B', 0), put(mind + 5025, '2B', 0, out), put(mind + 5140, '3f', *before)
         put(self.circumstances + 72, 'B', 1), put(self.order + 8, 'i', 99), put(self.decided + 6555, '2B', 1, 7)
         a = self.answers
         return struct.pack(GIVEN, steered, bound, reaction, may, phase, now, owner, following, kind, by // 11, now - ago, restart, meant, marks if kind == 5 else 0, by == 0, shot, restarts, taker, state == 9, at_once, busy, keeps, ability,
                            begun, one_height, out, bounce, *next_place, *touched, trunk, side, square(place, points[0]), first, waits, *before, *velocity,
-                           *a['choose'], *a['comes'], *a['penalty'], a['out'], a['others'], a['waits'], *a['to'], *(v for p in players for v in p), *(v for p in points for v in p))
+                           *a['choose'], *a['comes'], *a['penalty'], a['out'], a['others'], a['waits'], *(v for p in players for v in p), *(v for p in points for v in p))
 
 
 def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
@@ -156,7 +156,7 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
         seen['holds the line'] += out[7]
         seen['gets ready'] += k.asked['ready', 85]
         seen['waits for the run'] += out[3]
-        frames.append((given, struct.pack(OUT, *out, *whole(mind + 4836, 'f'), *whole(mind + 5140, '3f'))))
+        frames.append((given, struct.pack(OUT, *out, *whole(mind + 4836, 'f'))))
     print({str(n): seen[n] for n in sorted(seen, key=str)})
     return compare(library, 'keeper_mind', [frames], GIVEN, OUT, store, [m.read(m.pointer(m.pointer(WORLD) + 0x2AA8), 88)])
 

@@ -29,8 +29,8 @@ struct KeeperMemory {
   int32_t one_height = 0;                    // SaveJudgeView::Marks
   int32_t only_low = false, only_high = false;   // of this frame
   int32_t holds_line = false;                // of this frame
-  int32_t comes_out = false;                 // he has left his goal for the ball,
-  Vec3 comes_out_to;                         // to here
+  int32_t comes_out = false;                 // he has left his place for the ball (keeper_out.h),
+  int32_t rival = kNoPlayer;                 // and this opponent was the first at it when he last thought of that
 };
 
 struct KeeperMindView {
@@ -47,7 +47,7 @@ struct KeeperMindView {
   int32_t taker = kNoPlayer;
   bool no_steps = false;                     // as StepSituation
   bool comes_at_once = false;                // byte 242 of his side's data: he goes for the ball without a thought. Meaning not established
-  bool busy = false;                         // byte 325 of his action: he may not decide anew. Meaning not established
+  bool busy = false;                         // the frame after a save has ended: what he does next he decides in the one after
   bool keeps_goal = true;                    // goalkeeper is one of the positions that he can play
   int32_t ability_22 = 40;                   // 40 to 99; which it is is not established
   float trunk_facing = 0;
@@ -65,7 +65,8 @@ class KeeperPlans {
   virtual void at_penalty(KeeperDecision& d) = 0;                     // 0x142114940
 };
 
-// A shot that bounces before it reaches him. 0x140509E10, 0x140590AE0
+// A shot whose record marks it as one that bounces before him, 0x140509E10; and also one that will by its flight, 0x140590AE0.
+bool marked_to_dip(const KeeperMindView& v);
 bool shot_dips(const KeeperMindView& v);
 // Done in the frame of the decision, whether he may react or not. 0x140509D30
 bool does_at_once(const KeeperMindView& v, KeeperTask task);

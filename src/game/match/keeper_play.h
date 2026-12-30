@@ -3,7 +3,7 @@
 // Source: PES2021.exe 1.01.00, 0x14092A340 with 0x140928FC0, 0x14092A010 (what stays of an order while he does not think), 0x1409F1F20
 // with 0x1409F4580 (the request for his way) and 0x1409CBF30, 0x1409CC210, 0x1409CD0A0 (WaitTimer: he waits).
 // fidelity: the questions are exact, each in its own module; that they are put together rightly is compared with recorded shots (docs/me/slice-c.md).
-// placeholder: until KeeperPress and KeeperPreSaveOperation are ported he keeps his place in these works too, and with the ball in his hands he stands where he is
+// placeholder: until KeeperPreSaveOperation is ported he keeps his place in that work too, and with the ball in his hands he stands where he is
 // (KeeperAfterCatchMove). PlayerDecision::missing tells when the original would do something else.
 #pragma once
 

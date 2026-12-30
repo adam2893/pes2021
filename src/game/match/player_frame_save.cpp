@@ -225,7 +225,7 @@ bool SaveFrame::gives_up(bool only_away) const {
 
 void SaveFrame::stops(std::optional<int32_t>& next) {
   const bool runs = within(motion_.clip, 1973, 1975) || within(motion_.clip, 2008, 2010);
-  next = runs ? kMoves : kWatches, action_.speed_class = runs ? 3 : 0;
+  next = runs ? kMoves : kWatches, action_.speed_class = runs ? 3 : 0, save_.ended = s_.match.frame;
 }
 
 // 0x14074AD00: the step before the movement.

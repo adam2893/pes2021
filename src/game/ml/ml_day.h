@@ -503,6 +503,21 @@ struct World {
   // reference fingerprint (world_state.h).
   std::vector<MailboxItem> mailbox;
   ManagerHistory history;          // his seasons, titles and favourite players (ml/manager_history.h)
+  // "Data Management" of the game plan: three places for a whole plan (EditData's object +0x50, 780 bytes each). His men by player id, everything else that
+  // names a player by the slot he had. Read only when he loads one (ml/game_plan.h).
+  struct StoredPlan {
+    bool used = false;
+    uint32_t team = 0xFFFFFFFFu;  // whose name the place shows
+    pes::team::TacticBlocks blocks{};
+    std::array<uint32_t, 40> players{};                  // per slot, 0 = nobody
+    std::array<std::array<uint32_t, 4>, 3> named{};      // per tactics and instruction: the own player it names, 0 = nobody
+    std::array<uint8_t, 6> takers{};
+    std::array<uint8_t, 3> joins{};
+    uint8_t captain = 0xFF;
+    pes::team::SupportSettings support;
+    bool operator==(const StoredPlan&) const = default;
+  };
+  std::array<StoredPlan, 3> stored_plans;
   uint32_t explained = 0;         // what the staff has explained (ml/explained.h), a bit each; set where a person looks at the pages, read by no rule
   bool signing_explained = false;  // EditData +0x1824470: mail 5 has been sent, once in a career
   bool treble_noted = false;      // EditData +0x181ED20 bit 29: this season's treble message is posted; cleared on calendar event 1 (1 July)

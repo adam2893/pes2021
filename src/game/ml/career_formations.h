@@ -96,10 +96,13 @@ uint8_t load_third_taker(const World& w, const std::vector<uint32_t>& roster, co
 // What every line-up selection ends with (Lineup_FinaliseA and Lineup_FinaliseB): the captain and the set-piece takers for the slots of `t`. `sim`: sim_team(w, t).
 void finalise_lineup(const World& w, Team& t, const pes::match::SimTeam& sim, const pes::team::RatingTables& rating);
 // Team_AutoSelectLineup in context mode `mode` on `t` (all 40 slots, match::auto_lineup_slots with context cap `cap`), then Lineup_FinaliseA from its
-// current captain (match::lineup_captain). An empty roster is left as it is.
-void rebuild_team_lineup(const World& w, Team& t, const pes::team::RatingTables& rating, int cap, int mode = pes::match::kLineupRebuild);
+// current captain (match::lineup_captain). An empty roster is left as it is. `his_match`: for the manager's match of the day or on the page of his game plan
+// (SimTeam::user_match), here and below.
+void rebuild_team_lineup(const World& w, Team& t, const pes::team::RatingTables& rating, int cap, int mode = pes::match::kLineupRebuild, bool his_match = false);
 // Team_AutoSelectLineup mode 1 on the team's current slot map (cap 0x17 from Lineup_Context_Init, before a match lineup_cap), then Lineup_FinaliseA's captain.
-void repair_team_lineup(const World& w, Team& t, const pes::team::RatingTables& rating, int cap = 0x17);
+void repair_team_lineup(const World& w, Team& t, const pes::team::RatingTables& rating, int cap = 0x17, bool his_match = false);
+// The choice for the manager's club where the original asks his setting "Auto-Select Lineup" (coach record +0x257, 0 as 1: only the repair).
+void choose_team_lineup(const World& w, Team& t, const pes::team::RatingTables& rating, int cap = 0x17, bool his_match = false);
 
 
 }  // namespace pes::ml

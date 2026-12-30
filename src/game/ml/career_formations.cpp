@@ -72,21 +72,28 @@ uint8_t load_third_taker(const World& w, const std::vector<uint32_t>& roster, co
   return out;
 }
 
-void rebuild_team_lineup(const World& w, Team& t, const pes::team::RatingTables& rating, int cap, int mode) {
+void rebuild_team_lineup(const World& w, Team& t, const pes::team::RatingTables& rating, int cap, int mode, bool his_match) {
   if (t.roster.empty()) return;
-  const auto sim = sim_team(w, t);
+  auto sim = sim_team(w, t);
+  sim.user_match = his_match;
   const auto s = pes::match::auto_lineup_slots(sim, rating, cap, mode);
   std::transform(s.begin(), s.end(), t.slots.begin(), byte_or_empty);
   finalise_lineup(w, t, sim, rating);
 }
 
-void repair_team_lineup(const World& w, Team& t, const pes::team::RatingTables& rating, int cap) {
+void repair_team_lineup(const World& w, Team& t, const pes::team::RatingTables& rating, int cap, bool his_match) {
   std::array<int, 40> map;
   std::transform(t.slots.begin(), t.slots.end(), map.begin(), index_or_none);
-  const auto sim = sim_team(w, t);
+  auto sim = sim_team(w, t);
+  sim.user_match = his_match;
   const auto s = pes::match::repair_lineup_slots(sim, rating, map, cap);
   std::transform(s.begin(), s.end(), t.slots.begin(), byte_or_empty);
   finalise_lineup(w, t, sim, rating);
+}
+
+void choose_team_lineup(const World& w, Team& t, const pes::team::RatingTables& rating, int cap, bool his_match) {
+  if (const int mode = t.tactics.support.lineup; mode <= pes::match::kLineupRepair) repair_team_lineup(w, t, rating, cap, his_match);
+  else rebuild_team_lineup(w, t, rating, cap, mode, his_match);
 }
 
 std::vector<std::string> complete_tactics(World& w, const std::map<uint32_t, TacticBlocks>& of_team, const std::map<uint32_t, uint32_t>& team_of_coach_id,

@@ -311,8 +311,8 @@ std::array<int, 11> auto_lineup(const SimTeam& team, const RatingTables& t, cons
   return best;
 }
 
-// Team_AutoSelectLineup mode 3 in full: the XI above, then the bench of Lineup_AssignB (0x141500EF0), read on the path with both of its
-// flag arguments clear (oracle runs, probe 56). `cap` is the lineup context's byte +8 (7 in MLSetup_RebuildLineupsByKind, 0x17 from
+// Team_AutoSelectLineup mode 3 in full: the XI above, then the bench of Lineup_AssignB (0x141500EF0): its first flag argument is
+// SimTeam::user_match, the second is clear in the career (oracle runs with both clear, probe 56). `cap` is the lineup context's byte +8 (7 in MLSetup_RebuildLineupsByKind, 0x17 from
 // Lineup_Context_Init otherwise). Lineup_RetagCandidates (0x1415051C0) and Lineup_SetEntryCriteria (0x141505410) re-tag the entries without
 // reordering, so the lists keep the
 // Lineup_BuildCandidates order. In rounds over formation slots 0-10, each slot takes the first unused entry of its position list
@@ -357,7 +357,29 @@ std::array<int, 40> assign_bench(const SimTeam& team, const RatingTables& t, int
     quota[0] = int(uint32_t(int64_t(float(int(q0)))));
     quota[1] = int(uint32_t(int64_t(float(int(q1)))));
     quota[2] = int(uint32_t(int64_t((f - float(uint32_t(quota[0]))) - float(uint32_t(quota[1])))));
+    // With the user-match flag (the manager's match of the day, and the page of his game plan): two defenders at least, and one forward more at the cost of the
+    // larger of the other groups when there is none, only one for two or more forwards of the formation, or less than 18 of 100.
+    if (team.user_match) {
+      for (; quota[0] < 2; ++quota[0]) --quota[quota[1] <= quota[2] ? 2 : 1];
+      if (quota[2] == 0 || (gc[2] > 1 && quota[2] <= 1) || float(quota[2]) / f < 0.18f) {
+        --quota[quota[1] <= quota[0] ? 0 : 1];
+        ++quota[2];
+      }
+    }
   }
+  // With the flag, too: how well he plays the position counts as good for everybody who can play it, except a forward in midfield and a midfielder in attack.
+  if (team.user_match)
+    for (auto& [p, list] : C) {
+      for (Cand& e : list) {
+        const int at = group(p), own = group(reg_pos(team.roster[size_t(e.i)]));
+        if ((at == 1 && own == 2) || (at == 2 && own == 1)) continue;
+        for (const int c : {0, 1}) if (e.vals[c] > 0) e.vals[c] = 2;
+        int score = 0;
+        for (int k = 0; k < bench_list.n; ++k) if (const int c = bench_list.c[k]; e.vals[c] >= 0) score += kScoreWeights[mode][c] * e.vals[c];
+        e.score = int16_t(score);
+      }
+      pes::competition::msvc_sort(list, [&](const Cand& a, const Cand& b) { return cand_less(a, b, bench_list.c, bench_list.n); });
+    }
   std::array<int, 13> picks{};
   int grp[3] = {0, 0, 0};
   size_t count = 11;

@@ -29,7 +29,7 @@ pes::match::SetupSide setup_side(const World& w, const DevelopmentTables& t, uin
   Team side = *record;
   if (v.managed) {
     // The day step repaired his line-up when this day began (run_day); a career saved before it did so may still hold an injured starter.
-    repair_team_lineup(w, side, t.rating, cap);
+    choose_team_lineup(w, side, t.rating, cap, true);
   } else {
     auto sim = sim_team(w, side);
     sim.user_match = true;

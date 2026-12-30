@@ -219,10 +219,60 @@ sed -n 's/^  .*, speed \([0-9]*\), acceleration \([0-9]*\): \([0-9.]*\) m in 54 
   awk '{s = $1 + $2} NR == 1 || s > hi {hi = s; far = $3} NR == 1 || s < lo {lo = s; near = $3} END {exit !(NR == 11 && hi > lo && far > near)}' || { echo "the abilities do not reach the players"; fails=$((fails + 1)); }
 
 # Tactics: two sets of three formations with eleven places, six takers who belong to the squad; looking changes nothing.
+# The game plan: every change typed once; each refused one leaves the career as it was; the plan is there again after saving and loading.
+cat > "$W/plan.txt" <<'S'
+new 101 seed=5 seed2=6
+check
+plan help
+plan swap 1 41
+plan place 1 cf 40 52
+plan instruct 3 14
+plan load 1
+check
+plan
+plan store 1
+plan fluid on
+plan list 5 formation=2
+plan style 1 tactics=2
+plan switch 2 off
+plan slider 3 4
+plan instruct 1 10
+plan instruct 1 9
+plan place 11 cf 40 52
+plan swap 2 3
+plan support 1 3
+plan auto form
+plan choose ability
+plan store 2
+plan
+tactics
+save 4
+load 4 sure=yes
+plan
+tactics
+plan load 1
+plan default
+quit sure=yes
+S
+play "$W/plan.txt" "$W/plan.out"; [ $? = 0 ] || { echo "the session with the game plan failed"; fails=$((fails + 1)); }
+# Refused changes leave the fingerprint alone. A saved career does not hold the random generators, so after loading the plan itself is compared.
+grep -E '^[0-9a-f]{16}$' "$W/plan.out" > "$W/plan.checks"
+[ "$(wc -l < "$W/plan.checks")" -eq 2 ] && [ "$(sort -u "$W/plan.checks" | wc -l)" -eq 1 ] || { echo "the checks of the game plan: $W/plan.checks"; fails=$((fails + 1)); }
+awk -v want=2 '/^> /{f = 0} /^> plan$/{f = ++n == want} f' "$W/plan.out" > "$W/plan.saved"; awk -v want=3 '/^> /{f = 0} /^> plan$/{f = ++n == want} f' "$W/plan.out" > "$W/plan.loaded"
+[ "$(wc -l < "$W/plan.saved")" -gt 20 ] && cmp -s "$W/plan.saved" "$W/plan.loaded" || { echo "the loaded game plan differs: $W/plan.saved $W/plan.loaded"; fails=$((fails + 1)); }
+awk '/^> /{f = 0} /^> tactics$/{f = 1; print "-"} f' "$W/plan.out" | awk '/^-$/{n++; next} {print > ("'"$W"'/plan.sets" n)}'
+cmp -s "$W/plan.sets1" "$W/plan.sets2" || { echo "the loaded tactics differ: $W/plan.sets1 $W/plan.sets2"; fails=$((fails + 1)); }
+[ "$(grep -c '^Refused' "$W/plan.out")" -eq 6 ] || { echo "other refusals of the game plan than expected: $W/plan.out"; fails=$((fails + 1)); }
+has "$W/plan.out" '^  support: 3 0 0 0 0, eleven chosen: 4; fluid: 1 0 0$'
+# The page's own choice of the eleven and the bench, filmed in the original (31 December 2026, the same club on the first day; all three ways gave this).
+printf '%s\n' 'new 174 seed=5 seed2=6' 'plan choose any' 'quit sure=yes' > "$W/choice.txt"
+play "$W/choice.txt" "$W/choice.out"
+CHOICE=$(sed -E 's/ +captain$//' "$W/choice.out" | sed -nE 's/^ +([0-9]+) .* ([^ ]+)$/\1 \2/p' | awk '$1 < 24 {printf "%s ", $2}')
+[ "$CHOICE" = "CROMBRUGGE SANNEH KOMPANY MURILLO COBBAUT SAMBI KUMS SAELEMAEKERS AMUZU VLAP DIMATA DIDILLON KANA VRANJES LAWRENCE NAJAR DEWAELE TREBEL NASRI VERSCHAEREN BAKKALI JOVELJIĆ ROOFE " ] || { echo "another line-up than the original: $CHOICE"; fails=$((fails + 1)); }
 printf '%s\n' 'new 101 seed=5 seed2=6' check squad tactics 'tactics united' check 'exit sure=yes' > "$W/tactics.txt"
 play "$W/tactics.txt" "$W/tactics.out"; [ $? = 0 ] || { echo "the session with the tactics failed"; fails=$((fails + 1)); }
 awk '/^> tactics$/ {f = 1; next} /^> / {f = 0} f' "$W/tactics.out" > "$W/tactics.own"
-[ "$(grep -cE '^    formation [1-3]:( [A-Z]+ [0-9]+/[0-9]+,?){11}$' "$W/tactics.own")" = 6 ] || { echo "not six formations of eleven places: $W/tactics.own"; fails=$((fails + 1)); }
+[ "$(grep -cE '^    formation [1-3]:( [A-Z]+ [0-9]+/[0-9]+,?){11}$' "$W/tactics.own")" = 9 ] || { echo "not nine formations of eleven places: $W/tactics.own"; fails=$((fails + 1)); }
 [ "$(grep -cE '^    role [1-6]: ' "$W/tactics.own")" = 6 ] && not "$W/tactics.own" '^    role [1-6]: nobody'
 sed -n 's/^    role [1-6]: //p' "$W/tactics.own" | while read -r who; do awk '/^> squad$/ {f = 1; next} /^> / {f = 0} f' "$W/tactics.out" | grep -qF -- "$who" || echo "$who"; done > "$W/tactics.strangers"
 [ ! -s "$W/tactics.strangers" ] || { echo "a taker is not in the squad: $W/tactics.strangers"; fails=$((fails + 1)); }

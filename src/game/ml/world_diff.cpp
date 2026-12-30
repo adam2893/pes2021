@@ -210,6 +210,11 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
     const auto pa = a.tactics.positions(), pg = g.tactics.positions();
     b.cmp("team.pos", k, std::vector<int>(pa.begin(), pa.end()), std::vector<int>(pg.begin(), pg.end()));
     b.cmp("team.tactics", k, tactics_values(a.tactics), tactics_values(g.tactics));
+    const auto settings = [](const pes::team::Tactics& x) {
+      const auto& s = x.support;
+      return std::vector<int>{x.joins[0], x.joins[1], x.joins[2], s.substitutions, s.offside_trap, s.change_preset, s.switch_preset, s.attack_level, s.lineup};
+    };
+    b.cmp("team.support", k, settings(a.tactics), settings(g.tactics));
     b.cmp("team.takers", k, std::vector<int>(a.tactics.takers.begin(), a.tactics.takers.end()), std::vector<int>(g.tactics.takers.begin(), g.tactics.takers.end()));
     b.cmp("team.slots", k, std::vector<int>(a.slots.begin(), a.slots.end()), std::vector<int>(g.slots.begin(), g.slots.end()));
     auto captain_id = [](const World& w, const Team& t) -> int64_t {  // the captain as a player id (the roster indices may differ)

@@ -87,7 +87,7 @@ struct KeeperPlaceOrder {
 KeeperPlaceOrder keep_place(const KeeperPlaceView& v, KeeperRuns& runs, PlaceMemory& m, MatchRandom& random);
 
 // How he holds himself on his way to a place while he keeps his own: MoveOrder::style, 1 to 6. 0x1409F3930
-int32_t keeper_bearing(const KeeperPlaceView& v, const Vec3& target);
+int32_t keeper_bearing(const KeeperPlaceView& v, const Vec3& target, bool saving_run = false);
 
 // Nobody but him is between an opponent with the ball and the goal. `next_dribble`: where the owner of the ball touches it next while he runs with it. 0x140509170
 bool left_alone(const KeeperPlaceView& v, const NextPlay& next, const Vec3& next_dribble);

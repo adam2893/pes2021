@@ -57,7 +57,7 @@ class Suits {
 
  private:
   // Where the ball is now for him as he stands after the step.
-  Vec3 seen_now() const { return turned(s.ball.point(0).position - s.place, -(c.step.frames <= 0 ? s.facing : c.step.facing)); }
+  Vec3 seen_now() const { return turned(s.ball.point(0).position - s.place, -(c.step.frames <= 0 ? s.begins_facing : c.step.facing)); }
   bool goes_wide() const {
     if (!(ball_.z > s.body * 2.2f) && !(x_ > s.body * 2.3f)) return false;
     if (s.opponent_time <= rate_ / 2) return false;
@@ -103,14 +103,14 @@ class Suits {
         if (ball_.x >= 0.0f ? !(aside >= 0.1f) : !(aside <= -0.1f)) return true;
         if (c.from_flight >= 0.0f ? !(ball_.x >= 0.0f) : !(ball_.x <= 0.0f)) return true;
       }
-      return kmh_ > 40.0f && 180.0f - std::fabs(c.from_flight) > 20.0f && (reach_ == 1 ? 60.0f : 50.0f) > angle(direction(s.place, c.target), s.ball_flight);
+      return kmh_ > 40.0f && 180.0f - std::fabs(c.from_flight) > 20.0f && (reach_ == 1 ? 60.0f : 50.0f) > angle(direction(s.begins, c.target), s.ball_flight);
     }
     if (x_ > 3.0f) return true;
     if (c.clip == 1568 && !(s.ball.point(0).position.y <= s.body * 0.3f)) return true;
     if ((within(c.clip, 1569, 1570) || within(c.clip, 1627, 1628)) && !(kmh_ <= 60.0f)) return true;
     if (depth_ < 2 || c.nearest == anim::kNoClip) return false;
     if (std::fabs(c.off.x) > s.body * 0.6f || std::fabs(c.off.z) > s.body * 0.7f) return true;
-    return std::fabs(c.from_flight) < 35.0f && height_ <= 4 && turned(s.ball.point(0).position - s.place, -s.facing).z < 0.0f;
+    return std::fabs(c.from_flight) < 35.0f && height_ <= 4 && turned(s.ball.point(0).position - s.begins, -s.begins_facing).z < 0.0f;
   }
 
   bool snap() const {
@@ -171,7 +171,7 @@ class Suits {
     if (out_of_run_ && !has(c.flags, at_feet) && height_ >= 10) return true;
     if (c.step.clip == 1933 && std::fabs(math::turn(c.wanted_facing, c.step.facing)) > 90.0f) return true;
     if (reach_ >= 5 && s.kind != SaveKind::catches && has(c.flags, turns_first)) return true;
-    return c.manner == 3 && s.kind == SaveKind::deflects && std::fabs(math::turn(c.wanted_facing, s.facing)) > 100.0f;
+    return c.manner == 3 && s.kind == SaveKind::deflects && std::fabs(math::turn(c.wanted_facing, s.begins_facing)) > 100.0f;
   }
 
   const SaveSituation& s;
@@ -282,10 +282,10 @@ bool into_goal(const SaveSituation& s, const PitchMeasures& pitch, const SaveCho
 // shortcut: out of the step before another save he can, too; add it with the second save of a rebound.
 bool breaks_off_run(const SaveSituation& s) {
   if (s.saving) return false;
-  const Vec3 step = turned(s.step, -s.facing);
+  const Vec3 step = turned(s.step, -s.begins_facing);
   const float aside = kmh_from(std::fabs(step.x), s.rate), ahead = kmh_from(std::fabs(step.z), s.rate);
   if (!(aside >= 8.0f) && !(s.late_block && ahead >= 13.5f)) return false;
-  const float way = math::direction_degrees(s.step), across = std::fabs(math::turn(s.facing, way));
+  const float way = math::direction_degrees(s.step), across = std::fabs(math::turn(s.begins_facing, way));
   if (!(across < 135.0f) || !(across > (s.late_block ? 40.0f : 45.0f))) return false;
   return angle(way, direction(s.begins, s.meets)) >= (ahead > 13.5f ? 90.0f : 105.0f);
 }
@@ -328,7 +328,7 @@ SaveTrial try_save(const SaveSituation& s, const SaveTrialView& v) {
   const SaveStart start = start_save(s, c);
   const int32_t steps = c.step.frames, touch = static_cast<int32_t>(static_cast<float>(anim::match_frames(s.animation.info.touches.at(c.clip).frame, start.play_speed, 60.0f)) * s.rate / 60.0f + 0.5f);
   t.hands = start.hands, t.spare -= steps + touch, t.frames = steps + touch;
-  const float turned_to = (steps != 0 ? c.step.facing : s.facing) + start.turn;
+  const float turned_to = (steps != 0 ? c.step.facing : s.begins_facing) + start.turn;
   t.why_not = 0;
   if (!reacts) {
     if (s.kind == SaveKind::catches && leaves_area(s, v.pitch, meets, start, wrapped_degrees(turned_to))) {

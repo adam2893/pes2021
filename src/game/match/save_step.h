@@ -20,7 +20,7 @@ struct StepSituation {
   bool no_steps = false;          // the match waits for a penalty, or a scene runs: he stays where he is
   // The keeper, and the ball where he meets it, on the pitch.
   Vec3 place, begins, step, ball, head;   // begins: as SaveSituation; step: of the last frame, metres
-  float facing = 0, body_facing = 0;
+  float facing = 0, body_facing = 0, begins_facing = 0;
   Vec3 recent_step;               // of the last two frames
   float ahead_kmh = 0, aside_kmh = 0;  // his speed to his front and to his right
   int32_t clip = 0;               // he plays now

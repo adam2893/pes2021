@@ -60,7 +60,6 @@ TackleBody tackle_body(const MatchState& state, const MoveSituation& around, con
   const size_t p = static_cast<size_t>(player);
   const MoveNeighbour& seen = around.players[p];
   const PlayerMovement& motion = state.motion[p];
-  const PlayerAction& action = state.actions[p];
   TackleBody out{.action = seen.action, .frame = frames_played(state.bodies[p], motion.clip, {setting.animation, 1.0f, around.match.rate}), .clip = motion.clip, .gait = seen.gait, .work = seen.work,
                  .facing = seen.facing, .way = seen.way, .kmh = seen.kmh, .second_way = motion.body_facing, .kick_way = motion.way, .place = seen.position, .step = seen.step,
                  .expected = seen.expected_step(around.match.rate)};

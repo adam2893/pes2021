@@ -82,7 +82,7 @@ class Practice {
   const anim::AnimationData& animation() const { return animation_; }
 
  private:
-  static constexpr std::array kAll{kPlayer, kOpponent, kKeeper};
+  static constexpr std::array kAll{kPlayer, kKeeper, kOpponent};
   void place(int player, const Vec3& place, float facing, const PlayerTraits& traits);
 
   std::array<PlayerTraits, kPlayers> traits_;

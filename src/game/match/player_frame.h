@@ -116,12 +116,10 @@ class PlayersInTurn {
   std::optional<BallControl> touched_;   // by the last one of them who touched the ball
 };
 
-// The same as move_player_frame for a player who is given a command, by a user or by the computer; `order` receives what `order_from` makes of it.
-PlayerFrame command_player_frame(MatchState& state, int player, const PlayerCommand& command, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting,
-                                 PlayerOrder* order = nullptr, const StaggerSituation* hit = nullptr);
-
-// The same for a player whom a user steers with a controller.
-PlayerFrame steer_player_frame(MatchState& state, int player, const Pad& pad, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting,
-                               PlayerOrder* order = nullptr, const StaggerSituation* hit = nullptr);
+// What a player does who is given a command, by a user or by the computer, and what one does whom a user steers with a controller. All decide before anybody moves.
+PlayerDecision command_player(MatchState& state, int player, const PlayerCommand& command, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting);
+PlayerDecision steer_player(MatchState& state, int player, const Pad& pad, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting);
+// The same as move_player_frame for what they decided: a command waits until it has been followed.
+PlayerFrame follow_command(MatchState& state, int player, const PlayerDecision& decision, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting, const StaggerSituation* hit = nullptr);
 
 }  // namespace pes::match

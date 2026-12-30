@@ -76,7 +76,7 @@ struct FreeBall {
 int32_t side_with_ball(const FreeBall& ball, float rate);   // 0x1404FE9C0 with 0x1404F4BE0, while the match runs
 
 // The log of the touches and of who had the ball (0x140A179C0), once a frame after that.
-void remember_ball(MatchState& state, const MoveMatch& match);
+void remember_ball(MatchState& state);
 // For the frame that has just begun (begin_frame); remembers it, too.
 void settle_possession(MatchState& state, const MoveMatch& match, const PlayerSetting& setting);
 // The side that the ball counts for, after it is known who is expected to have it next (look_ahead).

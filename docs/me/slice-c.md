@@ -365,7 +365,7 @@ The movements themselves are those of C3; new are the try without doing it, and 
   lands before it, and only landings after the ball has been one metre high count (`BallPath::drops`), not all landings.
 - **Kept from the original although it looks unintended:** the mark that a movement is awkward is never taken back within one look, so an awkward catch lets a later parry count as awkward, too.
 - **Left out, because the shipped game cannot get there:** the rule for four movements that only a debugging component turns on, and a rule behind a flag that nothing sets.
-- **Not there yet:** blocking early and late, clearing, the makeshift kick and picking the ball up. `KeeperWays` answers "no" to them and says so (`asked_missing()`). Then the saving run (0x14210AAD0; until it is ported he never waits for the moment to begin one), coming out (0x142115100), and the behaviours that carry these out.
+- **Not there yet:** blocking early and late, clearing, the makeshift kick and picking the ball up. `KeeperWays` answers "no" to them and says so (`asked_missing()`). Then coming out (0x142115100), and the behaviours that carry these out.
 - **Not there yet:** when each player gets to the ball (0x140677700); the running match uses the simple times. The second save out of a save (`shortcut:` in `save_trial.cpp`).
 
 ## The goalkeeper decides by himself (30 December)
@@ -383,16 +383,34 @@ the player, gets ready when he is about to shoot, waits out his reaction time an
 | far | scoops it out | the same |
 | hard, high | snaps under it for 22 and 25 frames | the same; after the high one both catch the ball for 12 frames |
 | wide | snaps under it for 28 frames | the same |
-| lob | runs, then catches for 20 frames | the same catch; the run begins one frame later, and what it does is still the recorded one |
+| lob | runs, then catches for 20 frames | the same, run and catch begun in the same frames |
 | near | late block | **nothing**: the late block is not ported |
 
 After the hard and the wide shot the original comes out and picks the loose ball up; the port, which cannot do either, waits and catches it.
 
-- **One frame early, and why:** begun two frames before the shot, the port answers one frame before the original. The original's list of who gets to the ball when is a frame older than the ball's way: it is made at the end of a frame, from the times of the frame before.
-  Seen in the running frame: with the new way the place where the ball is played next jumps in two steps. After a kick this does not show, because his reaction time is longer; it does with a ball that is put somewhere, as in these shots. Since the players look for the ball as in the original ("Where players meet the ball"), a recorded shot that is put into play is followed in every frame.
+- **Everything is in the original's frame now, from the first row on.** Until 30 December every decision came one frame early. The cause was the port's order of a frame, not a rule; the order below is measured in the running original.
+- **What he does goes by his memory of the frame before.** At the start of a frame the original hands out what everybody knows of everybody: places, works, where each means to meet the ball, what each has in mind. What a player works out in the frame, nobody uses before the next one, the
+  player himself included: a goalkeeper runs to the place that he planned one frame ago. Only the decision itself (which work, which save) counts at once. `KeeperPlay` keeps the old memory for that (`before_`, `decided_before_` in `keeper_play.cpp`), and all plans are renewed together (`renew_plans`).
 - **Two names were wrong** and are corrected: what was called the kind of the last shot is the way he stands (4 bent low, 5 and 6 upright), and what was called his waiting is for how many frames his work has been the same. No rule changed.
-- **Where he stands and goes** is ported now, see the next section. **Placeholders:** coming out, the saving run, what he does after a catch; meanwhile he keeps his place, or stands where he is with the ball in his hands. The level of the computer is 500, as in the recorded match, and his abilities in the practice are given by hand.
+- **Where he stands and goes** is ported now, see the next section. **Placeholders:** coming out, what he does after a catch; meanwhile he keeps his place, or stands where he is with the ball in his hands. The level of the computer is 500, as in the recorded match, and his abilities in the practice are given by hand.
 - **Shortcuts,** marked in the code: whom a pass is meant for, the marks of a shot (one that dips is taken for a plain one) and the kinds of restart are not in the state; the ball's way during a skill move is not published before its touch.
+
+## The run for a save (30 December)
+
+A ball that will come over his line, but not to where he stands: he runs to the place where he can meet it, and his save begins on the way (`KeeperSavingMove` in the original).
+
+| Part | Original | Where | Beside the original, made-up cases |
+|---|---|---|---|
+| the plan: where he meets the ball, with which save, when that has to begin, whether he has time or must hurry; again and again while a shot dips | 0x14210AAD0, 0x14210BE70, 0x14210B890 | `keeper_run.cpp` (`plan_saving_run`) | 16,000, 0 different |
+| the run: target, pace, action, what he looks at, when he eases off, when he lets the ball go past and stays at his line | 0x1409E77E0, 0x1409E80F0, 0x1409E75E0, 0x1409E7EF0 | `keeper_run.cpp` (`saving_run`) | in the same cases |
+| how he holds himself on it: backwards, sideways, forwards | 0x1409F3930 | `keeper_place.cpp` (`keeper_bearing`) | 6,600 frames, 907 of them with the rule for running backwards, 0 different |
+| the later catch, parry and punch that the plan asks for | 0x14058BD90, 0x14058C910 | `save_judge.cpp` | 4,000, 0 different |
+
+- **The recorded lob:** he begins the run in the original's frame, with the same action and pace in all 42 frames, his place is the original's to 1 cm, and the catch after it begins in the same frame and lasts as long.
+- **What is still different there:** his target is up to 40 cm too far out for nine frames, and for eight frames he runs upright instead of bent low. The first comes from the placeholder for the first man of a side: with the two men whom the original names, target and
+  original agree in all but four frames, and those are 20 cm off. The second hangs on when others get to the ball, which the recordings do not hold.
+- **Two mistakes that the made-up cases found,** 61 of 16,000: a question for the ball's way at a frame before the first one is answered by its last point, as in the original; the other was in the check, which had left an old flight direction in place.
+
 
 ## Where a goalkeeper stands (30 December)
 
@@ -682,7 +700,8 @@ Each of the 22 players keeps in mind where he will meet the ball and how long th
 
 - **Beside the running original, all 22 players:** 58 frames of open play with a trap and a dribble, and 48 frames of a wide shot. In every frame the next place, the next player, who is expected to have it, who is about to have it, the side and all times of arrival are equal (2,332 of
   2,332), and so is each of the 567 answers of a player who had just looked. The port got the original's players and the original's first men in each frame; it did not run on by itself.
-- **The order in a frame** was measured, not guessed: all players look first and still see the board of the frame before, then the side is settled, then come decisions, movements and touches, and the board last. The port had settled the side before the looks.
+- **The order in a frame** is measured: at its start everybody is told what the frame before has left; then the players in turn decide, look anew where they meet the ball and ask their bodies for a movement (0x140928FC0); then the side is settled (0x1404FE9C0), all move, touches count, and
+  the board comes last. An earlier version of this page had the looks before the decisions. How far a player comes with a stop is also a frame old when he looks (`BallPlan::stops`).
 - **Found on the way, all corrected:** the frame of a player's touch stays readable for the others after his last touch (the port set it to 0); right after a change of owner the next place moves only a tenth of the way, and a time without any owner counts for that, too.
 - **What it replaces:** "nearest to the ball" for the opponent who is about to have it (block), whom a presser goes for, whom a tackle and a slide are aimed at, and for a goalkeeper who may stay down because somebody else gets there first (0x140757FB0, 0x1407706A0). The recorded tackles, slides, duels,
   presses and the ten saves stay as they were.

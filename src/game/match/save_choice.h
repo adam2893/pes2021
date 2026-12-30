@@ -46,6 +46,7 @@ struct SaveSituation : SaveOrder {
   Vec3 place, step;                          // on the pitch; of the last frame
   Vec3 begins;                               // where the save begins: `place`, except for a catch that he plans for later
   float facing = 0, body_facing = 0;
+  float begins_facing = 0;                   // and `facing` then
   float body = 1.0f;                         // height / 180 cm
   int32_t clip = 0, frame = 0;               // he plays now
   bool near_ground = false;                  // mark 2 of that movement in this frame

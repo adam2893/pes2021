@@ -48,7 +48,7 @@ SaveSituation save_situation(const MatchState& state, const MoveSituation& aroun
   const PlayerMovement& motion = state.motion[me];
   const PlayerBody& body = state.bodies[me];
   const Vec3 ball = around.ball.point(0).position, own_goal{-around.attack_side * match.pitch.goal.line, 0.0f, 0.0f}, other_goal{-own_goal.x, 0.0f, 0.0f};
-  s.place = s.begins = motion.position, s.step = motion.position - motion.position_before, s.facing = motion.facing, s.body_facing = motion.body_facing, s.body = traits.size();
+  s.place = s.begins = motion.position, s.step = motion.position - motion.position_before, s.facing = s.begins_facing = motion.facing, s.body_facing = motion.body_facing, s.body = traits.size();
   s.clip = motion.clip, s.frame = around.clip_frames, s.mirrored = motion.mirrored, s.clip_seconds = seconds_played(body, motion.clip, traits.performer(setting.animation, match.rate)), s.recent_step = mean_step(body, 10);
   s.no_steps = match.staged, s.saving = was_saving(state.actions[me].before);
   const KeeperAbilities& able = traits.keeping;

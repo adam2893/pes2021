@@ -5,6 +5,7 @@
 #include <cstring>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "anim/animation_data.h"
@@ -1306,8 +1307,11 @@ void run_follow(Blocks b) {
     settle_possession(*state, match, setting);
     look_ahead(*state, *everybody, match, setting);
     if (n == 0 && steered) state->commands[i].buttons_before = pad.buttons, state->users[player < 11 ? 0 : 1].held.add(pad);
-    PlayerOrder order;
-    const PlayerFrame played = steered ? steer_player_frame(*state, player, pad, traits, match, setting, &order) : command_player_frame(*state, player, command, traits, match, setting, &order);
+    const PlayerDecision decision = steered ? steer_player(*state, player, pad, traits, match, setting) : command_player(*state, player, command, traits, match, setting);
+    const PlayerOrder& order = decision.order;
+    renew_plans(*state, *everybody, match, setting);
+    settle_side(*state, match);
+    const PlayerFrame played = follow_command(*state, player, decision, traits, match, setting);
     follow_limbs(*state, match, cast);
     if (!recorded) {
       around.players[i] = {.may_touch = true, .x = moves.position.x, .z = moves.position.z, .height = traits.height / 100.0f, .action = static_cast<uint8_t>(action.kind)};
@@ -1353,10 +1357,11 @@ void run_look_ahead(Blocks b) {
     PlayerAction& does = state->actions[i];
     does.task = known.next<int32_t>(), does.pace = known.next<int32_t>(), does.target = known.next<Vec3>();
     part(0, kObject)(2760 + 284, does.trap.way_after), does.kick.direction = does.dribble.asked_way = does.trap.way_after;   // one field of the action's record
-    if (const Vec3 stops = known.next<Vec3>(); static_cast<int32_t>(i) == match.goalkeepers[i / 11]) state->keepers[i / 11].stops = stops;
+    const Vec3 stops = known.next<Vec3>();
+    if (static_cast<int32_t>(i) == match.goalkeepers[i / 11]) state->keepers[i / 11].stops = stops;
     BallPlan& plan = state->plans[i];
     plan = {.at = known.next<Vec3>(), .newest = {}, .at_run = known.next<Vec3>()};
-    plan.soon = known.next<int32_t>(), plan.how = known.next<int32_t>(), plan.fooled = known.next<int32_t>(), plan.listed = known.next<float>(), plan.newest = known.next<Vec3>(), plan.known = true;
+    plan.soon = known.next<int32_t>(), plan.how = known.next<int32_t>(), plan.fooled = known.next<int32_t>(), plan.listed = known.next<float>(), plan.newest = known.next<Vec3>(), plan.known = true, plan.stops = stops;
   }
   const MoveConstants moving = decode_move_constants({b[4].data, b[4].size});
   const DribbleConstants dribbling{};
@@ -1368,7 +1373,16 @@ void run_look_ahead(Blocks b) {
   const ContactLimits limits{};
   const PlayerSetting setting{.animation = animation(), .moving = moving, .dribbling = dribbling, .trapping = trapping, .skills = skills, .ball = ball, .world = {}, .kicking = kicking, .gauge = {}, .gestures = gestures,
                               .contacts = limits, .tackling = decode_tackle_constants({b[5].data, b[5].size})};
-  look_ahead(*state, traits, match, setting);
+  // As look_ahead(), but with the first men that the original names; which ones the port would name is told beside.
+  const std::array<int32_t, 2> first = state->next_play.first;
+  place_next_play(*state, traits, match, setting);
+  list_arrivals(*state, match, setting);
+  name_first_men(*state, traits, match, setting);
+  const std::array<int32_t, 2> named = std::exchange(state->next_play.first, first);
+  expect_next_man(*state, traits, match, setting);
+  renew_plans(*state, traits, match, setting);
+  settle_side(*state, match);
+  state->next_play.first = named;
   Row out(b[6]);
   out.put(state->next_play), out.put(state->history.side);
   for (const BallPlan& plan : state->plans) out.put(plan);
@@ -1466,31 +1480,27 @@ void run_contact_follow(Blocks b) {
     begin_frame(*state);
     state->frame = static_cast<uint32_t>(match.frame);
     if (own_ball) settle_possession(*state, match, setting);
-    else remember_ball(*state, match);
+    else remember_ball(*state);
     look_ahead(*state, traits, match, setting);
-    *published = *state;
-    for (size_t p = 0; p < kPlayers; ++p)   // the others have no bodies here
-      if (static_cast<int32_t>(p) != both[0] && static_cast<int32_t>(p) != both[1]) published->bodies[p].now.clip = -1;
-    const PlayerContacts contacts(*published, traits, match, setting);
-    PlayersInTurn turns(*state);
-    for (size_t k = 0; k < both.size(); ++k) {
-      if (static_cast<int32_t>(k) == recorded - 1) continue;
+    const auto plays = [&](size_t k) { return static_cast<int32_t>(k) != recorded - 1; };
+    std::array<PlayerDecision, 2> decisions;
+    const auto decide = [&](size_t k) {
       const size_t i = static_cast<size_t>(both[k]), at = kObject + kOwn + kAnimated + kAbilities;
       const Memory request = part(b[1 + k], n, kHis, kHis - kRequest, kRequest), look = part(b[1 + k], n + 1, kHis, at, kLook);  // as he looks after this frame
       int32_t steps_see = 0, nothing = 0;
       look(0, steps_see), look(60, nothing), look(28, state->gazes[i].steps_at), look(40, state->gazes[i].at);
       using Kind = decltype(state->gazes[i].kind);
       state->gazes[i].kind = static_cast<Kind>(nothing == 11 ? 2 : 1), state->gazes[i].steps_kind = static_cast<Kind>(steps_see != 0);
-      PlayerOrder order{.move = move_order(request)};
+      PlayerOrder& order = (decisions[k] = {}).order;
+      order.move = move_order(request);
+      if (pressing != 0 && order.move.kind == kPress) {
+        decisions[k] = command_player(*state, both[k], {.kind = CommandKind::press, .flags = pressing - 1}, traits[i], match, setting);
+        worked_out[k] = decisions[k].order;
+        return;
+      }
       order.action = order.move.kind == 3 || state->control.owner == both[k] ? 4 : 2, request(100, order.manner), request.as<uint8_t>(1476, order.chases);
       int32_t asked = 0;
       request(4, asked), order.tackles = asked == kTackles, order.slides = pes::match::slides(asked);
-      const std::optional<StaggerSituation> hit = contacts.judge(both[k]);
-      if (pressing != 0 && order.move.kind == kPress) {
-        command_player_frame(*state, both[k], {.kind = CommandKind::press, .flags = pressing - 1}, traits[i], match, setting, &worked_out[k], hit ? &*hit : nullptr);
-        turns.acted(both[k], *published);
-        continue;
-      }
       worked_out[k] = order;
       if (asked == 7) {  // PlayerAction::kind of a trap
         trap_order(request, order.trap.emplace());
@@ -1504,7 +1514,7 @@ void run_contact_follow(Blocks b) {
       if (asked == 3) order.action = 3;
       if (pressing == 3 && match.goalkeepers[static_cast<size_t>(team_of(both[k]))] == both[k]) {
         constexpr int32_t kLevel = 500;   // of the computer in the recorded match
-        const KeeperOrder own = keeper_order(*state, both[k], traits, match, setting, kLevel);
+        const PlayerDecision own = keeper_order(*state, both[k], traits, match, setting, kLevel);
         const int32_t recorded_kind = order.move.kind;
         order.save = own.order.save, order.leaves_save = own.order.leaves_save;
         if (!order.save && saves(asked)) order.action = 3;
@@ -1516,7 +1526,21 @@ void run_contact_follow(Blocks b) {
       }
       int32_t covering = 0;  // of his team
       part(b[0], n, kMatch, 16, 8)(i < kPlayers / 2 ? 0 : 4, covering), order.covers = covering == both[k];
-      move_player_frame(*state, both[k], order, traits[i], match, setting, hit ? &*hit : nullptr);
+    };
+    for (size_t k = 0; k < both.size(); ++k) if (plays(k)) decide(k);
+    renew_plans(*state, traits, match, setting);
+    settle_side(*state, match);
+    *published = *state;
+    for (size_t p = 0; p < kPlayers; ++p)   // the others have no bodies here
+      if (static_cast<int32_t>(p) != both[0] && static_cast<int32_t>(p) != both[1]) published->bodies[p].now.clip = -1;
+    const PlayerContacts contacts(*published, traits, match, setting);
+    PlayersInTurn turns(*state);
+    for (size_t k = 0; k < both.size(); ++k) {
+      if (!plays(k)) continue;
+      const size_t i = static_cast<size_t>(both[k]);
+      const std::optional<StaggerSituation> hit = contacts.judge(both[k]);
+      if (pressing != 0 && decisions[k].order.move.kind == kPress) follow_command(*state, both[k], decisions[k], traits[i], match, setting, hit ? &*hit : nullptr);
+      else move_player_frame(*state, both[k], decisions[k].order, traits[i], match, setting, hit ? &*hit : nullptr);
       turns.acted(both[k], *published);
     }
     turns.all_acted();

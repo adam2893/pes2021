@@ -44,7 +44,7 @@ const SavePlan& KeeperWays::plan(int32_t until, bool thorough) {
   return *plan_;
 }
 
-SaveWays::Later KeeperWays::later_catch(int32_t waits, int32_t until, bool) { return judge_later_catch(s, v, waits, until); }
+SaveWays::Later KeeperWays::later_catch(int32_t waits, int32_t until, bool) { return judge_later_catch(s, v, goes_on(s, v, waits), waits, until); }
 SaveWays::Way KeeperWays::tackles() { return judge_tackle(s, v); }
 
 bool KeeperWays::catches_fast(int32_t frame) {

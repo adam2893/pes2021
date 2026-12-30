@@ -721,7 +721,7 @@ std::optional<PlayerOrder> order_to_press(MatchState& state, int player, const P
 }
 }  // namespace
 
-PlayerFrame command_player_frame(MatchState& state, int player, const PlayerCommand& command, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting, PlayerOrder* order, const StaggerSituation* hit) {
+PlayerDecision command_player(MatchState& state, int player, const PlayerCommand& command, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting) {
   const size_t i = static_cast<size_t>(player);
   const PlayerMovement& motion = state.motion[i];
   const Vec3 ball = state.ball.now.position;
@@ -773,14 +773,20 @@ PlayerFrame command_player_frame(MatchState& state, int player, const PlayerComm
                           .way_speed = state.commands[i].has_way ? state.commands[i].speed : 0, .ball_winning = traits.ball_winning, .nearest_of_team = nearest_of_team(state, player)};
     if (traps || may_take_ball(loose)) asked.trap = trap_order(loose);
   }
-  if (order) *order = asked;
+  return {asked, missing};
+}
+
+PlayerFrame follow_command(MatchState& state, int player, const PlayerDecision& decision, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting, const StaggerSituation* hit) {
+  const size_t i = static_cast<size_t>(player);
+  CommandMemory& memory = state.commands[i];
+  PlayerCommand& waiting = memory.waiting;
   // 0x140932010: with the kick begun the order is done, but those of a through pass and a cross are given again until he meets the ball.
   const int32_t played = is_open_play_kick(state.actions[i].kind) ? frames_played(state.bodies[i], state.motion[i].clip, traits.performer(setting.animation, match.rate)) : -1;
   const int32_t touch = touch_frame(state, i, setting.animation, match.rate);
   const bool again = (waiting.kind == CommandKind::through_pass || waiting.kind == CommandKind::cross) && played < touch;
   const bool strikes = played > 0 && played == touch;
-  PlayerFrame out = move_player_frame(state, player, asked, traits, match, setting, hit);
-  out.missing |= missing;
+  PlayerFrame out = move_player_frame(state, player, decision.order, traits, match, setting, hit);
+  out.missing |= decision.missing;
   if ((out.kick_taken && !again) || strikes) waiting = {}, memory.wants_ball = false;
   if (state.actions[i].kind == kSkill) memory.wants_ball = false;
   return out;
@@ -822,7 +828,7 @@ CommandKind defends(const MatchState& state, int player, const PadHistory& held)
 }
 }  // namespace
 
-PlayerFrame steer_player_frame(MatchState& state, int player, const Pad& pad, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting, PlayerOrder* order, const StaggerSituation* hit) {
+PlayerDecision steer_player(MatchState& state, int player, const Pad& pad, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting) {
   const size_t i = static_cast<size_t>(player);
   CommandMemory& memory = state.commands[i];
   const PlayerMovement& motion = state.motion[i];
@@ -845,7 +851,7 @@ PlayerFrame steer_player_frame(MatchState& state, int player, const Pad& pad, co
   memory.buttons_before = pad.buttons;
   const PlayerCommand defence{.kind = defends(state, player, user.held), .flags = pad.holds(Pad::sprint)};
   const PlayerCommand& command = skill ? *skill : kick.kind != CommandKind::none ? kick : defence.kind != CommandKind::none ? defence : way;
-  return command_player_frame(state, player, command, traits, match, setting, order, hit);
+  return command_player(state, player, command, traits, match, setting);
 }
 
 void PlayersInTurn::acted(int player, const MatchState& published) {

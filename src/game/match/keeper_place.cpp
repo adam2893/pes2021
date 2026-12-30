@@ -767,13 +767,14 @@ KeeperPlaceOrder Placing::frame() {
 
 KeeperPlaceOrder keep_place(const KeeperPlaceView& v, KeeperRuns& runs, PlaceMemory& m, MatchRandom& random) { return Placing(v, runs, m, random).frame(); }
 
-int32_t keeper_bearing(const KeeperPlaceView& v, const Vec3& target) {
+int32_t keeper_bearing(const KeeperPlaceView& v, const Vec3& target, bool saving_run) {
   const MatchBoard& b = v.board;
   const BoardPlayer& he = b.players[static_cast<size_t>(v.player)];
   const Vec3& ball = b.ball.point(0).position;
   const bool owned = is_player(b.owner), own = owned && side_of(b.owner) == side_of(v.player);
   const float up = v.attack_side * he.place.x;
   float far = level_squared(he.place, ball);
+  if (saving_run && angle(math::direction_degrees(he.expected), he.facing) > 150.0f) return 6;   // he goes backwards
   if (!v.side_has || static_cast<float>(v.side_frames) <= b.rate) {
     if (b.ball.point(static_cast<int32_t>(b.rate) / 8).position.y > 3.0f || up > -b.pitch.penalty_area_x || std::fabs(he.place.z) > b.pitch.penalty_area_half_width || !v.hands || ball.y > 4.0f) return 2;
     if (v.alone && ((owned && far <= 225.0f) || far <= 49.0f)) return 4;

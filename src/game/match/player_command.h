@@ -136,6 +136,11 @@ struct PlayerOrder {
   bool leaves_save = false;       // he is to give up the save he is in, if it can still be done
   std::optional<float> stick_way;  // where a user's stick points, whole degrees, below 0 while it rests; nothing: he goes to MoveOrder::target whatever the stick says
 };
+// What he has decided to do in this frame.
+struct PlayerDecision {
+  PlayerOrder order;
+  bool missing = false;            // the original would do something here that is not ported
+};
 PlayerOrder order_from(const PlayerCommand& command, const Commanded& player, CommandMemory& memory);
 
 // The owner of the ball while an order to kick or for a skill move waits.

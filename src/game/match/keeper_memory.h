@@ -34,12 +34,13 @@ struct KeeperPlay {
   int32_t action = 2;
   MoveOrder move;
   PlaceMemory place;                         // of the work that keeps his place,
+  int32_t lets_past = false;                 // and of his saving run (saving_run());
   WayPlan way;                               // the way that he is on,
   Vec3 stops;                                // and stop_offset() when he last thought
   int32_t side_had = 2, side_frames = 0;     // which side the ball counts for (BallHistory::side), and for how many frames
   MatchRandom decides;                       // the random numbers of his decisions
 };
-static_assert(sizeof(KeeperMemory) == 7 * sizeof(int32_t) + sizeof(Vec3) && sizeof(KeeperDecision) == 13 * sizeof(int32_t) + sizeof(Vec3) && sizeof(SaveWork) == 5 * sizeof(int32_t) + sizeof(Vec3));
-static_assert(sizeof(KeeperPlay) == sizeof(HandsAllowed) + sizeof(KeeperMemory) + sizeof(KeeperDecision) + sizeof(SaveWork) + 9 * sizeof(int32_t) + sizeof(MoveOrder) + sizeof(PlaceMemory) + sizeof(WayPlan) + sizeof(Vec3) + sizeof(MatchRandom));
+static_assert(sizeof(KeeperMemory) == sizeof(SavingRun) + 5 * sizeof(int32_t) + sizeof(Vec3) && sizeof(KeeperDecision) == 13 * sizeof(int32_t) + sizeof(Vec3) && sizeof(SaveWork) == 5 * sizeof(int32_t) + sizeof(Vec3));
+static_assert(sizeof(KeeperPlay) == sizeof(HandsAllowed) + sizeof(KeeperMemory) + sizeof(KeeperDecision) + sizeof(SaveWork) + 10 * sizeof(int32_t) + sizeof(MoveOrder) + sizeof(PlaceMemory) + sizeof(WayPlan) + sizeof(Vec3) + sizeof(MatchRandom));
 
 }  // namespace pes::match

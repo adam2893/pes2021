@@ -118,6 +118,7 @@ add_library(pes_game STATIC
   src/game/match/keeper_reaction.cpp
   src/game/match/ease_off.cpp
   src/game/match/keeper_place.cpp
+  src/game/match/keeper_run.cpp
   src/game/match/keeper_work.cpp
   src/game/match/way_plan.cpp
   src/game/match/keeper_move.cpp

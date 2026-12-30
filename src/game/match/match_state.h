@@ -89,8 +89,9 @@ struct BallPlan {
   int32_t with_opponent = false; // the same of `at`
   int32_t fooled = 0;            // frames for which he keeps `at` after he has seen through a skill move
   int32_t known = false;         // he has looked since he is on the pitch
+  Vec3 stops;                    // stop_offset() of the frame before: he looks before he knows this frame's
 };
-static_assert(sizeof(BallPlan) == 3 * sizeof(Vec3) + 7 * sizeof(int32_t) + sizeof(float));
+static_assert(sizeof(BallPlan) == 4 * sizeof(Vec3) + 7 * sizeof(int32_t) + sizeof(float));
 
 // Of a standing tackle.
 struct TackleMemory {

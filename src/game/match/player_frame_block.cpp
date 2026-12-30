@@ -15,10 +15,9 @@
 namespace pes::match {
 namespace {
 
-constexpr int32_t kMoves = 2, kDribbles = 4, kTraps = 7, kSkill = 18;
+constexpr int32_t kMoves = 2, kSkill = 18;
 constexpr float kAcross = 45.0f;                          // degrees
 constexpr float kRunning = 11.0f, kFast = 13.5f, kFastest = 22.0f;   // km/h
-constexpr bool within(int32_t v, int32_t from, int32_t to) { return v >= from && v <= to; }
 constexpr bool stays_down(int32_t clip) { return clip == 85 || clip == 98 || clip == 100; }
 
 }  // namespace

@@ -54,11 +54,11 @@ uint64_t Rules::standing_up(const SaveLook& look) const {
   uint64_t flags = 0;
   const float to = to_ball(), from_step = angle(to, math::direction_degrees(s.step));
   const float wanted = wrapped_degrees(save_facing(s));
-  const float front = kmh() < 13.5f ? s.facing : turned_towards(s.facing, math::direction_degrees(s.step), 20.0f);
+  const float front = kmh() < 13.5f ? s.begins_facing : turned_towards(s.begins_facing, math::direction_degrees(s.step), 20.0f);
   const float by = turn(front, wanted), size = std::fabs(by), until = static_cast<float>(s.until);
   const bool little_time = s.rate * 0.3f > until;
   bool turns = false;
-  if (by > 22.5f || size >= 60.0f || (size >= 45.0f && angle(to, s.facing) > 135.0f)) turns = !is(SaveKind::punches) && (!little_time || size >= 45.0f);
+  if (by > 22.5f || size >= 60.0f || (size >= 45.0f && angle(to, s.begins_facing) > 135.0f)) turns = !is(SaveKind::punches) && (!little_time || size >= 45.0f);
   if (s.late_block && little_time && size < 45.0f) turns = false;
   bool on_his_way = size <= 45.0f;
   if (across(look.runs_out, from_step) && std::fabs(look.aside_kmh) >= 11.0f) {
@@ -123,8 +123,8 @@ uint64_t save_flags(const SaveSituation& s, const SaveClass& wanted, const SaveL
       for (const SaveFlag f : {on_his_way, sidesteps, runs_across, turns_first, slow_aside}) set(f, false);
   }
   if (s.late_block) set(SaveFlag::late_block);
-  if (wanted.height <= 0 && !has(flags, turns_first) && !has(flags, runs_across) && ball.z > 0.3f && std::fabs(turn(s.facing, wrapped_sum(s.ball_flight, 180.0f))) > 35.0f) {
-    const float off = angle(s.facing, r.to_ball());
+  if (wanted.height <= 0 && !has(flags, turns_first) && !has(flags, runs_across) && ball.z > 0.3f && std::fabs(turn(s.begins_facing, wrapped_sum(s.ball_flight, 180.0f))) > 35.0f) {
+    const float off = angle(s.begins_facing, r.to_ball());
     if (off < 60.0f && off > 30.0f) set(slanting);
   }
   if (r.hard_to_catch(wanted, look.ball_kmh)) set(quick_ball);
@@ -146,7 +146,7 @@ uint64_t save_flags(const SaveSituation& s, const SaveClass& wanted, const SaveL
 // 0x140752220
 float save_facing(const SaveSituation& s) {
   const Rules r{s};
-  const float front = s.clip == kSidewaysRun ? s.body_facing : s.facing;
+  const float front = s.clip == kSidewaysRun ? s.body_facing : s.begins_facing;
   if (s.clip == kDown) return front;
   const float to = r.to_ball();
   if (s.other_close || s.close) return to;
@@ -178,15 +178,15 @@ float save_facing(const SaveSituation& s) {
 SaveTurn save_turn(const SaveSituation& s, const Vec3& ball, uint64_t flags, bool at_ball) {
   if (at_ball) {
     const float by = turn(0.0f, math::direction_degrees(ball));
-    return {wrapped_degrees(by + s.facing), by};
+    return {wrapped_degrees(by + s.begins_facing), by};
   }
-  if (has(flags, SaveFlag::from_ground) && (!has(flags, SaveFlag::turns_away) || s.kind == SaveKind::catches)) return {wrapped_degrees(s.facing), 0.0f};
+  if (has(flags, SaveFlag::from_ground) && (!has(flags, SaveFlag::turns_away) || s.kind == SaveKind::catches)) return {wrapped_degrees(s.begins_facing), 0.0f};
   float facing = wrapped_degrees(save_facing(s));
   if (s.late_block) {
     const float to = direction(s.begins, s.meets), off = std::fabs(turn(facing, to)) - 90.0f;
     if (off > 0.0f && std::fabs(ball.x) > 1.0f) facing = turned_towards(facing, to, off > 30.0f ? 30.0f : off);
   }
-  return {facing, turn(s.facing, facing)};
+  return {facing, turn(s.begins_facing, facing)};
 }
 
 }  // namespace pes::match

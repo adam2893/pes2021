@@ -54,7 +54,7 @@ bool parries_to_left(const SaveSituation& s, const SaveChoice& c, const Vec3& ba
   bool left = ball.x < 0.0f;
   if (c.wanted.reach != 0) return left;
   if (c.manner == 5 && c.wanted.depth <= 1) {
-    const float to = wrapped_sum(s.facing, c.turn), one = std::fabs(turn(to, 0.0f)), other = std::fabs(turn(to, 180.0f));
+    const float to = wrapped_sum(s.begins_facing, c.turn), one = std::fabs(turn(to, 0.0f)), other = std::fabs(turn(to, 180.0f));
     const bool right_half = s.begins.x >= 0.0f;
     if (one < 45.0f) left = !right_half;
     if (other < 45.0f) left = right_half;
@@ -62,7 +62,7 @@ bool parries_to_left(const SaveSituation& s, const SaveChoice& c, const Vec3& ba
   if (c.wanted.depth != 2) return left;
   const float x = sign(s.place.x) * s.half_length, post = s.goal_half + 1.0f;
   const float one = direction(s.place, {x, 0.0f, -post}), other = direction(s.place, {x, 0.0f, post}), wide = std::fabs(turn_between(one, other));
-  const float goal = turned_towards(one, other, wide * 0.5f), new_facing = c.turn + s.facing, most = std::min(wide, 50.0f);
+  const float goal = turned_towards(one, other, wide * 0.5f), new_facing = c.turn + s.begins_facing, most = std::min(wide, 50.0f);
   float left_side = wrapped_degrees(new_facing - 90.0f), right_side = wrapped_degrees(new_facing + 90.0f);
   if (c.clip == kLyingTurn) std::swap(left_side, right_side);
   if (most > std::fabs(turn(left_side, goal))) return true;
@@ -135,7 +135,7 @@ void settle_class(const SaveSituation& s, const Vec3& ball, SaveClass& wanted, u
     wanted.depth = 1;
   if (is(SaveKind::blocks) && wanted.reach == 3) wanted.reach = 4;
   if (is(SaveKind::scoops_out) && turns && wanted.reach == 0 && wanted.depth == 2) wanted.depth = 1;
-  if (is(SaveKind::snaps_under) && wanted.depth == 0 && math::turned(s.step, -s.facing).z >= 0.0f) wanted.depth = 1;
+  if (is(SaveKind::snaps_under) && wanted.depth == 0 && math::turned(s.step, -s.begins_facing).z >= 0.0f) wanted.depth = 1;
   if (has(flags, on_his_way) && !is(SaveKind::blocks) && wanted.reach > 0) flags |= bit(sidesteps);
   if (turns && wanted.depth == 0) wanted.depth = 1;
   wanted.height = std::min(wanted.height, 11);

@@ -44,7 +44,7 @@ FLAGS = 3, 18, 36, 37
 HEIGHTS = 0.15, 0.335, 0.56, 0.785, 1.01, 1.235, 1.46, 1.685, 1.91, 2.135, 2.36, 2.585   # of the parts of the body
 SECTION = os.path.join(os.environ.get('PES_PRIVATE', ''), 'gameplay/constant/constant_player.raw')
 DOWN = 1970, 1975, 1978, 1979, 1980, 1985, 1996, 2004, 2009, 2013, 390, 396, 3996
-KEEPER = '<20i24f8f6f240f3f'   # next_save_situation of match_port.cpp
+KEEPER = '<20i24f8f6f240f4f'   # next_save_situation of match_port.cpp
 SCENES = 'calm', 'slant', 'run', 'penalty', 'cross'
 MORE = '18i4f11f'              # next_save_surroundings of match_port.cpp
 SEARCH, GOALS, PER_TEAM = 0x140769640, 0x1408C9DF0, 366160
@@ -217,9 +217,10 @@ class Keeper:
         put(his + 8, '6f', *place, *before), put(his + 32, '3f', facing, facing, heads), put(his + 1456, '3f', *head), put(his + 1324, '3f', *head), put(his + 2784, 'H', clip), put(his + 15128, 'f', body)
         put(his + 2761, 'B', 2), put(his + 2768, 'B', self.m.read(his + 2768, 1)[0] & ~4 | near_ground << 2)
         self.frame, self.able[37], self.listed, self.number = frame, pick((60, 84, 85, 95)), r.random() < 0.1, 33185 if r.random() < 0.03 else 7
-        begins = place   # where the save would begin: a catch planned for later begins further on
+        begins, begins_facing = place, facing   # where the save would begin: one planned for later begins further on, and facing another way
         if r.random() < self.elsewhere: begins = three(*(v + r.uniform(-1, 1) * w for v, w in zip(place, (pick((0.3, 1.5)), 0, pick((0.3, 1.5))))))
-        put(order, '512x'), put(order + 68, '10f', *meets, *begins, *moves, facing), put(order + 108, '2h', 0, until), put(order + 112, '2B', close, other), put(order + 115, 'B', penalty), put(order + 120, 'B', low)
+        if r.random() < self.elsewhere: begins_facing = around(facing, (10, 40, 180))
+        put(order, '512x'), put(order + 68, '10f', *meets, *begins, *moves, begins_facing), put(order + 108, '2h', 0, until), put(order + 112, '2B', close, other), put(order + 115, 'B', penalty), put(order + 120, 'B', low)
         flight = way(points[1], points[2]) if r.random() < 0.9 else around(0, (180,))
         put(his + 15152, 'f', flight)
         own = moves[0] * math.cos(seen_from) - moves[2] * math.sin(seen_from), moves[0] * math.sin(seen_from) + moves[2] * math.cos(seen_from)
@@ -248,7 +249,7 @@ class Keeper:
                  moves=moves, side=side, from_goal=from_goal, touched_at=touched_at, others=[p for _, p, _ in others], near=others[0][0])
         s['given'] = struct.pack(KEEPER, kind, until, close, other, penalty, low, clip, frame, near_ground, saving, self.able[37], self.listed | (self.number == 33185) << 1, entry[0], entry[4], entry[5], now, since, touch, restart, by_himself,
                                  *meets, *place, *moves, facing, heads, head[1], body, flight, from_ball, from_goal, goal[0], long, post, self.bodies.rate, head[0], *entry[1:4],
-                                 float(rival is not None), head[2], *(rival or (0.0,) * 6), *velocity, *touched_at, *(v for p in points[:POINTS] for v in p), *begins)
+                                 float(rival is not None), head[2], *(rival or (0.0,) * 6), *velocity, *touched_at, *(v for p in points[:POINTS] for v in p), *begins, begins_facing)
         return s
 
     def surround(self, s: dict) -> bytes:

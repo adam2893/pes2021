@@ -68,10 +68,13 @@ void scene(const std::string& data, const std::string& name) {
 // An opponent (a placeholder, steered like the player) runs into him. The bodies push each other apart. If he has the ball, one of them loses his balance and is on his
 // feet again at the end; without a ball two runners only push (a rule of the original). Head on, the ball he dribbles meets the opponent's shin first and is nobody's before the bodies meet, as in the
 // original (recordings cf_a and cg_a). Two trunks press equally on both; a leg on a leg or trunk need not (docs/me/slice-c.md). The scene goes on bit for bit after it was put back in the middle of the contact.
-void meeting(const std::string& data, float from, bool fast, bool with_ball) {
+// What comes of it is a matter of chance: of 40 seeds one of the two loses his balance in 17 when they sprint into each other from the side, and in 12 a duel begins when the opponent presses from the front;
+// otherwise a leg knocks the ball away first. The scenes that are about those begin with a seed with which they happen.
+constexpr uint32_t kContested = 6;
+void meeting(const std::string& data, float from, bool fast, bool with_ball, uint32_t seed = Controlled{}.seed) {
   const bool keeps_ball = with_ball && from != 0;
   const Controlled c;
-  Practice first(data, c.traits, c.seed), second(data, c.traits, c.seed);
+  Practice first(data, c.traits, seed), second(data, c.traits, seed);
   const auto place = [&](Practice& p) {
     p.place_player({}, 0);
     Vec3 there;
@@ -217,9 +220,9 @@ void saved_shot(Practice& empty, Practice& first, Practice& second, const MatchS
 
 // The opponent holds the press button and nothing else while the player runs off with the ball or stands with it: he comes by himself, and a duel for the
 // ball begins if the player moves; before a standing one he waits. Put back in the middle of it the scene goes on bit for bit.
-void pressing(const std::string& data, float from, bool sprints, bool dribbles) {
+void pressing(const std::string& data, float from, bool sprints, bool dribbles, uint32_t seed = Controlled{}.seed) {
   const Controlled c;
-  Practice first(data, c.traits, c.seed), second(data, c.traits, c.seed);
+  Practice first(data, c.traits, seed), second(data, c.traits, seed);
   for (Practice* p : {&first, &second}) {
     p->place_player({}, 0);
     Vec3 there;
@@ -350,10 +353,10 @@ int main() {
   if (data == nullptr) return std::puts("skipped: PES_DATA is not set"), 77;
   for (const char* name : {"control", "dribble", "trap", "shoot", "skill"}) scene(data, name);
   for (const bool with_ball : {false, true}) meeting(data, 0, false, with_ball), meeting(data, 0, true, with_ball);
-  meeting(data, 90, true, false), meeting(data, 90, true, true);
+  meeting(data, 90, true, false), meeting(data, 90, true, true, kContested);
   ball_in_the_way(data);
   shot_out_of_a_trap(data, 0), shot_out_of_a_trap(data, 24);
-  pressing(data, 0, false, true), pressing(data, 90, true, true), pressing(data, 180, false, true), pressing(data, 90, false, false);
+  pressing(data, 0, false, true, kContested), pressing(data, 90, true, true), pressing(data, 180, false, true), pressing(data, 90, false, false);
   const Controlled c;   // loading the game's data takes longer than the scenes
   Practice first(data, c.traits, c.seed), second(data, c.traits, c.seed);
   const auto fresh = std::make_unique<MatchState>(first.state());

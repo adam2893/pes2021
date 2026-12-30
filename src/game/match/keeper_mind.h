@@ -9,18 +9,26 @@
 
 namespace pes::match {
 
-// The plan of a run towards the point where a shot will come over his line. 0x14210AAD0 makes it.
+// The plan of a run for a save (keeper_run.h). Part of the match state: plain values, no padding.
 struct SavingRun {
-  int32_t begun = false;                     // he waits for the moment to go
-  float waits = 0;                           // until then, in forty-eighths of a second
+  int32_t begun = false;                     // he runs, and his save does not begin yet
+  int32_t valid = false;                     // there is a plan that still holds
+  Vec3 meets;                                // where he would meet the ball with `then`,
+  Vec3 to;                                   // and the place he runs to for it
+  float waits = 0;                           // until his save has to begin, in forty-eighths of a second
+  int32_t stage = 0;                         // 1 the ball comes to him, 2 he has time, 3 he has to hurry, 5 it is far off
+  int32_t then = 0;                          // the save that he could make from there, KeeperTask; 0: none found. Stays from one plan to the next
+  int32_t again = 0;                         // while a shot dips: frames until he plans anew
+  int32_t touch_frame = 0;                   // of the touch that the plan is about
 };
+static_assert(sizeof(SavingRun) == 6 * sizeof(int32_t) + sizeof(float) + 2 * sizeof(Vec3));
 
 // What he keeps of his decisions from frame to frame.
 struct KeeperMemory {
   SavingRun run;
-  int32_t one_height = 0;                    // SaveJudgeView::one_height
-  int32_t only_low = false, only_high = false;   // the same, of this frame
-  int32_t holds_line = false;                // SaveJudgeView::holds_line, of this frame
+  int32_t one_height = 0;                    // SaveJudgeView::Marks
+  int32_t only_low = false, only_high = false;   // of this frame
+  int32_t holds_line = false;                // of this frame
   int32_t comes_out = false;                 // he has left his goal for the ball,
   Vec3 comes_out_to;                         // to here
 };

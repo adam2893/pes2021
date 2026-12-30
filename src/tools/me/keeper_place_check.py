@@ -25,7 +25,7 @@ MEMORY = '2i3f2i8fifif6i'
 # the fields of PlaceMemory in the original's object
 FIELDS = ((88, 'i'), (8, 'i'), (48, '3f'), (60, 'i'), (64, 'i'), (116, '3f'), (104, '3f'), (148, 'f'), (68, 'f'), (92, 'i'), (96, 'f'), (128, 'i'), (132, 'f'), (136, 'B'), (140, 'i'), (144, 'i'), (100, 'i'), (85, 'B'), (84, 'B'))
 GIVEN = '<' + BOARD + 22 * '3fi3f' + f'{3 * POINTS}f3f' + 'if6i' + '44i' + '2fi' + '3i3fi' + '3i3fi3f4i' + WAY + 'i3ffI' + MEMORY
-OUT = '<' + MEMORY + '6f3i9f3f2iI'
+OUT = '<' + MEMORY + '6f3i9f3f3iI'
 three = lambda *v: tuple(f32(x) for x in v)
 degrees = lambda a, b: math.degrees(math.atan2(b[0] - a[0], b[2] - a[2])) % 360
 beyond = lambda at, way, far: three(at[0] + far * math.sin(math.radians(way)), 0, at[2] + far * math.cos(math.radians(way)))
@@ -42,6 +42,7 @@ class Places(Walks):
         def holds(e) -> None: m.reg('rax', self.held if struct.unpack('<I', m.read(m.reg('rdx'), 4))[0] > 21 else 0)
         m.replace(RUNS, runs), m.replace(HOLDS, holds), m.mu.ctl_flush_tb()
         self.behaviours = {p: m.pointer(PLAYERS + 8 * p) + BEHAVIOUR for p in (0, 11)}
+        self.backwards = 0                       # situations where a run for a save changes how he holds himself
 
     def way_to(self, a: tuple, b: tuple) -> float:   # the game's own direction
         self.bodies.put(self.vector, '3f', *a), self.bodies.put(self.vector + 32, '3f', *b)
@@ -200,11 +201,14 @@ class Places(Walks):
         run(LOOKS, thing, self.circumstances, self.target, self.looks)
         put(self.order + 32, '3f', *target)
         bearing = run(BEARING, self.circumstances, self.decided, self.order, data) & 0xFFFFFFFF
+        put(self.decided + 2164, 'i', 77), put(self.order, 'i', 77), put(data + 1488, 'i', 77)          # the same on a run for a save
+        saving = run(BEARING, self.circumstances, self.decided, self.order, data) & 0xFFFFFFFF
+        self.backwards += saving != bearing
         corners = whole(self.decided + ROUTE + 1012, 'B')[0]
         if corners == 1: corners = 0             # begun and given up: 0x142106110 takes no way that has not been ended
         way = [v for i in range(3) for v in (whole(self.decided + ROUTE + 288 + 36 * i, '3f') if i < corners else (0, 0, 0))]
         s['target'], s['pace'], s['chosen'] = target, pace, action
-        after = struct.pack(OUT, *remembered(), *target, *whole(self.looks, '3f'), pace, action, corners, *way, *whole(self.asked, '3f'), bearing, alone, whole(self.random + 12, 'I')[0])
+        after = struct.pack(OUT, *remembered(), *target, *whole(self.looks, '3f'), pace, action, corners, *way, *whole(self.asked, '3f'), bearing, saving, alone, whole(self.random + 12, 'I')[0])
         return given, after
 
     def goes_on(self, s: dict) -> None:
@@ -240,6 +244,7 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
             seen['rule', out[0]] += 1; seen['pace', out[size + 6]] += 1; seen['action', out[size + 7]] += 1; seen['bearing', out[-3]] += 1
             seen['bends'] += out[size + 8] > 0; seen['on the line'] += out[19]; seen['sees a kick'] += out[13] >= 0; seen['nearer side'] += out[17] == s['frame']; seen['asks how soon'] += any(out[-6:-3]); seen['left alone'] += out[-2]
             k.goes_on(s)
+    seen['backwards on a saving run'] = k.backwards
     print({(n if isinstance(n, str) else ' '.join(map(str, n))): seen[n] for n in sorted(seen, key=str)})
     return compare(library, 'keeper_place', [frames], GIVEN, OUT, store, [m.read(m.pointer(m.pointer(WORLD) + 0x2AA8), 88)], near=2e-4)
 

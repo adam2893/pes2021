@@ -48,10 +48,12 @@ int32_t first_at_ball(const MatchState& state, int32_t side);   // and his frame
 // ball is, from every fifth frame on. 0x140457070
 void list_arrivals(MatchState& state, const MoveMatch& match, const PlayerSetting& setting);
 
-// Once a frame, after settle_possession() or remember_ball() and before anybody decides: where the ball is played next, which side it counts for, who is first there, and all players' plans.
+// The order of a frame. After settle_possession() or remember_ball(): where the ball is played next, who is first there and whom everybody expects at it.
 void look_ahead(MatchState& state, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting);
-// The last of them.
+// Then all players decide what to do, and look anew where they meet the ball (0x140928FC0). Nobody goes by what he or another has found in the same frame: what everybody knows of everybody is
+// handed out at the start of a frame.
 // shortcut: what a player goes for, whom he looks after and a way that he has just begun come with the decisions (slice D), and only a goalkeeper is slow to see a touch (KeeperPlay::reaction).
 void renew_plans(MatchState& state, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting);
+// When all have decided, settle_side() (possession.h) says whose ball it is, and they move.
 
 }  // namespace pes::match

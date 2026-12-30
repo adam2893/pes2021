@@ -165,7 +165,7 @@ int32_t Step::enough_time(int32_t code) const {
 void Step::set_facing(FirstStep& r) const {
   float angle = static_cast<float>(info.turns.at(r.clip).angle);
   r.mirrored = angle * turn_ < 0.0f;
-  const float to_way = turn(s.facing, s.body_facing);
+  const float to_way = turn(s.begins_facing, s.body_facing);
   if (std::fabs(angle) > 135.0f && r.clip == 1927 && std::fabs(to_way) > 45.0f) {
     angle = with_sign(angle, 180.0f);
     r.mirrored = to_way * angle < 0.0f;
@@ -174,7 +174,7 @@ void Step::set_facing(FirstStep& r) const {
     angle = turn_of_clip(r.clip, angle);
   }
   if (r.mirrored) angle = -angle;
-  r.facing = turned_by(s.facing, s.new_facing, angle);
+  r.facing = turned_by(s.begins_facing, s.new_facing, angle);
   if (sign(angle) == sign(to_way)) r.facing = turned_towards(r.facing, s.new_facing, std::fabs(to_way));
 }
 
@@ -244,9 +244,9 @@ void Step::set_way(FirstStep& r) const {
     const float size = std::sqrt(slides.y * slides.y + slides.x * slides.x + slides.z * slides.z);
     slides = {slides.x / size * 0.3f, slides.y / size * 0.3f, slides.z / size * 0.3f};
   }
-  slides = turned(slides, wrapped_degrees(-1.0f * wrapped_degrees(s.facing)));
+  slides = turned(slides, wrapped_degrees(-1.0f * wrapped_degrees(s.begins_facing)));
   Vec3 way = whole_way(s.animation, r.clip, r.mirrored, s.body) + slides;
-  const float across = turned(way, wrapped_degrees(wrapped_degrees(s.facing) - r.facing)).x, x = s.from_turned.x;
+  const float across = turned(way, wrapped_degrees(wrapped_degrees(s.begins_facing) - r.facing)).x, x = s.from_turned.x;
   const bool same_side = sign(x) == sign(across);
   if (same_side && (r.clip == 1889 || r.clip == 1916) && std::fabs(across) > std::fabs(x)) {
     const float too_far = across / x;
@@ -266,7 +266,7 @@ void Step::set_way(FirstStep& r) const {
     const float least = way.x - with_sign(way.x, 0.6f);
     way.x = way.x >= 0.0f ? std::max(least, x) : std::min(least, x);
   }
-  way = turned(way, s.facing);
+  way = turned(way, s.begins_facing);
   if ((r.clip == 1897 || r.clip == 1908) && s.half_length > std::fabs(s.begins.x) && std::fabs(way.x + s.begins.x) > s.half_length - 0.21737187f) way.x *= 0.2f;
   r.way = way;
 }
@@ -290,7 +290,7 @@ FirstStep Step::run() {
   const bool plain = clip == 1932 || clip == 1933 || away_ || !turning_ || std::fabs(static_cast<float>(info.turns.at(clip).angle)) < 10.0f;
   if (plain) {
     turning_ = false;
-    r.facing = s.facing;
+    r.facing = s.begins_facing;
     r.mirrored = away_ && clip != 1932 && clip != 1933 ? head_left() : has(s.flags, SaveFlag::mirrored);
   } else {
     set_facing(r);
@@ -305,7 +305,7 @@ FirstStep Step::run() {
     const float most = away_ ? 2.5f : 2.0f;
     float each = s.turn / static_cast<float>(r.frames);
     if (std::fabs(each) > most) each = with_sign(each, most);
-    r.facing = wrapped_degrees(wrapped_degrees(s.facing) + static_cast<float>(r.frames) * each);
+    r.facing = wrapped_degrees(wrapped_degrees(s.begins_facing) + static_cast<float>(r.frames) * each);
   }
   set_way(r);
   if (code == 44 || code == 45) r.facing = turned_towards(r.facing, direction(r.way + s.begins, s.ball), 10.0f);

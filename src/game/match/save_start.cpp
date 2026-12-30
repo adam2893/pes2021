@@ -23,7 +23,7 @@ float ability_share(int32_t ability) { return math::ramp_up(static_cast<float>(a
 class Start {
  public:
   Start(const SaveSituation& situation, const SaveChoice& choice)
-      : s(situation), c(choice), data_(s.animation), left_(has(c.flags, mirrored)), steps_(c.step.frames > 0), facing_(steps_ ? c.step.facing : s.facing),
+      : s(situation), c(choice), data_(s.animation), left_(has(c.flags, mirrored)), steps_(c.step.frames > 0), facing_(steps_ ? c.step.facing : s.begins_facing),
         from_(steps_ ? s.begins + c.step.way : s.begins), meets_(c.manner == 8 ? c.target : s.meets),
         ball_from_start_(ball_from_start(data_, c.clip, left_, 0, s.body)), ball_from_body_(ball_from_body(data_, c.clip, left_, 0, s.body)) {}
 
@@ -71,7 +71,7 @@ float Start::wanted_turn(float to_ball) const {
     if (const float turns = turn(facing_, wrapped_degrees(s.from_other_goal + 180.0f)); std::fabs(turns) > 110.0f) return turns - sign(turns) * 110.0f;
   }
   // As the original has it: the way of the step is turned by his facing twice.
-  const float unturned = wrapped_degrees(wrapped_sum(wrapped_degrees(wrapped_degrees(s.facing) * -1.0f), c.step.facing) - s.facing);
+  const float unturned = wrapped_degrees(wrapped_sum(wrapped_degrees(wrapped_degrees(s.begins_facing) * -1.0f), c.step.facing) - s.begins_facing);
   const float hands = math::direction_degrees(turned(c.step.way, unturned) + ball_from_start_);
   float share = 0.4f;
   if (c.wanted.reach == 0 && c.wanted.depth < 2) share = 0.0f;
@@ -187,7 +187,7 @@ SaveStart Start::run() {
   const Vec3 way = ball_from_start_ - ball_from_body_;   // of the movement until the touch
   const Vec3 end = place_by_way(way, reach, {from_, facing_, s.step, s.body, s.rate}, data_);
   reach.places = {.end = end, .need = {meets_.x - ball.x, 0.0f, meets_.z - ball.z}};
-  const ReachResult reached = reach_ball(reach, {from_, steps_ && has(c.flags, turns_first) ? c.step.facing : s.facing, s.step, s.body, s.rate}, data_);
+  const ReachResult reached = reach_ball(reach, {from_, steps_ && has(c.flags, turns_first) ? c.step.facing : s.begins_facing, s.step, s.body, s.rate}, data_);
   r.own_place = turned(way, facing) + s.begins + c.step.way;
 
   r.place = reached.place, r.reason = reached.reason, r.reaches = reached.reaches;

@@ -62,7 +62,7 @@ struct KeeperDecision {
   int32_t beaten_from = 0;                   // in this frame
   LateBlock late;
   int32_t slows = 0;                         // match frames; meaning not established
-  int32_t caught_fast = false;               // SaveWays::catches_fast
+  int32_t caught_fast = false;               // SaveWays::catches_fast, of this frame
   int32_t weighed = false;                   // meaning not established: he had more than one way to choose from
 };
 

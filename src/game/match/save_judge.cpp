@@ -30,10 +30,12 @@ class Judge {
  public:
   Judge(const SaveSituation& situation, const SaveJudgeView& view)
       : s(situation), v(view), b(view.board), he(b.players.at(static_cast<size_t>(view.player))), opponents(b.others_of(view.player)), pitch(b.pitch), rate(static_cast<int32_t>(situation.rate)), first(static_cast<int32_t>(situation.rate / 6.0f - 1.0f)), second(static_cast<int32_t>(situation.rate * 1.1f)), own_frames(b.frames_of(view.player)), last(view.last) {
-    static_cast<SaveOrder&>(s) = {}, s.begins = s.place;
+    static_cast<SaveOrder&>(s) = {}, s.begins = s.place, s.begins_facing = s.facing;
   }
   SavePlan look();
-  LaterCatch look_later(int32_t waits, int32_t until);
+  LaterCatch look_later(const SaveFrom& from, int32_t waits, int32_t until);
+  SaveChance parry_later(const SaveFrom& from, int32_t waits, int32_t until);
+  SaveChance punch_later(const SaveFrom& from, int32_t waits, int32_t until);
   SaveChance look_for_tackle();
   bool others_first() const;
 
@@ -47,12 +49,14 @@ class Judge {
   static float length(const Vec3& a) { return std::sqrt((a.y * a.y + a.x * a.x) + a.z * a.z); }
   float own_kmh() const { return kmh(length(he.expected)); }
   float to(const Vec3& place) const { return direction(s.begins, place); }
-  float off(float way) const { return std::fabs(turn(s.facing, way)); }
+  float off(float way) const { return std::fabs(turn(s.begins_facing, way)); }
   bool penalty_kick() const { return s.restart == kPenaltyKick; }
   float opponent_frames() const { return opponents[0].frames; }
   float height(size_t part) const { return kBodyHeights[part] * s.body; }
+  float to_from_here(const Vec3& place) const { return direction(he.place, place); }
+  float highest() const { return v.marks_before.one_height - 1 > std::max(0, start) && v.marks_before.only_low ? height(4) : 100.0f; }
+  float lowest() const { return v.marks_before.one_height - 1 > std::max(0, start) && v.marks_before.only_high ? height(2) : -100.0f; }
 
-  bool high_flight() const;
   int32_t opponents_near(int32_t frames, float metres) const;
   bool goes_near_goal() const;
   std::optional<bool> may_have_it(const Arrival& who, size_t at, int32_t n) const;
@@ -64,7 +68,10 @@ class Judge {
   bool in_catch();
   bool outside_area() const { return pitch.penalty_area_x > std::fabs(s.begins.x) || std::fabs(s.begins.z) > pitch.penalty_area_half_width; }
   bool somebody_between() const;
+  void begins_from(const SaveFrom& from, int32_t waits) { start = s.now = waits, s.begins = from.place, s.begins_facing = from.facing; }
   void rules_out();
+  void rules_out_parry();
+  void rules_out_punch();
   bool waits_for_slow_ball();
   bool others_in_the_way(int32_t n);
   bool ask(SaveKind kind, int32_t n, bool close = false, bool other = false);
@@ -77,7 +84,7 @@ class Judge {
   bool punch_at(int32_t n);
   void tries_punch(int32_t n, int32_t sector);
 
-  SaveSituation s;                          // its place: where he will be when he begins, `start` frames from now
+  SaveSituation s;                          // its `begins`: where he will be when he begins, `start` frames from now
   const SaveJudgeView& v;
   const MatchBoard& b;
   const BoardPlayer& he;
@@ -96,20 +103,11 @@ class Judge {
   int32_t skip_punches = -1;
 };
 
-// Whether the ball flies over his reach within the next second or so. 0x1405082D0
-bool Judge::high_flight() const {
-  const float over = static_cast<float>(he.height_cm) * 0.01f / 1.8f * 2.585f + 0.1f;
-  for (int32_t n = 0; ball(n).y <= over;) {
-    if ((n += rate / 6) > second) return false;
-  }
-  return true;
-}
-
 // 0x140A4F720
 int32_t Judge::opponents_near(int32_t frames, float metres) const {
   const auto after = static_cast<float>(frames);
   return static_cast<int32_t>(std::ranges::count_if(b.opponents_of(v.player), [&](const BoardPlayer& o) {
-    return square(he.place.z - (after * o.expected.z + o.place.z)) + square(he.place.x - (after * o.expected.x + o.place.x)) < metres * metres;
+    return square(s.begins.z - (after * o.expected.z + o.place.z)) + square(s.begins.x - (after * o.expected.x + o.place.x)) < metres * metres;
   }));
 }
 
@@ -255,19 +253,26 @@ bool Judge::in_catch() {
   return false;
 }
 
-// 0x140584EA0, 0x140587920
+// 0x140584EA0
+void Judge::rules_out_parry() {
+  if (v.steered && s.owner) {
+    plan.parrying.frame = rate / 3, plan.parrying.settled = parry_closed = true;
+  } else if (6500.0f / (s.rate * 3600.0f) > ball_step(start) && (!s.saving || opponent_frames() <= s.rate * 1.25f)) {
+    parry_closed = true;
+  }
+}
+// 0x140587920
+void Judge::rules_out_punch() {
+  if (stays_high(b, v.player) ? opponents_near(rate / 4, 7.0f) == 0 : opponents_near(0, 9.0f) == 0) punch_closed = true;
+}
+
 void Judge::rules_out() {
   if (v.thorough && !v.own_touch_last && opponent_frames() > static_cast<float>(v.last) + s.rate * 0.6f && he.work != kPresses) parry_closed = punch_closed = true;
 
   if (in_catch()) catch_closed = plan.catching.settled = true;
   else if (outside_area()) catch_closed = true;
   else close = waits_for_slow_ball();
-  if (v.steered && s.owner) {
-    plan.parrying.frame = rate / 3, plan.parrying.settled = parry_closed = true;
-  } else if (6500.0f / (s.rate * 3600.0f) > ball_step(0) && (!s.saving || opponent_frames() <= s.rate * 1.25f)) {
-    parry_closed = true;
-  }
-  if (high_flight() ? opponents_near(rate / 4, 7.0f) == 0 : opponents_near(0, 9.0f) == 0) punch_closed = true;
+  rules_out_parry(), rules_out_punch();
 }
 
 bool Judge::waits_for_slow_ball() {
@@ -357,7 +362,7 @@ bool Judge::catch_at(int32_t n, bool no_close, bool no_plain, bool no_other) {
   if (no_plain) return false;
   const bool can = ask(SaveKind::catches, n);
   if (!can && trial.spare < 0) return false;
-  if (v.holds_line && !within(trial.clip, 1363, 1365)) return false;
+  if (v.marks_before.holds_line && !within(trial.clip, 1363, 1365)) return false;
   if (!can) {
     const bool time = trial.spare + start > v.reaction;
     if (time && trial.why_not == 0) return has_time(true);
@@ -432,27 +437,27 @@ bool Judge::parry_at(int32_t n, bool no_scoop, bool no_parry) {
   if (!no_scoop && scoop_fits && ask(SaveKind::scoops_out, n)) {
     const Vec3 step = s.ball.step(0, s.rate);
     const bool from_behind = off(math::direction_degrees(step)) > 150.0f;
-    const float home = angle(to(v.looks_at), wrapped_degrees(s.from_own_goal + 180.0f));
+    const float home = angle(to_from_here(v.looks_at), wrapped_degrees(s.from_own_goal + 180.0f));
     const SaveClass& w = trial.wanted;
     const bool fits = w.reach > 0 || ((w.depth < 2 || !from_behind || (fast <= 55.0f && home <= 120.0f)) &&
                                       (w.depth != 0 || !within(w.height, 2, 4) || !from_behind || home <= 120.0f || step.y >= 0.025f));
     if (fits && v.reaction <= 0 && (p.frame <= 0 || p.scoops)) {
-      p.frame = n, p.scoops = parry_closed = true, parry_waits = false;
+      p.frame = n - start, p.scoops = parry_closed = true, parry_waits = false;
       return true;
     }
   }
-  const float now = turn(s.facing, to(ball(0)));
-  if (std::fabs(now) > 80.0f && std::fabs(now) < 100.0f && (now >= 0.0f) == (turn(s.facing, way) >= 0.0f)) return false;
+  const float now = turn(s.begins_facing, to(ball(0)));
+  if (std::fabs(now) > 80.0f && std::fabs(now) < 100.0f && (now >= 0.0f) == (turn(s.begins_facing, way) >= 0.0f)) return false;
   if (no_parry) return false;
   if (!ask(SaveKind::deflects, n)) {
-    if (trial.spare < 0 || trial.spare <= v.reaction) return false;
+    if (trial.spare < 0 || trial.spare + start <= v.reaction) return false;
     if (trial.why_not == 0) {
       if (!parry_waits || p.frame <= -1 || off(way) <= 40.0f) parry_waits = true, p.frame = trial.spare;
       parry_closed = true;
     } else if (parry_waits) {
       if (trial.why_not == 1) {
         if (n > rate) parry_closed = true;
-      } else if ((trial.why_not == 2 || trial.why_not == 4) && n > rate / 2 && trial.spare > rate / 4 && fast > own_kmh() && far_from(s.begins, ball(n + 1)) >= far_from(s.begins, there)) {
+      } else if ((trial.why_not == 2 || trial.why_not == 4) && n > rate / 2 && trial.spare > rate / 4 && fast > own_kmh() && far_from(he.place, ball(n + 1)) >= far_from(he.place, there)) {
         parry_closed = true;
       }
     }
@@ -461,13 +466,13 @@ bool Judge::parry_at(int32_t n, bool no_scoop, bool no_parry) {
   if (trial.spare < 0 || v.reaction > 0) return false;
   const int32_t before = p.frame;
   const bool waited = parry_waits;
-  p.frame = n, parry_waits = trial.spare > 1 || trial.steps_first;
+  p.frame = n - start, parry_waits = trial.spare > 1 || trial.steps_first;
   if (parry_waits) return false;
   if (trial.awkward) return parry_closed = true;
   // Between him and the post on that side: from where he can still wait until the ball is nearer.
   const float across = off(way), out = v.sight.attack_side == -1.0f ? 270.0f : 90.0f, own_line = -v.sight.attack_side * pitch.goal.line, posts = pitch.goal.half_width;
   float post = there.z - s.begins.z >= 0.0f ? posts : -posts;
-  if (off(out) <= 90.0f) post = turn(s.facing, way) >= 0.0f ? -(v.sight.attack_side * posts) : v.sight.attack_side * posts;
+  if (off(out) <= 90.0f) post = turn(s.begins_facing, way) >= 0.0f ? -(v.sight.attack_side * posts) : v.sight.attack_side * posts;
   const float to_post = turn(out, to({own_line, 0.0f, post})), next = turn(out, to(ball(n < kLast ? n + 1 : n)));
   if (next * to_post > 0.0f) {
     if (fast > 80.0f && std::fabs(to_post) > std::fabs(next) + 30.0f && across < 60.0f) return false;
@@ -495,29 +500,29 @@ void Judge::tries_parry(int32_t n, int32_t where) {
 bool Judge::punch_at(int32_t n) {
   SavePlan::Way& p = plan.punching;
   const Vec3& there = ball(n);
-  const float own_line = -v.sight.attack_side * pitch.goal.line, posts = pitch.goal.half_width, way = to(there);
-  const float left = to({own_line, 0.0f, posts}), right = to({own_line, 0.0f, -posts});
-  if (s.begins.x >= 0.0f ? way > left && right > way : way > right && left > way) return false;   // behind him, in the goal
+  const float own_line = -v.sight.attack_side * pitch.goal.line, posts = pitch.goal.half_width, way = to_from_here(there);
+  const float left = to_from_here({own_line, 0.0f, posts}), right = to_from_here({own_line, 0.0f, -posts});
+  if (he.place.x >= 0.0f ? way > left && right > way : way > right && left > way) return false;   // behind him, in the goal
   if (length(s.ball.velocity) * 3.6f > 90.0f) return false;
   if (ask(SaveKind::punches, n)) {
     if (trial.spare < 0 || v.reaction > 0) return false;
     punch_waits = false;
-    if (!within(p.frame, 0, kLast) || std::fabs(there.z) > std::fabs(ball(p.frame).z)) p.frame = n;
+    if (!within(p.frame, 0, kLast) || std::fabs(ball(n - start).z) > std::fabs(ball(p.frame).z)) p.frame = n - start;
     const float goes = trial.parried_to, nearest = s.nearest_opponent.value_or(-1.0f);
     if (nearest > 1.8f) {   // there is room: only out of the middle and away from the goal
       if (s.begins.z >= 0.0f ? goes > 90.0f && goes < 270.0f : goes < 90.0f || goes > 270.0f) return false;
       if (s.begins.x < 0.0f ? goes > 180.0f : goes < 180.0f) return false;
     }
-    if (!(nearest <= 5.0f) && !(far_from(s.begins, there) <= 1.9599999f)) return false;
+    if (!(nearest <= 5.0f) && !(far_from(he.place, there) <= 1.9599999f)) return false;
     if (!(height(6) < there.y) && !(std::fabs(turn(v.nearest_way, goes)) >= 20.0f)) return false;
-    p.frame = n;
+    p.frame = n - start;
     return punch_closed = true;
   }
   if (trial.spare < 0) return false;
   const float then = ball(n + 1).y;
   if (trial.why_not == 8 && (then > 4.0f || (std::fabs(then - there.y) < kBallWidth / 2.0f && then > 3.5f))) skip_punches = 2;
-  if (trial.spare > v.reaction && within(trial.why_not, 0, 1)) {
-    p.frame = n, punch_waits = punch_closed = true;
+  if (trial.spare + start > v.reaction && within(trial.why_not, 0, 1)) {
+    p.frame = n - start, punch_waits = punch_closed = true;
     return false;
   }
   if (!within(trial.why_not, 4, 5) && !within(trial.why_not, 10, 11)) return false;
@@ -539,7 +544,7 @@ void Judge::tries_punch(int32_t n, int32_t where) {
 SavePlan Judge::look() {
   rules_out();
   if (catch_closed && parry_closed && punch_closed) return plan;
-  const float highest = v.one_height > 0 && v.only_low ? height(4) : 100.0f, lowest = v.one_height > 0 && v.only_high ? height(2) : -100.0f;
+  const float highest = v.marks.one_height > 0 && v.marks.only_low ? height(4) : 100.0f, lowest = v.marks.one_height > 0 && v.marks.only_high ? height(2) : -100.0f;
   const bool in_a_hurry = !v.thorough && last < rate / 2;
   if (!in_a_hurry) {
     for (int32_t n = 0; n < first; ++n) {
@@ -575,28 +580,26 @@ SavePlan Judge::look() {
   return plan;
 }
 
-LaterCatch Judge::look_later(int32_t waits, int32_t until) {
+LaterCatch Judge::look_later(const SaveFrom& from, int32_t waits, int32_t until) {
   LaterCatch out;
   SavePlan::Catch& c = plan.catching;
-  start = s.now = waits, s.at_pace = true, s.begins = plus(he.place, static_cast<float>(waits), he.step);
-  const auto answer = [&](bool can) { return out.can = can, out.frame = c.frame, out; };
+  begins_from(from, waits), s.at_pace = true;
+  const auto answer = [&](bool can) { return out.can = can, out.frame = c.frame, out.meets = c.meets, out; };
   if (in_catch()) return answer(true);
   if (outside_area()) return answer(false);
   const float flight = angle(s.facing, math::direction_degrees(s.ball.velocity));
-  if ((length(s.ball.velocity) * 3.6f < 25.0f || flight > 90.0f) && (v.asked_gait > 1 || own_kmh() > 5.0f)) {
+  if ((length(s.ball.velocity) * 3.6f < 25.0f || flight > 90.0f) && (from.gait > 1 || kmh(length(from.step)) > 5.0f)) {
     if (s.rate * 2.0f > opponent_frames()) close = hurried = true;
     else close = off(to(ball(start))) > 15.0f || flight < 10.0f || (flight < 150.0f && flight > 60.0f);
   }
   for (int32_t n = 0; n < first; ++n) {
     if (beaten_at(n) && !penalty_kick()) return out.beaten = true, answer(false);
   }
-  const bool one_height = v.one_height - 1 > std::max(0, waits);
-  const float highest = one_height && v.only_low ? height(4) : 100.0f, lowest = one_height && v.only_high ? height(2) : -100.0f;
   for (int32_t n = start + first; n < start + until && n <= kLast; ++n) {
     const Vec3& there = ball(n);
     const float x = std::fabs(there.x);
     if (x > pitch.goal.line) break;
-    if (pitch.penalty_area_x + 0.5f > x || std::fabs(there.z) > pitch.penalty_area_half_width || there.y > highest || lowest > there.y) continue;
+    if (pitch.penalty_area_x + 0.5f > x || std::fabs(there.z) > pitch.penalty_area_half_width || there.y > highest() || lowest() > there.y) continue;
     if (c.frame > -1 && off(to(there)) > 60.0f) break;
     if (he.work != kPresses && beaten_at(n) && !penalty_kick()) {
       if (!catch_waits && c.frame >= 0) return answer(true);
@@ -610,6 +613,45 @@ LaterCatch Judge::look_later(int32_t waits, int32_t until) {
     if (catch_closed) return answer(has && !catch_waits);
   }
   return answer(!catch_waits);
+}
+
+SaveChance Judge::parry_later(const SaveFrom& from, int32_t waits, int32_t until) {
+  const SavePlan::Parry& p = plan.parrying;
+  begins_from(from, waits), rules_out_parry();
+  if (parry_closed) return {p.settled, p.frame};
+  for (int32_t n = start + first; n < start + until && n <= kLast; ++n) {
+    const Vec3& there = ball(n);
+    const float x = std::fabs(there.x);
+    if (pitch.penalty_area_x + 3.0f > x || std::fabs(there.z) > pitch.penalty_area_half_width - 3.0f) continue;
+    if (x > pitch.goal.line) break;
+    scoop_fits = false;
+    if (there.y > highest() || lowest() > there.y || !parry_makes_sense(n)) continue;
+    if (!plan.beaten && beaten_at(n)) {
+      plan.beaten = true;
+      if (!penalty_kick()) {
+        if (!parry_waits && p.frame >= 0) return {true, p.frame};
+        if (parry_waits && (n >= 5 * rate / 8 || there.y <= height(2))) return {false, p.frame};
+      }
+    }
+    s.seen = seen_ball(v.sight, there);
+    const bool no_scoop = !scoop_fits || not_worth(SaveKind::scoops_out, n, 0, false, false), no_parry = not_worth(SaveKind::deflects, n, 0, false, false);
+    const bool has = !(no_scoop && no_parry) && parry_at(n, no_scoop, no_parry);
+    if (parry_closed) return {has && !parry_waits, p.frame};
+  }
+  return {!parry_waits, p.frame};
+}
+
+SaveChance Judge::punch_later(const SaveFrom& from, int32_t waits, int32_t until) {
+  begins_from(from, waits), rules_out_punch();
+  if (punch_closed) return {};
+  for (int32_t n = start + first; n < start + until && n <= kLast; ++n) {
+    const Vec3& there = ball(n);
+    if (pitch.penalty_area_x + 0.5f > std::fabs(there.x) || std::fabs(there.z) > pitch.penalty_area_half_width || height(2) > there.y || not_worth(SaveKind::punches, n, 0, false, false)) continue;
+    s.seen = seen_ball(v.sight, there);
+    const bool has = punch_at(n);
+    if (punch_closed) return {has, plan.punching.frame};
+  }
+  return {false, plan.punching.frame};
 }
 
 // Somebody stands where the ball comes to him, and gets up to it. 0x140A4FF30
@@ -667,9 +709,23 @@ SaveChance Judge::look_for_tackle() {
 }  // namespace
 
 SavePlan judge_saves(const SaveSituation& s, const SaveJudgeView& view) { return Judge(s, view).look(); }
-LaterCatch judge_later_catch(const SaveSituation& s, const SaveJudgeView& view, int32_t waits, int32_t last) { return Judge(s, view).look_later(waits, last); }
+SaveFrom goes_on(const SaveSituation& s, const SaveJudgeView& view, int32_t waits) {
+  const BoardPlayer& he = view.board.players.at(static_cast<size_t>(view.player));
+  return {plus(he.place, static_cast<float>(waits), he.step), he.expected, s.facing, view.asked_gait};
+}
+LaterCatch judge_later_catch(const SaveSituation& s, const SaveJudgeView& view, const SaveFrom& from, int32_t waits, int32_t last) { return Judge(s, view).look_later(from, waits, last); }
+SaveChance judge_later_parry(const SaveSituation& s, const SaveJudgeView& view, const SaveFrom& from, int32_t waits, int32_t last) { return Judge(s, view).parry_later(from, waits, last); }
+SaveChance judge_later_punch(const SaveSituation& s, const SaveJudgeView& view, const SaveFrom& from, int32_t waits, int32_t last) { return Judge(s, view).punch_later(from, waits, last); }
 SaveChance judge_tackle(const SaveSituation& s, const SaveJudgeView& view) { return Judge(s, view).look_for_tackle(); }
 bool others_first(const SaveSituation& s, const SaveJudgeView& view) { return Judge(s, view).others_first(); }
+bool stays_high(const MatchBoard& board, int32_t player) {
+  const float over = static_cast<float>(board.players.at(static_cast<size_t>(player)).height_cm) * 0.01f / 1.8f * kBodyHeights[11] + 0.1f;
+  const auto second = static_cast<int32_t>(board.rate), last = static_cast<int32_t>(board.rate * 1.1f);
+  for (int32_t n = 0; board.ball.point(n).position.y <= over;) {
+    if ((n += second / 6) > last) return false;
+  }
+  return true;
+}
 
 SeenBall seen_ball(const KeeperSight& he, const Vec3& ball) {
   const PitchMeasures& pitch = he.pitch;

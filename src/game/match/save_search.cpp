@@ -37,10 +37,10 @@ struct Look {
 Look look_at(const SaveSituation& s, bool runs_out, bool commits) {
   Look look;
   const bool exactly = commits || s.kind == SaveKind::blocks || s.late_block;
-  look.ball = exactly ? in_his_axes(s.meets - s.begins, s.facing) : s.seen.place;
+  look.ball = exactly ? in_his_axes(s.meets - s.begins, s.begins_facing) : s.seen.place;
   look.height = exactly ? save_height(look.ball.y, s.body) : s.seen.part;
-  look.step = in_his_axes(s.step, s.facing);
-  look.from_flight = turn(s.facing, s.ball_flight);
+  look.step = in_his_axes(s.step, s.begins_facing);
+  look.from_flight = turn(s.begins_facing, s.ball_flight);
   look.kmh = ball_kmh(s, s.until + 1);
   const float off_flight = std::fabs(look.from_flight);
   look.flags = save_flags(s, {0, look.height, 0}, {look.ball, off_flight, look.kmh, kmh_from(look.step.x, s.rate), runs_out});
@@ -112,7 +112,7 @@ class Search {
 };
 
 StepSituation Search::step_situation() const {
-  return {.animation = s.animation, .kind = s.kind, .no_steps = s.no_steps, .place = s.place, .begins = s.begins, .step = s.step, .ball = s.meets, .head = s.head_at, .facing = s.facing, .body_facing = s.body_facing,
+  return {.animation = s.animation, .kind = s.kind, .no_steps = s.no_steps, .place = s.place, .begins = s.begins, .step = s.step, .ball = s.meets, .head = s.head_at, .facing = s.facing, .begins_facing = s.begins_facing, .body_facing = s.body_facing,
           .recent_step = s.recent_step, .ahead_kmh = c.ahead_kmh, .aside_kmh = c.aside_kmh, .clip = s.clip, .body = s.body, .skill = save_skill(s, s.late_block ? 1 : 0), .half_length = s.half_length, .frames = s.until,
           .close = s.close, .other_close = s.other_close, .rate = s.rate, .wanted = c.wanted, .flags = c.flags, .turn = c.turn, .new_facing = c.wanted_facing,
           .from_start = c.ball_from_start, .from_turned = c.ball_turned};
@@ -148,7 +148,7 @@ void Search::go_on_from_step(int32_t clip_before) {
     if (is(SaveKind::catches)) most = has(flags_, turns_away) ? 25.0f : has(flags_, turns_first) ? std::fabs(look_.turn.turn) / 10.0f + 20.0f : 15.0f;
     c.step.facing = wrapped_degrees(turned_towards(c.step.facing, c.dive_facing, most));
   }
-  ball_ = turned_by(look_.ball, turn_between(s.facing, c.step.facing) * -1.0f) - in_his_axes(c.step.way, c.step.facing);
+  ball_ = turned_by(look_.ball, turn_between(s.begins_facing, c.step.facing) * -1.0f) - in_his_axes(c.step.way, c.step.facing);
   c.ball_after_step = ball_;
   settle_class(s, ball_, wanted_, flags_);
   const bool turns = has(flags_, turns_first);
@@ -167,9 +167,9 @@ void Search::go_on_from_here() {
   if (!look_.at_ball && !is(SaveKind::punches)) {
     float to = wrapped_degrees(save_facing(s));
     if (c.nearest != kNone) to = wrapped_degrees(turned_towards(look_.turn.facing, c.dive_facing, is(SaveKind::catches) ? 15.0f : 10.0f));
-    ball_ = turned_by(ball_, turn(s.facing, to) * -1.0f);
+    ball_ = turned_by(ball_, turn(s.begins_facing, to) * -1.0f);
   } else if (c.nearest != kNone) {
-    ball_ = turned_by(ball_, limited(turn(s.facing, wrapped_degrees(c.dive_facing)), -20.0f, 20.0f) * -1.0f);
+    ball_ = turned_by(ball_, limited(turn(s.begins_facing, wrapped_degrees(c.dive_facing)), -20.0f, 20.0f) * -1.0f);
   }
   settle_class(s, ball_, wanted_, flags_);
 }
@@ -178,7 +178,7 @@ void Search::straighten_class() {
   if (s.close || look_.at_ball) clear(no_time), wanted_.reach = 0, wanted_.depth = 2;
   if (wanted_.reach == 0) {
     if (one_of(code_, {24, 35, 37, 38})) wanted_.reach = 1;
-    else if (wanted_.depth >= 1 && std::fabs(turn(s.facing, direction(s.begins, s.ball.point(s.now + 1).position))) < 45.0f && std::fabs(turn(s.facing, s.ball_flight)) < 45.0f) clear(turns_first);
+    else if (wanted_.depth >= 1 && std::fabs(turn(s.begins_facing, direction(s.begins, s.ball.point(s.now + 1).position))) < 45.0f && std::fabs(turn(s.begins_facing, s.ball_flight)) < 45.0f) clear(turns_first);
   }
   if (s.clip == 2013 && wanted_.reach == 0) wanted_.reach = wanted_.depth <= 1;
 }
@@ -596,7 +596,7 @@ SaveChoice find_save(const SaveSituation& s, bool runs_out, bool commits) {
     // Turned so that the hands of the movement point at the ball.
     const float hands = math::direction_degrees(ball_from_start(s.animation, c.nearest, has(first.flags, mirrored), 0, s.body));
     const bool steps = first.step.frames > 0;
-    c.dive_facing = wrapped_degrees(turn(hands, math::direction_degrees(steps ? first.ball_after_step : first.ball_from_start)) + (steps ? first.step.facing : s.facing));
+    c.dive_facing = wrapped_degrees(turn(hands, math::direction_degrees(steps ? first.ball_after_step : first.ball_from_start)) + (steps ? first.step.facing : s.begins_facing));
   }
   c.step.clip = first.step.clip;
   if (s.body * -0.5f > first.ball_after_step.z) look.flags |= bit(ball_behind);

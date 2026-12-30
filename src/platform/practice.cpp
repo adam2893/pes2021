@@ -54,7 +54,7 @@ Practice::Practice(const std::string& data_dir, const PlayerTraits& traits, uint
       ground_(files_, match_tuning_, kPitch), setting_{animation_, moving_, dribbling_, trapping_, skills_, ground_.ball, ground_.stadium.world, kicking_, decode_kick_gauge(match_tuning_["pes15Test.o"]), gestures_, contacts_, decode_tackle_constants(player_tuning_["tackle.o"]), decode_slide_constants(player_tuning_["sliding.o"]), decode_duel_constants(team_tuning_["pairAnime.o"]), decode_dodge_constants(player_tuning_["tackle.o"], match_tuning_["pes15Test.o"]), decode_press_constants(match_tuning_["pes15Test.o"]), decode_block_constants(player_tuning_["block.o"]), decode_save_constants(player_tuning_["gk.o"])},
       match_{.pitch = kPitch, .rate = kRate}, state_(std::make_unique<MatchState>()), published_(std::make_unique<MatchState>()) {
   traits_[kPlayer] = traits;
-  for (uint32_t n = 0; const int player : kAll) state_->random[static_cast<size_t>(player)] = MatchRandom{seed + n++};
+  for (uint32_t n = 0; const int player : {kPlayer, kOpponent, kKeeper}) state_->random[static_cast<size_t>(player)] = MatchRandom{seed + n++};
 }
 
 void Practice::place(int player, const Vec3& place, float facing, const PlayerTraits& traits) {
@@ -92,6 +92,15 @@ PlayerFrame Practice::frame(const Pad& pad, PlayerOrder* order, const Pad& oppon
   match.frame = match.phase_frames = static_cast<int32_t>(state_->frame);
   settle_possession(*state_, match, setting_);
   look_ahead(*state_, traits_, match, setting_);
+  std::array<PlayerDecision, 22> decisions;
+  for (const int player : kAll) {
+    if (!plays(player)) continue;
+    const size_t i = static_cast<size_t>(player);
+    decisions[i] = player == kKeeper ? keeper_order(*state_, player, traits_, match, setting_, kLevel) : steer_player(*state_, player, player == kPlayer ? pad : opponent, traits_[i], match, setting_);
+  }
+  renew_plans(*state_, traits_, match, setting_);
+  if (order) *order = decisions[kPlayer].order;
+  settle_side(*state_, match);
   *published_ = *state_;
   const PlayerContacts contacts(*published_, traits_, match, setting_);
   PlayersInTurn turns(*state_);
@@ -101,13 +110,8 @@ PlayerFrame Practice::frame(const Pad& pad, PlayerOrder* order, const Pad& oppon
     const size_t i = static_cast<size_t>(player);
     const std::optional<StaggerSituation> hit = contacts.judge(player);
     const StaggerSituation* by = hit ? &*hit : nullptr;
-    if (player == kKeeper) {
-      const KeeperOrder own = keeper_order(*state_, player, traits_, match, setting_, kLevel);
-      move_player_frame(*state_, player, own.order, traits_[i], match, setting_, by);
-    } else {
-      const PlayerFrame out = steer_player_frame(*state_, player, player == kPlayer ? pad : opponent, traits_[i], match, setting_, player == kPlayer ? order : nullptr, by);
-      if (player == kPlayer) played = out;
-    }
+    const PlayerFrame out = player == kKeeper ? move_player_frame(*state_, player, decisions[i].order, traits_[i], match, setting_, by) : follow_command(*state_, player, decisions[i], traits_[i], match, setting_, by);
+    if (player == kPlayer) played = out;
     turns.acted(player, *published_);
   }
   turns.all_acted();

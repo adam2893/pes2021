@@ -25,7 +25,7 @@ sys.path[:0] = [HERE, os.path.join(HERE, '..', 'oracle')]
 
 UNITS, BOARD, OWN, TOUCHES, RATE = 0x1436F3FC0, 0x140457070, 0x1406D9010, 0x140425010, 0x141E532E0
 PLAN = '9f3f'      # as the port keeps it: at, newest, at_run (each x, y, z), then the numbers
-RESULT = struct.Struct('<3f10i' + 22 * '9f3if4i')
+RESULT = struct.Struct('<3f10i' + 22 * '9f3if4i3f')
 CROSS, NOBODY = 19, 255
 
 
@@ -120,8 +120,8 @@ def compare(library: str, recording: str, *choices: str) -> int:
             if not same and lines > 0 and only < 0:
                 lines -= 1; print(now['frame'], name, 'original', now['next'], now['jumped'], now['waited'], after['side'], after['first'], 'port', (first_0, first_1), (round(x, 2), round(z, 2), player, expected, jumped, waited, side))
         for p in range(22):
-            at, newest, at_run = (rest[17 * p + 3 * i:17 * p + 3 * i + 3] for i in range(3))
-            frames_, run_frames, soon, listed, how, with_opponent, fooled, known = rest[17 * p + 9:17 * p + 17]
+            at, newest, at_run = (rest[20 * p + 3 * i:20 * p + 3 * i + 3] for i in range(3))
+            frames_, run_frames, soon, listed, how, with_opponent, fooled, known = rest[20 * p + 9:20 * p + 17]
             he, was = after['players'][p], now['players'][p]
             looked = he['newest'] != was['newest'] or he['frames'] != was['frames'] or he['soon'] != was['soon']
             ours = tuple(newest) != was['newest'] or soon != was['soon']

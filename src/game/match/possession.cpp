@@ -140,7 +140,7 @@ int32_t side_with_ball(const MatchState& state, const MoveMatch& match) {
 }
 }  // namespace
 
-void remember_ball(MatchState& state, const MoveMatch& match) {
+void remember_ball(MatchState& state) {
   const BallControl& control = state.control;
   auto& [touches, runs, side] = state.history;
   const bool touched = (on_pitch(control.touch_player) || control.touch_kind != 0) && (touches[0].player != control.touch_player || touches[0].frame != control.touch_frame);
@@ -213,7 +213,7 @@ void take_from_owner(MatchState& state, const MoveMatch& match, const PlayerSett
 
 void settle_possession(MatchState& state, const MoveMatch& match, const PlayerSetting& setting) {
   take_from_owner(state, match, setting);
-  remember_ball(state, match);
+  remember_ball(state);
 }
 
 }  // namespace pes::match

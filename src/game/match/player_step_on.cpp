@@ -20,7 +20,7 @@ std::optional<float> StepOn::begin(BodyOrder& body, float fade, float speed) con
   Vec3 target = next.target;
   const Vec3 ball = clip.ball_in(clip.frames(20));
   float near = 1.5f;
-  if (!by_user && clip.owner() && level(motion.position, ball) < 5.0f) {
+  if (!by_user && level(motion.position, ball) < (around.kept.nearest(around.player > 10) == around.player ? 5.0f : 1.5f)) {
     target = ball;
     if (level(motion.position, clip.ball_in(clip.frames(60))) > 1.5f) near = 0.75f;
   }

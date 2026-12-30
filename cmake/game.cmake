@@ -37,6 +37,8 @@ add_library(pes_game STATIC
   src/game/match/hands_law.cpp
   src/game/match/ground_pass.cpp
   src/game/match/kick_ability.cpp
+  src/game/match/kept_distances.cpp
+  src/game/match/kick_break.cpp
   src/game/match/kick_buttons.cpp
   src/game/match/keeper_kicks.cpp
   src/game/match/kick_choice.cpp

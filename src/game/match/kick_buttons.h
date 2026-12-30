@@ -45,7 +45,7 @@ struct KickMoment {
   bool kicks() const { return is_open_play_kick(action); }
   bool meets_ball() const { return stays(action == kSkillMove); }  // has yet to
   bool keeps_the_word() const { return stays(pretends); }
-  bool has_kicked() const { return sends_ball(action) && touch_frame != 0 && clip_frames >= touch_frame; }
+  bool has_kicked() const { return kicks() && touch_frame != 0 && clip_frames >= touch_frame; }
 
  private:
   // A kick button's word stays with him up to the touch; `before`: only until the frame before it.

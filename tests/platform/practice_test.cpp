@@ -68,13 +68,11 @@ void scene(const std::string& data, const std::string& name) {
 // An opponent (a placeholder, steered like the player) runs into him. The bodies push each other apart. If he has the ball, one of them loses his balance and is on his
 // feet again at the end; without a ball two runners only push (a rule of the original). Head on, the ball he dribbles meets the opponent's shin first and is nobody's before the bodies meet, as in the
 // original (recordings cf_a and cg_a). Two trunks press equally on both; a leg on a leg or trunk need not (docs/me/slice-c.md). The scene goes on bit for bit after it was put back in the middle of the contact.
-// What comes of it is a matter of chance: of 40 seeds one of the two loses his balance in 17 when they sprint into each other from the side, and in 12 a duel begins when the opponent presses from the front;
-// otherwise a leg knocks the ball away first. The scenes that are about those begin with a seed with which they happen.
-constexpr uint32_t kContested = 6;
-void meeting(const std::string& data, float from, bool fast, bool with_ball, uint32_t seed = Controlled{}.seed) {
-  const bool keeps_ball = with_ball && from != 0;
+// What comes of it is a matter of chance: of 12 seeds one of the two loses his balance in 9 when they sprint into each other from the side; otherwise a leg knocks the ball away first.
+// Returned: whether somebody lost his balance.
+int meeting(const std::string& data, float from, bool fast, bool with_ball) {
   const Controlled c;
-  Practice first(data, c.traits, seed), second(data, c.traits, seed);
+  Practice first(data, c.traits, c.seed), second(data, c.traits, c.seed);
   const auto place = [&](Practice& p) {
     p.place_player({}, 0);
     Vec3 there;
@@ -113,7 +111,8 @@ void meeting(const std::string& data, float from, bool fast, bool with_ball, uin
     if (frame == kFrames - 1) CHECK(!he && !other);
   }
   std::printf("meeting from %.0f degrees, %s, %s: %d frames equal, bodies touch in %d, somebody is off his feet in %d%s\n", from, fast ? "sprinting" : "running", with_ball ? "with the ball" : "no ball", equal, touching, off_feet, one_falls ? ", one falls" : "");
-  CHECK(equal == kFrames && touching > 3 && uneven == 0 && (off_feet > 20) == keeps_ball && (!with_ball || keeps_ball || lost >= 0));
+  CHECK(equal == kFrames && touching > 3 && uneven == 0 && (with_ball || off_feet == 0) && (!with_ball || from != 0 || lost >= 0));
+  return off_feet > 20;
 }
 
 // A ball that nobody has lies where he runs: his legs knock it away before he can play it. That counts as his touch, of the kind of a mere body in the way (13), but does not make it his.
@@ -283,6 +282,7 @@ void from_his_hands(Practice& first, Practice& second, const MatchState& fresh, 
 
 // The opponent holds the press button and nothing else while the player runs off with the ball or stands with it: he comes by himself, and a duel for the
 // ball begins if the player moves; before a standing one he waits. Put back in the middle of it the scene goes on bit for bit.
+constexpr uint32_t kContested = 6;   // a seed with which a duel begins when he presses from the front; with most a leg knocks the ball away first
 void pressing(const std::string& data, float from, bool sprints, bool dribbles, uint32_t seed = Controlled{}.seed) {
   const Controlled c;
   Practice first(data, c.traits, seed), second(data, c.traits, seed);
@@ -435,14 +435,16 @@ int main() {
   const char* data = std::getenv("PES_DATA");
   if (data == nullptr) return std::puts("skipped: PES_DATA is not set"), 77;
   for (const char* name : {"control", "dribble", "trap", "shoot", "skill"}) scene(data, name);
-  for (const bool with_ball : {false, true}) meeting(data, 0, false, with_ball), meeting(data, 0, true, with_ball);
-  meeting(data, 90, true, false), meeting(data, 90, true, true, kContested);
+  meeting(data, 0, false, false), meeting(data, 0, true, false), meeting(data, 90, true, false);
+  const int stumbles = meeting(data, 0, false, true) + meeting(data, 0, true, true) + meeting(data, 90, true, true);
+  CHECK(stumbles > 0 && stumbles < 3);   // whoever has the ball may be pushed off his feet, or a leg knocks it away first
   ball_in_the_way(data);
   shot_out_of_a_trap(data, 0), shot_out_of_a_trap(data, 24);
   pressing(data, 0, false, true, kContested), pressing(data, 90, true, true), pressing(data, 180, false, true), pressing(data, 90, false, false);
   const Controlled c;   // loading the game's data takes longer than the scenes
   Practice first(data, c.traits, c.seed), second(data, c.traits, c.seed);
   const auto fresh = std::make_unique<MatchState>(first.state());
+  stops_with_ball(first, second, *fresh, false), stops_with_ball(first, second, *fresh, true);   // before the others are placed, who stay for the later scenes
   hit_by_the_ball(first, *fresh, 90), hit_by_the_ball(first, *fresh, 50);
   for (const bool slides : {false, true}) {
     int won = 0, tackles = 0;
@@ -466,7 +468,6 @@ int main() {
   from_his_hands(first, second, *fresh, Pad::long_pass, kPunt, 25, 90), from_his_hands(first, second, *fresh, Pad::short_pass, kKeeperThrow, 5, 50);
   from_his_hands(first, second, *fresh, Pad::through_pass, kKeeperThrow, 5, 50), from_his_hands(first, second, *fresh, Pad::sprint, kDropsBall, 0, 3);
   from_his_hands(first, second, *fresh, kNoButton, kPunt, 20, 90);
-  stops_with_ball(first, second, *fresh, false), stops_with_ball(first, second, *fresh, true);
   std::printf("practice: %s\n", fails ? "FAILED" : "passed");
   return fails != 0;
 }

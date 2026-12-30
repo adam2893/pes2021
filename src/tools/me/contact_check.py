@@ -27,6 +27,7 @@ from unicorn.x86_const import UC_X86_REG_R14, UC_X86_REG_RSI, UC_X86_REG_XMM0, U
 
 from command_check import REGISTRY, MatchFrames, compare, into_a_frame, pesemu
 from match_frames import PLAYERS
+from outdated_board import OutdatedBoard
 
 SHARE, PUSH, STANCE, JUDGE, NOTICE, BALL_HITS, OUTER, BEGIN, CANCEL, POSSESSION = 0x140A6D670, 0x1408C31C0, 0x1406F6CE0, 0x140842D20, 0x1408440F0, 0x140843E60, 0x140844CB0, 0x14072F3B0, 0x1406AF8E0, 0x140A19290
 ACTIONS = (2, 2, 4, 4, 7, 9, 13, 15, 16, 17, 21, 72, 52)
@@ -43,6 +44,7 @@ class Bodies:
         self.holder, self.teams = m.pointer(self.shared + 24) + 155676, [m.pointer(self.registry + 40 * (161 + team)) for team in (0, 1)]
         self.rate = 54.0                         # frames a second, of every image so far
         self.owner, self.near = 255, [255, 255]
+        self.board = OutdatedBoard(m)
 
     def put(self, at: int, kind: str, *values) -> None: self.m.write(at, struct.pack('<' + kind, *values))
 
@@ -788,7 +790,7 @@ def possession(library: str, exe: str, image: str, crt: str, count: str, seed: s
         put(bodies.holder, 'i', p), put(touch, 'i', kind), m.write(touch + 4, ids[by] if by < 22 else struct.pack('<2i', 2, 255))
         put(touch + 16, 'i', struct.unpack('<i', m.read(info + 4504, 4))[0] - since), put(touch + 86, '3h', *recorded), put(touch + 92, '3h', *recorded_before), m.write(before + 4, ids[earlier])
         put(ball + 10568, '3f', *flight), put(ball + 136 + 40 * int(bodies.rate * 0.2 + 0.5), '3f', *soon)
-        put(lists + 149438 + p, 'B', 0), put(lists + 149264 + 88 * (p > 10), 'f', away(place, now))
+        put(lists + 149438 + p, 'B', 0), put(lists + 149264 + 88 * (p > 10), 'f', kept := f32(away(place, now) * pick((1, 1, r.uniform(0.6, 1.5)))))
         for there, q, where in ((others[0][0], rivals[0], lists + 142924 + 200 * p + 88 * (p < 11)), (others[1][0], rivals[1], lists + 149260 + 88 * (p < 11))): put(where, 'i', q if there else 255)
         # one who presses, or runs to where he means to meet the ball
         data = lambda q: m.pointer(bodies.registry + 40 * 0xBF + 40 * q)
@@ -812,7 +814,7 @@ def possession(library: str, exe: str, image: str, crt: str, count: str, seed: s
         done = m.call(POSSESSION, me, order, given_to)
         if not done.ok: sys.exit('the original stopped: ' + done.stop)
         lost = struct.unpack('<i', m.read(order, 4))[0] == 255
-        given = struct.pack('<5i2f', action, frame, touches, lets_go, gait, facing, way) + b''.join(struct.pack('<3f', *v) for v in (place, step, now, after)) + struct.pack('<6i', by == p, met, kind == 13, by == p, by != p and by < 22 and (by < 11) == (p < 11), earlier == p)
+        given = struct.pack('<5i2f', action, frame, touches, lets_go, gait, facing, way) + b''.join(struct.pack('<3f', *v) for v in (place, step, now, after)) + struct.pack('<if5i', by == p, kept, met, kind == 13, by == p, by != p and by < 22 and (by < 11) == (p < 11), earlier == p)
         given += struct.pack('<if3f3f3ff', since, abs(f32(speed_of(recorded) - speed_of(recorded_before))), *flight, *soon, *his_place, his_facing)
         given += b''.join(struct.pack('<i3ffi', there, *where, heading_, act_) for there, where, heading_, act_ in others[:2]) + struct.pack('<fi3f3ff2i', bodies.rate, comes, *stands, *meets, heading, frames_, own_frames)
         frames.append((given, struct.pack('<i', lost)))
@@ -820,7 +822,7 @@ def possession(library: str, exe: str, image: str, crt: str, count: str, seed: s
         if comes and far > 1.5: seen['somebody comes', lost] += 1
         if met: seen['met', kind, 'his own' if by == p else 'mate' if by == mate else 'other', lost] += 1
     print(dict(sorted(seen.items(), key=str)))
-    return compare(library, 'possession', [frames], '<5i14f6iif9ff' + 2 * 'i4fi' + 'fi3f3ff2i', '<i', store)
+    return compare(library, 'possession', [frames], '<5i14fif5iif9ff' + 2 * 'i4fi' + 'fi3f3ff2i', '<i', store)
 
 
 def stances(library: str, exe: str, crt: str, store: str, count: str, *images: str) -> int:

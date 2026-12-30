@@ -13,6 +13,7 @@ import struct
 import sys
 
 from command_check import MatchFrames, compare, into_a_frame
+from outdated_board import OutdatedBoard
 from save_check import f32
 from save_judge_check import BOARD
 from way_plan_check import Walks
@@ -29,6 +30,7 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
     into_a_frame(m)
     k, frames, seen, pick = Walks(m, r), [], collections.Counter(), r.choice
     put, lists, info, log, ball, registry, shared = k.bodies.put, k.lists, k.info, k.log, k.ball, k.bodies.registry, k.bodies.shared
+    board = OutdatedBoard(m)
     view, out, runner = m.synthetic('view', 256), m.synthetic('met', 64), m.synthetic('runner', 64)
     for at in (view, out, runner): m.define(at, bytes(64), 'made up', 'made up')
     m.define(view, bytes(256), 'made up', 'made up')
@@ -114,8 +116,6 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
             sign = attack * (1 - 2 * t)
             put(k.squad[t] + 120, 'i', first[t]), put(k.squad[t] + 592, 'fbB', 90.0 if sign > 0 else 270.0, sign, t == has), put(k.squad[t] + 1700, '11i', *[late] * 11), put(k.squad[t] + 41632, '11i', *[58 if sent else 50] * 11)
             put(k.squad[t] + 42312, '4i', *((me, 99, 99, 99) if closes else (99,) * 4)), put(k.squad[t] + 1368, '11i', *marks[11 * t:11 * t + 11]), put(k.squad[t] + 19456, '11i', *(n - keepers[t] % 11 for n in range(11)))
-            order = sorted(range(11 * t, 11 * t + 11), key=lambda p: level(spots[p], place))
-            for i, p in enumerate(order): put(lists + 149260 + 8 * i + 88 * t, 'if', p, f32((spots[p][0] - place[0]) ** 2 + (spots[p][2] - place[2]) ** 2)), put(lists + 149438 + p, 'B', i)
         players = []
         for p in range(22):
             data, state, mind = k.data(p), k.table(6600, p), k.minds[p]
@@ -123,10 +123,11 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
             put(data + 4, 'B', 0), put(data + 8, '3f', *aim[p]), put(data + 1364, 'f', face[p]), put(data + 1372, '3f', *spots[p]), put(data + 1396, '3f', *step[p]), put(data + 1456, 'i', gait[p]), put(data + 1488, 'i', work[p])
             put(data + 264, 'B', 0), put(data + 1012, 'B', 1), put(data + 1020, 'f', pace_kmh)
             put(mind + 32, 'i', plan), put(mind + 300, 'f', goes_on), put(mind + 4775, 'B', size[p]), put(mind + 4796, '3f', *offset), put(mind + 5140, '3f', *before), put(mind + 5152, '3f', *before), put(mind + 5176, 'i', soon[p]), put(mind + 5192, 'i', how)
-            put(mind + 5204, '4B', 0, 0, 0, 3 * low), put(k.stats[p] + 44, 'B', jump[p]), put(k.stats[p] + 49, 'B', size[p]), put(lists + 149460 + 4 * p, 'f', direction(place, spots[p]))
+            put(mind + 5204, '4B', 0, 0, 0, 3 * low), put(k.stats[p] + 44, 'B', jump[p]), put(k.stats[p] + 49, 'B', size[p])
             players.append((*spots[p], *step[p], *aim[p], face[p], action[p], 100, 0, played[p], touch[p], 0, 0, work[p], gait[p], size[p], jump[p]))
         if holder < 22:   # a man with the ball has a route; whether it has an end told apart from it
             put(k.data(holder) + 4, 'B', int(routed)), put(k.data(holder) + 24, '3f', *aim[holder]), put(lists + 141524 + 88 * me + 4 * holder + 5800, 'f', direction(spots[me], spots[holder]))
+        board.fill()
         rival_first = first[1 - side]
         if rival_first < 22: put(lists + 142924 + 200 * me + 178 + rival_first, 'B', 0), put(lists + 142924 + 200 * me + 8 * (11 if rival_first > 10 else 0) + 4, 'f', f32((spots[me][0] - spots[rival_first][0]) ** 2 + (spots[me][2] - spots[rival_first][2]) ** 2))
         put(runner, 'i', me), m.call(VIEW, view, shared, runner, hands, 0), put(view + 104, 'i', pace), put(view + 120, 'i', not_before)

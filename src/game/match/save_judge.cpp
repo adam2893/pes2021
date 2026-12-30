@@ -674,7 +674,7 @@ SaveChance Judge::look_for_tackle() {
   const float to_ball = wrapped_degrees(s.from_ball + 180.0f), flight = math::direction_degrees(s.ball.velocity);
   if (off(to_ball) > 90.0f) return out;
   const int32_t plays = is_player(b.owner) ? b.owner : b.next;
-  const BoardPlayer& who = is_player(plays) ? b.players[static_cast<size_t>(plays)] : *std::ranges::min_element(b.opponents_of(v.player), {}, [&](const BoardPlayer& o) { return far_from(o.place, ball(0)); });
+  const BoardPlayer& who = is_player(plays) ? b.players[static_cast<size_t>(plays)] : b.players[static_cast<size_t>(nearest_to_ball(b, 1 - side_of(v.player)).front())];
   if (who.action == kThirdKick) return out;
   if (somebody_between() || kmh(ball_step(0)) > 70.0f) return out;
   int32_t others = static_cast<int32_t>(opponents[0].frames);

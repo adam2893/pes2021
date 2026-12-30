@@ -134,7 +134,7 @@ int32_t Defender::kicker() const {
 
 // 0x140A0B350
 bool Defender::looks_out() const {
-  if (!s_.constants.on || s_.phase == 2 || level_squared(own_.place, ball(0)) > 100.0f) return false;
+  if (!s_.constants.on || s_.phase == 2 || s_.kept.squared[static_cast<size_t>(s_.player)] > 100.0f) return false;
   if (keeper() && std::fabs(own_.place.x) > s_.pitch.penalty_area_x && s_.pitch.penalty_area_half_width > std::fabs(own_.place.z)) return false;
   if (s_.touch_team == team_of(s_.player) && static_cast<float>(s_.frame - s_.touch_frame) < s_.rate * 0.2f) return false;
   return !s_.own_ball;
@@ -173,7 +173,7 @@ bool Defender::sees_ball(bool& hard) const {
   const bool fast = speed > 70.0f || (s_.work == 60 && s_.touch_kind == kShotAt && speed > 55.0f);
   if (s_.run_frames >= static_cast<int32_t>(s_.rate * (fast ? s_.constants.wait_fast : s_.constants.wait))) return false;
   if (!plain_touch(s_.touch_kind) && s_.touch_team == team_of(s_.player)) return false;
-  const float to_him = direction(ball(0), own_.place);
+  const float to_him = s_.kept.from_ball[static_cast<size_t>(s_.player)];
   if (angle(ball_way(), to_him) > 85.0f || off_front(to_him + 180.0f) > 135.0f) return false;
   const float least = s_.work == 17 ? 20.0f : s_.rate * 0.2f > static_cast<float>(s_.frame - s_.touch_frame) ? 30.0f : 40.0f;
   if (least > ball_kmh() || s_.touch_kind <= 0 || s_.touch_kind > kShotAt) return false;
@@ -530,7 +530,7 @@ BlockMove Defender::move(const View& v, bool forced) {
   const anim::Choice chosen = choices.at(m.row, m.column);
   m.clip = chosen.clip, m.mirrored = chosen.mirrored;
   if (m.clip < 0) return m;
-  const float off_ball = turn(own_.facing, wrapped_degrees(direction(ball(0), own_.place) + 180.0f));
+  const float off_ball = turn(own_.facing, s_.kept.to_ball(s_.player));
   if (v.pace == 2 && m.row == kStandsStill) m.mirrored = !m.mirrored;
   else if (v.pace >= 2 || (v.pace == 1 && std::fabs(turn(own_.facing, direction_degrees(v.flight))) < 120.0f)) m.mirrored = 0.0f > off_ball;
 

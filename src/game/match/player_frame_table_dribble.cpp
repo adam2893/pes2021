@@ -50,10 +50,9 @@ TableDribbleFrame::TableDribbleFrame(MatchState& state, const PlayerOrder& order
 
 // shortcut: no skill move, feint or other command of his waits here. In the original these are the computer's decisions as it publishes them; a user's orders never appear there. Slice D sets them.
 TableSituation TableDribbleFrame::situation() const {
-  const Vec3& ball = s_.ball.point(0).position;
   const TableDribbleMemory& m = action_.table;
   TableSituation t{.dribble = view_};
-  t.ball_to_him = direction(ball, motion_.position), t.ball_distance = level(ball, motion_.position);
+  t.ball_to_him = s_.kept.from_ball[static_cast<size_t>(s_.player)], t.ball_distance = s_.kept.metres(s_.player);
   t.touch_part = state_.control.touch_part;
   t.played = s_.clip_frames, t.seconds = view_.clip_seconds, t.touch = action_.touch, t.glide_extra = view_.glide_extra;
   const float began = m.step == TableStep::playing ? static_cast<float>(m.start_frame) / s_.match.rate : 0.0f;

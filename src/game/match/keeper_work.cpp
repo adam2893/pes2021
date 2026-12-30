@@ -44,7 +44,7 @@ struct Work {
     if (!v.touch.his && std::abs(v.touch.frame - b.frame) <= 1) return true;
     if (v.touch.kind == kShot || comes || w.watchful || (saves() && he.touch < he.played) || !(far >= 42.25f)) return true;
     if (v.asks.from_ball_squared >= 900.0f) return turn_of(9);
-    const float to_him = direction(b.ball.point(0).position, he.place);
+    const float to_him = b.kept.from_ball[static_cast<size_t>(v.asks.player)];
     if (std::fabs(turn_between(to_him, math::direction_degrees(b.ball.step(0, b.rate)))) < 45.0f || std::fabs(turn_between(to_him, math::direction_degrees(he.expected))) > 135.0f) return true;
     return turn_of(9);
   }

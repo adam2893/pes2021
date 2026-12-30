@@ -16,7 +16,7 @@ from command_check import MatchFrames, compare, into_a_frame
 from save_check import SECTION, WORLD, f32
 from keeper_mind_check import GIVEN as MIND_GIVEN, Minds, direction
 
-STEP, TOUCH, HELPED, WAY = 0x140502190, 0x140A3E190, 0x140A55D40, 0x140474C40
+STEP, TOUCH, HELPED = 0x140502190, 0x140A3E190, 0x140A55D40
 HEAD = '<27i17f'
 HE, ONE = struct.calcsize(MIND_GIVEN[:MIND_GIVEN.index('3f3ff5i')]), struct.calcsize('<3f3ff5i')   # in GIVEN: the first player, and the size of each
 MORE = '24i21i12f'
@@ -105,7 +105,7 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
         gait_dribbler = m.read(state_of[dribbler] + 64, 1)[0] if dribbler < 22 else 0
         for p in range(22): put(k.info + 5960 + p, 'B', 1)
         far = square(place, ball)
-        put(lists + 149260, 'if', 0, far), put(lists + 149438, 'B', 0), m.call(WAY, k.ball + 136, lists + 149460, data + 1372)
+        k.bodies.board.fill()
         if toucher < 22: put(lists + 142924 + 200 * toucher, 'if', 0, square(place, players[toucher][:3])), put(lists + 142924 + 200 * toucher + 178, 'B', 0)
         if following < 22: put(lists + 142932 + 88 * (following // 11), 'if', following, square(place, players[following][:3])), put(lists + 142924 + 178 + following, 'B', 1)
         if dribbler < 22: put(lists + 141524 + 5800 + 88 * dribbler, 'f', f32(direction(players[dribbler][:3], place)))

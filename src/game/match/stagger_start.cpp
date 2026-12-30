@@ -167,7 +167,7 @@ float fade_of(const StaggerSituation& s, const anim::MotionInfo& info, int32_t c
 bool may_be_upset(const Interrupted& now, bool falls, const anim::MotionInfo& info, float rate) {
   const int32_t action = now.action;
   if (action == 4) return !one_of(now.clip, {3056, 3082, 3091}) || now.frame < frames_of(6, rate);
-  if (action >= 8 && action <= 10) return may_stagger_in_kick(*now.kick, now.clip, now.shields);
+  if (action >= 8 && action <= 10) return may_stagger_in_kick(*now.kick, now.clip, now.in_the_air);
   if (slides(action)) {
     const auto cancels = info.cancels.of(now.clip);
     const int32_t from = cancels.empty() ? info.ends.at(now.clip).blend_out : (now.step == 4 ? cancels.front() : cancels.back()).frame;

@@ -177,7 +177,7 @@ PlayerOrder order_from(const PlayerCommand& command, const Commanded& player, Co
   return order;
 }
 
-void face_while_stopping(PlayerOrder& asked, CommandKind kind, bool with_ball, const PlayerMovement& motion, float side, const BallPath& ball, const PitchMeasures& pitch) {
+void face_while_stopping(PlayerOrder& asked, CommandKind kind, bool with_ball, const PlayerMovement& motion, float side, float to_goal, const BallPath& ball) {
   constexpr float kAhead = 10.0f, kToGoal = 20.0f, kAside = 20.0f, kAcross = 50.0f;
   if (kind == CommandKind::stops) return;
   Vec3& at = asked.move.look_at;
@@ -185,7 +185,7 @@ void face_while_stopping(PlayerOrder& asked, CommandKind kind, bool with_ball, c
   if (kind == CommandKind::stops_ahead) return asked.looks = 1, go(at, motion.facing, kAhead);
   asked.looks = 2;
   if (!with_ball) return void(at = ball.point(10).position);
-  const float attack = side > 0.0f ? 90.0f : 270.0f, to_goal = math::wrapped_degrees(direction({side * pitch.goal.line, 0, 0}, motion.position) + 180.0f), off = math::turn(attack, to_goal);
+  const float attack = side > 0.0f ? 90.0f : 270.0f, off = math::turn(attack, to_goal);
   go(at, std::fabs(off) > kAcross ? math::wrapped_degrees(attack + std::copysign(90.0f, off)) : std::fabs(off) > kAside ? to_goal : attack, kToGoal);
 }
 
@@ -195,7 +195,7 @@ bool goes_on_waiting(const WaitingOwner& player, const BallPath& ball, float rat
   if (player.slows_down && level(player.step, {}) >= kMoves / rate && angle(math::direction_degrees(player.step), player.facing) > kAside) return false;
   const Vec3& now = ball.point(0).position;
   const bool rises = now.y > kHigh || ball.point(10).position.y > kHigh || ball.point(20).position.y > kHigh;
-  if (rises && level(player.place, now) <= kNear && level(ball.velocity, {}) * 3.6f < kSlowBall && player.height >= now.y) return false;
+  if (rises && player.from_ball <= kNear && level(ball.velocity, {}) * 3.6f < kSlowBall && player.height >= now.y) return false;
   if (player.on_way) return true;
   // The ball rolls towards him.
   const Vec3 from_ball = math::turned(player.place - now, -math::direction_degrees(ball.velocity));

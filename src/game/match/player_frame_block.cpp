@@ -26,7 +26,7 @@ BlockFrame::BlockFrame(MatchState& state, const PlayerOrder& order, const Player
     : state_(state), order_(order), traits_(traits), s_(around), setting_(setting), performer_(traits.performer(setting.animation, around.match.rate)),
       motion_(state.motion[static_cast<size_t>(around.player)]), body_(state.bodies[static_cast<size_t>(around.player)]), action_(state.actions[static_cast<size_t>(around.player)]),
       random_(state.random[static_cast<size_t>(around.player)]),
-      situation_{.animation = setting.animation, .ball = around.ball, .constants = setting.blocking, .pitch = around.match.pitch, .players = players_} {}
+      situation_{.animation = setting.animation, .ball = around.ball, .constants = setting.blocking, .pitch = around.match.pitch, .players = players_, .kept = around.kept} {}
 
 void BlockFrame::look(BlockSituation& b) const {
   const MoveMatch& match = s_.match;

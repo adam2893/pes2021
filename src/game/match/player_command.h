@@ -188,8 +188,8 @@ struct PlayerDecision {
 PlayerOrder order_from(const PlayerCommand& command, const Commanded& player, CommandMemory& memory);
 
 // What he faces while he stops (0x1409F2990); to the goal with the ball (0x1409F2820): up the pitch, to the goal once it is aside of that, or across the pitch.
-// `side`: 1 or -1, where his team attacks.
-void face_while_stopping(PlayerOrder& asked, CommandKind kind, bool with_ball, const PlayerMovement& motion, float side, const BallPath& ball, const PitchMeasures& pitch);
+// `side`: 1 or -1, where his team attacks; `to_goal`: the way there from him, as the match keeps it.
+void face_while_stopping(PlayerOrder& asked, CommandKind kind, bool with_ball, const PlayerMovement& motion, float side, float to_goal, const BallPath& ball);
 
 // The owner of the ball while an order to kick or for a skill move waits.
 struct WaitingOwner {
@@ -200,6 +200,7 @@ struct WaitingOwner {
   bool in_skill_move = false;
   bool slows_down = false;    // dribble_class() is 5
   bool on_way = false;        // CommandMemory::on_way
+  float from_ball = 0;        // metres, as the match keeps them
 };
 // Whether he then goes on the way of his present step, whatever the sticks say; otherwise he stays at the ball. 0x1409F72C0. Not included: a ball that lies still by a rule
 // of the match, and restarts.

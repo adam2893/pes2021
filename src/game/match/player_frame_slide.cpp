@@ -54,7 +54,7 @@ int32_t SlideFrame::aim() {
   if (on_pitch(at_ball)) one = seen_as_opponent(state_, s_, setting_, at_ball);
   if (on_pitch(player)) other = seen_as_opponent(state_, s_, setting_, player);
   const float ahead = kmh_from(math::turned(motion_.position - motion_.position_before, -motion_.facing).z, s_.match.rate);
-  const SlideAim found = aim_slide({.animation = setting_.animation, .ball = s_.ball, .ball_way = s_.match.ball_way, .ball_moves = math::length(s_.match.ball_velocity) != 0.0f,
+  const SlideAim found = aim_slide({.animation = setting_.animation, .ball = s_.ball, .ball_way = s_.match.ball_way, .from_ball = s_.kept.from_ball[static_cast<size_t>(s_.player)], .ball_moves = math::length(s_.match.ball_velocity) != 0.0f,
                                     .opponent = one ? &*one : nullptr, .player = other ? &*other : nullptr, .nobody = !one, .place = motion_.position, .target = s_.heads_for,
                                     .moves = action_.kind == kMoves && level_squared(s_.heads_for, motion_.position) > 0.0f, .runs = !(setting_.sliding.runs_from > ahead),
                                     .ball_winning = traits_.ball_winning, .own_goal_way = s_.attack_side > 0.0f ? 270.0f : 90.0f, .touch_seen = setting_.tackling.touch_seen, .rate = s_.match.rate});
@@ -72,7 +72,8 @@ void SlideFrame::begin() {
   // shortcut: the ball's velocity of the frame before is not kept, the present one stands for it; matters in the frame after a touch or a bounce.
   SlideSituation t{.animation = setting_.animation, .constants = setting_.sliding, .own = body_of(s_.player), .other = on_pitch(who) ? body_of(who) : SlideBody{}, .who = who,
                    .owner = s_.match.ball_owner, .action = action_.kind, .keeps_ball = slide_.keeps_ball != 0, .aim = slide_.aim, .target = s_.heads_for, .ball = s_.ball.point(0).position,
-                   .ball_velocity = s_.match.ball_velocity, .ball_velocity_before = s_.match.ball_velocity, .ball_way = s_.match.ball_way};
+                   .ball_velocity = s_.match.ball_velocity, .ball_velocity_before = s_.match.ball_velocity, .ball_way = s_.match.ball_way,
+                   .from_ball = s_.kept.from_ball[static_cast<size_t>(s_.player)]};
   if (on_pitch(who)) t.other_action = s_.players[static_cast<size_t>(who)].action, t.other_goal_way = s_.players[static_cast<size_t>(who)].action_way;
   t.left_footed = traits_.kicking.left_footed, t.ball_winning = traits_.ball_winning, t.body = traits_.size(), t.rate = rate;
   const Slide found = choose_slide(t);

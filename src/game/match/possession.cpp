@@ -16,7 +16,7 @@ namespace {
 
 constexpr int32_t kDribblesSteadily = 5, kTraps = 7, kStaggers = 16, kDodges = 21;
 constexpr int32_t kRunsFreely = 2;   // a task
-constexpr float kFarthest = 30.0f;   // metres
+constexpr float kFarthest = 30.0f * 30.0f;
 
 float apart(float a, float b) { return std::fabs(turn_between(a, b)); }
 
@@ -66,13 +66,13 @@ bool loses_by_hit(const BallOwner& o, const BallHit& hit, float rate) {
 
 bool loses_ball(const BallOwner& o, float rate) {
   const float far = level(o.place, o.ball);
-  if (o.action == kStaggers || o.action == kDodges) return loses_off_balance(o, rate) || far > kFarthest;
+  if (o.action == kStaggers || o.action == kDodges) return loses_off_balance(o, rate) || o.far_squared > kFarthest;
   if (o.action == 15 || o.action == 17) return true;
   const bool kicks = is_open_play_kick(o.action);
   if (kicks && o.lets_go) return true;
-  if (far <= 1.5f ? o.beside && is_in_front(*o.beside, o) : std::ranges::any_of(o.comers, [&](const BallComer& him) { return comes_first(him, o, rate); })) return true;
+  if (std::sqrt(o.far_squared) <= 1.5f ? o.beside && is_in_front(*o.beside, o) : std::ranges::any_of(o.comers, [&](const BallComer& him) { return comes_first(him, o, rate); })) return true;
   if (kicks && o.touch != 0 && static_cast<int32_t>(rate * 0.1f) + o.touch < o.frame) return true;
-  if (o.hit && (o.hit->mere || !o.hit->by_owner)) return loses_by_hit(o, *o.hit, rate) || far > kFarthest;
+  if (o.hit && (o.hit->mere || !o.hit->by_owner)) return loses_by_hit(o, *o.hit, rate) || o.far_squared > kFarthest;
   if (runs_with_ball(o.action)) {
     const float behind = apart(direction(o.place, o.ball), o.facing);
     if (behind > (o.action == kDribblesSteadily ? 120.0f : 90.0f)) {
@@ -81,7 +81,7 @@ bool loses_ball(const BallOwner& o, float rate) {
       if (far > (o.hit ? 1.0f : 4.0f - share * 3.0f)) return true;
     }
   }
-  return far > kFarthest;
+  return o.far_squared > kFarthest;
 }
 
 namespace {
@@ -101,7 +101,7 @@ bool still_theirs(const FreeBall& b, float rate) {
   if (pass && high && b.peak > kHigh && b.touch_side == 1 - team_of(b.next.player) && level_squared(b.first.place, b.next.place) < 64.0f) return true;
   if (b.plays_it) sooner /= 2;
   if (pass && b.since < second && !b.plays_it &&
-      (apart(math::direction_degrees(b.velocity), direction(b.place, b.next.place)) > 35.0f || level_squared(b.place, b.next.place) > 2.89f)) return true;
+      (apart(math::direction_degrees(b.velocity), b.way_to_next) > 35.0f || b.next_squared > 2.89f)) return true;
   if (static_cast<float>(sooner) + b.next.frames > b.first.frames) return true;
   return high && !b.plays_it && level(b.next.place, b.next_place) + 12.0f > level(b.first.place, b.next_place);
 }
@@ -125,7 +125,8 @@ int32_t side_with_ball(const MatchState& state, const MoveMatch& match) {
               .next_place = state.next_play.place};
   if (const int32_t next = state.next_play.expected; on_pitch(next)) {
     const PlayerAction& does = state.actions[static_cast<size_t>(next)];
-    b.next = man(next), b.keeps_goal = next == match.goalkeepers[static_cast<size_t>(team_of(next))], b.attack_side = attack_sign(next);
+    b.next = man(next), b.next_squared = state.distances.squared[static_cast<size_t>(next)], b.way_to_next = state.distances.from_ball[static_cast<size_t>(next)];
+    b.keeps_goal = next == match.goalkeepers[static_cast<size_t>(team_of(next))], b.attack_side = attack_sign(next);
     b.plays_it = does.kind == kTraps || (is_open_play_kick(does.kind) && does.kick.step != KickStep::broken_off);
     for (int32_t p = 0; p < kPlayers; ++p) {
       if (state.bodies[static_cast<size_t>(p)].now.clip < 0 || team_of(p) == team_of(next)) continue;
@@ -170,19 +171,19 @@ void take_from_owner(MatchState& state, const MoveMatch& match, const PlayerSett
   const BallPath& path = state.ball_path.published;
   BallOwner o{.action = action.kind, .lets_go = is_open_play_kick(action.kind) && action.kick.step == KickStep::broken_off, .gait = gait_of(state, i, setting.animation, match.rate), .facing = motion.facing, .way = motion.way, .place = motion.position,
               .step = motion.position - motion.position_before, .ball = path.point(0).position, .ball_next = path.point(1).position,
-              .touched_last = control.touch_player == control.owner};
+              .touched_last = control.touch_player == control.owner, .far_squared = state.distances.squared[i]};
   o.frame = frames_played(state.bodies[i], motion.clip, {setting.animation, 1.0f, match.rate});
   o.touch = shown_touch_frame(state, i, setting.animation, match.rate);
 
+  const auto seen = [&](size_t p) { return BallRival{.place = state.motion[p].position, .facing = state.motion[p].facing, .action = state.actions[p].kind}; };
   BallRival beside, at_ball;
-  float nearest = 0, nearest_to_ball = 0;
+  float nearest = 0;
   for (size_t p = 0; p < kPlayers; ++p) {
     if (state.bodies[p].now.clip < 0 || team_of(static_cast<int32_t>(p)) == team_of(control.owner)) continue;
-    const BallRival him{.place = state.motion[p].position, .facing = state.motion[p].facing, .action = state.actions[p].kind};
-    const float to_him = level_squared(him.place, o.place), to_ball = level_squared(him.place, o.ball);
-    if (!o.beside || to_him < nearest) beside = him, nearest = to_him, o.beside = &beside;
-    if (!o.at_ball || to_ball < nearest_to_ball) at_ball = him, nearest_to_ball = to_ball, o.at_ball = &at_ball;
+    const float to_him = level_squared(state.motion[p].position, o.place);
+    if (!o.beside || to_him < nearest) beside = seen(p), nearest = to_him, o.beside = &beside;
   }
+  if (const auto p = static_cast<size_t>(state.distances.nearest(team_of(control.owner) == 0)); state.distances.squared[p] < KeptDistances::kNowhere) at_ball = seen(p), o.at_ball = &at_ball;
   std::array<BallComer, kPlayers> comers;
   size_t coming = 0;
   for (size_t p = 0; p < kPlayers; ++p) {

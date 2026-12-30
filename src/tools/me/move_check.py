@@ -25,6 +25,7 @@ from unicorn.x86_const import UC_X86_REG_XMM0, UC_X86_REG_XMM1, UC_X86_REG_XMM2,
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'oracle'))
 from match_frames import MatchFrames  # noqa: E402
+from outdated_board import OutdatedBoard, kept_values  # noqa: E402
 from port_check import write_calls  # noqa: E402
 
 REGISTRY, PLAYERS, FRAME_RATE = 0x1436F3DC8, 0x1436F3FC0, 0x14351AE54
@@ -76,6 +77,7 @@ class Case:
         self.kinds: dict[tuple[int, int], bool] = {}
         self.moves = [self.moving(p) for p in range(22)]
         self.made: dict[str, int] = {}              # what replaced readers return
+        self.board = OutdatedBoard(m)
         for name, address in (('energy', 0x140A58550), ('short', 0x140A581C0), ('elapsed', 0x1406E6960), ('takes', 0x140A638C0), ('covers', 0x140A62960),
                               ('wet', 0x140A3F560), ('staged', 0x1423E7FD0), ('gets_pass', 0x140A54130), ('number', 0x140A62D90)):
             m.replace(address, lambda e, name=name: e.reg('rax', self.made[name]))
@@ -137,6 +139,12 @@ class Case:
         length = struct.unpack('<f', struct.pack('<f', math.sqrt(math.fsum(x * x for x in v))))[0]
         return self.vector(data + 1372) + self.vector(data + 1396) + struct.pack('<fff', self.f(data + 1364), self.call(0x140458740, data, floats=(None, slow))[1], length * self.rate * 3600 / 1000) + self.vector(data + 1456)[:4]
 
+    def measured(self, i: int, action: int) -> None:
+        """The match has its distances from a little beside where everybody and the ball are now. He himself is where his movement has him."""
+        at = self.player_data(i) + 1372
+        before = self.vector(at)
+        self.m.write(at, self.vector(action + 8)), self.board.fill(), self.m.write(at, before)
+
     def neighbours(self) -> bytes:
         out = b''
         for p in range(22):
@@ -195,7 +203,7 @@ class Case:
         wanted = self.i(team_data + 120) == i or self.i(team_data + 632 + 64 * slot) == 50 or self.b(team_data + 47300 + slot) != 0
         keeper = self.call(0x140A62690, self.world, team)[0] & 0xffffffff
         out += struct.pack('<3i', keeper == i, any(flags) or (i < 22 and self.made['number'] == 115894), wanted)
-        return out + struct.pack('<2f', self.call(0x1406FAB90, a)[1], self.call(0x1406FAE00, a)[1])
+        return out + struct.pack('<2f', self.call(0x1406FAB90, a)[1], self.call(0x1406FAE00, a)[1]) + struct.pack('<180fi', *kept_values(m, w24), 1)
 
 
 class Makers:

@@ -40,6 +40,7 @@ struct SlideSituation {
   Vec3 target;                     // the next point of his way
   Vec3 ball, ball_velocity, ball_velocity_before;  // now, metres in a second; and in the frame before
   float ball_way = 0;              // direction of its flight
+  float from_ball = 0;             // KeptDistances::from_ball, his own
   int32_t other_action = 2;
   float other_goal_way = 0;        // MoveNeighbour::action_way
   bool left_footed = false;

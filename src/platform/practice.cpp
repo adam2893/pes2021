@@ -62,7 +62,7 @@ void Practice::place(int player, const Vec3& place, float facing, const PlayerTr
   const size_t i = static_cast<size_t>(player);
   traits_[i] = traits, setting_.builds[i] = build_of(traits), present_[i] = true;
   PlayerMovement& motion = state_->motion[i] = {};
-  state_->bodies[i] = {}, state_->actions[i] = {}, state_->commands[i] = {}, state_->contacts[i] = {}, state_->plans[i] = {};
+  state_->bodies[i] = {}, state_->actions[i] = {}, state_->commands[i] = {}, state_->contacts[i] = {}, state_->plans[i] = {}, state_->distances = {};
   motion.position = motion.position_before = place, motion.facing = motion.body_facing = motion.way = facing;
   motion.state = MoveState::standing;
 }
@@ -82,7 +82,7 @@ void Practice::place_keeper(const Vec3& where, float facing, const PlayerTraits&
 }
 
 void Practice::place_ball(const Vec3& place, bool his) {
-  state_->control = {};
+  state_->control = {}, state_->distances = {};
   if (his) state_->control.owner = kPlayer;
   ground_.place_ball(*state_, place);
 }

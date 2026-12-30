@@ -15,12 +15,13 @@ import struct
 import sys
 
 from command_check import MatchFrames, compare, into_a_frame
+from outdated_board import OutdatedBoard
 from save_check import f32
 from save_judge_check import BOARD
 from way_plan_check import Walks
 
 BOARD_FILLS, ROSTER, DIRECTION = 0x140457070, 0x140A489D0, 0x14046F230
-OTHER_PARTS = (0x14045B420, 0x14045B090, 0x14045E0D0, 0x140459CE0, 0x1404623D0, 0x14045A290, 0x14045AB40, 0x14045BFE0, 0x140457750, 0x14045DDB0, 0x140457F90, 0x14045C230, 0x14045D8B0, 0x14045C960, 0x14045AFA0,
+OTHER_PARTS = (0x14045E0D0, 0x140459CE0, 0x1404623D0, 0x14045A290, 0x14045AB40, 0x14045BFE0, 0x140457750, 0x14045DDB0, 0x140457F90, 0x14045C230, 0x14045D8B0, 0x14045C960, 0x14045AFA0,
                0x14045BEF0, 0x14045D810, 0x140458B20)
 POINTS = 120
 GIVEN, OUT = '<' + BOARD + f'22i132f{3 * POINTS}f3ffi3fi2f3f9i4i3f2i', '<3f9i'
@@ -41,11 +42,12 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
     for part in OTHER_PARTS: m.replace(part, lambda e: e.reg('rax', 0))
     m.mu.ctl_flush_tb()
     k, frames, seen, pick = Walks(m, r), [], collections.Counter(), r.choice
+    board = OutdatedBoard(m)
     put, lists, info, log, ball, registry = k.bodies.put, k.lists, k.info, k.log, k.ball, k.bodies.registry
     world, about = m.synthetic('world', 1536), m.synthetic('about', 1536)
     for at in (world, about): m.define(at, bytes(1536), 'made up', 'made up')
     vector = m.synthetic('vector', 32); m.define(vector, bytes(32), 'made up', 'made up')
-    put(world, 'Q', info), put(world + 32, 'Q', ball), put(world + 56, 'Q', m.pointer(k.bodies.shared + 224)), put(about + 8, 'Q', world), put(about + 16, '2B', 0, 1), put(about + 1288, 'Q', lists)
+    put(world, 'Q', info), put(world + 16, 'Q', m.pointer(registry + 10920)), put(world + 32, 'Q', ball), put(world + 56, 'Q', m.pointer(k.bodies.shared + 224)), put(about + 8, 'Q', world), put(about + 16, '2B', 0, 1), put(about + 1288, 'Q', lists)
     for p in range(22): put(world + 64 + 8 * p, 'Q', k.data(p)), put(world + 240 + 8 * p, 'Q', k.minds[p]), put(world + 416 + 8 * p, 'Q', k.table(6600, p))
     for t in (0, 1): put(world + 592 + 8 * t, 'Q', m.call(ROSTER, registry, t).rax), put(world + 608 + 8 * t, 'Q', k.squad[t])
     touches = m.pointer(k.bodies.shared + 224)
@@ -102,8 +104,6 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
         for t in (0, 1):
             put(k.squad[t] + 596, 'b', 1 - 2 * t), put(k.squad[t] + 597, 'B', t == has), put(k.squad[t] + 120, 'i', first[t]), put(k.squad[t] + 19412, '11i', *range(11)), put(k.squad[t] + 19456, '11i', *range(11)), put(lists + 64 + 20 * t, 'f', lines[t])
             for i, (p, n) in enumerate(order[t]): put(lists + 149568 + 88 * t + 8 * i, 'if', p, n), put(lists + 149568 + 178 + p, 'B', i)
-            for i, p in enumerate(sorted(range(11 * t, 11 * t + 11), key=lambda p: f32(f32(f32(places[p][0] - place[0]) ** 2) + f32(f32(places[p][2] - place[2]) ** 2)))):
-                put(lists + 149260 + 88 * t + 8 * i, 'if', p, 0)
         players = []
         for p in range(22):
             data, state = k.data(p), k.table(6600, p)
@@ -111,6 +111,7 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
             put(data + 4, 'B', 0), put(data + 8, '3f', *aim[p]), put(data + 1364, 'f', face[p]), put(data + 1372, '3f', *places[p]), put(data + 1396, '3f', *step[p]), put(data + 1456, 'i', gait[p]), put(data + 1488, 'i', work[p])
             put(k.minds[p] + 5128, '6f', *meet[p]), put(k.minds[p] + 5204, '4B', 0, 0, 0, 0), put(k.minds[p] + 4775, 'B', size[p])
             players.append((*places[p], *step[p], *aim[p], face[p], action[p], 100, 0, played[p], touch[p], 0, 0, work[p], gait[p], size[p], 40))
+        board.fill(), put(about + 16, 'b', -100)   # and the ball is not due to be measured again
         if not (done := m.call(BOARD_FILLS, about, 0)).ok: sys.exit('the original stopped: ' + done.stop)
         *there, who, after = k.whole(lists + 149548, '3f2i')
         holder = k.whole(lists + 155664, '3i')

@@ -36,6 +36,7 @@ struct KickSide {
   float facing = 0;
   bool owner = false;         // of the ball
   float side = 1;             // 1 or -1: the end of the pitch he attacks
+  float to_goal = 0;          // the way from him to the middle of that goal, as the match keeps it
   const PitchMeasures& pitch;
   Vec3 next;                  // where the ball is played next (NextPlay::place)
   struct Opponent { Vec3 place, soon; };  // `soon`: in 0.22 seconds

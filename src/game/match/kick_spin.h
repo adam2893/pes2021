@@ -26,7 +26,7 @@ struct KickSpinSetting {
   KickSpeedSetting speed;
   const Pitch& pitch;
   int attacks = 1;               // 1 or -1: the half with the goal the player shoots at
-  float goal_distance = 0;       // metres, as the match keeps it for the player
+  float goal_distance = 0;       // metres from the ball to the goal he attacks, as the match keeps them
   int32_t asked_bend = 0;        // of the wanted kick: 0 free, 1 or 2 one side
   bool cross = false;            // action code 19. Meaning not established
   uint8_t clip_touches = 0;      // how often the movement touches the ball (byte 1 of the animation description)

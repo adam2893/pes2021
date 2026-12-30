@@ -18,11 +18,10 @@ std::optional<MoveResult> move_as_keeper(MatchState& state, const PlayerOrder& o
   PlayerMovement& motion = state.motion[i];
   const PlayerBody& body = state.bodies[i];
   const Performer performer = traits.performer(setting.animation, around.match.rate);
-  const Vec3& ball = around.ball.point(0).position;
 
   // shortcut: nobody is ever about to reach the ball, his way has one point, no restart is taken, and what the last touch says of the ball's flight is not known; when the
   // decisions (slice D) and the restarts (slice E) are here, they give KeeperView its other values.
-  KeeperView view{.is_goalkeeper = true, .gait = gait_of(state, i, setting.animation, around.match.rate), .rival_arrives = kNobodyArrives, .ball_distance = level(motion.position, ball), .ball_way = direction(motion.position, ball)};
+  KeeperView view{.is_goalkeeper = true, .gait = gait_of(state, i, setting.animation, around.match.rate), .rival_arrives = kNobodyArrives, .ball_distance = around.kept.metres(around.player), .ball_way = around.kept.to_ball(around.player)};
   view.in_play = around.match.phase == 1;
   view.frames_of_play = view.in_play ? around.match.phase_frames : 0;
   view.foot_led = std::ranges::any_of(body.feet.legs, [](const FootLead& leg) { return leg.leads(); });

@@ -186,13 +186,13 @@ int32_t Search::pace_for(const Vec3& target, float far, float way, int32_t actio
   if (80.0f > angle(math::direction_degrees(s.ball.velocity), way) || 50.0f > angle(other.facing, way)) return far > 1.5f ? 4 : (far > 1.0f) + 2;
   if (action == 3) return (far > 1.0f) + 2;
   // Close to the ball, and the other one is at it: he goes on as fast as he was told to before. 0x140962010
-  if (at_the_ball(other.action) && own.work == kPress && level(place, ball()) < 2.0f) return own.pace;
+  if (at_the_ball(other.action) && own.work == kPress && s.from_ball < 2.0f) return own.pace;
   const float expected = std::sqrt(square(own.expected.x) + square(own.expected.z));
   if (kmh_from(expected, s.rate) > 14.0f && std::fabs(turn(way, own.way)) < 12.0f) return 4;
   const int32_t pace = (far > 3.5f) + 3;
   // Nobody has the ball, and the opponent stands between him and it.
   const float to_him = direction(place, his);
-  if (!s.owned && std::fabs(turn(direction(place, s.looks_at), to_him)) < 30.0f && std::fabs(turn(to_him, direction(his, ball()))) < 25.0f) return 4;
+  if (!s.owned && std::fabs(turn(direction(place, s.looks_at), to_him)) < 30.0f && std::fabs(turn(to_him, s.other_to_ball)) < 25.0f) return 4;
   return pace;
 }
 

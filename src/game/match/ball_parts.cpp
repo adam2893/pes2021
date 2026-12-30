@@ -11,6 +11,7 @@ namespace {
 constexpr int32_t kDribbles = 4, kDribblesSteadily = 5, kTraps = 7, kTackles = 13, kBlocks = 14, kSkill = 18, kKeeps = 20, kCatches = 56, kDuel = 72;
 constexpr int32_t kHitBody = 13;            // MoveMatch::touch_kind
 constexpr int32_t kPelvis = 0, kBelly = 7, kChest = 8, kNeck = 10, kUpperArm = 11, kOtherUpperArm = 15;   // Contact::part
+constexpr int32_t kOnePlaysNoBall = 2685;   // a clip of a kick
 constexpr int32_t kHeel = 8, kKeepsTrunk = 7;   // KickType::technique; the second one: meaning not established
 
 bool slides(int32_t action) { return action == 11 || action == 12; }
@@ -60,9 +61,11 @@ void switch_at_touches(BallParts& parts, const PartsOfAction& doing, const Playe
   } else if (kicks(doing.action)) {
     if ((comes_by(0, 3) || (touches.size() > 1 && comes_by(1, 3))) && parts.takes_with(part)) parts = {}, parts.let_through(BallParts::kArms);
     const int32_t ahead = touches.size() > 1 || doing.technique == kHeel ? 0 : frames_of(2, now.rate);
-    if (!doing.too_late && comes_by(0, -ahead)) {
-      parts.take_with(part_bit(part));
-      if (part == kUpperArm || part == kOtherUpperArm) parts.take_with(part_bit(kChest) | part_bit(kNeck));
+    const bool header = doing.technique <= 1;
+    if (now.clip != kOnePlaysNoBall && !(header && doing.misses) && !doing.too_late && comes_by(0, -ahead)) {
+      if (header && doing.pushed_off) parts = {};
+      else parts.take_with(part_bit(part));
+      if (!(header && doing.pushed_off) && (part == kUpperArm || part == kOtherUpperArm)) parts.take_with(part_bit(kChest) | part_bit(kNeck));
     }
     if (touches.size() > 1 && comes_by(1, -ahead)) parts.take_with(part_bit(part));
   } else if (doing.action == kTraps) {

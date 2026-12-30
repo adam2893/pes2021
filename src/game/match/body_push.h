@@ -34,7 +34,7 @@ struct Overlap {
 std::optional<Overlap> overlap(const Rod& own, const Rod& other);
 
 // How he stands in a contact. The numbers are the original's. immovable: scenes, set pieces, a goalkeeper with the ball in his hands (probable). official: referee and linesmen.
-enum class Footing : int32_t { usual = 0, immovable = 1, keeper_in_goal = 2, official = 3, plays_ball = 4, tackles = 5, shields = 6 };
+enum class Footing : int32_t { usual = 0, immovable = 1, keeper_in_goal = 2, official = 3, plays_ball = 4, tackles = 5, in_the_air = 6 };
 
 // What of a player's action decides how he stands and how much room he takes. 0x1406F6CE0
 struct ContactStance {
@@ -47,7 +47,7 @@ struct ContactStance {
   int32_t play = 1;                    // PitchSituation::play
   bool touched_last = false;           // he was the last to touch the ball
   bool only_feint = false;             // of a kick (kind 15 of what was asked)
-  bool owns_ball = false, shields = false, keeper = false;
+  bool owns_ball = false, in_the_air = false, keeper = false;
   bool behind_own_line = false;        // his own goal line, less than half the goal area's width from the middle
   bool scripted = false;               // led by a scene (the marks 0x60 of the action object, probable)
   bool wrestles = false;               // action 20, or 21 with one of its kinds 5 to 10

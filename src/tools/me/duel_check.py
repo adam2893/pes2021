@@ -33,7 +33,7 @@ LEANING_PLACE, LEANS_AT_FIRST, LEANS_ON = 0x1407780D0, 0x140777B60, 0x140777E00
 BETWEEN, SHIELDING, CLIP_BETWEEN = 0x140776570, 0x140777740, 0x140776E10
 BODY = '16i6i6f27f'
 COMMON = '5i3f' + 2 * BODY + 11 * 'if6f' + '5if4f3fi3f750f'
-MISSES, SINCE, STEP, SHIELDS, MIRRORED, SIZE, CLIP = 9316, 10262, 9308, 9312, 9330, 15128, 2784   # of the player's action object
+MISSES, SINCE, STEP, IN_THE_AIR, MIRRORED, SIZE, CLIP = 9316, 10262, 9308, 9312, 9330, 15128, 2784   # of the player's action object
 f32 = lambda v: struct.unpack('<f', struct.pack('<f', v))[0]
 three = lambda *v: tuple(map(f32, v))
 around = lambda p, way, far: three(p[0] + math.sin(math.radians(way)) * far, 0, p[2] + math.cos(math.radians(way)) * far)
@@ -101,13 +101,13 @@ def lets(m: MatchFrames, r: random.Random, bodies: Bodies, library: str, count: 
     for _ in range(count):
         object_, action = m.pointer(m.pointer(PLAYERS + 8 * r.randrange(22)) + 2008), pick((8, 9, 10))
         clip, step = pick(groups) if r.random() < 0.3 else r.randrange(1750, 2480), pick((0, 1, 2, 3, 5, 0, 1, 2, 3, 5, 16, 19))
-        kind, height, shields = pick((-1, 18, 26, 73, 124, 135, 137)) if r.random() < 0.2 else r.randrange(148), r.randrange(0, 9), r.random() < 0.2
+        kind, height, in_the_air = pick((-1, 18, 26, 73, 124, 135, 137)) if r.random() < 0.2 else r.randrange(148), r.randrange(0, 9), r.random() < 0.2
         touch = pick((0, r.randrange(4, 40)))
         played[0] = r.randrange(0, 40) if r.random() < 0.6 else max(0, touch - r.randrange(0, 6))
         put(object_ + 2760, '4B', action, action, 2, 2), put(object_ + CLIP, 'H', clip), put(object_ + 2788, 'H', touch), put(object_ + STEP, 'B', step)
-        put(object_ + 10066, 'h', kind), put(object_ + 10068, 'b', height), put(object_ + SHIELDS, 'I', 0x800 * shields)
+        put(object_ + 10066, 'h', kind), put(object_ + 10068, 'b', height), put(object_ + IN_THE_AIR, 'I', 0x800 * in_the_air)
         may = call(KICK_LETS_GO, m.pointer(object_ + 3136 + 8 * action + 5416), object_, 72) & 0xFF
-        frames.append((struct.pack('<6if', clip, step, kind, height, touch - played[0], shields, bodies.rate), struct.pack('<i', may)))
+        frames.append((struct.pack('<6if', clip, step, kind, height, touch - played[0], in_the_air, bodies.rate), struct.pack('<i', may)))
         seen[may, step in (16, 19)] += 1
     print(dict(seen))
     return compare(library, 'duel_lets_go', [frames], '<6if', '<i', store)
@@ -272,7 +272,7 @@ def main() -> None:
             put(his + 1372, '3f', *stands), put(his + 1396, '3f', *runs), put(lists + 149460 + 4 * q, 'f', turns)
             given += struct.pack('<if6f', q, turns, *stands, *runs)
         pressed, hurries, since_duel, size = r.random() < 0.3, r.random() < 0.08, pick((r.randrange(54), r.randrange(256))), f32(r.uniform(0.86, 1.13))
-        put(object_a + SINCE, 'B', since_duel), put(object_a + SIZE, 'f', size), put(object_a + SHIELDS, 'I', 0x10000000 * pressed)
+        put(object_a + SINCE, 'B', since_duel), put(object_a + SIZE, 'f', size), put(object_a + IN_THE_AIR, 'I', 0x10000000 * pressed)
         given = struct.pack('<5i3f', *on, *wanted) + given + struct.pack('<5i5f', owner, by, pressed, hurries, since_duel, size, rate, pitch[0], pitch[1], pitch[5]) + struct.pack('<3fi3f', *velocity, lands, *drop) + b''.join(struct.pack('<3f', *p) for p in points)
         put(out, '4if', -1, 0, 0, 0, 0)
         if mode == 'run':

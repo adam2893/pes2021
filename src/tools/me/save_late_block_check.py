@@ -68,15 +68,6 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
             put(k.squad[0] + 1700, 'i', reaction), struct.pack_into('<i', given, REACTION, reaction)
         put(k.table(6600, 0) + 200, 'f', struct.unpack_from('<f', given, HEAD)[0])
         put(k.stats[0] + 36, 'B', k.able[36])
-        # The lists of the distances to both goals, of the ball and of everybody.
-        places = [struct.unpack_from('<3f', given, PLAYERS + size * p) for p in range(22)]
-        ball = struct.unpack('<3f', m.read(k.ball + 136, 12))
-        square = lambda a, b: f32(f32(f32(a[2] - b[2]) ** 2) + f32(f32(a[0] - b[0]) ** 2))
-        for i, x in enumerate((-k.half[0], k.half[0])):
-            goal, at = (f32(x), 0.0, 0.0), k.lists + (141548, 142036)[i]
-            put(k.lists + 141532 + 8 * i, 'f', square(ball, goal))
-            for team in (0, 1):
-                for j, (far, p) in enumerate(sorted((square(places[p], goal), p) for p in range(11 * team, 11 * team + 11))): put(at + 88 * team + 8 * j, 'if', p, far), put(at + 178 + p, 'B', j)
         nearest = struct.unpack('<i', m.read(k.lists + 149260 + 88, 4))[0]
         if r.random() < 0.15:                             # he is just about to kick
             action, played = pick((8, 9, 10)), r.randrange(0, 20)

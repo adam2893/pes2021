@@ -52,7 +52,7 @@ class Arm {
     arm_ = {use, clip, mirrored, 0.0f, seconds};
     return true;
   }
-  float to_ball(int32_t player) const { return level(s_.ball.point(0).position, s_.players[static_cast<size_t>(player)].position); }
+  float to_ball(int32_t player) const { return s_.kept.metres(player); }
   // He stands or walks about.
   bool about() const { return one_of(static_cast<int32_t>(a_.state), {1, 3, 4, 5, 17}); }
   bool somebody_within(float metres, float to = 180.0f) const { return nearest_opponent(s_, a_.facing, metres, 0.0f, to, true) <= 21; }

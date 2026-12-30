@@ -128,14 +128,10 @@ int32_t first_at_ball(const MatchState& state, int32_t side) {
   return static_cast<int32_t>(is_player(first) ? state.plans[static_cast<size_t>(first)].listed : kNeverThere);
 }
 
-void list_arrivals(MatchState& state, const MoveMatch& match, const PlayerSetting& setting) {
+void list_arrivals(MatchState& state, const MoveMatch& match, const PlayerSetting& setting, bool measured) {
   const BallPath& ball = state.ball_path.published;
   const int32_t owner = state.control.owner, since = is_player(owner) ? state.history.runs[0].frames : match.frame - state.control.touch_frame;
-  const int32_t most = is_player(owner) ? 4 : 4 - static_cast<int32_t>(math::length(ball.velocity) * 3.6f) / 15;
-  int32_t& waited = state.next_play.waited;
-  const bool due = ++waited > most;
-  if (due) waited = 0;
-  if (!due && since != 1 && since != 3) return;
+  if (!measured && since != 1 && since != 3) return;
   for (size_t p = 0; p < state.plans.size(); ++p) {
     if (state.bodies[p].now.clip < 0) continue;
     const PlayerMovement& motion = state.motion[p];
@@ -174,8 +170,10 @@ void renew_plans(MatchState& state, std::span<const PlayerTraits, 22> traits, co
 }
 
 void look_ahead(MatchState& state, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting) {
+  keep_goal_ways(state, match);
   place_next_play(state, traits, match, setting);
-  if (match.phase == 1) list_arrivals(state, match, setting);
+  const bool measured = keep_ball_distances(state, match);
+  if (match.phase == 1) list_arrivals(state, match, setting, measured);
   name_first_men(state, traits, match, setting);
   expect_next_man(state, traits, match, setting);
 }

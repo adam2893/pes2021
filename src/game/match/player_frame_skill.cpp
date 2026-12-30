@@ -18,7 +18,7 @@ SkillFrame::SkillFrame(MatchState& state, const PlayerTraits& traits, const Move
   const DribbleAbilities& a = traits.with_ball;
   view_.dribbling = a.dribbling, view_.tight_possession = a.tight_possession, view_.weak_foot_use = a.weak_foot_use, view_.left_footed = a.left_footed;
   view_.trickster = traits.trickster, view_.skills = traits.kicking.skills, view_.number = traits.number, view_.controls = traits.skill_controls;
-  view_.to_goal = level(motion_.position, {s_.attack_side * s_.match.pitch.goal.line, 0, 0});
+  view_.to_goal = std::sqrt(s_.kept.goal_squared(s_.player, s_.attack_side));
   view_.column = action_.dribble.turn_class;
   const auto touches = setting.animation.info.touches.of(motion_.clip);
   if (const auto next = static_cast<size_t>(action_.touch); next < touches.size()) view_.touch = anim::match_frames(touches[next].frame, 1.0f, s_.match.rate);

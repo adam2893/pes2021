@@ -52,7 +52,6 @@ DuelBody duel_body(const MatchState& state, const PlayerOrder& order, const Move
   const PlayerAction& action = state.actions[p];
   const PlayerBody& body = state.bodies[p];
   const ContactMemory& contact = state.contacts[p];
-  const Vec3& ball = around.ball.point(0).position;
   DuelBody b;
   static_cast<TackleBody&>(b) = tackle_body(state, around, setting, player);
   if (player == around.player) b.work = order.move.kind;
@@ -66,7 +65,7 @@ DuelBody duel_body(const MatchState& state, const PlayerOrder& order, const Move
   b.chest_up = body.stance.head.y > size && body.stance.belly.y > size * 0.5f;
   b.in_contact = contact.pushed != 0;
   b.body_facing = motion.body_facing, b.pushed_way = direction({}, contact.away);
-  b.ball_way = direction(ball, b.place), b.ball_distance = level_squared(ball, b.place);
+  b.ball_way = around.kept.from_ball[p], b.ball_distance = around.kept.squared[p];
   b.nearest = nearest_of_team(state, player), b.first_at_ball = state.next_play.first[static_cast<size_t>(team_of(player))] == player;
   b.contact = on_pitch(contact.other) ? contact.other : 255;
   const auto joint = [&](const Vec3& in_body) { return motion.position + math::turned(in_body, motion.facing); };

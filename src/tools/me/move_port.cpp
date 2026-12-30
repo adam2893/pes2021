@@ -138,7 +138,7 @@ Given::Given(Blocks b) {
   }
   for (MoveOpponent& n : s.opponents) n.player = whole(), n.distance_squared = number(), n.way = number(), n.down = flag();
   s.contact.player = whole(), s.contact.push = f.next<Vec3>(), s.contact.pushes = flag();
-  s.goalkeeper = flag(), s.unlimited = flag(), s.wanted = flag(), before.lean = f.next<std::array<float, 2>>();
+  s.goalkeeper = flag(), s.unlimited = flag(), s.wanted = flag(), before.lean = f.next<std::array<float, 2>>(), s.kept = f.next<KeptDistances>();
   if (f.left() >= sizeof s.run_frames) s.run_frames = f.next<std::array<int32_t, 4>>();
   else s.run_frames.fill(s.clip_frames);   // made-up situations: every clip has played as long
 }
@@ -1042,7 +1042,7 @@ void body_in_play(const Memory& a, const Memory& animated, PlayerMovement& motio
 // Whether a steered player may take a ball, and how he wants to go on. Blocks: for each case what command_check.py packs (TRAPS), the results, the ball's path, the
 // pitch, the section "trap.o".
 void run_trap_orders(Blocks b) {
-  constexpr size_t kGiven = 108;
+  constexpr size_t kGiven = 112;
   MoveMatch match{.rate = 54.0f};
   match.pitch = pitch_measures(b[3]);
   BallPath path;
@@ -1065,7 +1065,7 @@ void run_trap_orders(Blocks b) {
     MoveSituation s{animation(), MoveConstants{}, match, path};
     s.player = player, s.action = action, s.attack_side = player < 11 ? 1.0f : -1.0f;
     LooseBall ball{.around = s, .motion = motion, .command = command, .asked = asked, .constants = constants, .frames_to_touch = to_touch, .way_speed = way_speed};
-    ball.ball_winning = static_cast<uint8_t>(in.next<int32_t>()), ball.nearest_of_team = in.next<int32_t>() != 0;
+    ball.ball_winning = static_cast<uint8_t>(in.next<int32_t>()), ball.nearest_of_team = in.next<int32_t>() != 0, s.kept.squared[static_cast<size_t>(player)] = in.next<float>();
     const TrapOrder order = trap_order(ball);
     out.put<int32_t>(may_take_ball(ball)), out.put(order.aim), out.put(order.pace_after);
     out.put<int32_t>(order.settled), out.put<int32_t>(order.steady), out.put<int32_t>(order.aimed), out.put<int32_t>(order.keeps);
@@ -1383,7 +1383,7 @@ void run_look_ahead(Blocks b) {
   // As look_ahead(), but with the first men that the original names; which ones the port would name is told beside.
   const std::array<int32_t, 2> first = state->next_play.first;
   place_next_play(*state, traits, match, setting);
-  list_arrivals(*state, match, setting);
+  list_arrivals(*state, match, setting, keep_ball_distances(*state, match));
   name_first_men(*state, traits, match, setting);
   const std::array<int32_t, 2> named = std::exchange(state->next_play.first, first);
   expect_next_man(*state, traits, match, setting);
@@ -1408,7 +1408,8 @@ void save_order(const Memory& request, int32_t asked, SaveOrder& save) {
 // Two players followed at once, who may run into each other: each does what the original asked of him. Blocks: the match before each frame (facts, ball, path, pitch, 22
 // players; the first frame's counts), the two of them (contact_follow.py, HIS) with one frame more, facts (who they are, their last ten steps, whether the port moves the ball, too), the results, the sections "ball.o",
 // "freemove.o", "dribble.o", those of the kicks, "pes15Test.o", "trap.o", "feint.o", "feintCommand.o", "contact.o", "tackle.o", "pairAnime.o", "sliding.o", "block.o", "gk.o", "goalKick.o";
-// what a user tells the first of the two, a goalkeeper, while the ball is in his hands: for each frame kind, degrees, strength, power and flags of a command (empty: no user).
+// what a user tells the first of the two, a goalkeeper, while the ball is in his hands: for each frame kind, degrees, strength, power and flags of a command (empty: no user);
+// the distances that the original kept at the start of the recording, with the frames since it last looked at the ball, and the match before each frame from there on (empty: not known).
 void run_contact_follow(Blocks b) {
   constexpr size_t kFacts = 24, kPitch = 72, kMatch = kFacts + kBallObject + kBallPath + kPitch + kPlayers * kOther;
   constexpr size_t kObject = 15360, kOwn = 1024, kAnimated = 1024, kAbilities = 96, kLook = 76, kTrunk = 28, kContact = 84, kState = 104, kLegs = 640, kRequest = 2400;
@@ -1423,6 +1424,7 @@ void run_contact_follow(Blocks b) {
   const int32_t pressing = facts.next<int32_t>();   // 1: whoever presses gets only the button and works out the rest here; 2: with the button to sprint. 3: the goalkeepers decide here on their saves; where they go stays recorded
   const int32_t recorded = facts.next<int32_t>();   // 1 or 2: that one of the two does what he did in the recording; 0: both play
   const int32_t restart = facts.next<int32_t>(), restart_until = facts.next<int32_t>();   // what is taken, and the first frame of play
+  const int32_t users = facts.next<int32_t>();   // the first so many of the two
   MoveMatch match{.rate = 54.0f};
   match.goalkeepers = {0, 11};   // of the recorded matches
   const auto take_match = [&](size_t n) {
@@ -1439,9 +1441,21 @@ void run_contact_follow(Blocks b) {
     }
     place_others(*state, b[0].data + n * kMatch + kMatch - kPlayers * kOther, [&](size_t p) { return static_cast<int32_t>(p) == both[0] || static_cast<int32_t>(p) == both[1]; });
   };
+  match.pitch = pitch_measures({b[0].data + kFacts + kBallObject + kBallPath, kPitch});
+  if (b[21].size != 0) {
+    constexpr size_t kKept = 4 + sizeof(KeptDistances) - sizeof(int32_t);
+    Packed kept(b[21]);
+    state->next_play.waited = kept.next<int32_t>(), state->distances = kept.next<KeptDistances>(), state->distances.known = true;   // the rest of the record is not its `known`, but the match
+    for (size_t at = kKept + kMatch; at < b[21].size; at += kMatch) {
+      const Memory m = part(b[21], 0, 0, at, kFacts);
+      m(0, match.frame), m(12, state->control.owner);
+      ball_path(part(b[21], 0, 0, at + kFacts + kBallObject, kBallPath), state->ball_path.published);
+      place_others(*state, b[21].data + at + kMatch - kPlayers * kOther, [](size_t) { return false; });
+      keep_goal_ways(*state, match), keep_ball_distances(*state, match);
+    }
+  }
   take_match(0);
   if (on_pitch(state->control.touch_player)) state->history.side = team_of(state->control.touch_player);
-  match.pitch = pitch_measures({b[0].data + kFacts + kBallObject + kBallPath, kPitch});
   std::array<decltype(PlayerBody::steps), 2> steps;
   for (auto& his : steps) his = facts.next<decltype(PlayerBody::steps)>();
   const auto take_over = [&](size_t k, size_t frame) {
@@ -1454,11 +1468,12 @@ void run_contact_follow(Blocks b) {
     std::memcpy(earlier.data(), steps[k].data(), sizeof steps[k]), std::memcpy(earlier.data() + sizeof steps[k], his.data + frame * kHis + (kObject + kOwn + kAnimated + kAbilities) + 64, 12);
     Packed known(PortBlock{earlier.data(), earlier.size()});
     traits[i] = taken_over(*state, i, object, own, animated, abilities, known, match.rate);
+    traits[i].help.by_user = static_cast<int32_t>(k) < users;
     feet_led(object, legs, state->motion[i], traits[i].runner.body, match.rate, state->bodies[i].feet);
     Trunk& body = state->bodies[i].capsule;
     trunk(0, body.middle), trunk(12, body.turned);
     ContactMemory& met = state->contacts[i];
-    contact.as<int16_t>(0, met.other), contact.as<uint8_t>(81, met.pushed), contact(4, met.place), contact(44, met.depth), contact(48, met.away), contact(60, met.shift), acts(92, met.room), object(0x2820, met.balance);
+    contact.as<int16_t>(0, met.other), contact.as<uint8_t>(81, met.pushed), contact(4, met.place), contact(44, met.depth), contact(48, met.away), contact(60, met.shift), acts(92, met.room), object(0x2820, met.balance), object(9356, met.carried);
     state->bodies[i].pelvis_before = state->motion[i].position;
     if (state->actions[i].caught.hand != 0) state->held_ball = {.player = both[k], .held = true, .place = {state->ball.now.position, state->ball.now.rotation}};
   };

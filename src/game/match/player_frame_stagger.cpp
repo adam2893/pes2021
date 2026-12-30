@@ -25,7 +25,7 @@ StaggerFrame::StaggerFrame(MatchState& state, const PlayerTraits& traits, const 
 bool StaggerFrame::may_begin(bool falls) const {
   const Interrupted now{.action = action_.kind, .clip = motion_.clip, .frame = s_.clip_frames, .step = action_.stagger.step, .kick = &action_.kick,
                         .pushed_depth = contact_.pushed != 0 ? contact_.depth : 0.0f, .dives = action_.block.slides_on > 0.0f,
-                        .reaches_with = limb_at_ball(setting_.animation.info, motion_, action_.touch), .head = s_.head.y, .size = traits_.size()};
+                        .reaches_with = limb_at_ball(setting_.animation.info, motion_, action_.touch), .in_the_air = action_.in_the_air != 0, .head = s_.head.y, .size = traits_.size()};
   return may_be_upset(now, falls, setting_.animation.info, s_.match.rate);
 }
 
@@ -54,12 +54,11 @@ void StaggerFrame::begin(const StaggerSituation& hit) {
 bool StaggerFrame::ended() const { return s_.clip_frames >= anim::match_frames(setting_.animation.info.ends.at(motion_.clip).blend_out, 1.0f, s_.match.rate); }
 
 bool StaggerFrame::may_leave(const PlayerOrder& order) const {
-  const Vec3 ball = s_.ball.point(0).position;
   const int32_t owner = s_.match.ball_owner;
   const Recovery r{.falls = action_.kind == kFalls, .clip = motion_.clip, .frame = s_.clip_frames, .by_player = action_.stagger.by_player != 0, .place = action_.stagger.place,
                    .play_stopped = s_.match.phase == 2 || s_.match.ball_dead, .pushed_depth = contact_.pushed != 0 ? contact_.depth : 0.0f,
                    .at = motion_.position, .target = order.move.target, .ball_soon = s_.ball.point(frames_of(10, s_.match.rate)).position, .facing = motion_.facing,
-                   .way_from_ball = direction(ball, motion_.position), .other_owns_ball = on_pitch(owner) && owner != s_.player, .recovery = traits_.balance, .work = order.move.kind,
+                   .way_from_ball = s_.kept.from_ball[static_cast<size_t>(s_.player)], .other_owns_ball = on_pitch(owner) && owner != s_.player, .recovery = traits_.balance, .work = order.move.kind,
                    .near_ground = near_ground(motion_, body_, traits_.size()), .knees = {motion_.position.y + body_.stance.left_knee.y, motion_.position.y + body_.stance.right_knee.y},
                    .size = traits_.size()};
   return r.falls ? may_leave_fall(r, setting_.animation.info, s_.match.rate) : may_leave_stagger(r, setting_.animation.info, s_.match.rate);

@@ -93,7 +93,7 @@ bool DodgeFrame::evades(int32_t player) {
   d.goes = one_of(action_.kind, {kMoves, kDribbles, kTraps}) ? motion_.way : motion_.facing;
   d.loses_ball = setting_.dodging.lets_ball_go && gets_ball_first(state_.history, d.other, d.own, s_.ball, s_.match.frame, rate);
   d.fastest = order_.move.speed == 4 && !order_.kick;
-  d.balance = traits_.balance, d.side = static_cast<int32_t>(s_.attack_side), d.half_length = s_.match.pitch.goal.line;
+  d.balance = traits_.balance, d.own_goal_way = s_.kept.to_goal(s_.player, -s_.attack_side);
   d.body = traits_.size(), d.rate = rate, d.frame = s_.match.frame;
   chosen_ = choose_dodge(d, random_), other_ = player;
   return chosen_.row != kNoDodgeRow && setting_.animation.choices.at(chosen_.row, kDodgeColumn).clip >= 0;
@@ -101,7 +101,7 @@ bool DodgeFrame::evades(int32_t player) {
 
 // The nearest opponent, then the nearest of his own team.
 bool DodgeFrame::begins() {
-  if (!setting_.dodging.any() || near_ground(motion_, body_, traits_.size()) || (action_.before == kDodge && action_.frames <= 1)) return false;
+  if (!setting_.dodging.any() || action_.in_the_air || near_ground(motion_, body_, traits_.size()) || (action_.before == kDodge && action_.frames <= 1)) return false;
   if (const MoveOpponent& him = s_.opponents.front(); on_pitch(him.player) && him.distance_squared <= kNoticed * kNoticed && evades(him.player)) return true;
   const int32_t mate = nearest_mate();
   return on_pitch(mate) && evades(mate);
@@ -195,8 +195,7 @@ bool DodgeFrame::may_leave(int32_t action) const {
   bool lets_go = s_.clip_frames >= anim::match_frames(cancels.front().frame, 1.0f, rate);
   if (action_.before == kTackles) return lets_go;
   if (one_of(motion_.clip, {25, 27, 29, 30})) {
-    const Vec3& ball = s_.ball.point(0).position;
-    if (level_squared(motion_.position, ball) > 1.0f && angle(motion_.facing, direction(motion_.position, ball)) > 90.0f) lets_go = s_.clip_frames >= anim::match_frames(cancels.back().frame, 1.0f, rate);
+    if (s_.kept.squared[static_cast<size_t>(s_.player)] > 1.0f && angle(motion_.facing, s_.kept.to_ball(s_.player)) > 90.0f) lets_go = s_.clip_frames >= anim::match_frames(cancels.back().frame, 1.0f, rate);
   } else if (one_of(motion_.clip, {2956, 2957, 2958})) {
     if (!runs_on(action) || action == kDuel) {
       lets_go = true;

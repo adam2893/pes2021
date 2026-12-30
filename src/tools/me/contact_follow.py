@@ -4,11 +4,14 @@ moves, pushes and trips them by itself; the other players are where they were re
 where he goes and how is worked out here, too. With `recorded` one of the two does what he did in the recording (who kicks: the replay hands on no orders to kick). Research tool (docs/me/slice-c.md).
 
 usage: contact_follow.py record <exe> <image>[+<state>] <ucrtbase.img> <player> <other player> <output.gz> <case> [<case of the other player>]
-       contact_follow.py compare <match_port library> <recording.gz> [from=<frame>] [frames=<n>] [lines=<every n-th>] [ball=own] [press=own|fast] [recorded=1|2] [restart=<kind>:<first frame in play>] [told=<case>] [more]
+       contact_follow.py board <exe> <image>[+<state>] <ucrtbase.img> <boards.json>
+       contact_follow.py compare <match_port library> <recording.gz> [from=<frame>] [frames=<n>] [lines=<every n-th>] [ball=own] [press=own|fast] [recorded=1|2] [restart=<kind>:<first frame in play>] [told=<case>] [users=1|2] [kept=<boards.json>] [more]
 A case is as in request_trace.py: <type, hex>:<degrees>:<strength>*<frames>,... for the player the first controller steers, or none:0:0*<frames>. With a case
 of his own the other player gets a second controller. press:<degrees>:<strength> holds the button to press, press_fast the one to sprint with it; 50 to 58 are the kicks of match_frames.kick; <degrees> can be a player instead: at<number>, towards where he is. The part slide:0:0*1 starts a slide with
 the game's own setter of actions and the aim its own rule gives, and ball:<x>:<y>:<z>:<speed x>:<y>:<z>*1 puts the ball somewhere with a speed (m, m/s): a made-up shot; place:<x>:<z>*1 puts the player there. watch:0:0*<frames> as the only case steers nobody.
+users: how many of the two had a controller, the first one or both (2); a user's player looks after the ball less by himself.
 told=<case>, the case of the recording again: the first player's user tells the port the same, a goalkeeper's while he has the ball in his hands; aim and way are compared.
+The original measures the distances from the ball and the goals only now and then (kept_distances.h). `board` notes what it keeps at the start of a state; compare takes that of the recording's first frame ($PES_PRIVATE/me/port-c/boards.json).
 About the slide: the rule whether he may begin (0x140788070) lies in relocated code that is not run here.
 Reads $PES_PRIVATE/gameplay/constant for the tuning values and $PES_DATA for the animation data.
 """
@@ -16,6 +19,8 @@ from __future__ import annotations
 
 import ctypes
 import gzip
+import hashlib
+import json
 import math
 import os
 import struct
@@ -23,6 +28,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, '..', 'oracle')]
+
+from outdated_board import kept_values  # noqa: E402
 
 ENTRY = 116      # of the table of users
 GENERATOR = 13008 + 16   # in the action object
@@ -56,6 +63,11 @@ def slide_begins(m, player: int, action: int) -> bytes:
     return aim
 
 
+def players_of(m, registry: int) -> bytes:
+    return b''.join(m.read(m.pointer(registry + OBJECTS + 40 * i) + 1364, 48) + struct.pack('<2i', m.read(act + 1, 1)[0], *struct.unpack('<H', m.read(act + 24, 2)))
+                    for i in range(22) for act in [m.pointer(registry + STATES + 40 * i)])
+
+
 def record(exe: str, image: str, crt: str, one: str, two: str, output: str, *cases: str) -> None:
     from match_frames import MatchFrames, kick
     from player_follow import LOOK_KIND, LOOK_LAYER, ASKED, look_block
@@ -85,8 +97,7 @@ def record(exe: str, image: str, crt: str, one: str, two: str, output: str, *cas
         known['done'] = True
         registry = m.pointer(REGISTRY)
         shared = m.pointer(actions[0] + 2744 + 0x3008)
-        others = b''.join(m.read(m.pointer(registry + OBJECTS + 40 * i) + 1364, 48) + struct.pack('<2i', m.read(act + 1, 1)[0], *struct.unpack('<H', m.read(act + 24, 2)))
-                          for i in range(22) for act in [m.pointer(registry + STATES + 40 * i)])
+        others = players_of(m, registry)
         plans = [struct.unpack('<11i', m.read(m.pointer(registry + TEAMS + 40 * team) + 0xA2A0, 44)) for team in (0, 1)]
         covering = struct.pack('<2i', *(11 * team + plan.index(58) if 58 in plan else 255 for team, plan in enumerate(plans)))   # 0x140A62960
         match = {'facts': m.read(m.pointer(registry + 624) + 4504, 4) + m.read(m.pointer(shared + 224) + 1574552 + 16, 4) + m.read(m.pointer(shared + 224) + 1574552, 4) + m.read(m.pointer(shared + 24) + 155676, 4) + covering,
@@ -143,6 +154,24 @@ def record(exe: str, image: str, crt: str, one: str, two: str, output: str, *cas
             out.write(b''.join(match) + b''.join(his[k] for his in (first, second) for k in HIS))
 
 
+def board(exe: str, image: str, crt: str, output: str) -> None:
+    from match_frames import MatchFrames
+    m, first = MatchFrames(exe, image, crt), {}
+    def begins(_) -> None:
+        registry = m.pointer(REGISTRY)
+        first.setdefault('key', hashlib.sha1(players_of(m, registry)).hexdigest())
+    def fills(_) -> None:
+        about = m.reg('rcx')
+        lists = m.pointer(about + 1288)
+        first.setdefault('kept', {'counter': m.read(about + 16, 1)[0], 'values': kept_values(m, lists)})
+    m.on(0x1404294C0, begins), m.on(0x140457070, fills)
+    m.mu.ctl_flush_tb()
+    if (end := m.frame()) != 'returned': sys.exit('the original stopped: ' + end)
+    known = json.load(open(output)) if os.path.exists(output) else {}
+    known[first['key']] = first['kept'] | {'state': os.path.basename(image)}
+    json.dump(known, open(output, 'w'))
+
+
 def drawn_between(before: int, after: int) -> int:   # match_random.cpp
     for n in range(1000):
         if before == after: return n
@@ -158,6 +187,13 @@ def told(case: str, start: int) -> bytes:
         kicks = kind[:1] == '5'
         out += [struct.pack('<5i', 0 if kind in ('none', 'watch') else int(kind, 16), round(float(degrees)) % 360, 0 if kicks else int(strength), int(strength) if kicks else 0, 0)] * int(frames)
     return b''.join(out[start:])
+
+
+def kept_at_first(path: str | None, frames: list) -> bytes:
+    path = path or os.path.join(os.environ['PES_PRIVATE'], 'me/port-c/boards.json')
+    known = json.load(open(path)).get(hashlib.sha1(frames[0][0]['players']).hexdigest()) if frames and os.path.exists(path) else None
+    if not known: return b''
+    return struct.pack('<i180f', known['counter'], *known['values']) + b''.join(b''.join(f[0].values()) for f in frames)
 
 
 def number(data: bytes, at: int, kind: str = 'i'): return struct.unpack_from('<' + kind, data, at)[0]
@@ -187,8 +223,8 @@ def compare(library: str, path: str, *options: str) -> None:
     kind, played = map(int, choice.get('restart', '0:0').split(':'))   # not in the recordings
     sections = PASS_SECTION, LOFT_SECTION, CROSS_SECTION, THROUGH_SECTION, SHOT_SECTION, PENALTY_SECTION, THROW_SECTION
     ball_section = bytes(first_call(os.path.join(os.environ['PES_PRIVATE'], 'me/follow/squads.bin'))[0])
-    blocks = [b''.join(b''.join(f[0].values()) for f in run[:-1]), *(b''.join(b''.join(f[who].values()) for f in run) for who in (1, 2)), struct.pack('<7i', *both, own := choice.get('ball') == 'own', ('', 'own', 'fast', 'save').index(choice.get('press', '')), int(choice.get('recorded', 0)), kind, played - start) + steps, bytes(2 * OUT.size * (len(run) - 1)),
-              ball_section, CONSTANTS, DRIBBLE, b''.join(struct.pack('<I', len(x)) + x for x in sections), GAUGE, TRAP, FEINT, GESTURES, LIMITS, TACKLE, DUEL, SLIDE, BLOCK, KEEPER, GOAL_KICK, told(choice.get('told', ''), start)]
+    blocks = [b''.join(b''.join(f[0].values()) for f in run[:-1]), *(b''.join(b''.join(f[who].values()) for f in run) for who in (1, 2)), struct.pack('<8i', *both, own := choice.get('ball') == 'own', ('', 'own', 'fast', 'save').index(choice.get('press', '')), int(choice.get('recorded', 0)), kind, played - start, int(choice.get('users', 2))) + steps, bytes(2 * OUT.size * (len(run) - 1)),
+              ball_section, CONSTANTS, DRIBBLE, b''.join(struct.pack('<I', len(x)) + x for x in sections), GAUGE, TRAP, FEINT, GESTURES, LIMITS, TACKLE, DUEL, SLIDE, BLOCK, KEEPER, GOAL_KICK, told(choice.get('told', ''), start), kept_at_first(choice.get('kept'), frames[:start])]
     class Block(ctypes.Structure): _fields_ = [('data', ctypes.c_void_p), ('size', ctypes.c_size_t)]
     lib = ctypes.CDLL(os.path.abspath(library))
     lib.match_port_call.restype = ctypes.c_char_p
@@ -240,4 +276,4 @@ def compare(library: str, path: str, *options: str) -> None:
 
 if __name__ == '__main__':
     if len(sys.argv) < 4: sys.exit(__doc__)
-    {'record': record, 'compare': compare}[sys.argv[1]](*sys.argv[2:])
+    {'record': record, 'board': board, 'compare': compare}[sys.argv[1]](*sys.argv[2:])

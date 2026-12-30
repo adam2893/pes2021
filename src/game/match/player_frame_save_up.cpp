@@ -121,7 +121,7 @@ void SaveFrame::gets_up_without_ball(int32_t end, const BallOut& out) {
     if (const float over = angle(way, inwards) - 45.0f; over > 0.0f) way = turned_towards(way, inwards, over);
   }
   float by = turn_between(motion_.facing, way);
-  if (std::fabs(by) > 150.0f && !same_side(by, turn_between(motion_.facing, to(s_.ball.point(0).position)))) {  // on the side of the ball
+  if (std::fabs(by) > 150.0f && !same_side(by, turn_between(motion_.facing, s_.kept.to_ball(s_.player)))) {  // on the side of the ball
     way = math::wrapped_degrees(motion_.facing - by);
     by = turn_between(motion_.facing, way);
   }

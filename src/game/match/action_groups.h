@@ -19,6 +19,8 @@ constexpr bool sends_ball(int32_t action) {
 }
 // All that have to do with the ball.
 constexpr bool at_the_ball(int32_t action) { return (action >= 4 && action <= 14) || action == 35 || action == 69 || sends_ball(action); }
+// Those of the others that can play the ball: only they have a touch that anybody looks at.
+constexpr bool has_touch(int32_t action) { return action != 0 && action != 2 && action != 3; }
 // He goes with his eyes on something else than his way. 0x140A6E540
 constexpr bool watches(int32_t action) { return action == 3 || action == 5 || action == 6; }
 // He stands on his feet, with the ball or without.

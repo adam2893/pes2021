@@ -81,9 +81,7 @@ def main() -> None:
             make.put(lists + 141524 + 5800 + 88 * i + 4 * other, 'f', f32(math.degrees(math.atan2(at[0] - place[0], at[2] - place[2])) % 360))
             ball = tuple(f32(p + r.uniform(-1, 1) * some(1, 6, 20)) for p in at)
             make.put(c.path + 136, '3f', ball[0], 0.11, ball[2])
-            for p in (i, other):
-                there = struct.unpack('<3f', c.vector(c.player_data(p) + 1372))
-                make.put(lists + 149438 + p, 'B', 0), make.put(lists + 149264 + 88 * (p > 10), 'f', f32((ball[0] - there[0]) ** 2 + (ball[2] - there[2]) ** 2))
+            c.measured(i, a)
             make.put(lists + 149548, '3f', ball[0], 0.0, ball[2])
             make.put(lists + 155676, 'i', some(255, other, other, i)), make.put(c.info + 5460, 'i', some(0, 0, 0, 0, 0, 4, 5, 6))
             if r.random() < 0.3: make.put(c.player_data(i) + 1488, 'i', 54)

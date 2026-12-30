@@ -37,6 +37,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'oracle'))
 import pesemu  # noqa: E402
 from match_frames import MatchFrames  # noqa: E402
+from outdated_board import PLAYERS_THEN, back
 from dribble_check import DRIBBLE  # noqa: E402
 from move_check import into_a_frame  # noqa: E402
 from player_follow import FEINT, GAUGE, GESTURES  # noqa: E402
@@ -140,6 +141,13 @@ def pads(library: str, exe: str, image: str, crt: str, runs: str, seed: str, sto
     return compare(library, 'commands', sequences, '<I4fi', '<2I', store)
 
 
+def kept_way(m: MatchFrames, scratch: int, kept: int, place: tuple[float, float, float], side: float) -> float:
+    """The match keeps the way from the goal he attacks to where he was some frames ago. Writes it there; gives the way back."""
+    m.write(scratch, struct.pack('<3f', place[0] + PLAYERS_THEN[0] - side * LINE, 0, place[2] + PLAYERS_THEN[1])), m.call(DIRECTION, scratch, scratch + 12)
+    m.write(kept, way := m.read(scratch + 12, 4))
+    return back(*struct.unpack('<f', way))
+
+
 def stops(library: str, exe: str, image: str, crt: str, player: str, runs: str, seed: str, store: str | None = None) -> int:
     """The unit MoveStopFront on made-up controllers, then what he faces in each case (0x1409F2990)."""
     m, who, r, history = MatchFrames(exe, image, crt), int(player), random.Random(int(seed)), []
@@ -174,14 +182,14 @@ def stops(library: str, exe: str, image: str, crt: str, player: str, runs: str, 
         place, facing, has = [f32(r.uniform(-52, 52)), 0.0, f32(r.uniform(-33, 33))], f32(r.uniform(0, 359.99)), r.random() < 0.7
         kind = r.choice((18, 19, 19))
         m.write(his + 1364, struct.pack('<f', facing)), m.write(his + 1372, struct.pack('<3f', *place)), m.write(owner, struct.pack('<i', who if has else 255))
-        m.write(way_at, struct.pack('<3f', place[0] - side * LINE, 0, place[2])), m.call(DIRECTION, way_at, way_at + 12), m.write(bearing, m.read(way_at + 12, 4))
+        to_goal = kept_way(m, way_at, bearing, place, side)
         m.write(request, struct.pack('<2i12x3f', kind - 9, 4, *place).ljust(80, b'\0') + struct.pack('<2i', kind - 17, 0)), m.write(request + 1508, bytes(4))
         done = m.call(LOOKS, think, mind, request, his)
         if not done.ok: sys.exit('the original stopped: ' + done.stop)
-        faced.append((struct.pack('<2if3f', kind, has, facing, *place) + struct.pack('<f', side), m.read(request + 20, 12) + m.read(request + 80, 8) + m.read(request + 4, 4)))
+        faced.append((struct.pack('<2if3f', kind, has, facing, *place) + struct.pack('<2f', side, to_goal), m.read(request + 20, 12) + m.read(request + 80, 8) + m.read(request + 4, 4)))
     print('frames by command:', dict(sorted(seen.items())))
     path, pitch = m.read(ball, 10608), m.read(m.pointer(m.pointer(REGISTRY) + 10920), 72)
-    return compare(library, 'stops', sequences, '<I4fi', '<i', store) | compare(library, 'faces', [faced], '<2if3ff', '<3f3i', store, [path, pitch])
+    return compare(library, 'stops', sequences, '<I4fi', '<i', store) | compare(library, 'faces', [faced], '<2if3f2f', '<3f3i', store, [path])
 
 
 def hands(*given: str) -> int: return kicks(*given, held=True)
@@ -234,8 +242,8 @@ def kicks(library: str, exe: str, image: str, crt: str, player: str, runs: str, 
             history.append(struct.pack('<I4f', buttons | sprint, *stick, 0, 0))
             m.write(his + 1364, struct.pack('<f', facing)), m.write(his + 1372, struct.pack('<3f', *place))
             m.write(act + 1, bytes([action])), m.write(act + 26, struct.pack('<2H', frame, touch)), m.write(table, empty)
-            m.write(act + 8, struct.pack('<I', flags & ~0x30 | (0x20 if action in (8, 9, 10, 65, 66, 68) and 0 < touch <= frame else 0)))     # 0x20: the ball is gone
-            if held: m.write(act + 8, struct.pack('<I', flags & ~0x30 | (0x20 if action in (65, 66, 68) and 0 < touch <= frame else 0) | 0x10 * stretched)), m.write(clock, struct.pack('<i', touched + since))
+            m.write(act + 8, struct.pack('<I', flags & ~0x30 | 0x20 * held | 0x10 * stretched))     # 0x20: he has the ball in his hands
+            if held: m.write(clock, struct.pack('<i', touched + since))
             m.write(act + 54, struct.pack('<h', trick if action == 18 else 0))
             m.write(live + 5384, bytes([heard])), m.write(live + 20, struct.pack('<i', coming >= 0))
             put = history[-1] + struct.pack('<4f5i', place[0], place[2], facing, 1.0 if who < 11 else -1.0, action, frame, touch, (coming >= 0) | 2 * (trick != 12) | 4 * held | 8 * stretched, since)
@@ -404,16 +412,15 @@ def skills(library: str, exe: str, image: str, crt: str, player: str, count: str
         m.write(his + 1364, struct.pack('<f', facing)), m.write(his + 1372, struct.pack('<3f', *place))
         m.write(his + 4, bytes([goes])), m.write(his + 12 * (goes + 1), struct.pack('<3f', *end))
         m.write(users + 116 * user + 113, bytes([one_stick])), m.write(match + 4504, struct.pack('<i', frame))
-        # What the match keeps from the frame before: the way from the goal to him.
         way_at = m.synthetic('way', 16) if not frames else way_at
         if not frames: m.define(way_at, bytes(16), 'way', 'from the goal to a made-up place')
-        m.write(way_at, struct.pack('<3f', place[0] - side * LINE, 0, place[2])), m.call(DIRECTION, way_at, way_at + 12), m.write(goal, m.read(way_at + 12, 4))
+        to_goal = kept_way(m, way_at, goal, place, side)
         done = m.call(SKILL_ORDER, *given[0])
         if not done.ok: sys.exit(f'the original stopped at number {number}: {done.stop}')
         result = m.read(request + 2112, 16)     # as written: command, number, side and whether undirected, aim
-        frames.append((struct.pack('<2i3f3f3fi3f2i', number, other, way, power / 127, facing, *place, side * LINE, 0, 0, goes > 0, *end, one_stick, frame),
+        frames.append((struct.pack('<2i3f3ffi3f2i', number, other, way, power / 127, facing, *place, to_goal, goes > 0, *end, one_stick, frame),
                        struct.pack('<3if', struct.unpack_from('<i', result, 4)[0], result[8], result[9], struct.unpack_from('<f', result, 12)[0])))
-    return compare(library, 'skill_orders', [frames], '<2i3f3f3fi3f2i', '<3if', store, [], near=3e-5)   # two units in the last place of the arc tangent
+    return compare(library, 'skill_orders', [frames], '<2i3f3ffi3f2i', '<3if', store, [], near=3e-5)   # two units in the last place of the arc tangent
 
 
 def aims(library: str, exe: str, image: str, crt: str, player: str, count: str, seed: str, store: str | None = None) -> int:
@@ -453,15 +460,13 @@ def aims(library: str, exe: str, image: str, crt: str, player: str, count: str, 
         struct.pack_into('<6f', q, 1560, 0, -1, 0, 0, -1, 0)
         m.write(request, bytes(q)), m.write(his(who) + 1364, struct.pack('<f', facing)), m.write(his(who) + 1372, struct.pack('<3f', *place))
         m.write(to_goal, struct.pack('<f', f32(f32(f32(place[2]) ** 2) + f32(f32(f32(place[0]) - side * f32(LINE)) ** 2))))
-        m.write(way_at, struct.pack('<3f', place[0] - side * LINE, 0, place[2]))
-        m.call(DIRECTION, way_at, way_at + 12)
-        m.write(bearing, m.read(way_at + 12, 4))
+        kept = kept_way(m, way_at, bearing, place, side)
         next_place = tuple(map(f32, (place[0] + r.uniform(-8, 8), 0.1, place[2] + r.uniform(-8, 8))))
         m.write(m.pointer(m.pointer(think + 56) + 24) + 149548, struct.pack('<3f', *next_place))
         done = m.call(FILL, think, request, 0)
         if not done.ok: sys.exit('the original stopped: ' + done.stop)
-        frames.append((struct.pack('<i3fi3ffif3f', task, way, stick, power, flags, *place, facing, 1, side, *next_place), m.read(request + 1560, 24)))
-    return compare(library, 'kick_orders', [frames], '<i3fi3ffif3f', '<6f', store, [ball, pitch, b''.join(path)], 4, 1e-4)
+        frames.append((struct.pack('<i3fi3ffiff3f', task, way, stick, power, flags, *place, facing, 1, side, kept, *next_place), m.read(request + 1560, 24)))
+    return compare(library, 'kick_orders', [frames], '<i3fi3ffiff3f', '<6f', store, [ball, pitch, b''.join(path)], 4, 1e-4)
 
 
 def borders(library: str, exe: str, image: str, crt: str, player: str, count: str, seed: str, store: str | None = None) -> int:
@@ -495,7 +500,7 @@ def borders(library: str, exe: str, image: str, crt: str, player: str, count: st
 
 
 TAKES, FINDS_TRAP, HOW, WHO = 0x1409F8220, 0x1409F8640, 0x1409F8A50, 0x140A62EA0
-TRAPS, TRAPPED = '<8i3f3ffif3ff6i', '<if5i'
+TRAPS, TRAPPED = '<8i3f3ffif3ff6if', '<if5i'
 
 
 def traps(library: str, exe: str, image: str, crt: str, player: str, count: str, seed: str, store: str | None = None) -> int:
@@ -534,7 +539,7 @@ def traps(library: str, exe: str, image: str, crt: str, player: str, count: str,
         touched, ago = r.choice((1, 2, 3, 4, 5, 6, 7, 9, 13, 16)), r.choice((r.randrange(60), r.randrange(15)))
         v, ball_way = r.uniform(0, 30), r.choice((r.uniform(0, 359.99), degrees + r.uniform(-30, 30))) % 360
         speed_of_ball = [f32(v * math.sin(math.radians(ball_way))), 0.0, f32(v * math.cos(math.radians(ball_way)))]
-        peak, squared = f32(r.uniform(0, 2)), f32(sum((a - b) ** 2 for a, b in zip(place, ball)) - (place[1] - ball[1]) ** 2)
+        peak, squared = f32(r.uniform(0, 2)), f32((place[0] + PLAYERS_THEN[0] - ball[0]) ** 2 + (place[2] + PLAYERS_THEN[1] - ball[2]) ** 2)
         m.write(message, struct.pack('<4BI8x', kind, 0, 0, 0, degrees | strength << 9)), m.write(think + 0x28, struct.pack('<Q', message if kind else 0))
         for at in (request, request + 0x874):
             m.write(at + 4, struct.pack('<i', action)), m.write(at + 32, struct.pack('<3f', *(target if speed else place))), m.write(at + 92, struct.pack('<i', speed))
@@ -556,7 +561,7 @@ def traps(library: str, exe: str, image: str, crt: str, player: str, count: str,
         seen['%x %s' % (kind, 'takes' if may_take else '')] += 1
         nearest = m.read(near + 149438 + who, 1)[0] == 0
         frames.append((struct.pack(TRAPS, kind, degrees, strength, action, speed, who, doing, touch_frame - clip_frame, *(target if speed else place), *place, facing, pace, ball_way, *speed_of_ball, peak,
-                                   now, now - ago, touched, toucher, abilities[30], nearest),
+                                   now, now - ago, touched, toucher, abilities[30], nearest, squared),
                        struct.pack(TRAPPED, may_take != 0, *struct.unpack_from('<f', o, 32), whole(order), o[54], o[55], o[58], o[57])))
     print('commands:', dict(sorted(seen.items())))
     return compare(library, 'trap_orders', [frames], TRAPS, TRAPPED, store, [m.read(path, 10608), m.read(m.pointer(registry + 10920), 72), TRAP])

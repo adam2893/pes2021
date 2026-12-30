@@ -97,14 +97,9 @@ class Minds(Judge):
             put(self.table(6600, p) + 1, 'B', action), put(self.table(6600, p) + 26, '2h', played, touch)
             if p == 0: put(data + 4, 'B', 1), put(data + 24, '3f', *aim)
             players.append((*at, *(aim if p == 0 else at), faces, action, played, touch, height, work))
-        # The lists: how far from the ball and from his goal, and who is there first.
         lists = self.lists
-        square = lambda a, b: f32(f32(f32(a[2] - b[2]) ** 2) + f32(f32(a[0] - b[0]) ** 2))
-        for at, middle in ((149260, points[0]), (141548 if side > 0 else 142036, goal)):
-            for team in (0, 1):
-                order = sorted((square(players[p], middle), p) for p in range(11 * team, 11 * team + 11))
-                for i, (far, p) in enumerate(order): put(lists + at + 88 * team + 8 * i, 'if', p, far), put(lists + at + 178 + p, 'B', i)
-        for p in range(22): put(lists + (141948 if side > 0 else 142436) + 4 * p, 'f', f32(direction(goal, players[p])))
+        self.bodies.board.fill()
+        # And who is there first.
         first = f32(pick((r.uniform(0, 60), 90, 400)))
         put(lists + 149568 + 88, 'if', 14, first), put(lists + 155676, 'i', owner), put(lists + 149564, 'i', following), put(lists + 149548, '3f', *next_place)
 
@@ -136,7 +131,7 @@ class Minds(Judge):
         put(self.circumstances + 72, 'B', 1), put(self.order + 8, 'i', 99), put(self.decided + 6555, '2B', 1, 7)
         a = self.answers
         return struct.pack(GIVEN, steered, bound, reaction, may, phase, now, owner, following, kind, by // 11, now - ago, restart, meant, marks if kind == 5 else 0, by == 0, shot, restarts, taker, state == 9, at_once, busy, keeps, ability,
-                           begun, one_height, out, bounce, *next_place, *touched, trunk, side, square(place, points[0]), first, waits, *before, *velocity,
+                           begun, one_height, out, bounce, *next_place, *touched, trunk, side, self.bodies.board.squared(0), first, waits, *before, *velocity,
                            *a['choose'], *a['comes'], *a['penalty'], a['out'], a['others'], a['waits'], *(v for p in players for v in p), *(v for p in points for v in p))
 
 

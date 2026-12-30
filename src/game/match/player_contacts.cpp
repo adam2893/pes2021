@@ -8,6 +8,7 @@
 #include "match/gait.h"
 #include "match/player_frame_kick.h"
 #include "match/player_frame_slide.h"
+#include "match/player_frame_stagger.h"
 #include "match/player_frame_tackle.h"
 #include "match/player_move_rules.h"
 
@@ -20,6 +21,7 @@ constexpr float kFreeDepth = 0.46f;       // bodies this deep in each other come
 constexpr float kPushSpeed = 10.0f;       // km/h, else
 constexpr std::array<int32_t, 4> kLegParts{2, 3, 5, 6};  // left shin and foot, right shin and foot
 constexpr float kLegRadius = 0.0635f;     // metres, of shins and feet
+constexpr float kNoPush = 0.000001f;     // square metres in a frame
 constexpr float kLegsMeet = 1.7f, kTeamMatesApart = 1.5625f;  // metres between two places, and square metres more for one of his own; 0x140463DB0, 0x140463E80
 
 bool legs_meet(const MatchState& state, size_t a, size_t b) {
@@ -33,6 +35,16 @@ bool near_ground(const PlayerMovement& motion, const PlayerBody& body, float siz
   const float belly = motion.position.y + body.stance.belly.y, head = motion.position.y + body.stance.head.y;
   const float low = kBodyHeights[1] * size, knee = kBodyHeights[2] * size;
   return (knee >= belly && knee >= head) || low >= belly || low >= head;
+}
+
+bool is_in_the_air(const anim::MotionInfo& info, const PlayerMovement& motion, const PlayerAction& action, int32_t frame, float rate) {
+  constexpr int32_t kStyle = 9;   // Dodge::style, the only one in which the clip counts
+  const int32_t kind = action.by_table ? kTableDribble : action.kind;
+  if (kind == 0 || (kind >= 2 && kind <= 3) || kind == 5 || kind == 6 || slides(kind) || kind == 73 || kind == 74 || (kind >= 87 && kind <= 89)) return false;
+  if (kind == kDodges && action.dodge_style != kStyle) return false;
+  if (staggers_or_falls(kind)) return action.stagger.place == 2 || action.stagger.place == 3;
+  const auto jumps = info.jumps.of(motion.clip);
+  return !jumps.empty() && anim::match_frames(jumps.front().from, 1.0f, rate) <= frame && frame <= anim::match_frames(jumps.front().to, 1.0f, rate);
 }
 
 int32_t limb_at_ball(const anim::MotionInfo& info, const PlayerMovement& motion, int32_t touch) {
@@ -176,21 +188,12 @@ std::optional<StaggerSituation> PlayerContacts::judge(int player) const {
   return s;
 }
 
-// placeholder: who goes for the ball is a decision of his team; until then the nearest one counts.
-bool PlayerContacts::nearest_to_ball(size_t player) const {
-  const Vec3& ball = state_.ball_path.published.point(0).position;
-  const auto far = [&](size_t p) { return level_squared(state_.motion[p].position, ball); };
-  for (size_t p = 0; p < kPlayers; ++p)
-    if (p != player && plays(p) && team_of(static_cast<int32_t>(p)) == team_of(static_cast<int32_t>(player)) && far(p) < far(player)) return false;
-  return true;
-}
-
 ContactStance PlayerContacts::stance(const MatchState& state, size_t player) const {
   const PlayerAction& action = state.actions[player];
   const Collider c = PlayerContacts(state, traits_, match_, setting_).collider(player);
   const BallControl& ball = state.control;
   return {.action = action.kind, .frame = c.frame, .last_touch = c.last_touch, .jumps_from = c.jumps_from, .lands = c.lands, .since_tackle = action.since_tackle, .since_ball_touched = match_.frame - ball.touch_frame,
-          .play = match_.phase, .touched_last = ball.touch_player == static_cast<int32_t>(player), .only_feint = action.kick.step == KickStep::broken_off, .owns_ball = c.owns_ball,
+          .play = match_.phase, .touched_last = ball.touch_player == static_cast<int32_t>(player), .only_feint = action.kick.step == KickStep::broken_off, .owns_ball = c.owns_ball, .in_the_air = action.in_the_air != 0,
           .stands_tackle = action.kind == kTackles && action.tackle.kind == 2, .takes_room = reaches(action.arm.use)};
 }
 
@@ -201,7 +204,7 @@ BodyInContact PlayerContacts::body(size_t player) const {
   const bool owns = state_.control.owner == static_cast<int32_t>(player);
   BodyInContact b{.footing = footing_of(stance(state_, player), match_.rate), .team = team_of(static_cast<int32_t>(player)), .strength = traits_[player].with_ball.physical,
                   .frame = frame(player), .in_touch = ball_use(action) != 0, .off_balance = action.kind >= 15 && action.kind <= kFalls, .dodges = action.kind == kDodges && !owns,
-                  .gives_no_way = action.kind == 52, .at_ball = owns || nearest_to_ball(player), .owns_ball = owns, .radius = contact.room, .step = step(player)};
+                  .gives_no_way = action.kind == 52, .at_ball = owns || state_.next_play.first[static_cast<size_t>(team_of(static_cast<int32_t>(player)))] == static_cast<int32_t>(player), .owns_ball = owns, .radius = contact.room, .step = step(player)};
   b.expected = expected_step(b.step, motion.facing, gait_of(state_, player, setting_.animation, match_.rate), match_.rate);
   if (contact.pushed) b.shifted = {contact.shift.x, 0, contact.shift.z};
   return b;
@@ -281,6 +284,7 @@ void PlayerContacts::push(MatchState& state) const {
     std::array<TrunkContact, kPlayers> contacts;
     size_t trunks = 0;
     ContactMemory& memory = state.contacts[me];
+    const Vec3 carried = memory.carried;
     for (size_t p = 0; p < kPlayers; ++p) {
       if (p == me || !plays(p)) continue;
       if (const std::optional<Overlap> with = overlap(rod(state.bodies[me].capsule), rod(state.bodies[p].capsule))) contacts[trunks++] = {body(p), *with, static_cast<int32_t>(p)};
@@ -309,6 +313,8 @@ void PlayerContacts::push(MatchState& state) const {
     } else {
       memory.pushed = 0;   // the rest stays until he meets the next one
     }
+    const Vec3 shift = memory.pushed != 0 ? memory.shift : Vec3{};
+    memory.carried = square(shift.x) + square(shift.z) < kNoPush ? Vec3{} : carried + shift;
     if (const ContactMemory& before = state_.contacts[me]; before.pushed && on_pitch(before.other)) {
       Collider own = collider(me);
       own.action = state.actions[me].kind;

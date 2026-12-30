@@ -97,7 +97,7 @@ class Reaction {
     std::optional<float> time = from_kick(far);
     if (time) {
       float least = (b.rate * (ramp_down(far, 3.0f, 10.0f) * 14.0f + 4.0f)) / 60.0f;
-      if (last.kind == kTouch13 && his(last) && he.action == kIntoTheWay && angle(he.facing, direction(he.place, b.ball.point(0).position)) <= 100.0f) least *= 0.5f;
+      if (last.kind == kTouch13 && his(last) && he.action == kIntoTheWay && angle(he.facing, b.kept.to_ball(mind.asks.player)) <= 100.0f) least *= 0.5f;
       time = std::max(least, *time);
       if (he.work == static_cast<int32_t>(KeeperTask::catches)) *time *= 0.15f;
     }

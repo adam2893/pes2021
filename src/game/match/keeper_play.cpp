@@ -428,7 +428,7 @@ class Play final : public KeeperPlans {
   SaveSituation save_;
   const float attack_side_;
   const std::span<const anim::Cancel> exits_;   // where another movement may follow his present one
-  SaveDecisionView asks_{.board = board_, .player = player_, .asked_action = keeper_.action, .kept_work = keeper_.kept.waits ? static_cast<int32_t>(KeeperTask::clears) : 0, .meant_for = state_.ball_report.published.kick.receiver, .own_kmh = kmh_from(math::length(he_.expected), board_.rate), .from_ball_squared = level_squared(he_.place, ball()),
+  SaveDecisionView asks_{.board = board_, .player = player_, .asked_action = keeper_.action, .kept_work = keeper_.kept.waits ? static_cast<int32_t>(KeeperTask::clears) : 0, .meant_for = state_.ball_report.published.kick.receiver, .own_kmh = kmh_from(math::length(he_.expected), board_.rate), .from_ball_squared = board_.kept.squared[static_cast<size_t>(player_)],
                          .reaction = keeper_.reaction, .user = command_ != nullptr, .steered = command_ != nullptr, .lets_come = keeper_.lets_come != 0};
   // shortcut: the marks of a shot (one that dips is taken for a plain one) and the kinds of restart are not kept in the state; the last come with slice E.
   const KeeperMindView mind_{.asks = asks_,

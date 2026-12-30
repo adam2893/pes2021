@@ -30,7 +30,7 @@ class Sight {
  public:
   explicit Sight(const KeeperRunView& view)
       : v(view), b(view.board), he(b.players.at(static_cast<size_t>(view.player))), line(b.pitch.goal.line), second(static_cast<int32_t>(b.rate)), body(static_cast<float>(he.height_cm) * 0.01f / 1.8f),
-        to_ball(wrapped_degrees(direction(ball(0), he.place) + 180.0f)) {}
+        to_ball(b.kept.to_ball(view.player)) {}
 
  protected:
   const Vec3& ball(int32_t n) const { return b.ball.point(n).position; }
@@ -88,7 +88,7 @@ class Planner : Sight {
   // The first point of its flight that he can do something about.
   bool find() {
     const PitchMeasures& pitch = b.pitch;
-    const float from_goal = wrapped_degrees(direction(ball(0), own_goal()) + 180.0f), back = v.attack_side > 0.0f ? 270.0f : 90.0f;
+    const float from_goal = wrapped_degrees(b.kept.goal(-v.attack_side).ball_way + 180.0f), back = v.attack_side > 0.0f ? 270.0f : 90.0f;
     const int32_t late = he.action == kSeesOff ? static_cast<int32_t>(b.rate * 0.2f) : 0;
     Vec3 at = ball(0), step = b.ball.step(0, b.rate);
     int32_t past = BallPath::kPoints;        // since when it is no longer before him

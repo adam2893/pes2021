@@ -325,14 +325,7 @@ class Situations(Makers):
         """How the match says that the ball lies to him."""
         c, a = self.c, self.a
         w24 = c.m.pointer(c.m.pointer(a + INFO + 0x3008) + 24)
-        x, z = (p - q for p, q in zip(struct.unpack('<2f', c.m.read(c.path + 136, 4) + c.m.read(c.path + 144, 4)), (self.place[0], self.place[2])))
-        self.put(w24 + 149460 + 4 * i, 'f', math.degrees(math.atan2(-x, -z)) % 360.0)
-        at, vector = c.scratch + 5120, c.scratch + 5160        # and to the goals, as it works that out itself (0x14045B090)
-        for n, line in enumerate((-52.5, 52.5)):
-            c.m.write(at, c.m.read(c.path + 136, 12) + struct.pack('<3f', line, 0.0, 0.0))
-            c.call(0x140439E50, vector, at, at + 12), self.put(w24 + 141536 + 8 * n, 'f', c.f(vector))
-        at = w24 + 0x24710 + 8 * (c.b(w24 + 0x247BE + i) + (11 if i >= 11 else 0))
-        self.put(at, 'f', x * x + z * z)
+        c.measured(i, a)
 
     def request(self, request: bytes) -> bytes:
         c, r = self.c, self.r

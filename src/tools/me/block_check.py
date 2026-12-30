@@ -108,9 +108,6 @@ def check(library: str, exe: str, image: str, crt: str, count: str, seed: str, s
         keeper = a if r.random() < 0.04 else 11 * team
         made['keeper'] = keeper
         nearest = r.sample((b, mate, second), 3) if s['kind'] == 'any' else (b, mate, second)
-        for n, p in enumerate(nearest): put(lists + 149260 + 8 * (11 * (1 - team) + n), 'i', p)
-        put(lists + 149438 + a, 'B', 0), put(lists + 149260 + 88 * team, 'if', a, (points[0][0] - first[0]) ** 2 + (points[0][2] - first[2]) ** 2)
-        put(lists + 149460 + 4 * a, 'f', way_to(points[0], first))
         put(users + 32, 'i', a if s['steered'] else 255), put(users + 13, 'B', 0)
         # everybody
         for p in range(22):
@@ -146,11 +143,12 @@ def check(library: str, exe: str, image: str, crt: str, count: str, seed: str, s
                 expected = struct.unpack('<3f', m.read(vector, 12))
             else: expected = (0.0, 0.0, 0.0)
             given += struct.pack('<7i8f', action, frame, touch, began, use, feints and action == 18, let_go, faces, way, *place, *expected)
-            put(lists + (0x22a7c if side > 0 else 0x22c64) + 4 * p, 'f', f32(way_to((-side * 52.56, 0, 0), place)) if near else 0.0)
             d = f32((place[0] - first[0]) ** 2 + (place[2] - first[2]) ** 2)
             put(lists + 0x22e4c + 200 * a + 0xb2 + p, 'B', p % 11), put(lists + 0x22e4c + 200 * a + 8 * (11 * (p // 11) + p % 11) + 4, 'f', d)
             if own:
                 for n, step in enumerate(steps): put(object_ + 44 + 12 * n, '3f', *step)
+        bodies.board.fill()
+        for n, p in enumerate(nearest): put(lists + 149260 + 8 * (11 * (1 - team) + n), 'i', p)
         me = objects[a]
         means = []
         for n in (1, 10): call(STEP, me, vector, n), means.append(struct.unpack('<3f', m.read(vector, 12)))

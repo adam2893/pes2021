@@ -16,12 +16,13 @@ struct ContactMemory {
   Vec3 place;                  // between them
   Vec3 away;                   // from the other one, the way he is pushed; length 1
   Vec3 shift;                  // what it moved him, metres; y is kept for the rules, he stays on the ground
+  Vec3 carried;                // what the pushes of successive frames have moved him together
   int32_t part = 7, other_part = 7;    // Collision::own_part and other_part
   int32_t legs = 0;            // 1: a leg of his was touched, 2: his left shin, 4: his right one
   float room = 0.25f;          // room_of
   int32_t balance = kFullBalance;
 };
-static_assert(sizeof(ContactMemory) == 8 * sizeof(int32_t) + 3 * sizeof(Vec3));
+static_assert(sizeof(ContactMemory) == 8 * sizeof(int32_t) + 4 * sizeof(Vec3));
 
 struct StaggerMemory {
   int32_t step = 0;            // 1 he staggers or falls, 2 he goes on in prepared steps or gets up

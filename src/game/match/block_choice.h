@@ -12,6 +12,7 @@
 #include <span>
 
 #include "match/ball_path.h"
+#include "match/kept_distances.h"
 #include "match/match_random.h"
 #include "match/pitch_math.h"
 #include "match/pitch_measures.h"
@@ -53,6 +54,7 @@ struct BlockSituation {
   const BlockConstants& constants;
   const PitchMeasures& pitch;
   std::span<const BlockPlayer> players;      // all 22, 0 to 10 of the one team
+  const KeptDistances& kept;
   int32_t player = 0;
   std::array<int32_t, 3> opponents = {255, 255, 255};   // of his, nearest to the ball first
   int32_t owner = 255;                       // of the ball

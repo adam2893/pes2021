@@ -56,9 +56,7 @@ class Clearing {
 // Nobody has it, one of his own side is expected to, and the opponents are far away.
 bool Clearing::left_to_mate(float rival_frames) const {
   if (is_player(b.owner) || b.next == v.player || !own(b.next)) return false;
-  float nearest = level_squared(b.opponents_of(v.player)[0].place, ball(0));
-  for (const BoardPlayer& o : b.opponents_of(v.player)) nearest = std::min(nearest, level_squared(o.place, ball(0)));
-  return nearest > 25.0f && rival_frames > static_cast<float>(3 * rate);
+  return b.kept.squared[static_cast<size_t>(nearest_to_ball(b, 1 - side).front())] > 25.0f && rival_frames > static_cast<float>(3 * rate);
 }
 
 // 0x140A4F890
@@ -157,7 +155,7 @@ SaveWays::Clearance Clearing::clears(const SaveDecisionView& d, const Beaten& be
 
 bool Clearing::makeshift() const {
   const float soon = b.frames_of(v.player);
-  if (soon > s.rate * 2.0f || level_squared(he.place, ball(0)) > 16.0f) return false;
+  if (soon > s.rate * 2.0f || b.kept.squared[static_cast<size_t>(v.player)] > 16.0f) return false;
   const Vec3& meets = ball(static_cast<int32_t>(soon));
   if (level_squared(meets, then(he, static_cast<float>(static_cast<int32_t>(soon)))) > 16.0f || angle(math::wrapped_degrees(home_way + 180.0f), he.facing) > 90.0f || meets.x * attack > -5.0f) return false;
   const float time = is_player(rival.player) && man(rival.player).before_touch() ? static_cast<float>(man(rival.player).rest()) : rival.frames;

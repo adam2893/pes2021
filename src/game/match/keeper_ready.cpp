@@ -14,10 +14,7 @@ namespace {
 int32_t who_shoots(const MatchBoard& b, int32_t player) {
   if (is_player(b.owner)) return b.owner;
   if (is_player(b.next) && side_of(b.next) != side_of(player)) return b.next;
-  const Vec3& ball = b.ball.point(0).position;
-  const auto opponents = b.opponents_of(player);
-  const auto nearest = std::ranges::min_element(opponents, {}, [&](const BoardPlayer& o) { return level_squared(o.place, ball); });
-  return static_cast<int32_t>(nearest - opponents.begin()) + 11 * (1 - side_of(player));
+  return nearest_to_ball(b, 1 - side_of(player))[0];
 }
 
 int32_t frames_left(const MatchBoard& b, int32_t player) {
@@ -39,10 +36,9 @@ std::optional<ReadyOrder> get_ready(const MatchBoard& b, int32_t player, float a
     memory = {.begun = true, .looks_at = angle(direction(he.place, ball), direction(he.place, b.next_place)) >= 60.0f ? ball : b.next_place};
   }
   // Half a metre on along his way, but not back to his goal: then to the ball.
-  const Vec3 own_goal{-attack_side * b.pitch.goal.line, 0.0f, 0.0f};
-  const float home = math::wrapped_degrees(direction(own_goal, he.place) + 180.0f), aims = direction(he.place, he.aim);
+  const float home = b.kept.to_goal(player, -attack_side), aims = direction(he.place, he.aim);
   out.looks_at = memory.looks_at, out.target = he.place;
-  go(out.target, math::wrapped_degrees(std::fabs(turn_between(home, aims)) >= 30.0f ? aims : math::wrapped_degrees(direction(ball, he.place) + 180.0f)), std::min(0.5f, level(he.place, he.aim)));
+  go(out.target, math::wrapped_degrees(std::fabs(turn_between(home, aims)) >= 30.0f ? aims : b.kept.to_ball(player)), std::min(0.5f, level(he.place, he.aim)));
   if (he.action == kGetsReady) memory.moves = true;
   if (memory.moves != 0 && he.action != kGetsReady) return {};
   return out;

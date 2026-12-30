@@ -512,7 +512,7 @@ int32_t TableRules::find_rows(TableStance from, TableStance to, int32_t sector, 
       if (std::fabs(turn_between(std::fmod(w.way - stance_angle(over), 360.0f), w.facing)) >= 100.0f && (from != 0 || left > 0)) more = false;
     }
     if (more && w.slides && along(from)) {   // only with the goal he attacks in front of him
-      const float to_goal = direction(ball_in(0), {s.around.attack_side * s.around.match.pitch.goal.line, 0.0f, 0.0f});
+      const float to_goal = s.around.kept.goal(s.around.attack_side).ball_way;
       if (std::fabs(turn_between(to_goal, std::fmod(w.way - stance_angle(over), 360.0f))) >= 80.0f) more = false;
     }
     if (more && !(backwards(to) && (starts_as == 5 || starts_as == 10) && starts_as == over)) {

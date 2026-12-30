@@ -42,6 +42,8 @@ struct PressSituation {
   const PitchMeasures& pitch;
   const PressConstants& constants;
   PressBody own, other;          // other: whom he presses
+  float from_ball = 0;           // metres between him and the ball, as the match keeps them
+  float other_to_ball = 0;       // the way from the other one to the ball, as the match keeps it
   bool owned = false;            // the other one has the ball
   float ball_way = 0;            // degrees
   Vec3 next_play;                // NextPlay::place

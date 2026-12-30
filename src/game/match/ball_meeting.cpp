@@ -52,7 +52,7 @@ class Meeting {
  private:
   const BoardPlayer& of(int32_t player) const { return b_.players[static_cast<size_t>(player)]; }
   float opponents_way() const { return math::direction_degrees({-v_.attack_side[side_], 0.0f, 0.0f}); }   // up the pitch, for them
-  float to_ball() const { return math::wrapped_degrees(direction(b_.ball.point(0).position, he_.place) + 180.0f); }
+  float to_ball() const { return b_.kept.to_ball(v_.player); }
   Vec3 own_goal() const { return {-v_.attack_side[side_] * b_.pitch.goal.line, 0.0f, 0.0f}; }
 
   // 0x140677580
@@ -73,9 +73,9 @@ class Meeting {
     const bool plays_it = has_ball(o.action) || (v_.plays_next == v_.holder && angle(o.facing, opponents_way()) < 65.0f);
     if (o.gait != kGaitStands && plays_it && (!takes_away(o.action) || !stray(v_.touch_kind, is_player(b_.owner))) && o.touch != 0 && o.touch >= o.played) {
       if (!goes_on(o)) return false;
-    } else if (o.action == kSkill && level(he_.place, from_) < 5.0f) {
+    } else if (o.action == kSkill && b_.kept.metres(v_.player) < 5.0f) {
       if (!sees_through(o)) return false;
-    } else if (is_open_play_kick(o.action) && level(o.place, from_) < 10.0f && v_.how_before != BallSource::on_its_own) {
+    } else if (is_open_play_kick(o.action) && b_.kept.metres(v_.holder) < 10.0f && v_.how_before != BallSource::on_its_own) {
       way_ = o.ball_way, how_ = BallSource::kicked_past;
     } else {
       return false;
@@ -112,10 +112,10 @@ class Meeting {
       const Vec3& ball = b_.ball.point(0).position;
       const float up = v_.attack_side[side_], off = angle(opponents_way(), o.ball_way);
       if (up * he_.place.x > up * ball.x && off > 87.5f) percent = std::max(percent, 80);
-      const float close = ramp_down(level(he_.place, ball), ill_paced * 2.5f + 2.5f, ill_paced * 7.0f + 5.0f);
+      const float close = ramp_down(b_.kept.metres(v_.player), ill_paced * 2.5f + 2.5f, ill_paced * 7.0f + 5.0f);
       percent = static_cast<int32_t>((static_cast<float>(percent) - 100.0f) * -0.2f * ill_paced * close) + percent;
       const float back = ramp_up(off, 115.0f, 135.0f) * 100.0f;
-      const float most = !v_.closes_down || angle(o.ball_way, direction(ball, he_.place)) > 80.0f ? 100.0f : 75.0f;
+      const float most = !v_.closes_down || angle(o.ball_way, b_.kept.from_ball[static_cast<size_t>(v_.player)]) > 80.0f ? 100.0f : 75.0f;
       if (static_cast<float>(percent) < most) percent = static_cast<int32_t>((most - static_cast<float>(percent)) * back / 100.0f + static_cast<float>(percent));
       if (percent * o.touch / 100 > o.played) return false;
     }

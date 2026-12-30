@@ -77,7 +77,7 @@ struct StaggerStart {
 struct Interrupted {
   int32_t action = 0, clip = 0, frame = 0, step = 0;  // step: of the action (animation object + 9308)
   const KickMemory* kick = nullptr;    // actions 8 to 10
-  bool shields = false;                // ContactStance::shields
+  bool in_the_air = false;             // PlayerAction::in_the_air
   float pushed_depth = 0;              // Recovery::pushed_depth
   // action 14, in the way of a kick
   bool dives = false;

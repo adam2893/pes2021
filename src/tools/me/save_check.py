@@ -29,6 +29,7 @@ from command_check import MatchFrames, compare, into_a_frame
 from contact_check import Bodies
 from duel_check import path, three
 from match_frames import PLAYERS
+from outdated_board import BALL_THEN, PLAYERS_THEN
 
 PICK, LAST_TOUCH, TABLE, STEP, SKILL, WORLD = 0x14081FF70, 0x140A3E190, 0x14348DAC0, 0x14075E300, 0x140751FF0, 0x1436F3DC8
 FLAGS_OF, TURN_OF, HEIGHT_OF, REACH_OF, SETTLE = 0x14074D000, 0x140751C70, 0x1407515C0, 0x140752A40, 0x140751000
@@ -225,7 +226,8 @@ class Keeper:
         put(his + 15152, 'f', flight)
         own = moves[0] * math.cos(seen_from) - moves[2] * math.sin(seen_from), moves[0] * math.sin(seen_from) + moves[2] * math.cos(seen_from)
         put(his + 15156, '3f', f32(own[0]), 0, f32(own[1]))
-        from_ball, from_goal, other_goal = way(points[0], place), way(goal, place), around(0, (180,))
+        beside = lambda p, by: three(p[0] + by[0], p[1], p[2] + by[1])   # where they were when it was measured
+        from_ball, from_goal, other_goal = way(beside(points[0], BALL_THEN), beside(place, PLAYERS_THEN)), way(goal, beside(place, PLAYERS_THEN)), around(0, (180,))
         put(self.lists + 149460, 'f', from_ball), put(self.lists + (141948 if side > 0 else 142436), 'f', from_goal), put(self.lists + (142436 if side > 0 else 141948), 'f', other_goal)
         for team, s in zip(self.squad, (side, -side)): put(team + 596, 'b', s)
         saving = r.random() < 0.1

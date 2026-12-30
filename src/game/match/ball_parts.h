@@ -57,6 +57,8 @@ struct PartsOfAction {
   bool on_the_way = false;   // a tackle or a slide that has not had its touch
   int32_t technique = 0;     // of a kick (KickType)
   bool too_late = false;     // somebody else has touched the ball since the kick's clip began
+  bool misses = false;       // a kick that does not quite reach the ball (KickPlan::nearly)
+  bool pushed_off = false;   // the pushes of the last frames have carried him away: the ball meets one who heads it as it would anybody
 };
 void switch_at_touches(BallParts& parts, const PartsOfAction& doing, const PlayedClip& now, const TrapRelease& release, const anim::MotionInfo& info);
 

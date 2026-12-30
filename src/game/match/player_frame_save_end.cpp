@@ -262,7 +262,7 @@ void SaveFrame::plays_on(int32_t last, int32_t left) {
     const bool fast = (last > 2 * static_cast<int32_t>(rate_) && !s_.match.ball_dead) || (left <= part_of_second(6) && down && s_.kmh > 11.0f);
     return plays_at((fast ? kFast : 1.0f) + math::ramp_up(static_cast<float>(traits_.keeping.ability_22), 40.0f, 99.0f) * 0.3f, 2);
   }
-  if ((clip == 1471 || (hurries && !in_air)) && level(motion_.position, s_.ball.point(0).position) < 10.0f) return plays_at(kFast, 2);
+  if ((clip == 1471 || (hurries && !in_air)) && s_.kept.metres(s_.player) < 10.0f) return plays_at(kFast, 2);
   plays_at(1.0f, std::max(1, std::min(left, static_cast<int32_t>(rate_ * 0.3f + 0.5f))));
 }
 
@@ -305,6 +305,8 @@ void SaveFrame::lies(std::optional<int32_t>& next) {
     if (!holds && clip == 1409 && s_.head.y >= size_ * 1.2f) last -= static_cast<int32_t>(rate_ * 0.4f + 0.5f);
   }
   int32_t left = last - now;
+  if (const int32_t rest = blend_out(clip) - now; clip == 2015 && body_.spin_frame >= body_.spin_frames && rest > 0 && rest < static_cast<int32_t>(rate_) / 2)
+    asked_.spin = {.to = turned_towards(motion_.facing, s_.kept.to_ball(s_.player), 48.0f / rate_ * static_cast<float>(2 * rest)), .frames = rest, .with_clip = true};
   if (left > 0) plays_on(last, left);
   if (holds && match.phase != 9 && ending() == 5 && order_.move.speed != 0 && !within(clip, 2050, 2051) && clip != 1361) left -= static_cast<int32_t>(rate_ * 0.2f + 0.5f);  // he is to go somewhere
   if (left <= 0) {

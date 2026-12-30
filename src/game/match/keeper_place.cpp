@@ -48,7 +48,9 @@ class Placing {
   float ball_way() const { return math::direction_degrees(ball_step()); }
   float own_kmh() const { return kmh_from(math::length(he.expected), rate); }
   float own_way() const { return math::direction_degrees(he.expected); }
-  float from_ball_squared() const { return level_squared(he.place, ball()); }
+  float from_ball_squared() const { return b.kept.squared[static_cast<size_t>(v.player)]; }
+  float kept_to_ball() const { return b.kept.to_ball(v.player); }
+  const KeptDistances::Goal& kept_goal() const { return b.kept.goal(-side); }   // his own
   float from_goal(const Vec3& place) const { return level_squared(place, goal()); }
   Vec3 goal() const { return {-side * pitch.goal.line, 0.0f, 0.0f}; }
   bool in_play() const { return b.phase == 1; }
@@ -363,7 +365,7 @@ bool Placing::may_go_out(int32_t opponent) const {
   if ((o.action != 8 && o.action != 9) || o.touch == 0 || !o.before_touch()) return true;
   const float percent = skill() * 100.0f;
   const auto whole = [](float value) { return static_cast<int32_t>(value) & 0xFFFF; };
-  return !(o.rest() <= whole(between(0.0f, rate * 0.25f, percent)) && o.played > whole(between(rate * 0.5f, rate * 0.17f, percent)) && off(o.ball_way, direction(ball(), he.place)) > 40.0f);
+  return !(o.rest() <= whole(between(0.0f, rate * 0.25f, percent)) && o.played > whole(between(rate * 0.5f, rate * 0.17f, percent)) && off(o.ball_way, b.kept.from_ball[static_cast<size_t>(v.player)]) > 40.0f);
 }
 
 // He comes towards an opponent whom nobody else can stop. 0x1409DD470
@@ -443,13 +445,13 @@ Vec3 Placing::after_save(Vec3 place) {
   const float way = direction(he.place, place);
   const auto from_here = [&](float to, float far) { Vec3 there = he.place; go_on(there, to, far); return there; };
   if (high_ball() && off(he.facing, way) > 135.0f && !v.other_way) {
-    const float to_goal = turn_between(he.facing, direction({-goal().x, 0.0f, 0.0f}, he.place) + 180.0f);
+    const float to_goal = turn_between(he.facing, b.kept.from_goal(v.player, side) + 180.0f);
     if (std::fabs(to_goal) > 45.0f) {
       return from_here(turned_round(he.facing, way, to_goal >= 0.0f ? 120.0f : -120.0f), metres);
     }
   }
   if (std::fabs(he.place.x) > pitch.goal.line && std::fabs(he.place.z - pitch.goal.half_width) < 0.5f) return go_on(place, attack, 5.0f), place;
-  const float to_ball = math::wrapped_degrees(direction(ball(), he.place) + 180.0f);
+  const float to_ball = kept_to_ball();
   if (saves_or_picks_up(he.action)) {
     const float aside = direction(he.place, place);
     if (he.touch == 0 && he.played > 2) {
@@ -490,7 +492,7 @@ Vec3 Placing::place() {
 // The ball is near, or he is alone. 0x1409E1760
 int32_t Placing::pace_near(const Vec3& target) const {
   float sprint = 1.8f, run = 1.5f, jog = 0.93f;
-  const float kmh = kmh_from(level({}, he.expected), rate), goes = own_way(), metres = level(he.place, target), way = direction(he.place, target), to_goal = direction(he.place, goal());
+  const float kmh = kmh_from(level({}, he.expected), rate), goes = own_way(), metres = level(he.place, target), way = direction(he.place, target), to_goal = b.kept.to_goal(v.player, -side);
   if (level(he.place, b.next_place) > 15.0f) {
     sprint = 4.0f, run = 2.5f, jog = 1.0f;
     if (he.place.z >= 0.0f ? goes > 270.0f || goes < 90.0f : goes > 90.0f && goes < 270.0f) jog = 1.5f, run = 3.0f;
@@ -517,7 +519,7 @@ int32_t Placing::pace_near(const Vec3& target) const {
     if (beyond) run = far;
     else if (speed < 15.0f) run += 1.3f;
   }
-  const float from_ball = direction(ball(), he.place);
+  const float from_ball = b.kept.from_ball[static_cast<size_t>(v.player)];
   const bool may_sprint = is_player(who) ? !(off(way, he.facing) > 155.0f && angle(ball_way(), from_ball) < 23.0f) : !(off(from_ball, ball_way()) < 10.0f);
   const Vec3 rest = v.stops + he.place;
   if (level(target, rest) < 0.25f) return 0;
@@ -528,8 +530,8 @@ int32_t Placing::pace_near(const Vec3& target) const {
 int32_t Placing::pace_far(const Vec3& target) const {
   float sprint = 15.0f, run = 10.0f, jog = 2.5f;
   const int32_t now = v.way.pace_now();
-  const float metres = level(he.place, target), way = direction(he.place, target), to_goal = direction(he.place, goal()), from_ball = from_ball_squared();
-  const bool out_of_place = off(to_goal, direction(ball(), goal())) > (now >= 3 ? 10.0f : 15.0f) || level(he.place, m.nearest) > 1.5f;
+  const float metres = level(he.place, target), way = direction(he.place, target), to_goal = b.kept.to_goal(v.player, -side), from_ball = from_ball_squared();
+  const bool out_of_place = off(to_goal, kept_goal().ball_way) > (now >= 3 ? 10.0f : 15.0f) || level(he.place, m.nearest) > 1.5f;
   const bool hurries = in_play() && (out_of_place || off(to_goal, way) < 45.0f);
   if (hurries) sprint = 6.0f, run = 3.0f, jog = 1.5f;
   if (now == 1) sprint += 0.3f, run += 0.3f, jog += 0.3f;
@@ -539,7 +541,7 @@ int32_t Placing::pace_far(const Vec3& target) const {
   bool may_sprint = false;
   if (!v.side_has) {
     may_sprint = hurries && metres > 8.0f && from_ball < 2500.0f;
-    if (const float back = off(way, direction(he.place, ball())); back > 135.0f) {
+    if (const float back = off(way, kept_to_ball()); back > 135.0f) {
       if (from_ball > 400.0f) sprint = 7.0f;
       if (back > 160.0f) may_sprint = false;
     }
@@ -557,7 +559,7 @@ int32_t Placing::pace_far(const Vec3& target) const {
 // 0x1409E1500
 int32_t Placing::pace(const Vec3& target) {
   if (b.phase == 2) return 1;
-  const bool near = !v.side_has && (v.alone || (from_ball_squared() < 400.0f && level(he.place, goal()) < 20.0f));
+  const bool near = !v.side_has && (v.alone || (from_ball_squared() < 400.0f && std::sqrt(b.kept.goal_squared(v.player, -side)) < 20.0f));
   if (near) m.mode = kNear;
   if (near) return std::max(pace_near(target), 1);
   int32_t out = pace_far(target);
@@ -576,13 +578,13 @@ int32_t Placing::pace(const Vec3& target) {
 
 // 0x1409DB680
 int32_t Placing::chosen_action(const Vec3& target, int32_t pace) {
-  const float metres = level(he.place, target), way = direction(he.place, target), turned = angle(he.facing, way), far = from_ball_squared(), ball_far = from_goal(ball());
+  const float metres = level(he.place, target), way = direction(he.place, target), turned = angle(he.facing, way), far = from_ball_squared(), ball_far = kept_goal().ball_squared;
   if (!v.way.watching() && turned < 45.0f) {
     for (int32_t n = 0; n < frames / 4; ++n) if (std::fabs(ball(n).x) > pitch.goal.line + kBallBehindLine) return kRuns;
   }
   if (pace <= 2 && metres > 4.0f && (far <= 900.0f || !v.side_has)) return kRuns;
   if (metres > 5.0f && ((outside_area() && far < 900.0f) || (ball_far > 900.0f && far > 625.0f && far < 900.0f && (pitch.penalty_area_x + 5.0f > std::fabs(he.place.x) || metres > 10.0f)))) return m.mode = 3, kRuns;
-  if (from_goal(he.place) > ball_far && (he.action == kRuns || angle(he.facing, direction(he.place, goal())) < 20.0f)) return m.mode = 2, kRuns;
+  if (b.kept.goal_squared(v.player, -side) > ball_far && (he.action == kRuns || angle(he.facing, b.kept.to_goal(v.player, -side)) < 20.0f)) return m.mode = 2, kRuns;
   if (in_play() && v.side_has && v.phase_frames < frames) return kWatches;
   if (in_play() && turned < 45.0f) {
     for (int32_t n = 0; n < 20 && !is_player(b.owner); ++n) if (std::fabs(ball(n).x) > pitch.goal.line + kBallBehindLine && std::fabs(ball(n).z) > pitch.goal.half_width + 5.0f) return kRuns;
@@ -598,7 +600,7 @@ int32_t Placing::chosen_action(const Vec3& target, int32_t pace) {
     return kRuns;
   }
   if (pace != 3) return kWatches;
-  const float to_ball = direction(he.place, ball()), back = off(way, to_ball);
+  const float to_ball = kept_to_ball(), back = off(way, to_ball);
   if (he.action == kRuns) return angle(he.facing, to_ball) <= 135.0f && (far >= 49.0f || back <= 90.0f) && metres > 3.0f && turned < 50.0f ? kRuns : kWatches;
   if (std::abs(b.frame - v.touch.frame) < 10 && metres > (back > 135.0f || far > 225.0f ? 100.0f : 3.0f)) return kRuns;
   return kWatches;
@@ -671,18 +673,18 @@ void Placing::bend(KeeperPlaceOrder& o) const {
 // 0x1409DA6C0
 Vec3 Placing::looks_at() const {
   const auto ahead = [&](float way) { Vec3 out = he.place; go_on(out, way, 10.0f); return out; };
-  const float to_ball = direction(he.place, ball()), from_ball = level(he.place, ball());
+  const float to_ball = direction(he.place, ball()), from_ball = b.kept.metres(v.player);
   if (saves_or_picks_up(he.action)) {
     if (is_player(b.next)) return b.next_place;
     const Vec3& later = ball(frames / 2);
     return from_ball < 2.0f ? ahead(turned_towards(to_ball, direction(he.place, later), 60.0f)) : later;
   }
   if (ball().y <= 2.0f && is_player(b.owner)) {
-    if (m.mode == kNear || kicks_in_play(player(b.owner).action) || angle(attack, direction(ball(), goal())) >= 135.0f) return ball();
+    if (m.mode == kNear || kicks_in_play(player(b.owner).action) || angle(attack, kept_goal().ball_way) >= 135.0f) return ball();
     const float up = direction(he.place, {side * pitch.penalty_area_x, 0.0f, 0.0f});
     return ahead(turned_towards(to_ball, up, off(to_ball, up) / 3.0f));
   }
-  const float to_next = direction(he.place, b.next_place), most = off(ball_way(), direction(ball(), he.place)) < 15.0f || from_ball >= 2.0f ? 45.0f : 90.0f;
+  const float to_next = direction(he.place, b.next_place), most = off(ball_way(), b.kept.from_ball[static_cast<size_t>(v.player)]) < 15.0f || from_ball >= 2.0f ? 45.0f : 90.0f;
   float way;
   if (off(to_ball, to_next) > 120.0f && std::fabs(he.place.x) > pitch.goal.line - 4.0f) {
     way = turned_round(to_ball, to_next, turn_between(to_ball, attack) >= 0.0f ? most : -most);
@@ -736,7 +738,7 @@ int32_t keeper_bearing(const KeeperPlaceView& v, const Vec3& target, bool saving
     if (v.alone && ((owned && far <= 225.0f) || far <= 49.0f)) return 4;
     if (far <= 64.0f) {
       float nearest = 1000000.0f;
-      for (size_t p = side_of(v.player) ? 0 : 11, end = p + 11; p < end; ++p) if (v.plays[p]) nearest = std::min(nearest, level_squared(b.players[p].place, ball));
+      for (size_t p = side_of(v.player) ? 0 : 11, end = p + 11; p < end; ++p) nearest = std::min(nearest, b.kept.squared[p]);
       return nearest > 100.0f ? 6 : 4;
     }
     return v.alone && !owned && far < 400.0f ? 4 : far <= 1225.0f || v.alone ? 5 : 6;
@@ -765,7 +767,7 @@ bool left_alone(const KeeperPlaceView& v, const NextPlay& next, const Vec3& next
   std::array<std::pair<float, size_t>, 11> near;   // his side, the nearest to the ball first
   for (size_t i = 0; i < 11; ++i) {
     const BoardPlayer& o = b.players[team + i];
-    near[i] = {v.plays[team + i] ? level_squared(o.place, ball) : 1000000.0f, team + i};
+    near[i] = {b.kept.squared[team + i], team + i};
     const float there = level_squared(place, o.place);
     if (v.plays[team + i] && v.in_field[team + i] && there > 0.0f && there < metres * metres && angle(direction(place, o.place), way) < 5.0f) return false;
   }

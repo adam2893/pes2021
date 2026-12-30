@@ -28,6 +28,7 @@ struct SlideAimSituation {
   const anim::AnimationData& animation;
   const BallPath& ball;
   float ball_way = 0;                           // direction of its flight
+  float from_ball = 0;                          // KeptDistances::from_ball, his own
   bool ball_moves = true;
   const SlideOpponent* opponent = nullptr;      // the opponent who owns the ball, or is_at_ball()
   const SlideOpponent* player = nullptr;        // who owns it, or else the opponents' nearest when they had it last

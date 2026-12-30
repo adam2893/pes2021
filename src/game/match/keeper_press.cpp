@@ -24,7 +24,7 @@ class Pressing {
  public:
   Pressing(const KeeperPressView& view, KeeperQuestions& questions, KeeperPressMemory& memory)
       : v(view), b(view.place.board), he(b.players.at(static_cast<size_t>(view.place.player))), own(b.arrivals[static_cast<size_t>(side_of(view.place.player))]), others(b.others_of(view.place.player)), pitch(b.pitch),
-        ask(questions), m(memory), side(view.place.attack_side), rate(b.rate), second(static_cast<int32_t>(b.rate)), attack(side > 0.0f ? 90.0f : 270.0f), to_ball(direction(he.place, ball())), listed_to_ball(math::wrapped_degrees(direction(ball(), he.place) + 180.0f)),
+        ask(questions), m(memory), side(view.place.attack_side), rate(b.rate), second(static_cast<int32_t>(b.rate)), attack(side > 0.0f ? 90.0f : 270.0f), to_ball(direction(he.place, ball())), listed_to_ball(b.kept.to_ball(view.place.player)),
         ball_way(math::direction_degrees(b.ball.step(0, b.rate))), pace_now(view.place.way.pace_now()), before(memory.stage != 0 && memory.waits != 0), high(high_ball(b, view.place.player)) {}
 
   KeeperPressOrder order() {
@@ -46,6 +46,7 @@ class Pressing {
   bool urgent() const { return v.comes_at_once || v.steered; }
   bool is_mate(int32_t p) const { return side_of(p) == side_of(v.place.player); }
   float own_frames() const { return b.frames_of(v.place.player); }
+  float listed_squared() const { return b.kept.squared[static_cast<size_t>(v.place.player)]; }   // of his distance from the ball
   float own_kmh() const { return kmh_from(math::length(he.expected), rate); }
   float own_way() const { return math::direction_degrees(he.expected); }
   int32_t frames_to(const Vec3& place, bool stops = false) { return ask.frames_to(place, 3, stops, true); }
@@ -91,7 +92,7 @@ class Pressing {
       at = v.meets;
       go_on(at, off(turns, way - 90.0f) > off(turns, way + 90.0f) ? way - 90.0f : way + 90.0f, 0.7f);
     }
-    const float metres = level(he.place, at) - 0.5f, to_other_goal = turn_between(he.facing, direction({goal().x * -1.0f, 0.0f, 0.0f}, he.place) + 180.0f);
+    const float metres = level(he.place, at) - 0.5f, to_other_goal = turn_between(he.facing, b.kept.from_goal(v.place.player, side) + 180.0f);
     if (level_squared(at, ball()) < 4.0f) {
       at = he.place;
       go(at, way, metres);
@@ -106,7 +107,7 @@ class Pressing {
 
   Vec3 at_ball() {
     const bool alone = v.place.alone && !urgent(), owned = is_player(b.owner);
-    if (alone && owned) return level_squared(he.place, ball()) < 81.0f ? before_near(player(b.owner)) : before_far();
+    if (alone && owned) return listed_squared() < 81.0f ? before_near(player(b.owner)) : before_far();
     if (alone && others[0].frames <= own[0].frames) if (const auto his = sooner(others[0])) return *his;
     if (!urgent()) return lets_it_come();
     if (owned) return ball(20 * second / 48);
@@ -143,7 +144,7 @@ class Pressing {
   }
   // It rolls or flies past him, outside his area, rather across the pitch than along it.
   bool comes_across() const {
-    const float aside = off(ball_way, direction(ball(), he.place));
+    const float aside = off(ball_way, b.kept.from_ball[static_cast<size_t>(v.place.player)]);
     return aside > 5.0f && std::fabs(he.place.x) > pitch.penalty_area_x && aside < 90.0f && ((ball_way > 45.0f && ball_way < 135.0f) || (ball_way > 225.0f && ball_way < 315.0f)) &&
            kmh_from(level(b.ball.step(0, rate), {}), rate) > 10.0f;
   }
@@ -225,7 +226,7 @@ class Pressing {
   void how_fast() {
     goes(kWatches, 3);
     // It is behind him on its way to the goal.
-    if (level_squared(goal(), he.place) > level_squared(ball(), goal()) && level_squared(ball(), he.place) > 9.0f && off(ball_way, direction(ball(), goal())) < 90.0f &&
+    if (b.kept.goal_squared(v.place.player, -side) > b.kept.goal(-side).ball_squared && listed_squared() > 9.0f && off(ball_way, b.kept.goal(-side).ball_way) < 90.0f &&
         off(ball_way, attack + 180.0f) < 90.0f && !high)
       return goes(kRuns, 4);
     const auto outside = [&](const Vec3& at) { return pitch.penalty_area_x > -side * at.x || std::fabs(at.z) > pitch.penalty_area_half_width; };
@@ -300,7 +301,7 @@ class Pressing {
     o.action = kWatches;
     if (is_mate(b.owner)) return goes(kRuns, 3);
     if (others[0].frames > pass) return;
-    if (level_squared(ball(), he.place) > 49.0f) return void(o.action = kRuns);
+    if (listed_squared() > 49.0f) return void(o.action = kRuns);
     if (sends_ball(he_has.action)) return;
     if (he_has.action == kRunsWithBall && he_has.before_touch() ? static_cast<float>(he_has.glides) > rate * 0.4f : others[0].frames > rate * 0.6f) o.action = kRuns;
   }
@@ -319,7 +320,7 @@ class Pressing {
   void slows_down() {
     const float along = off(ball_way, direction(he.place, o.target)), far = level(he.place, o.target);
     if ((off(he.facing, listed_to_ball) < 60.0f && along < 60.0f) || (along > 80.0f && along < 100.0f)) return;
-    if (level(ball(), he.place) < 3.0f || (far < 4.0f && own_kmh() > 22.0f) || far < 3.0f) o.pace = 3;
+    if (std::sqrt(listed_squared()) < 3.0f || (far < 4.0f && own_kmh() > 22.0f) || far < 3.0f) o.pace = 3;
   }
 
   // 0x1409D1860
@@ -334,7 +335,7 @@ class Pressing {
     } else if (is_player(b.next) && !is_mate(b.next) && player(b.next).before_touch()) {
       return ball(player(b.next).rest());
     }
-    if (off(he.facing, direction(he.place, ball(second >> 2))) < 45.0f && off(he.facing, to_ball) > 30.0f && angle(ball_way, he.facing) > 45.0f) {
+    if (off(he.facing, direction(he.place, ball(second >> 2))) < 45.0f && off(he.facing, listed_to_ball) > 30.0f && angle(ball_way, he.facing) > 45.0f) {
       at = he.place;
       go_on(at, turned_towards(he.facing, ball_way + 180.0f, 90.0f), 10.0f);
     }
@@ -358,7 +359,7 @@ class Pressing {
   const float side, rate;
   const int32_t second;                         // frames of it
   const float attack, to_ball;
-  const float listed_to_ball;                   // the same as the match's lists give it, from the ball to him: another answer when he stands on it
+  const float listed_to_ball;                   // the same as the match keeps it
   const float ball_way;
   const int32_t pace_now;
   const bool before;                            // he let it come in the last frame

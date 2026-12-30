@@ -34,11 +34,9 @@ TackleFrame::TackleFrame(MatchState& state, const PlayerTraits& traits, const Mo
       tackle_(action_.tackle), contact_(state.contacts[static_cast<size_t>(around.player)]) {}
 
 std::array<int32_t, 3> nearest_opponents_to_ball(const MoveSituation& around) {
-  const Vec3& ball = around.ball.point(0).position;
   std::array<int32_t, 3> nearest = {kNoPlayer, kNoPlayer, kNoPlayer};
   const auto nearer = [&](int32_t a, int32_t b) {
-    const auto squared = [&](int32_t p) { return level_squared(around.players[static_cast<size_t>(p)].position, ball); };
-    return !on_pitch(b) || squared(a) < squared(b);
+    return !on_pitch(b) || around.kept.squared[static_cast<size_t>(a)] < around.kept.squared[static_cast<size_t>(b)];
   };
   for (const MoveOpponent& him : around.opponents) {
     int32_t next = him.player;

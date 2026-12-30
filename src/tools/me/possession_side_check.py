@@ -13,11 +13,12 @@ import struct
 import sys
 
 from command_check import MatchFrames, compare, into_a_frame
+from outdated_board import OutdatedBoard
 from save_check import f32
 from way_plan_check import Walks
 
 SETTLES = 0x1404FE9C0
-GIVEN, OUT = '<6if9fif3f2ifif3ff', '<i'
+GIVEN, OUT = '<6if9fif5f2ifif3ff', '<i'
 three = lambda *v: tuple(f32(x) for x in v)
 
 
@@ -25,6 +26,7 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
     m, r = MatchFrames(exe, image, crt), random.Random(int(seed))
     into_a_frame(m)
     k, frames, seen, pick = Walks(m, r), [], collections.Counter(), r.choice
+    board = OutdatedBoard(m)
     put, lists, info, log, ball = k.bodies.put, k.lists, k.info, k.log, k.ball
     side_of = m.synthetic('side', 28672)
     m.define(side_of, bytes(28672), 'made up', 'made up')
@@ -59,7 +61,7 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
             put(k.minds[p] + 5232, 'B', 0), put(k.table(6600, p) + 1, 'B', action if p == him else 2), put(k.table(6600, p) + 8, 'I', 0x400200 if p == him and given_up else 0)
             put(k.data(p) + 1372, '3f', *places.get(p, (0, 0, 0)))
         far = lambda a, b: f32(f32(f32(a[2] - b[2]) ** 2) + f32(f32(a[0] - b[0]) ** 2))
-        put(lists + 149438 + him, 'B', 3), put(lists + 149260 + 88 * side + 24, 'if', him, far(place, places[him])), put(lists + 149460 + 4 * him, 'f', k_way(k, place, places[him]))
+        board.fill()
         for a, b in ((him, other), (other, him)): put(lists + 142924 + 200 * a + 178 + b, 'B', 2), put(lists + 142924 + 200 * a + 88 * (b // 11) + 16, 'if', b, far(places[a], places[b]))
         after = []
         for t in (0, 1):
@@ -68,16 +70,11 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
             after.append(k.whole(k.squad[t] + 597, 'B')[0]), put(k.squad[t] + 597, 'B', t == has), put(k.squad[t] + 596, 'b', ups[t])
         if after[0] == after[1]: sys.exit('both sides or none')
         plays = int(action in (7, 8, 9, 10) and not given_up)
-        frames.append((struct.pack(GIVEN, has, since, kind, toucher // 11 if toucher < 22 else 2, kind == 3 and cross, bounced, peak, *place, *velocity, *next_place, him, times[him], *places[him], plays, keeps, ups[side], other, times[other], *places[other], 54.0),
+        frames.append((struct.pack(GIVEN, has, since, kind, toucher // 11 if toucher < 22 else 2, kind == 3 and cross, bounced, peak, *place, *velocity, *next_place, him, times[him], *places[him], board.squared(him), board.from_ball(him), plays, keeps, ups[side], other, times[other], *places[other], 54.0),
                        struct.pack(OUT, after[1])))
         seen['changes' if after[1] != has else 'stays', 'late' if since >= 9 else 'at once'] += 1
     print(dict(seen))
     return compare(library, 'side_with_ball', [frames], GIVEN, OUT, store, [])
-
-
-def k_way(k: Walks, a: tuple, b: tuple) -> float:   # the game's own direction from one place to another
-    k.bodies.put(k.vector, '3f', *a), k.bodies.put(k.vector + 32, '3f', *b), k.m.call(0x140474C40, k.vector, k.vector + 16, k.vector + 32)
-    return k.whole(k.vector + 16, 'f')[0]
 
 
 if __name__ == '__main__':

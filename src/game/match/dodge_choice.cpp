@@ -51,7 +51,7 @@ class Search {
     return turned_to_own({place.x - (n * own_.step.x + own_.place.x), place.y - (n * own_.step.y + own_.place.y), place.z - (n * own_.step.z + own_.place.z)});
   }
   float off_front(float way) const { return angle(own_.facing, way); }
-  float off_goal(float way) const { return angle(way, own_goal_); }
+  float off_goal(float way) const { return angle(way, s_.own_goal_way); }
   int32_t clip(int32_t row) const { return row == kNoDodgeRow ? -1 : s_.animation.choices.at(row, kDodgeColumn).clip; }
   int32_t first_touch(int32_t of_clip) const {
     const auto touches = s_.animation.info.touches.of(of_clip);
@@ -74,7 +74,6 @@ class Search {
   MatchRandom& random_;
   const DodgeBody &own_, &him_;
   const float kmh_, to_him_, him_side_;
-  const float own_goal_ = direction(own_.place, {s_.side > 0 ? -s_.half_length : s_.half_length, 0, 0});
 };
 
 // 0x140739F90. With the ball he takes a slower movement when the faster one would leave the ball behind him.

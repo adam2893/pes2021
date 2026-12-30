@@ -16,7 +16,6 @@ namespace {
 
 constexpr int32_t kTraps = 7, kSkill = 18, kStaggers = 21;
 constexpr Vec3 kAway{0.0f, 0.0f, 1000.0f};   // somebody who does not play is near nothing
-constexpr bool has_touch(int32_t action) { return action != 0 && action != 2 && action != 3; }
 
 // The original keeps one way for all of them (byte 284 of the action's record).
 float ball_way(const PlayerAction& a) { return kicks_in_play(a.kind) ? a.kick.direction : a.kind == kTraps ? math::wrapped_degrees(a.trap.way_after) : a.dribble.asked_way; }
@@ -28,6 +27,7 @@ MatchBoard board_of(const MatchState& state, std::span<const PlayerTraits, 22> t
   const BallPath& ball = state.ball_path.published;
   const int32_t owner = state.control.owner;
   MatchBoard b{.ball = ball, .pitch = match.pitch, .rate = match.rate, .owner = owner, .next = state.next_play.expected, .next_place = state.next_play.place, .phase = match.phase, .frame = match.frame};
+  b.kept = state.distances;
   for (size_t p = 0; p < b.players.size(); ++p) {
     BoardPlayer& o = b.players[p];
     const auto number = static_cast<int32_t>(p);
@@ -66,7 +66,7 @@ MatchBoard board_of(const MatchState& state, std::span<const PlayerTraits, 22> t
 std::array<int32_t, 3> nearest_to_ball(const MatchBoard& board, int32_t side) {
   std::array<int32_t, 11> men;
   std::iota(men.begin(), men.end(), 11 * side);
-  std::ranges::stable_sort(men, {}, [&](int32_t p) { return level_squared(board.players[static_cast<size_t>(p)].place, board.ball.point(0).position); });
+  std::ranges::stable_sort(men, {}, [&](int32_t p) { return board.kept.squared[static_cast<size_t>(p)]; });
   return {men[0], men[1], men[2]};
 }
 

@@ -131,7 +131,7 @@ bool Search::mirrored(int32_t row, int32_t column, bool runs) const {
   if (s_.owner > 21 && row == 2402) return side_of(s_.ball_way) >= 0.0f;
   const bool usual = s_.animation.choices.at(row, column).mirrored;
   if (!has_other()) return usual;
-  if (within(row, 2396, 2397)) return turn(direction(other_.place, s_.aim), direction(s_.ball, own_.place)) > 0.0f;
+  if (within(row, 2396, 2397)) return turn(direction(other_.place, s_.aim), s_.from_ball) > 0.0f;
   if (!runs || !(within(row, 2389, 2390) || within(row, 2394, 2395)) || !within(column, 7, 10)) return usual;
   const float between = angle(own_.facing, other_.facing);
   if (45.0f > between || between > 140.0f || !(40.0f > angle(own_.way, direction(own_.place, s_.aim)))) return usual;

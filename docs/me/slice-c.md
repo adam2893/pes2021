@@ -123,7 +123,7 @@ The larger number found one fault: a ball that falls straight down. For the pres
 
 **Out of which action (29 December).** Standing, running and looking at the ball: always. Out of a dribble or a trap: when the movement lets go of him, unless he comes from a duel or takes a ball that comes from behind and his touch is still to come; or with a ball that
 lies still at his feet while he shields it. Out of a tackle, a kick or a trap: when it lets go of him and an opponent leans on him. Everybody else only out of the two clips that push an opponent aside. The port let a dodge lead into a duel and a tackle or kick never;
-both were wrong. **Shortcut:** whether a kick shields the ball is not known to the port.
+both were wrong. A kick in the air does not let go (`is_in_the_air`, "A kick that somebody spoils" below; the flag was first read as "shields the ball", which was wrong).
 
 Placeholders in this part (register, section 10): the opponent has no mind of his own; "who of his team goes for the ball" is the nearest one; nobody is the player whom the team's plan names to cover (its entry 58), who gives way less.
 
@@ -638,6 +638,17 @@ A defender near a kick throws a leg, his body or, stretched out, himself into it
 **What may follow what.** A kick ordered during a trap, a skill move, a stagger or a dodge begins as soon as that movement lets go of him, as in the original (0x1407266B0). Until 29 December the port never let it
 begin and the button was lost. A tackle or slide may follow a dodge as well.
 
+## A kick that somebody spoils (31 December)
+
+An opponent who is already where the foot goes can stop a kick before it meets the ball (0x140718950, `kick_break.h`). In every frame before the touch the original looks at the opponents near the ball and at who made contact last.
+
+- **He gives up** and goes on dribbling or running: the kick is no longer worth it and the movement can still be left.
+- **He swings past the ball:** too late to leave. He plays one of the movements that miss, and the ball stays where it is.
+- **Checked:** 8,000 and 1,500 made-up situations beside the original's function, 0 different; each of the three answers comes up in every kind of scene.
+- **In the air** (0x1406F9B70, bit 11 of the flags): between two frames of a clip with a jump, or while a blow lifts him. Then he starts no duel, no dodge and no stagger out of a kick, and he stands less firmly. 20,000 made-up cases, 0 different.
+- **A header after a push:** when the pushes of the last frames have carried him more than 0.1 m, the ball meets him as it would anybody; a header that does not quite reach never takes the ball.
+- **Not there:** the gesture after a kick that was broken off (action 81).
+
 ## Shots at a ball that comes, and orders that wait
 
 The shoot button may be pressed long before the ball arrives. Four shots by a steered player at a pass to him were played by the port from buttons alone, the ball moved by the port as well, and compared with the running
@@ -782,10 +793,22 @@ He stops with the ball, or stands still without it. Three commands, by how the b
 - **Checked:** 24,000 made-up frames of buttons, 0 different; what he faces, 400, 2 different in the last digit; ways to take a ball with the three commands among the others, 4,000, 0 different.
   Beside the running original with the ball, six recordings: the same steps and clips in every frame and 0.0 cm off in five. Without the ball, two recordings with two players: the stop begins in the same frame with the same
   movement. A goalkeeper with the ball in his hands stands as before; only a number of the request changes.
-- **The sixth recording** (to the goal out of a turn of 110 degrees): from the same frame on the original turns with clip 575, the port with 578. The search is the same; one input is not: the original's direction from the ball
-  to him is up to five frames old, because its board of distances is not filled in every frame (0x140457070, 0x14045B420, 0x14045B090). The port takes fresh values everywhere. Next package.
+- **The sixth recording** (to the goal out of a turn of 110 degrees) turned with another clip as long as the port measured every distance afresh; with the kept distances (next section) it plays the original's.
 - **The comparison itself** had two faults, both corrected: the direction of the last step was not handed over at the start, and "sent to where he stands" was read as a way of a few hundredths of a millimetre.
 - **Not there:** the steady button's own part in it (message bit 24).
+
+## Distances that are up to five frames old (31 December)
+
+The original does not measure in every frame how far each player is from the ball and from the two goals. It keeps these numbers, and nearly everybody who decides goes by them (`kept_distances.h`, from 0x140457070, 0x14045B420 and 0x14045B090).
+
+| What | Measured |
+|---|---|
+| player and goal, goal by goal | every fourth frame, one goal after the other |
+| player and ball, ball and goal | every fifth frame while somebody has the ball; without an owner more often, the faster the ball, from 60 km/h in every frame |
+
+- **Port:** `KeptDistances` is a part of the state (saved, put back, in the checksum). About 125 of the ported functions read it now, each where the original does; the getters are named in the header. The rest measures afresh, as the original does there.
+- **Checked:** every check whose inputs changed ran again beside the original with kept values that differ from the true ones: no difference that was not there before. 160 followed scenes are as before, and the sixth recording of the section above is equal.
+- **Found on the way:** which of two players gives way more when they push goes by the first man of each team, not by who is nearest (a placeholder until now); and a goalkeeper's hands count as "on the ball" from a flag of their own.
 
 ## Who has the ball
 

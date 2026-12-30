@@ -69,7 +69,7 @@ bool Block::team_mate_plays(const Arrival& a) const {
   if (!is_player(a.player) || a.player == v.player || !is_player(rival.player)) return false;
   const BoardPlayer &mate = man(a.player), &other = man(rival.player);
   if (mate.action < kTraps || mate.action > kPasses || (mate.touch != 0 && mate.touch < mate.played)) return false;
-  const bool nearer = level(other.place, ball(0)) > level(mate.place, ball(0));
+  const bool nearer = b.kept.metres(rival.player) > b.kept.metres(a.player);
   if (nearer && rival.frames > a.frames) return true;
   if (!(level(other.place, mate.place) < 1.5f)) return false;
   return nearer || (level(he.place, other.place) > level(he.place, mate.place) && angle(direction(he.place, mate.place), direction(he.place, other.place)) < 10.0f);
@@ -126,7 +126,7 @@ Block::Threat Block::threat(const Beaten& beaten, bool may_handle) const {
 bool Block::in_time(const Threat& t) const {
   const int32_t n = t.frame;
   const auto least = static_cast<float>(in(0.05f));
-  float time = static_cast<float>(in(0.27f)) - static_cast<float>(in(0.2f)) * math::ramp_up(level(he.place, ball(0)), 1.0f, 6.0f);
+  float time = static_cast<float>(in(0.27f)) - static_cast<float>(in(0.2f)) * math::ramp_up(b.kept.metres(v.player), 1.0f, 6.0f);
   if (saves_or_picks_up(he.action)) {
     if (block_clip(he.clip)) {
       time += static_cast<float>(in(0.3f));
@@ -162,7 +162,7 @@ bool Block::near_way(const Threat& t) const {
   } else {
     if (kmh > 11.0f) {
       if (angle(s.from_ball + 180.0f, goes) < 45.0f) most = he.work == kPresses ? 5.5f : 4.5f;
-      if (level(he.place, goal) > 1.0f && aside > 2.0f) most = 10.0f;
+      if (std::sqrt(b.kept.goal_squared(v.player, -attack)) > 1.0f && aside > 2.0f) most = 10.0f;
     }
     if (saves_or_picks_up(he.action)) most = 6.0f;
     if (block_clip(he.clip) && he.clip != 2010) most = 7.0f;
@@ -180,7 +180,7 @@ bool Block::wanted(const Beaten& beaten, bool may_handle) const {
   const BoardPlayer& o = man(t.player);
   if (level(there, plus(o.place, static_cast<float>(t.frame), o.step)) > 1.1f && !t.loose) return false;
   if (!in_time(t) || there.y > kBodyHeights[10] * (static_cast<float>(he.height_cm) * 0.01f * 100.0f / 180.0f) || !in_area()) return false;
-  if (!t.comes && level_squared(he.place, on_line(0.0f)) > level_squared(ball(0), on_line(0.0f))) return false;
+  if (!t.comes && b.kept.goal_squared(v.player, -attack) > b.kept.goal(-attack).ball_squared) return false;
   return near_way(t) && place().can;
 }
 

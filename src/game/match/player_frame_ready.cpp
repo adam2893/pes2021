@@ -144,7 +144,7 @@ Vec3 SaveFrame::shot_goes(int32_t since, int32_t reaction, float quick) const {
   if (static_cast<float>(played) + (60.0f / rate_ * speed + 0.5f) >= static_cast<float>(save_.until)) needs = rate_ / 15.0f;
   if (save_.touched == s_.match.touch_frame || static_cast<float>(since) < needs) return wants;
 
-  const float far = level(s_.ball.point(0).position, motion_.position);
+  const float far = s_.kept.metres(s_.player);
   const int32_t sure = traits_.keeping.sure;
   const float looks = rate_ * (sure >= 90 ? 0.16f : sure >= 80 ? 0.15f : sure >= 70 ? 0.13f : 0.12f), near = far <= 10.0f ? 1.0f : far < 22.0f ? (far - 22.0f) / -12.0f : 0.0f;
   const bool reacts = reaction <= static_cast<int32_t>(static_cast<float>(static_cast<int32_t>(looks + 0.5f)) * near);

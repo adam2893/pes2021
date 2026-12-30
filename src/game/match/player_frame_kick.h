@@ -1,10 +1,11 @@
 // The part of a player's frame that kicks: the kick (player_kick.h) sees the match through this, and its touch goes to the solver of the ball's flight.
 // fidelity: behavioural where the original looks at the posed body: whether the foot reaches the ball is judged from the place where the clip has the ball
 // at its touch, and a foot counts as too fast to leave the ball its own spin.
-// Not included, because they need the other players' decisions and data: opponents in the way of the kick and of its movement, and the strength of one who
+// Not included, because they need the other players' decisions and data: opponents in the way of the ball he kicks, and the strength of one who
 // presses him. Not ported: a movement that touches the ball twice (`missing`).
 #pragma once
 
+#include "match/kick_break.h"
 #include "match/kick_choice.h"
 #include "match/player_frame.h"
 
@@ -34,6 +35,7 @@ class KickFrame {
  private:
   void look();   // brings the view up to date with what the kick has changed
   KickAround around(const MoveOrder& next, int32_t work) const;
+  KickSpoilers spoilers() const;
   Kicker kicker() const;
   Vec3 limb(int32_t touch) const;
   bool meets_ball() const;

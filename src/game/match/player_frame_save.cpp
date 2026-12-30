@@ -58,17 +58,18 @@ SaveSituation save_situation(const MatchState& state, const MoveSituation& aroun
   const size_t me = static_cast<size_t>(around.player);
   const PlayerMovement& motion = state.motion[me];
   const PlayerBody& body = state.bodies[me];
-  const Vec3 ball = around.ball.point(0).position, own_goal{-around.attack_side * match.pitch.goal.line, 0.0f, 0.0f}, other_goal{-own_goal.x, 0.0f, 0.0f};
+  const KeptDistances& kept = around.kept;
+  const Vec3 own_goal{-around.attack_side * match.pitch.goal.line, 0.0f, 0.0f};
   s.place = s.begins = motion.position, s.step = motion.position - motion.position_before, s.facing = s.begins_facing = motion.facing, s.body_facing = motion.body_facing, s.body = traits.size();
   s.clip = motion.clip, s.frame = around.clip_frames, s.mirrored = motion.mirrored, s.clip_seconds = seconds_played(body, motion.clip, traits.performer(setting.animation, match.rate)), s.recent_step = mean_step(body, 10);
   s.no_steps = match.staged, s.saving = was_saving(state.actions[me].before);
   const KeeperAbilities& able = traits.keeping;
   s.sure = able.sure, s.quick = able.quick, s.ability_22 = able.ability_22, s.ability_34 = able.ability_34, s.ability_35 = able.ability_35, s.ability_44 = traits.jump, s.stops_penalties = able.stops_penalties;
   s.special = traits.number == kSpecialKeeper;
-  s.from_ball = direction(ball, motion.position), s.from_own_goal = direction(own_goal, motion.position), s.from_other_goal = direction(other_goal, motion.position);
-  s.ball_to_goal = direction(ball, own_goal), s.own_goal = own_goal.x, s.head_at = around.head;
+  s.from_ball = kept.from_ball[me], s.from_own_goal = kept.from_goal(around.player, -around.attack_side), s.from_other_goal = kept.from_goal(around.player, around.attack_side);
+  s.ball_to_goal = kept.goal(-around.attack_side).ball_way, s.own_goal = own_goal.x, s.head_at = around.head;
   s.half_length = match.pitch.goal.line, s.goal_half = match.pitch.goal.half_width, s.post = match.pitch.goal.post_thickness;
-  s.far_from_ball = level(motion.position, ball), s.opponent_time = first_at_ball(state, 1 - team_of(around.player)), s.own_time = first_at_ball(state, team_of(around.player));
+  s.far_from_ball = kept.metres(around.player), s.opponent_time = first_at_ball(state, 1 - team_of(around.player)), s.own_time = first_at_ball(state, team_of(around.player));
   s.match_frames = match.frame, s.since_touch = match.frame - match.touch_frame, s.touch_kind = match.touch_kind, s.own_touch = match.touch_player == around.player, s.rate = match.rate;
   s.touch_place = state.history.touches[0].place, s.touch_before = state.history.touches[1].place;
   if (on_pitch(match.ball_owner)) {
@@ -82,10 +83,10 @@ SaveSituation save_situation(const MatchState& state, const MoveSituation& aroun
     if (!s.rival && !o.down && angle(motion.facing, o.way) < setting.saving.near_angle) s.rival = Rival{him.position, him.step};
     if (!s.attacker && within(him.action, 8, 10)) s.attacker = him.position;
   }
-  if (const int32_t first = nearest_opponents_to_ball(around).front(); on_pitch(first)) s.opponent_from_ball = level(around.players[static_cast<size_t>(first)].position, ball);
+  if (const int32_t first = first_in_line(state, 1 - team_of(around.player)); on_pitch(first)) s.opponent_from_ball = kept.metres(first);
   // 0x1406F9350
   const Vec3 flies = around.ball.step(1, match.rate);
-  s.ball_flight = level({}, flies) * match.rate < 0.69444442f ? direction(ball, motion.position) : math::direction_degrees(flies);
+  s.ball_flight = level({}, flies) * match.rate < 0.69444442f ? s.from_ball : math::direction_degrees(flies);
   return s;
 }
 
@@ -529,16 +530,15 @@ void SaveFrame::catches_ball() {
 void SaveFrame::plays_ball_away(bool drawn) {
   const Vec3 ball = s_.ball.point(1).position;
   const MoveNeighbour& seen = s_.players[static_cast<size_t>(s_.player)];
-  const float line = s_.match.pitch.goal.line;
   const int32_t part = timing().part();
   const PartAtBall surface = part_at_ball({body_, performer_, true}, part, ball);
   SaveKickSituation k{.animation = setting_.animation, .ball = s_.ball, .world = setting_.world, .pitch = s_.match.pitch, .kind = static_cast<SaveKind>(action_.kind), .clip = motion_.clip,
                       .mirrored = motion_.mirrored, .part = part, .clip_seconds = seconds(), .wanted = save_.wanted, .drawn = drawn, .size = size_, .ability_34 = traits_.keeping.ability_34,
                       .ability_35 = traits_.keeping.ability_35, .place = motion_.position, .step = motion_.position - motion_.position_before, .facing = motion_.facing,
                       .palms = {palm_of(body_.shown, true, performer_), palm_of(body_.shown, false, performer_)}, .seen_place = seen.position, .expected_step = seen.expected_step(rate_),
-                      .seen_facing = seen.facing, .looks_at = s_.ball.point(0).position, .to_own_goal = direction(seen.position, {-s_.attack_side * line, 0.0f, 0.0f}),
-                      .to_other_goal = direction(seen.position, {s_.attack_side * line, 0.0f, 0.0f}), .opponent_squared = kNobodyNear, .body_normal = surface.normal, .body_velocity = surface.step, .rate = rate_};
-  if (const int32_t first = nearest_opponents_to_ball(s_).front(); on_pitch(first)) k.opponent_squared = level_squared(s_.players[static_cast<size_t>(first)].position, s_.ball.point(0).position);
+                      .seen_facing = seen.facing, .looks_at = s_.ball.point(0).position, .to_own_goal = s_.kept.to_goal(s_.player, -s_.attack_side),
+                      .to_other_goal = s_.kept.to_goal(s_.player, s_.attack_side), .opponent_squared = kNobodyNear, .body_normal = surface.normal, .body_velocity = surface.step, .rate = rate_};
+  if (const int32_t first = nearest_opponents_to_ball(s_).front(); on_pitch(first)) k.opponent_squared = s_.kept.squared[static_cast<size_t>(first)];
   size_t others = 0;
   for (const MoveOpponent& o : s_.opponents)
     if (on_pitch(o.player) && std::ranges::find(s_.match.goalkeepers, o.player) == s_.match.goalkeepers.end()) k.others[others++] = {true, s_.players[static_cast<size_t>(o.player)].position};

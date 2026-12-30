@@ -54,7 +54,7 @@ bool is_on_goal(const LooseBall& b) {
 bool may_take_ball(const LooseBall& b) {
   const MoveSituation& s = b.around;
   if (on_pitch(s.match.ball_owner) || s.action == kDribbleFeint || (is_open_play_kick(s.action) && b.frames_to_touch >= 0)) return false;
-  if (level_squared(b.motion.position, s.ball.point(0).position) > 100.0f) return false;
+  if (s.kept.squared[static_cast<size_t>(s.player)] > 100.0f) return false;
   if (team_of(s.player) == 0 && !b.nearest_of_team) return false;   // the original compares his team with that of the owner, who counts as one of the first team when there is none
   return s.match.frame - s.match.touch_frame >= static_cast<int32_t>(s.match.rate * waits(b)) && !is_on_goal(b);
 }

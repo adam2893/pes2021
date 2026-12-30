@@ -32,7 +32,7 @@ float hurry(const Vec3& step, float rate) {
 float strength_of(const BodyInContact& b) {
   float s = static_cast<float>(b.strength);
   s += b.dodges ? -20.0f : b.off_balance ? -15.0f : 0.0f;
-  return b.footing == Footing::shields ? s + -15.0f : s;
+  return b.footing == Footing::in_the_air ? s + -15.0f : s;
 }
 
 // How deep two trunks may be in each other before one pushes.
@@ -103,7 +103,7 @@ Footing footing_of(const ContactStance& s, float rate) {
     if (in(s.action, 8, 10) && s.only_feint) return Footing::usual;
     return s.touched_last || s.since_ball_touched > s.last_touch ? Footing::plays_ball : Footing::usual;
   }
-  if (s.shields) return s.owns_ball ? Footing::usual : Footing::shields;
+  if (s.in_the_air) return s.owns_ball ? Footing::usual : Footing::in_the_air;
   if (in(s.action, 11, 13) || in(s.action, 56, 61) || s.action == 69 || s.since_tackle < frames_of(12, rate)) return Footing::tackles;
   return Footing::usual;
 }
@@ -113,7 +113,7 @@ float room_of(const ContactStance& s, float before, float rate) {
     if (s.action == 72) return 0.14999999f;  // as the original has it
     if (in(s.action, 26, 54) || s.action == 65 || in(s.action, 73, 76) || in(s.action, 79, 89)) return kTrunkRadius;
     if (s.wrestles || s.wrestled_with) return 0.3f;
-    if (s.shields) return 0.175f;
+    if (s.in_the_air) return 0.175f;
     if (s.work == 1 || s.work == 30 || s.work == 37 || s.work == 63 || s.takes_room) return 0.3f;
     if (s.action == 13) return s.stands_tackle ? 0.215f : 0.195f;
     if (s.action == 16 || s.action == 17) return 0.275f;
@@ -128,8 +128,8 @@ float share_of_push(const BodyInContact& own, const BodyInContact& other, float 
   const float fixed = kShares[static_cast<size_t>(own.footing)][static_cast<size_t>(other.footing)];
   if (fixed >= 0) return own.footing == Footing::immovable && other.footing == Footing::immovable && other.gives_no_way ? 1.0f : fixed;
   const bool mates = own.team == other.team;
-  if (mates && own.footing == Footing::shields && other.footing == Footing::usual) return 0;
-  if (mates && own.footing == Footing::usual && other.footing == Footing::shields) return 1;
+  if (mates && own.footing == Footing::in_the_air && other.footing == Footing::usual) return 0;
+  if (mates && own.footing == Footing::usual && other.footing == Footing::in_the_air) return 1;
   if (own.footing == Footing::plays_ball && other.footing == Footing::plays_ball) {
     const auto done = [&](const BodyInContact& b) { return !b.in_touch && b.frame >= 4 * static_cast<int32_t>(rate) / 10; };
     if (done(own) != done(other)) return done(own) ? 0.0f : 1.0f;

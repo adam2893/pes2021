@@ -34,7 +34,7 @@ class Leaving {
   const BoardPlayer& player(int32_t p) const { return b.players[static_cast<size_t>(p)]; }
   const Vec3& ball(int32_t n = 0) const { return b.ball.point(n).position; }
   float ball_way() const { return math::direction_degrees(b.ball.step(0, rate)); }
-  float to_him() const { return direction(ball(), he.place); }
+  float to_him() const { return b.kept.from_ball[static_cast<size_t>(v.mind.asks.player)]; }
   Vec3 goal() const { return {-v.mind.attack_side * pitch.goal.line, 0.0f, 0.0f}; }
   bool he_is(int32_t p) const { return p == v.mind.asks.player; }
 
@@ -45,7 +45,7 @@ class Leaving {
            !saves_or_picks_up(he.action) && he.action != kGetsReady && (v.mind.touch.frame + 2 != b.frame || touches[0].player == touches[1].player);
   }
   // He stands on the line from the ball to the middle of his goal.
-  bool on_the_line() const { return angle(direction(goal(), he.place), math::wrapped_degrees(direction(ball(), goal())) + 180.0f) <= 10.0f; }
+  bool on_the_line() const { return angle(b.kept.from_goal(v.mind.asks.player, -v.mind.attack_side), b.kept.goal(-v.mind.attack_side).ball_way + 180.0f) <= 10.0f; }
 
   bool for_mate() const;
   bool for_opponent() const;
@@ -69,7 +69,7 @@ class Leaving {
 
 // 0x1421153C0
 bool Leaving::for_mate() const {
-  if (level(ball(), goal()) > 14.0f || level_squared(ball(), he.place) > 90.25f) return false;
+  if (std::sqrt(b.kept.goal(-v.mind.attack_side).ball_squared) > 14.0f || b.kept.squared[static_cast<size_t>(v.mind.asks.player)] > 90.25f) return false;
   // The original takes a man's number for his place in the list, so for the goalkeeper of the first eleven this is whoever is first.
   const auto listed = [&](int32_t p) { return b.arrivals[own][static_cast<size_t>(p % 11)].frames; };
   if (listed(b.owner) > rate * 0.4f + listed(v.mind.asks.player)) return false;
@@ -89,7 +89,7 @@ bool Leaving::for_opponent() const {
   const BoardPlayer& o = player(b.owner);
   const float ability = static_cast<float>(v.mind.ability_22), more = out ? 10.0f : 0.0f;
   if (o.action == kShoots) return before_shot(o);
-  const bool traps_near = o.action == kTraps && level_squared(ball(), he.place) <= 25.0f;
+  const bool traps_near = o.action == kTraps && b.kept.squared[static_cast<size_t>(v.mind.asks.player)] <= 25.0f;
   if (kicks_in_play(o.action)) {
     // A pass that is about to go past him.
     const float share = math::ramp_up(ability, 40.0f, 99.0f) * 100.0f;

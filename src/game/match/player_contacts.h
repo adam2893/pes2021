@@ -49,7 +49,6 @@ class PlayerContacts {
   Reach reach(size_t player, size_t other) const;
   ContactStance stance(const MatchState& state, size_t player) const;
   BodyInContact body(size_t player) const;
-  bool nearest_to_ball(size_t player) const;
   std::array<Rod, 4> legs(size_t player) const;
   Vec3 set_back_by_contact(const MatchState& state, size_t player) const;
   ContactRecord meet(const MatchState& state, size_t player, std::span<const TrunkContact> trunks) const;
@@ -62,5 +61,7 @@ class PlayerContacts {
 
 // Mark 2 of an action's state: he lies or crouches (0x1406F6CE0).
 bool near_ground(const PlayerMovement& motion, const PlayerBody& body, float size);
+// Whether his movement has him in the air in this frame of its clip: the jump of a clip, or for one who staggers the place where he was hit. 0x1406F9B70 (0x1406FA154)
+bool is_in_the_air(const anim::MotionInfo& info, const PlayerMovement& motion, const PlayerAction& action, int32_t frame, float rate);
 
 }  // namespace pes::match

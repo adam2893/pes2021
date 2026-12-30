@@ -118,8 +118,8 @@ class Pressed {
     if (press_.presses <= b.gauge_presses) press_.gauge = seconds > 0.0f ? std::min(press_.gauge + 1.0f / (rate_ * seconds), 1.0f) : 1.0f;
     if (b.kick != CommandKind::long_pass) return;
     const int32_t before = press_.cross;
-    if (press_.presses <= 1 && !m_.has_kicked() && !pad_.holds(Pad::manual) && (pad_.holds(Pad::modifier) || m_.crosses)) press_.cross = true;
-    if (m_.has_kicked()) press_.cross = false;
+    if (press_.presses <= 1 && !m_.in_hands && !pad_.holds(Pad::manual) && (pad_.holds(Pad::modifier) || m_.crosses)) press_.cross = true;
+    if (m_.in_hands) press_.cross = false;
     if (press_.cross != before) press_.order = KickPress::not_sent;
   }
 
@@ -149,7 +149,7 @@ class Pressed {
     if (press_.phase == 0 && press_.given == CommandKind::none) return;
     if (press_.phase == 1 && pad_.holds(Pad::manual)) f |= kKickManual;
     const bool holds = pad_.holds(b.button);
-    const bool still = !m_.has_kicked(), steady = (fresh_ & Pad::steady) != 0 && !(m_.kicks() && m_.has_kicked());
+    const bool still = !m_.in_hands && !m_.has_kicked(), steady = (fresh_ & Pad::steady) != 0 && !m_.has_kicked();
     switch (b.kick) {
       case CommandKind::short_pass:
         if (still && holds && pad_.holds(Pad::modifier)) f |= kKickLifted;

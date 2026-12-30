@@ -114,12 +114,7 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
         kicks = [p for _, p in sorted((square(places[p], places[0]), p) for p in range(11, 22)) if struct.unpack_from('<i', given, field(p, ACTION))[0] in (8, 9, 10)]
         attacker = owner if owner != 255 else kicks[0] if kicks else None
         struct.pack_into('<i', given, SURROUNDINGS + 4 * 16, attacker is not None), struct.pack_into('<3f', given, SURROUNDINGS + 4 * 19, *(places[attacker] if attacker is not None else (0, 0, 0)))
-        ball = struct.unpack('<3f', m.read(k.ball + 136, 12))
-        for i, x in enumerate((-k.half[0], k.half[0])):
-            goal, at = (f32(x), 0.0, 0.0), k.lists + (141548, 142036)[i]
-            put(k.lists + 141532 + 8 * i, 'f', square(ball, goal))
-            for team in (0, 1):
-                for j, (far, p) in enumerate(sorted((square(places[p], goal), p) for p in range(11 * team, 11 * team + 11))): put(at + 88 * team + 8 * j, 'if', p, far), put(at + 178 + p, 'B', j)
+        k.bodies.board.fill()
         now, before = ((int(r.random() < 0.5), pick((r.randrange(0, 14), r.randrange(0, 60)))) for _ in 'ab')
         for at, (beaten, since) in ((mind, now), (k.minds[0], before)): put(at + 4905, 'B', beaten), put(at + 4908, 'i', since)
         put(mind + 4952, 'i', -1), m.write(out, bytes(64))

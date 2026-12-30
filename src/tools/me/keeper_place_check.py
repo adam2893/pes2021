@@ -154,14 +154,8 @@ class Places(Walks):
         put(data + 1492, 'i', s['before']), put(data + 1540, '2i', s['flag'], s['style'])
         # the lists
         goal, square = (f32(-side * half), 0, 0), lambda a, b: f32(f32(f32(a[2] - b[2]) ** 2) + f32(f32(a[0] - b[0]) ** 2))
-        for base, middle in ((149260, ball), (141548 if side > 0 else 142036, goal)):
-            for t in (0, 1):
-                there = [p for p in range(11 * t, 11 * t + 11) if s['plays'][p]]
-                if base == 149260: put(lists + 149436 + t, 'B', len(there))
-                for i, (far, p) in enumerate(sorted((square(players[p], middle), p) for p in there)): put(lists + base + 88 * t + 8 * i, 'if', p, far), put(lists + base + 178 + p, 'B', i)
-        put(lists + 149460 + 4 * me, 'f', self.way_to(ball, him)), put(lists + 149548, '3f3i', *s['next_place'], s['next_play'], s['next'], 0)
-        put(lists + (141948 if side > 0 else 142436) + 4 * me, 'f', self.way_to(goal, him)), put(lists + (142436 if side > 0 else 141948) + 4 * me, 'f', self.way_to((-goal[0], 0, 0), him))
-        for k, x in ((0, -half), (1, half)): put(lists + 141532 + 8 * k, '2f', square((f32(x), 0, 0), ball), self.way_to(ball, (f32(x), 0, 0)))
+        self.bodies.board.fill()
+        put(lists + 149548, '3f3i', *s['next_place'], s['next_play'], s['next'], 0)
         put(lists + 141524, '2f', 270, 90)
         for t in (0, 1):
             for i, (p, frames) in enumerate(s['order'][t]):

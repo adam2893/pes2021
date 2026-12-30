@@ -239,20 +239,20 @@ def slide(library: str, exe: str, image: str, crt: str, count: str, seed: str, s
         ball_way, kmh = around(facing if along else other_facing, (10, 20, 50, 180)), pick((0, 6, 14, 25, 60))
         flies, flew = [tuple(f32(v * rate) for v in step_of(w, kmh)) for w in (ball_way, around(ball_way, (0, 5)))]
         put(now, '3f', *here), put(ball + 10564, 'f', ball_way), put(ball + 10568, '3f', *flies), put(ball + 10592, '3f', *flew)
-        put(lists + 141524 + 5800 + 88 * a + 4 * b, 'f', direction(place, his)), put(lists + 0x247D4 + 4 * a, 'f', direction(here, place))
+        put(lists + 141524 + 5800 + 88 * a + 4 * b, 'f', direction(place, his)), put(lists + 0x247D4 + 4 * a, 'f', from_ball := around(direction(here, place), (0, 10, 40)))
         cuts = r.random() < 0.25
         put(order, '256x'), put(order + 124, '3fi', *aim, cuts)
         put(out, '128x'), put(out + 4, '2i', 3045, 18), put(out + 20, 'f', 1.0)
         done = m.call(SLIDE, out, mine, order, 1)
         if not done.ok: sys.exit('the original stopped: ' + done.stop)
-        given = struct.pack('<7i4f', who, owner, action, other_action, cuts, left == 1, winning, body, rate, ball_way, goal) + given + struct.pack('<15f', *aim, *target, *here, *flies, *flew)
+        given = struct.pack('<7i5f', who, owner, action, other_action, cuts, left == 1, winning, body, rate, ball_way, from_ball, goal) + given + struct.pack('<15f', *aim, *target, *here, *flies, *flew)
         w = m.read(out, 76)
         whole, real = (lambda n: struct.unpack_from('<i', w, n)[0]), (lambda n, k=1: struct.unpack_from('<%df' % k, w, n))
         want = struct.pack('<7i12f', whole(4), whole(8), struct.unpack_from('<h', w, 12)[0], w[24], whole(16), whole(0), whole(72), *real(20), *real(28), *real(32), *real(36, 3), *real(48, 3), *real(60, 3))
         frames.append((given, want))
         seen[whole(4), struct.unpack_from('<h', w, 12)[0], whole(72)] += 1
     print(dict(seen.most_common(40)))
-    return compare(library, 'slide', [frames], '<7i4f16f15f', '<7i12f', store, [limits], near=2e-5)
+    return compare(library, 'slide', [frames], '<7i5f16f15f', '<7i12f', store, [limits], near=2e-5)
 
 
 def slide_touch(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
@@ -341,19 +341,19 @@ def aim(library: str, exe: str, image: str, crt: str, count: str, seed: str, sto
         for where, point in zip(points, path): put(where, '3f', *point)
         put(ball + 10564, 'f', ball_way), put(ball + 10568, '3f', *(v * rate for v in flight))
         put(ends, '6f', *here, *place), m.call(BETWEEN, vector, ends, ends + 12)
-        put(lists + 0x247D4 + 4 * a, 'f', struct.unpack('<f', m.read(vector, 4))[0])
+        put(lists + 0x247D4 + 4 * a, 'f', from_ball := around(struct.unpack('<f', m.read(vector, 4))[0], (0, 10, 40)))
         put(m.pointer(bodies.registry + 40 * (161 + (a > 10))) + 596, 'b', side)
         put(unit, '256x'), put(unit + 4, 'i', a), put(unit + 56, 'QQ', bodies.shared, mine), put(order, '4096x')
         at_ball = m.call(OPPONENT, bodies.shared, a).rax & 0xFF
         done = m.call(AIM, unit, order)
         if not done.ok: sys.exit('the original stopped: ' + done.stop)
-        given = struct.pack('<3i2f6f7i4f6f', action, frame, touch, asked, goal, *his, *his_step, present, owns, work, kmh != 0, moves == 2 and way_to_go, runs, winning, ball_way, 270 if side == 1 else 90, touch_seen, rate, *place, *target)
+        given = struct.pack('<3i2f6f7i5f6f', action, frame, touch, asked, goal, *his, *his_step, present, owns, work, kmh != 0, moves == 2 and way_to_go, runs, winning, ball_way, from_ball, 270 if side == 1 else 90, touch_seen, rate, *place, *target)
         kind = struct.unpack('<i', m.read(order + 4 * 542, 4))[0]
         want = struct.pack('<2i', at_ball <= 21, kind == 12) + m.read(order + 4 * 556, 12)
         frames.append((given + b''.join(struct.pack('<3f', *p) for p in path), want))
         seen[action, at_ball <= 21, kind] += 1
     print(dict(seen.most_common(30)))
-    return compare(library, 'slide_aim', [frames], '<3i2f6f7i4f6f%df' % (3 * POINTS), '<2i3f', store, near=3e-5)
+    return compare(library, 'slide_aim', [frames], '<3i2f6f7i5f6f%df' % (3 * POINTS), '<2i3f', store, near=3e-5)
 
 
 if __name__ == '__main__':

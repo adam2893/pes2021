@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "match/body_height.h"
+#include "match/kick_break.h"
 #include "match/kick_choice.h"
 #include "match/kick_clip_rules.h"
 #include "match/player_move_rules.h"
@@ -69,6 +70,7 @@ class Kicking {
   void choose_manner();                   // 0x1407205F0
   void go_on();                           // 0x14071B350
   void meet_ball();
+  bool swing_past();
   void lead_foot();
   int32_t may_go_from(int32_t leave, int32_t out) const;  // 0x14071CAC0
   StepOn steps() const { return {s, p, around.next, around.clip_seconds, around.clip_speed, view.help.by_user}; }
@@ -542,9 +544,28 @@ void Kicking::go_on() {
   }
   if (taken) k.command.wish.note.aim = k.aim;
   const int32_t leave = std::max(cancels.empty() ? out : frame_of(cancels.back().frame), k.plan.frames);
-  if (now >= may_go_from(leave, out)) leave_for(s.match.ball_owner == s.player ? 4 : 2);
+  const KickBreak spoiled = around.spoilers == nullptr || now >= may_go_from(leave, out)
+                                ? KickBreak::none
+                                : kick_break({.around = s, .kick = k, .motion = p, .others = *around.spoilers, .touch = view.touch_frame, .has_movement = clip() >= 0});
+  if (now >= may_go_from(leave, out) || spoiled == KickBreak::gives_up) return leave_for(s.match.ball_owner == s.player ? 4 : 2);
+  if (spoiled == KickBreak::misses && swing_past()) return;
   lead_foot();
   meet_ball();
+}
+
+// The kick is spoiled: he swings past the ball. False when there is no such movement; then the kick goes on. 0x14071BA3B
+bool Kicking::swing_past() {
+  constexpr int32_t kSwingsPast = 2252;   // row of the clip table, with the next one for a kick in the run
+  const KickRules rules(KickSituation{}, p, view, random);
+  const int32_t row = kSwingsPast + (k.in_run != 0), column = closest_column(animation.choices, row, math::turn(k.facing_before, k.direction) * (p.mirrored ? -1.0f : 1.0f));
+  if (!rules.has_clip(row, column)) return false;
+  const int32_t next = rules.clip_of(row, column, p.mirrored);
+  result.clip = ClipStart{.clip = next, .mirrored = k.plan.mirrored != 0, .fade = 0.2f, .speed = k.plan.play_speed,
+                          .from = static_cast<float>(std::max(0, touch_frame(next) + played() - view.touch_frame)) / rate()};
+  enter(KickStep::broken_off);
+  k.plan.frames = 0, k.plan.nearly = true, k.type = 150, k.look_turn = 0;
+  result.ends_glide = true, result.feet.lets_go = true;
+  return true;
 }
 
 // His foot goes to the ball, which may still come another way than he thought.
@@ -635,18 +656,18 @@ bool may_leave_kick_for_skill(const KickMemory& k, const anim::AnimationData& an
   return height < 2 && !in_air && frame_of(animation.info.cancels.at(clip).frame) > 0 && touch - clip_frames >= frames_of(6.0f, rate);
 }
 
-bool may_stagger_in_kick(const KickMemory& k, int32_t clip, bool shields) {
+bool may_stagger_in_kick(const KickMemory& k, int32_t clip, bool in_the_air) {
   if (k.step == KickStep::running_up || k.step == KickStep::looking_again) return true;
   const int32_t type = k.type < 0 ? 39 : k.type, height = k.type < 0 ? 0 : k.height, technique = kick_type(type).technique;
   if (one_of(clip, {1808, 1810, 1814, 1819, 1821, 1833, 1865}) || type == 26 || (type == 18 && height <= 5)) return false;
   if (technique == 7 ? clip != 2393 : one_of(technique, {1, 5, 6})) return false;
   if (type == 73 || type == 124 || (type >= 135 && type <= 137)) return false;
-  return technique <= 1 || !shields;
+  return technique <= 1 || !in_the_air;
 }
 
-bool may_duel_in_kick(const KickMemory& k, const anim::AnimationData& animation, int32_t clip, int32_t until_touch, bool shields, float rate) {
+bool may_duel_in_kick(const KickMemory& k, const anim::AnimationData& animation, int32_t clip, int32_t until_touch, bool in_the_air, float rate) {
   if (k.step == KickStep::running_up || k.step == KickStep::looking_again) return true;
-  if (shields || one_of(clip, {1807, 1809, 1811, 1818, 1820, 1822, 1857}) || !may_stagger_in_kick(k, clip, false)) return false;
+  if (in_the_air || one_of(clip, {1807, 1809, 1811, 1818, 1820, 1822, 1857}) || !may_stagger_in_kick(k, clip, false)) return false;
   return anim::match_frames(animation.info.cancels.at(clip).frame, 1.0f, rate) > 0 && until_touch >= frames_of(3.0f, rate);
 }
 

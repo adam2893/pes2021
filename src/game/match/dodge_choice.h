@@ -51,8 +51,7 @@ struct DodgeSituation {
   bool loses_ball = false;           // gets_ball_first
   bool fastest = false;              // he is asked for the fastest pace, and no kick is to follow
   uint8_t balance = 40;              // ability 41
-  int32_t side = 1;                  // of the goal he attacks, 1 or -1
-  float half_length = 52.5f;
+  float own_goal_way = 0;            // from him to the middle of his own goal, as the match keeps it
   float body = 1.0f, rate = 54.0f;   // body: height / 180 cm
   int32_t frame = 0;                 // of the match
 };

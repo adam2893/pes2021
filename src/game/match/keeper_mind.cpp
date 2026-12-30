@@ -137,9 +137,7 @@ class Mind {
     if (v.restarts == kFreeKick) return v.taker;
     if (is_player(b.owner) || v.touch.kind == kShot || !(level_squared(b.next_place, he.place) > 9.0f) || !(level_squared(b.next_place, he.aim) > 1.0f)) return b.owner;
     if (is_player(b.next)) return b.next;
-    const auto opponents = b.opponents_of(v.asks.player);
-    const auto nearest = std::ranges::min_element(opponents, {}, [&](const BoardPlayer& o) { return level_squared(o.place, ball(0)); });
-    return static_cast<int32_t>(nearest - opponents.begin()) + (side_of(v.asks.player) == 0 ? 11 : 0);
+    return nearest_to_ball(b, 1 - side_of(v.asks.player))[0];
   }
 
   // An opponent before the goal is about to kick, and he stands where he should: he gets ready for the shot.
@@ -147,15 +145,14 @@ class Mind {
     const int32_t player = shooter();
     if (!v.keeps_goal || !is_player(player) || side_of(player) == side_of(v.asks.player)) return false;
     const BoardPlayer& o = b.players[static_cast<size_t>(player)];
-    const Vec3 own_goal{-v.attack_side * b.pitch.goal.line, 0.0f, 0.0f};
     const float out = v.attack_side == 1.0f ? 90.0f : 270.0f;   // from his goal into the pitch
-    const float far = level(o.place, own_goal);
+    const float far = std::sqrt(b.kept.goal_squared(player, -v.attack_side));
     if (!kicks_in_play(o.action) && o.action != kKick54) return false;
     if (o.action != kLoftedPass) {
-      const float to_goal = math::wrapped_degrees(direction(own_goal, o.place) + 180.0f);
+      const float to_goal = b.kept.to_goal(player, -v.attack_side);
       if (far > 15.0f || angle(to_goal, o.facing) > 45.0f || std::fabs(turn_between(to_goal, out + 180.0f)) > 45.0f) return false;
     }
-    if ((far > 20.0f && level(he.place, own_goal) > 7.0f) || std::fabs(he.place.x) > b.pitch.goal.line) return false;
+    if ((far > 20.0f && std::sqrt(b.kept.goal_squared(v.asks.player, -v.attack_side)) > 7.0f) || std::fabs(he.place.x) > b.pitch.goal.line) return false;
     const int32_t left = o.touch - o.played;
     const int32_t most = static_cast<int32_t>(b.rate * (skill - 1.0f)) / -8 + (27 * rate / 48 - rate / 8);
     if (left < 0 || left < static_cast<int32_t>(b.rate / 6.0f) || left > most) return false;

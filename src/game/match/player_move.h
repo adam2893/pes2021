@@ -12,6 +12,7 @@
 #include "formats/anim/bends.h"
 #include "match/ball_path.h"
 #include "match/foot_lead.h"
+#include "match/kept_distances.h"
 #include "match/limb_lead.h"
 #include "match/match_random.h"
 #include "match/move_tables.h"
@@ -219,7 +220,8 @@ struct MoveSituation {
   float last_line = 0;          // where the opponents' last line stands (probable)
   bool team_has_ball = false;   // BallHistory::side is his (+597 of the team's data)
   bool gets_pass = false;       // the ball's owner is about to pass to him, in a way numbered 3 (probable)
-  float to_line = 0;            // direction to the goal he attacks, as the match keeps it for him
+  float to_line = 0;            // direction to the goal he attacks, as the match keeps it for him (`kept`)
+  KeptDistances kept;           // from the ball and the goals, all players
   float attacks() const { return attack_side < 0.0f ? 270.0f : 90.0f; }   // the direction along the pitch in which his team plays, wherever he is,
   float defends() const { return attack_side < 0.0f ? 90.0f : 270.0f; }   // and the one from which the others come
   int32_t action_frames = 0;    // since the present action began (PlayerAction::frames)

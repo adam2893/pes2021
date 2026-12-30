@@ -69,21 +69,23 @@ class Ways(Judge):
         put(self.table(6600, 0) + 24, 'H', clip), struct.pack_into('<i', board, field(0, 11), clip)
         # The lists: everybody by his distance to the ball, and to him.
         places = [struct.unpack_from('<3f', board, field(p, 0)) for p in range(22)]
-        ball = struct.unpack('<3f', m.read(self.ball + 136, 12))
         square = lambda a, b: f32(f32(f32(a[2] - b[2]) ** 2) + f32(f32(a[0] - b[0]) ** 2))
-        rows = {}
-        for at, middle in ((149260, ball), (142924, places[0])):
-            for team in (0, 1):
-                order = sorted((square(places[p], middle), p) for p in range(11 * team, 11 * team + 11))
-                for i, (far, p) in enumerate(order): put(lists + at + 88 * team + 8 * i, 'if', p, far), put(lists + at + 178 + p, 'B', i)
-                rows[at, team] = order
+        rows, board_of, side = {}, self.bodies.board, s['side']
+        for team in (0, 1):
+            order = sorted((square(places[p], places[0]), p) for p in range(11 * team, 11 * team + 11))
+            for i, (far, p) in enumerate(order): put(lists + 142924 + 88 * team + 8 * i, 'if', p, far), put(lists + 142924 + 178 + p, 'B', i)
+            rows[team] = order
+        board_of.fill()
+        struct.pack_into('<2f', given, 80 + 4 * 14, board_of.from_ball(0), board_of.from_goal(0, -side))
+        other_goal, to_goal = struct.unpack_from('<f', more, 4 * 18)[0], struct.unpack_from('<f', more, 4 * (18 + 9))[0]   # these stay made up
+        put(lists + (142436 if side > 0 else 141948), 'f', other_goal), put(lists + (141536 if side > 0 else 141544), 'f', to_goal)
         for p in range(1, 22): put(lists + 141524 + 5800 + 4 * p, 'f', way(places[0], places[p]))
         root = lambda v: f32(math.sqrt(v))
-        far = {(at, p): square for (at, _), order in rows.items() for square, p in order}
-        nearest = rows[142924, 1][0]
+        far = {p: square for order in rows.values() for square, p in order}
+        nearest = rows[1][0]
         at_ball = first if first != 255 else None
         struct.pack_into('<f', given, 80 + 4 * 12, body), struct.pack_into('<2i', more, 4 * 11, *(int(t) for t in self.first_times))
-        struct.pack_into('<4f', more, 4 * (18 + 4), root(far[149260, 0]), root(far[149260, at_ball]) if at_ball is not None else 0.0, root(nearest[0]), root(far[142924, owner]) if owner != 255 else 0.0)
+        struct.pack_into('<4f', more, 4 * (18 + 4), root(board_of.squared(0)), root(board_of.squared(at_ball)) if at_ball is not None else 0.0, root(nearest[0]), root(far[owner]) if owner != 255 else 0.0)
         struct.pack_into('<i', more, 4 * 13, owner != 255)
         struct.pack_into('<f', more, 4 * (18 + 8), struct.unpack_from('<f', board, field(owner, 9))[0] if owner != 255 else 0.0)
         m.mu.reg_write(UC_X86_REG_XMM2, 0), m.mu.reg_write(UC_X86_REG_XMM3, self.near_angle ^ 0x80000000)   # at any distance; from this angle on
@@ -136,9 +138,8 @@ class Ways(Judge):
         put(self.ball + 10568, '3f', *velocity)
         goal = (-side * self.half[0], 0, 0)
         given = bytearray(s['given'])
-        for at, values in ((3, place), (9, (facing,)), (14, (way(points[0], place),)), (15, (way(goal, place),)), (32, velocity), (38, [v for p in points for v in p] + [*place, facing])): struct.pack_into(f'<{len(values)}f', given, 80 + 4 * at, *values)
+        for at, values in ((3, place), (9, (facing,)), (32, velocity), (38, [v for p in points for v in p] + [*place, facing])): struct.pack_into(f'<{len(values)}f', given, 80 + 4 * at, *values)
         put(self.his + 8, '3f', *place), put(self.his + 20, '3f', *(a - b for a, b in zip(place, s['moves']))), put(self.his + 32, '2f', facing, facing)
-        put(self.lists + 149460, 'f', way(points[0], place)), put(self.lists + (141948 if side > 0 else 142436), 'f', way(goal, place))
         ahead = math.radians(facing)
         x, z = s['moves'][0], s['moves'][2]
         put(self.his + 15156, '3f', f32(x * math.cos(ahead) - z * math.sin(ahead)), 0, f32(x * math.sin(ahead) + z * math.cos(ahead)))

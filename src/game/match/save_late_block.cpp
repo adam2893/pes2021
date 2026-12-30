@@ -362,9 +362,8 @@ bool LateBlockSearch::is_better(const Point& p, const SaveTrial& t, float off) c
     }
     if (was == 0 && kept_.off <= 0.01f && (rate > 30 ? kept_.spare > -in(0.05f) : kept_.spare >= -in(0.05f))) return false;
   }
-  const Vec3 own_goal{s.own_goal, 0.0f, 0.0f};
   // The original counts without a sign here: a ball that is over the line within a quarter of a second always comes in.
-  if (on_goal_ && crosses_ != 0 && static_cast<uint32_t>(p.frame) < static_cast<uint32_t>(crosses_ - rate / 4) && level(he.place, own_goal) > level(ball(0), own_goal)) return false;
+  if (on_goal_ && crosses_ != 0 && static_cast<uint32_t>(p.frame) < static_cast<uint32_t>(crosses_ - rate / 4) && std::sqrt(b.kept.goal_squared(v.player, s.own_goal)) > std::sqrt(b.kept.goal(s.own_goal).ball_squared)) return false;
   if (t.out_of_run && (reach >= 4 || is_player(b.owner))) return false;
   if (!on_goal_ && !v.own_touch_last && others_ahead(t)) return false;
   if (kept_.any && crosses_ != 0 && crosses_ <= p.frame + 1 && std::fabs(of_.meets.x) > goal.line - kBallRadius) return false;

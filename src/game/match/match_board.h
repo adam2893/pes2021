@@ -8,6 +8,7 @@
 
 #include "match/ball_path.h"
 #include "match/body_height.h"
+#include "match/kept_distances.h"
 #include "match/pitch_math.h"
 #include "match/pitch_measures.h"
 
@@ -61,6 +62,7 @@ struct MatchBoard {
   const PitchMeasures& pitch;
   float rate = 54.0f;              // match frames in a second
   std::array<BoardPlayer, 22> players;
+  KeptDistances kept;
   std::array<std::array<Arrival, 11>, 2> arrivals;   // of each side, the first one first
   int32_t owner = kNoPlayer;         // who has the ball
   int32_t next = kNoPlayer;          // who is expected to have it next while nobody has it, NextPlay::expected

@@ -20,11 +20,12 @@ from contact_check import Bodies
 from contact_follow import ENTRY, PLAYERS, REGISTRY
 from duel_check import EXPECTED_STEP, around, f32, heading, path, three
 from dodge_check import WAY
+from outdated_board import back
 
 TARGET, ALONG, PACE, STYLE, TOUCH = 0x140962440, 0x140962AF0, 0x1409636D0, 0x140962250, 0x180698
 POINTS = 32
 BODY = '6i13f'
-GIVEN = '<' + 2 * BODY + 'if3fi3fi3f3ififi6f' + str(3 * POINTS) + 'f'
+GIVEN = '<' + 2 * BODY + '2fif3fi3fi3f3ififi6f' + str(3 * POINTS) + 'f'
 SECTION = os.path.join(os.environ.get('PES_PRIVATE', ''), 'gameplay/constant/constant_match.raw')
 ACTIONS = (2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 6, 7, 7, 8, 10, 16, 18, 13)
 
@@ -113,8 +114,7 @@ def check(library: str, exe: str, image: str, crt: str, one: str, count: str, se
         for p, q in ((a, b), (b, a)):
             put(lists + 141524 + 88 * p + 4 * q + 5800, 'f', heading(places[p], places[q]))
             put(lists + 142924 + 200 * p + 178 + q, 'B', 3), put(lists + 142924 + 200 * p + 8 * (11 * (q > 10) + 3) + 4, 'f', f32((first[0] - his[0]) ** 2 + (first[2] - his[2]) ** 2))
-            put(lists + 149438 + p, 'B', 3), put(lists + 149264 + 8 * (11 * (p > 10) + 3), 'f', f32((points[0][0] - places[p][0]) ** 2 + (points[0][2] - places[p][2]) ** 2))
-            put(lists + 149460 + 4 * p, 'f', heading(points[0], places[p]))
+        bodies.board.fill()
         on, kept, closes = r.random() < 0.8, pick((0, 0, 1, -1)), r.random() < 0.6
         m.write(this, rival), put(this + 72, 'i', b), put(this + 88, 'i', 7 * on), put(this + 92, 'B', 0), put(this + 104, '3f', *play), put(this + 120, 'f', kept * on), put(this + 124, 'f', 0), put(this + 128, 'f', -1), put(this + 132, 'B', closes and on)
         touched, kept_target = r.random() < 0.15, around(first, r.uniform(0, 360), r.uniform(0.5, 12))
@@ -125,7 +125,7 @@ def check(library: str, exe: str, image: str, crt: str, one: str, count: str, se
         style = call(STYLE, this, given_by, out).rax & 0xFF
         chosen, kind = (struct.unpack('<i', m.read(at, 4))[0] for at in (pace, action_out))
         side_of_him, = struct.unpack('<f', m.read(this + 120, 4))
-        given = packed + struct.pack('<if3fi3fi3f3ififi3f', owned, ball_way, *play, plays == a, *meets, touched, *looks, side, sprints, aggression, rate, on, kept * on, closes and on, *kept_target)
+        given = packed + struct.pack('<2fif3fi3fi3f3ififi3f', math.sqrt(bodies.board.squared(a)), back(bodies.board.from_ball(b)), owned, ball_way, *play, plays == a, *meets, touched, *looks, side, sprints, aggression, rate, on, kept * on, closes and on, *kept_target)
         frames.append((given + struct.pack('<3f', *velocity) + b''.join(struct.pack('<3f', *p) for p in points[:POINTS]), struct.pack('<3f3ifi3f', *target, kind, chosen, style, side_of_him, m.read(this + 132, 1)[0], *struct.unpack('<3f', m.read(this + 104, 12)))))
         seen[('has it' if owned else 'loose', kind, chosen, 'beside' if side_of_him else 'straight')] += 1
     print(dict(sorted(seen.items())))

@@ -205,7 +205,7 @@ int32_t SkillRules::trick_for() {
       trick = trick == 58 ? 146 : 145;
     }
   } else if (trick == 133 || trick == 134) {
-    const bool ball_on_side = turn_between(p.facing, direction(p.position, ball_in(0))) >= 0.0f;
+    const bool ball_on_side = turn_between(p.facing, s.kept.to_ball(s.player)) >= 0.0f;
     if (o.other_side == ball_on_side) trick += 2;
   }
   return better_trick(trick);

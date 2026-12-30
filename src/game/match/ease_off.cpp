@@ -23,7 +23,7 @@ float ease(const MatchBoard& b, const ComesToPlace& c, float way) {
   if (c.first && !is_player(b.owner)) {
     out = 0.0f;
   } else if (c.side_has) {
-    out = share(level(he.place, ball), 12.5f, 30.0f) * 0.6f + 0.5f;
+    out = share(b.kept.metres(c.player), 12.5f, 30.0f) * 0.6f + 0.5f;
   } else if (angle(c.attack_side > 0.0f ? 90.0f : 270.0f, way) < 70.0f) {
     out = 1.0f;
   } else {
@@ -44,7 +44,7 @@ void ease_off(const MatchBoard& b, const ComesToPlace& c, int32_t& action, int32
   const float way = direction(he.place, c.target), easy = std::max(0.0f, ease(b, c, way));
   bool turns = false;
   if (!watches(action)) {
-    const float to_ball = direction(b.ball.point(0).position, he.place) + 180.0f, away = share(angle(to_ball, he.facing), 100.0f, 150.0f);
+    const float to_ball = b.kept.from_ball[static_cast<size_t>(c.player)] + 180.0f, away = share(angle(to_ball, he.facing), 100.0f, 150.0f);
     turns = easy * 3.0f + 2.5f + away * 0.9f + (watches(he.action) ? 1.8f : 0.0f) > c.metres;
     if (turns && angle(way, direction(he.place, c.looks_at)) > (watches(he.action) ? 45.0f : 50.0f)) action = kWatches;
   }

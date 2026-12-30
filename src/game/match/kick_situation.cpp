@@ -119,7 +119,7 @@ KickSituation judge_kick(const KickOrder& order, const PlayerMovement& p, const 
   k.ball_kmh_at_touch = speed_at(ahead + 1), k.ball_kmh_relative_at_touch = against_him(ahead + 1);
   k.ball_way = math::direction_degrees(now);
   k.distance = root(level_squared(k.ball, k.aim));
-  k.to_ball = math::wrapped_degrees(direction(ball(0), p.position) + 180.0f);
+  k.to_ball = s.kept.to_ball(s.player);
   k.to_ball_side = math::turn(p.facing, k.to_ball);
   k.ball_way_side = math::turn(p.facing, k.ball_way);
   k.as_aimed = c.as_aimed, k.chip = c.chip;

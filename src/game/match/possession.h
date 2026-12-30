@@ -47,6 +47,7 @@ struct BallOwner {
   Vec3 place, step;                          // step: metres of the last frame
   Vec3 ball, ball_next;                      // now, and in the next frame
   bool touched_last = true;                  // he was the last to touch the ball
+  float far_squared = 0;                     // of his distance from the ball, as the match keeps it
   const BallRival* beside = nullptr;         // the opponent nearest to him
   const BallRival* at_ball = nullptr;        // the opponent nearest to the ball
   const BallHit* hit = nullptr;
@@ -68,6 +69,7 @@ struct FreeBall {
   float peak = 0;                            // height of its flight
   Vec3 place, velocity, next_place;          // now, and where it is played next
   Man next;                                  // who everybody expects to play it next
+  float next_squared = 0, way_to_next = 0;   // his distance from the ball, squared, and the direction from it to him, as the match keeps them
   bool plays_it = false;                     // he traps or kicks it already
   bool keeps_goal = false;
   float attack_side = 1;                     // of his side, 1 or -1

@@ -23,7 +23,7 @@ from move_check import GENERATOR
 CHOOSE, LOSES_BALL, KEEPER, OWN_GOAL, EVENT, WAY, SPEED = 0x140735E10, 0x14073B490, 0x140A638C0, 0x140587E20, 0x1406E2C30, 0x140458740, 0x140477130
 CONSTANTS = os.path.join(os.environ.get('PES_PRIVATE', ''), 'gameplay/constant/constant_%s.raw')
 NONE, PLAYER = 3045, '9i5i5f27f'
-GIVEN = '<' + 2 * PLAYER + '4i7f4i2f2i3fiI3f' + '750f'
+GIVEN = '<' + 2 * PLAYER + '4i7f4i2fi3fiI3f' + '750f'
 near = lambda r, v, by: v + r.uniform(-by, by)
 
 
@@ -149,13 +149,13 @@ def check(library: str, exe: str, image: str, crt: str, count: str, seed: str, s
         size, balance, hurry, follows = f32(r.uniform(0.9, 1.1)), call(ABILITY, object_a, 41).rax & 0xFF, pick((0, 2, 4, 4)), pick((0, 0, 3, 8))
         put(object_a + SIZE, 'f', size)
         made['loses'], side, seed_now = int(r.random() < 0.05), 1 if a < 11 else -1, r.randrange(2**31)
-        made['own goal'] = way_to(first, (-52.5 * side, 0, 0))
+        made['own goal'] = f32((way_to(first, (-52.5 * side, 0, 0)) + r.uniform(-8, 8)) % 360)   # the match does not measure it in every frame
         put(object_a + GENERATOR, 'I', seed_now), put(order, '4i', 0, b, hurry, follows), put(out, '4i', 0, 0, 0, 0)
         at = call(CHOOSE, out, object_a, out, order).rax
         row, column, mirrored, style = struct.unpack('<iiB3xi', m.read(at, 16))
         after = m.read(object_a + GENERATOR, 4)
         if row == NONE: mirrored = style = 0
-        given += struct.pack('<4i7f', touched, pushed, *parts, depth, *meets, *off) + struct.pack('<4i2f2i3fiI', owner, sharp, made['loses'], hurry == 4 and follows not in (8, 9, 10), goes, 52.5, balance, side, size, rate, 0.0, now, seed_now)
+        given += struct.pack('<4i7f', touched, pushed, *parts, depth, *meets, *off) + struct.pack('<4i2fi3fiI', owner, sharp, made['loses'], hurry == 4 and follows not in (8, 9, 10), goes, made['own goal'], balance, size, rate, 0.0, now, seed_now)
         given += struct.pack('<3f', *velocity) + b''.join(struct.pack('<3f', *p) for p in points)
         frames.append((given, struct.pack('<3i', row, mirrored, style) + after))
         seen[s['kind'], row] += 1

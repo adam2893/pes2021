@@ -59,7 +59,7 @@ void into_its_line(const SlideAimSituation& s, Vec3& aim) {
   if (him.action == kLongTouch) return;
   if (!kicks_in_play(him.action)) {
     if (!(runs_with_ball(him.action) || him.action == kTakes) || !(angle(s.ball_way, him.goal_way) <= 140.0f)) return;
-    if (!(angle(direction(s.ball.point(0).position, s.place), him.goal_way) <= 100.0f) && !(60.0f > angle(direction(s.place, aim), him.goal_way))) return;
+    if (!(angle(s.from_ball, him.goal_way) <= 100.0f) && !(60.0f > angle(direction(s.place, aim), him.goal_way))) return;
   }
   const float way = him.asked_way;
   if (way < 0.0f || him.touch == 0) return;

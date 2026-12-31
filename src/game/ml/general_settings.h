@@ -20,6 +20,10 @@ GeneralSettings general_settings(const World& w);
 // In a career that runs: everything but the first window and the currency, which stay. Throws std::invalid_argument on a fault.
 void change_settings(World& w, const GeneralSettings& s);
 
+// "Auto-save": whether the career saves itself now that its main menu is about to appear (0x14130B6A0): on the days the game stops for him.
+void set_auto_save(World& w, bool on);
+bool saves_itself(const World& w);
+
 // An amount of the game (units of 100) in the career's currency.
 int64_t shown_money(const World& w, int64_t hundreds);
 // A yearly salary as it is shown: the same, or a week's.

@@ -548,6 +548,7 @@ struct World {
     bool operator==(const TransferNews&) const = default;
   };
   std::vector<TransferNews> transfer_news;
+  bool auto_save = false;         // EditData +0x17894FC: the career is saved by itself, on the days it stops (ml/general_settings.h)
   bool simple_plan = false;       // beside them (+0x56): "Game Plan" opens with the simple settings
   uint32_t explained = 0;         // what the staff has explained (ml/explained.h), a bit each; set where a person looks at the pages, read by no rule
   bool signing_explained = false;  // EditData +0x1824470: mail 5 has been sent, once in a career

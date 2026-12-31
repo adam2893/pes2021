@@ -21,10 +21,12 @@ Start it with the game's `Data` folder (the one inside the folder that holds `PE
 | Option | Meaning |
 |---|---|
 | `--saves <folder>` | where your saves lie; without it, the folder your system gives programs for their files |
-| `--language <folder>` | the language of the game's texts, as the installed game names it (`eng` is the default) |
+| `--language <folder>` | the language of the game's texts, as the installed game names it (`eng` is the default; the program with menus starts in the language chosen in its settings) |
 | `--script <file>` | reads the commands from a file instead of the keyboard; the program ends with the file |
 | `--plain` | no line editing, history or Tab when typing |
 | `--no-log` | no log of the session |
+
+The typed career never saves by itself, also when Auto-save is switched on in the career's menu.
 
 Reading the game's files takes some seconds. Then type `help` at any time for the list of commands.
 

@@ -35,6 +35,9 @@ int main() {
   check(!t.find(0xE20004) && !t.find(3), "an unknown number has no text");
   t.add(b.data(), b.size());
   check(t.size() == 2 && t.find(0xE20007) == "zwei %s" && t.find(0xE20003) == "one", "a later file overrides");
+  const auto c = file(1, {{0, "end \x11re.\n\x11rm, \x11rz, \x11r"}});
+  t.add(c.data(), c.size());
+  check(t.find(1 << 16) == "end PES 2021.\nmyPES, \x11rz, \x11r", "the names of the games");
   for (const size_t cut : {size_t(2), size_t(19), size_t(30), a.size() - 1}) {
     bool threw = false;
     try { t.add(a.data(), cut); } catch (const pes::strtab::Error&) { threw = true; }

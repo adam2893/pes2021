@@ -1,1 +1,2 @@
 0x140b4ab40	MLCoachPreset_Before: order of the managers to choose from: the higher class first, then by id (stage UI-6); not a catalogued start
+0x14040d6e0	App_FindInstalledArchives: start-up check of display and installed archives; finds the languages by the name of their archive (stage UI-6); not a catalogued start

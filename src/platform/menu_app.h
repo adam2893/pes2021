@@ -4,10 +4,13 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "career_session.h"
 #include "menu_pages.h"
+#include "profile.h"
 #include "screens/main_menu_view.h"
+#include "system_pages.h"
 
 namespace pes::platform {
 
@@ -15,7 +18,7 @@ class MenuApp {
  public:
   struct Options {
     std::string data_dir, saves_dir;       // the game's Data folder; the careers of this program (the typed commands use the same)
-    std::string language = "eng";          // folder of the game's texts
+    std::string language;                  // folder of the game's texts; empty: the one the user chose in the settings, at first "eng"
     screens::MainMenuView::Background background;
     std::optional<uint32_t> chance;        // for tests: what everything left to chance in a career comes from
   };
@@ -24,21 +27,26 @@ class MenuApp {
   ~MenuApp();
 
   bool act(const MenuInput& in, uint32_t now);   // false: the user has left the program
-  ui::DrawList draw(uint32_t now) const { return pages_.draw(now); }
-  bool types() const { return pages_.types(); }
+  ui::DrawList draw(uint32_t now) const { return pages_->draw(now); }
+  bool types() const { return pages_->types(); }
   std::string title() const;
-  size_t depth() const { return pages_.depth(); }           // pages that lie on each other; 1: the main menu alone
+  size_t depth() const { return pages_->depth(); }           // pages that lie on each other; 1: the main menu alone
   CareerSession* career() const { return career_.get(); }   // null until one has been asked for
 
  private:
   class MainPage;
   CareerSession& session();
   std::optional<int> last_saved();   // slot of the newest save that can be loaded
+  void begin(bool settings, uint32_t now);
+  SystemSettings system_settings();
+  void change_language(uint32_t now);
 
   Options o_;
   vfs::Vfs files_;
-  ui::Library lib_;
-  Pages pages_;
+  std::vector<TextLanguage> languages_;       // whose texts are installed
+  std::optional<std::string> to_language_;    // chosen on a page just now
+  std::optional<ui::Library> lib_;
+  std::optional<Pages> pages_;
   std::unique_ptr<CareerSession> career_;
 };
 

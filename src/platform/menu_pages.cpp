@@ -95,7 +95,7 @@ Pages::Layers Pages::layers(const Stack& s, uint32_t now) const {
     out.veil.push_back(std::move(out.dialog.front()));
     out.dialog.erase(out.dialog.begin());
   }
-  if (const auto hints = s.back()->hints(); !hints.empty()) out.footer = ui::footer(lib_, hints);
+  if (const auto hints = s.back()->hints(); !hints.empty() && !s[first]->bare()) out.footer = ui::footer(lib_, hints);
   return out;
 }
 

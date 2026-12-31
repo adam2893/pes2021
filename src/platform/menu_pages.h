@@ -22,6 +22,7 @@ class Page {
   virtual void act(const MenuInput& in, uint32_t now) = 0;
   virtual ui::DrawList draw(uint32_t now, bool covered) const = 0;   // covered: a page that lies over it is open
   virtual std::vector<ui::ButtonHint> hints() const { return {}; }
+  virtual bool bare() const { return false; }                        // no buttons are named, not even those of a question over it
   virtual bool types() const { return false; }                       // letters are typed: keys of the menus that are letters are none here
   virtual void again(uint32_t) {}                                    // the page over it has been closed
   virtual void arrives(uint32_t) {}                                  // when it begins to come in, after the page before it has gone

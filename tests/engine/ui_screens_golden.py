@@ -125,8 +125,8 @@ for screen, capture, frame, paired, quads, drawn, may in (
         ('plan_main', 'c13802', 84, 533, 626, 547, None), ('plan_tactics', 'c16538', 84, 577, 656, 577, None), ('plan_advanced', 'c27013', 28, 557, 640, 561, None),
         ('plan_formation', 'c30977', 84, 398, 491, 412, None), ('plan_support', 'c57705', 39, 615, 715, 636, man), ('plan_fluid', 'c681301', 63, 602, 685, 625, man),
         ('plan_presets', 'c689401', 79, 548, 624, 552, man + r'|/(positioning|containmentArea|attackingType|attackingArea)_value$'),
-        ('plan_attack', 'c18294', 99, 332, 360, 337, r'/(enemy|player)_\d+/(enemy|player)Model$|/cursor_slice_4$|/selector/main/arrow_\d/'),
-        ('plan_range', 'c20480', 65, 302, 324, 302, r'/(enemy|player)_\d+/(enemy|player)Model$|/slider/main/arrow_1/')):
+        ('plan_attack', 'c18294', 99, 333, 360, 338, r'/(enemy|player)_\d+/(enemy|player)Model$|/cursor_slice_4$|/selector/main/arrow_\d/'),
+        ('plan_range', 'c20480', 65, 303, 324, 303, r'/(enemy|player)_\d+/(enemy|player)Model$|/slider/main/arrow_1/')):
     with tempfile.TemporaryDirectory() as tmp:
         ours = os.path.join(tmp, 'ours.jsonl')
         built = subprocess.run([sys.argv[1], screen, '--frame', str(frame), '--jsonl', ours], capture_output=True, text=True)

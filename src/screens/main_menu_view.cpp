@@ -5,6 +5,8 @@
 #include <stdexcept>
 #include <string>
 
+#include "ui/shared_parts.h"
+
 namespace pes::screens {
 namespace {
 
@@ -87,6 +89,7 @@ void MainMenuView::open_page(uint32_t now) {
 
 void MainMenuView::show_choices(uint32_t now) {
   const auto page = menu_.page();
+  if (menu_.in_submenu()) ui::scroll_bar(menu_scene_, kSub + "/scroll", page.size(), places(), first_);
   for (size_t place = 0; place < places(); ++place) {
     const std::string c = choice(place);
     const size_t i = first_ + place;

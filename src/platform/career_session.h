@@ -43,6 +43,7 @@ struct CareerSession {
   // Reads a slot and opens it. Returns what had to be completed in an older save. Throws std::runtime_error as load_slot; the open career then stands.
   std::vector<std::string> load(int slot, pes::ml::SlotFile which = pes::ml::SlotFile::Current, pes::ml::SaveInfo* info = nullptr);
   void save(int slot);
+  bool save_itself();              // "Auto-save": into the place of the open career, when it does so today; false when not
   // A new career in place of the open one: "New" of the menus and of the typed commands. Throws std::runtime_error when it cannot be; the open one then
   // stands. second_seed: of the program's second generator, which otherwise goes on.
   void begin(uint32_t club, const CareerSettings& settings, std::string manager_name, uint32_t seed, std::optional<uint32_t> second_seed = std::nullopt);

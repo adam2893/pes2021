@@ -1,6 +1,7 @@
 #include "career_pages.h"
 
 #include <functional>
+#include <iterator>
 #include <optional>
 #include <utility>
 
@@ -18,6 +19,7 @@
 #include "ml/career_view.h"
 #include "ml/deadline_day.h"
 #include "ml/explained.h"
+#include "ml/general_settings.h"
 #include "ml/going_on.h"
 #include "ml/money_view.h"
 #include "ml/scenes.h"
@@ -42,6 +44,7 @@ constexpr uint32_t kFar = 1u << 24 | 1u << 16 | 9999u;   // 1 January 9999
 // Texts of the game.
 constexpr uint32_t kReturn = 0x6C0029, kNo = 0x6C0007, kYes = 0x6C0006, kConfirm = 0x6C0023, kSkipMatch = 0x1900FC, kLeaveQuestion = 0x12B0082, kAcceptOffers = 0xE301F7;
 constexpr uint32_t kImportNeedsServer = 0x104004F, kOk = 0x6C0019;
+constexpr uint32_t kSavesItself = 17694839, kSavesNotItself = 17694840, kDisable = 1900777, kEnable = 1900735, kSaveToEnable = 16187522;
 constexpr uint32_t kEndDay = 0x1110122, kTransfersLeft = 0x11602A1, kRenewalsLeft = 0x11602A2;
 
 // Nothing but the background, for a window without a page of its own.
@@ -63,14 +66,21 @@ class CareerPage : public Page {
     if (!in.confirm) return;
     if (const auto taken = view_->confirm(now)) take(*taken, now);
   }
-  ui::DrawList draw(uint32_t now, bool covered) const override { return view_->draw(now, nullptr, covered); }
+  ui::DrawList draw(uint32_t now, bool covered) const override {
+    ui::DrawList out = view_->draw(now, nullptr, covered);
+    if (saved_ && now - saved_at_ < kIconStays) {
+      ui::DrawList icon = saved_->draw(now - saved_at_);
+      out.insert(out.end(), std::make_move_iterator(icon.begin()), std::make_move_iterator(icon.end()));
+    }
+    return out;
+  }
   std::vector<ui::ButtonHint> hints() const override { return view_->hints(); }
   Behind behind() const override { return Behind::moving; }
 
   // Shows the scenes of this stop one by one. A plain question in the place of the original's film and conversation (placeholder PH-7).
   void scenes(uint32_t now) {
     const int id = ml::career_scene(s_.career, s_.tables);
-    if (id < 0) { build(now); explain(now); return; }
+    if (id < 0) { build(now); save_itself(now); explain(now); return; }
     const ml::World& w = s_.career.world;
     const auto lines = ml::scene_lines(w, s_.tables, id, w.scenes[size_t(id)]);
     const auto said = [&](std::initializer_list<int> which) {
@@ -172,6 +182,7 @@ class CareerPage : public Page {
         pages_.ask({"", pages_.text(kImportNeedsServer), {{pages_.text(kOk)}}}, [this](size_t, uint32_t then) { pages_.close_to(depth_, then); }, std::nullopt, now);
         return;
       case CareerEntry::save: open_save_page(pages_, s_, now); return;
+      case CareerEntry::auto_save: ask_auto_save(now); return;
       default: break;
     }
     for (const auto& tab : menu_->tabs())
@@ -233,9 +244,40 @@ class CareerPage : public Page {
     arrive(r, from, now);
   }
 
+  // Before the menu comes back after a stop, the career is saved if it does so by itself. The original shows the icon while it writes; ours is written at
+  // once, so the icon stays for a second.
+  void save_itself(uint32_t now) {
+    if (!std::exchange(arrived_, false) || !s_.save_itself()) return;
+    pages_.lib().open("common/menu/system/cmnPartsHud.bin");
+    saved_.emplace(pages_.lib(), "cmnBgAutoSave");
+    saved_->part("main").label = "bgAutoSave_show";
+    saved_at_ = now;
+  }
+
+  // Common/AutoSave: to switch it on is to save the career, in the place it goes on using.
+  void ask_auto_save(uint32_t now) {
+    pages_.open(std::make_shared<EmptyPage>());
+    const auto back = [this](uint32_t then) { pages_.close_to(depth_, then); };
+    if (s_.career.world.auto_save) {
+      pages_.ask({"", pages_.text(kSavesItself), {{pages_.text(kNo)}, {pages_.text(kYes)}}}, [this, back](size_t answer, uint32_t then) {
+        if (answer == 1) ml::set_auto_save(s_.career.world, false), s_.unsaved = true;
+        back(then);
+      }, 0, now);
+      return;
+    }
+    pages_.ask({"", pages_.text(kSavesNotItself), {{pages_.text(kDisable)}, {pages_.text(kEnable)}}}, [this, back](size_t answer, uint32_t then) {
+      if (answer != 1) { back(then); return; }
+      pages_.ask({"", pages_.text(kSaveToEnable), {{pages_.text(kOk)}}}, [this, back](size_t, uint32_t after) {
+        back(after);
+        open_save_page(pages_, s_, after, true);
+      }, 0, then);
+    }, 0, now);
+  }
+
   // `from`: the day of the stop before. A stop on the same day comes without the calendar, and so does the season's first day (0x1412F3230).
   void arrive(const ml::RunReport& r, uint32_t from, uint32_t now) {
     const ml::World& w = s_.career.world;
+    arrived_ = true;
     if (w.date == from) { scenes(now); return; }
     build(now);
     if (w.date == w.season_start) { scenes(now); return; }
@@ -250,6 +292,10 @@ class CareerPage : public Page {
   CareerSession& s_;
   CareerScreens contents_;
   size_t depth_ = 0;   // of this page, when an entry was taken
+  bool arrived_ = false;   // at a stop whose scenes are not all shown yet
+  static constexpr uint32_t kIconStays = 60;
+  std::optional<ui::Scene> saved_;   // the icon of a career that saves itself
+  uint32_t saved_at_ = 0;
   std::optional<menu::CareerMenu> menu_;
   std::optional<screens::CareerMenuView> view_;
 };

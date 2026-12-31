@@ -58,7 +58,7 @@ struct ButtonPlayer {
   void check() {
     char b[32];
     pes::ml::World w = career().world;
-    w.explained = 0, w.simple_plan = false;   // the staff explains pages, and commands have none
+    w.explained = 0, w.simple_plan = false, w.auto_save = false;   // the staff explains pages, and commands have none; typed careers never save themselves
     std::snprintf(b, sizeof b, "check %016" PRIx64, session_fingerprint(w, career().rng, career().alt));
     typed << b << '\n';
   }

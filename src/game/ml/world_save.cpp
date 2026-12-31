@@ -330,6 +330,7 @@ template <class A> void f(A& a, World& w) {
   since<48>(a, w.stored_plans);
   since<48>(a, w.simple_plan);
   since<49>(a, w.preferences);
+  since<49>(a, w.auto_save);
   since<49>(a, w.transfer_news);
   since<49>(a, w.season_managers);
   if (a.session) fields(a, w.objective_latch, w.renew_thr, w.renew_thr_set, w.agents.index, w.agents.plans);

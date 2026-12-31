@@ -33,6 +33,9 @@ void change_settings(World& w, const GeneralSettings& s) {
   w.preferences.currency = currency;
 }
 
+void set_auto_save(World& w, bool on) { w.auto_save = on; }
+bool saves_itself(const World& w) { return w.auto_save && stops_for_manager(w, w.date); }
+
 int64_t shown_money(const World& w, int64_t hundreds) {
   constexpr std::array<int64_t, 5> kRates{12500, 100, 110, 90, 430};
   constexpr int64_t kMost = 999'999'900'000;

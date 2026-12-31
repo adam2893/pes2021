@@ -4,6 +4,7 @@
 #include <stdexcept>
 
 #include "match/stand_in.h"
+#include "ml/general_settings.h"
 #include "ml/shirt_numbers.h"
 #include "ml/world_save.h"
 #include "pc/career_files.h"
@@ -61,6 +62,12 @@ void CareerSession::save(int number) {
   pes::ml::save_slot(files, number, career.world, manager, int64_t(std::time(nullptr)));
   slot = number;
   unsaved = false;
+}
+
+bool CareerSession::save_itself() {
+  if (!pes::ml::saves_itself(career.world)) return false;
+  save(slot);
+  return true;
 }
 
 void CareerSession::begin(uint32_t club, const CareerSettings& settings, std::string manager_name, uint32_t seed, std::optional<uint32_t> second_seed) {

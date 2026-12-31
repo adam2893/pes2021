@@ -10934,3 +10934,24 @@ Static source: the Windows binary, with captures and a walk through the lab copy
 - **Tests:** `menu_career` (all pages of a club and of a national team by buttons; the career's fingerprint stays the same as that of the typed career), `database_views` (the national teams' order), `career_view`.
 
 **Cross-platform coverage of these six parts.** Windows only: all pages could be opened and captured in the Windows game, and the code was clear. The class names come from the Windows type information. No PS4 pass.
+
+## 2026-12-31: "Auto-save" and the main menu's "Settings" (stage UI-6, Tracks B and C; UI-P6, UI-P14)
+
+Gameplay: a career can save itself, with the switch in its System menu. The main menu's Settings opens the original's lists, the language of the texts can be changed there and is remembered, and the program asks before it ends.
+
+Static source: the Windows binary and the game's flow files, with captures and three tries in the lab copy. Code: `src/platform/career_pages.cpp`, `save_pages.{h,cpp}`, `system_pages.{h,cpp}`, `profile.{h,cpp}`, `pc/languages.{h,cpp}`, `src/screens/submenu_view.{h,cpp}`, `src/game/ml/general_settings.{h,cpp}`.
+
+- **The switch belongs to the career (confirmed on screen and in the code):** a byte of the career's data (0x140B0E8A0 chooses the question, 0x140B0E900 and 0x140B0EA90 write the answer). A new career begins without it. It is in the save since version 49.
+- **When a career saves itself (0x14130B6A0, probable; three tries in the lab agree):** after a stop, before the career's menu comes back, and in Master League only when today is a day the manager is stopped on in a transfer window (the rule that is `stops_for_manager` here). Nothing is saved right after a career was loaded.
+- **Where (confirmed by the times of the files):** in the place the career was last saved in or loaded from. There is no place of its own for it, so "Continue" is simply the save written last. The older remark that the original keeps a separate automatic save was wrong; the comment and PH-6 are corrected.
+- **To switch it on is to save (confirmed on screen):** question with "Disable" in focus, a window that says data must be saved, the page Save, and the career's menu again. Leaving the page without saving leaves the switch off (0x14130A440, 0x141308780).
+- **After a save by hand the original goes back to the career's menu.** Ours stayed on the page Save until now; corrected.
+- **The third line of an entry in the lists of saves** is the competition of the manager's next match (seen in two careers), not his league.
+- **Settings (confirmed on screen):** System Settings has ten rows, Language Settings two, Options seven; the flow files name their texts. From a page of the settings the original comes back to the list with its first row in focus. "Quit Game" asks, with "No" in focus and without buttons named at the foot.
+- **Languages (probable):** a language can be chosen when its archive `dt20_<language>_x64.cpk` is installed (0x14040D6E0), in the order of the table 0x142695E80, by the names of the table 0x142695EE0 and with the folders of the table 0x1434FCE70 (0x1414A1AF0). 0x140B22490 makes the list, 0x140B222D0 moves the tick. On this installation: English, English US, Russian, Dutch.
+- **Names in texts (probable):** the code 0x11, "r" and a letter stands for a name of the series ("PES 2021", "myPES", "eFootball PES 2021 SEASON UPDATE"); the fourteen names are put into their table at the program's start (code at 0x1401D70D7). They are filled in when a text file is read.
+- **Compared with captures:** both windows of Auto-save (121 of 121 and 127 of 127 parts), System Settings, Options (133 of 133) and the list of languages (88 of 88) stand at the same pixels. The list Settings itself agrees except for a notice from the server, its mark, and the footballer behind the menu, who is drawn by lot. Its scroll bar was missing and is there now.
+- **Different by intention or open:** the original shows a window while it saves by hand; ours writes at once. The icon of an automatic save stays for one second, a time of ours. The other rows of System Settings and Options (camera, match screen, sound, speed, brightness, video, vibration, presets, soundtrack, credits, versions) answer that they are not available. The original asks for a language at its first start; ours begins in English.
+- **Tests:** `menu_settings` (language, memory, question before leaving), `menu_career` (switch on, saved on three stops, not saved on three others, switch off), `strtab_unit`.
+
+**Cross-platform coverage of this part.** Windows only: the language archives and the way of leaving belong to the PC version, and the rest was visible on screen. No PS4 pass.

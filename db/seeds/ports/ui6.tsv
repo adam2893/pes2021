@@ -19,3 +19,7 @@
 0x140ba9370	reimplemented	behavioural	src/game/ml/scenes.cpp take	decompile; the first day in the lab game
 0x140b132a0	reimplemented	behavioural	src/screens/manager_info_view.cpp ManagerInfoView	capture: every place within one pixel
 0x140e6b500	reimplemented	behavioural	src/platform/career_screens.cpp manager	decompile; captures
+0x14130b6a0	reimplemented	behavioural	src/game/ml/general_settings.cpp saves_itself	decompile; three tries in the lab game
+0x140b0e8a0	reimplemented	behavioural	src/platform/career_pages.cpp ask_auto_save	captures
+0x140b22490	reimplemented	behavioural	src/platform/pc/languages.cpp installed_languages	decompile; capture
+0x140b222d0	reimplemented	behavioural	src/platform/system_pages.cpp open_languages	decompile; capture

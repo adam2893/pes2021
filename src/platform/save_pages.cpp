@@ -8,6 +8,7 @@
 
 #include "career_screens.h"
 #include "ml/career_view.h"
+#include "ml/general_settings.h"
 #include "screens/save_list_view.h"
 
 namespace pes::platform {
@@ -21,8 +22,8 @@ constexpr uint32_t kLoad = 0x6D0004, kSave = 0x6D0005, kNothing = 0xF90022, kDam
 class SavesPage : public Page {
  public:
   // `loaded` empty: the page saves.
-  SavesPage(Pages& pages, CareerSession& session, std::function<void(uint32_t)> loaded, uint32_t now)
-      : pages_(pages), s_(session), contents_(session), loaded_(std::move(loaded)) { show(size_t(std::max(s_.slot, 1)) - 1, now); }
+  SavesPage(Pages& pages, CareerSession& session, std::function<void(uint32_t)> loaded, uint32_t now, bool automatic = false)
+      : pages_(pages), s_(session), contents_(session), loaded_(std::move(loaded)), automatic_(automatic) { show(size_t(std::max(s_.slot, 1)) - 1, now); }
 
   void act(const MenuInput& in, uint32_t now) override {
     if (in.step && view_->move(*in.step, now)) return;
@@ -38,7 +39,7 @@ class SavesPage : public Page {
       loaded(now);
     } else if (picture == SaveRow::Picture::fresh) {
       save(row, now);
-    } else {   // the question is the game's, but whether the original asks it here has not been seen
+    } else {
       pages_.ask({"", pages_.text(kOverwrite), {{pages_.text(kNo)}, {pages_.text(kYes)}}}, [this, row](size_t answer, uint32_t then) { if (answer == 1) save(row, then); }, 0, now);
     }
   }
@@ -47,8 +48,9 @@ class SavesPage : public Page {
 
  private:
   void save(size_t row, uint32_t now) {
+    if (automatic_) ml::set_auto_save(s_.career.world, true);
     s_.save(int(row) + 1);
-    show(row, now);
+    pages_.close(now);
   }
 
   void show(size_t focus, uint32_t now) {
@@ -67,8 +69,9 @@ class SavesPage : public Page {
       const ml::WorldSave save = ml::load_slot(s_.files, e.slot);
       const ml::view::ManagerView m = ml::view::manager_view(save.world);
       const std::string league = m.league ? s_.names.whole_competition(*m.league) : "", team = contents_.club(m.club != ml::view::kNoTeam ? m.club : m.nation);
-      // What the third line of the original says has been seen once, where it was the league (UI-P11).
-      return {SaveRow::Picture::career, {league.empty() ? team : team + " / " + league, contents_.date(ml::view::day_of(save.world.date)), league}};
+      // The third line: the competition of his next match, as seen in two careers (UI-P11); without a match to come, the league.
+      const auto to_come = ml::view::manager_matches(save.world, false);
+      return {SaveRow::Picture::career, {league.empty() ? team : team + " / " + league, contents_.date(ml::view::day_of(save.world.date)), to_come.empty() ? league : s_.names.whole_competition(to_come.front().competition)}};
     } catch (const std::exception& fault) {
       std::fprintf(stderr, "slot %d: %s\n", e.slot, fault.what());
       return {SaveRow::Picture::broken, {pages_.text(kDamaged)}};
@@ -79,6 +82,7 @@ class SavesPage : public Page {
   CareerSession& s_;
   CareerScreens contents_;
   std::function<void(uint32_t)> loaded_;
+  bool automatic_;
   std::vector<SaveRow> rows_;
   std::optional<screens::SaveListView> view_;
 };
@@ -89,6 +93,6 @@ void open_load_page(Pages& pages, CareerSession& session, std::function<void(uin
   pages.open(std::make_shared<SavesPage>(pages, session, std::move(loaded), now));
 }
 
-void open_save_page(Pages& pages, CareerSession& session, uint32_t now) { pages.open(std::make_shared<SavesPage>(pages, session, nullptr, now)); }
+void open_save_page(Pages& pages, CareerSession& session, uint32_t now, bool automatic) { pages.open(std::make_shared<SavesPage>(pages, session, nullptr, now, automatic)); }
 
 }  // namespace pes::platform

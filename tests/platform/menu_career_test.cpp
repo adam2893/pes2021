@@ -11,12 +11,15 @@
 #include <vector>
 
 #include "button_player.h"
+#include "file_storage.h"
 #include "ml/career_view.h"
 #include "ml/competition_view.h"
 #include "ml/date.h"
+#include "ml/general_settings.h"
 #include "ml/manager_view.h"
 #include "ml/ml_day.h"
 #include "ml/money_view.h"
+#include "ml/save_slots.h"
 
 namespace {
 
@@ -54,6 +57,28 @@ struct Player : ButtonPlayer {
     ++competitions;
   }
   int competitions = 0;
+
+  // System > Auto-save, on the second place: to switch it on is to save there. From the first entry of the menu and back to it.
+  void switch_auto_save(bool on) {
+    press({Key::right, Key::right, Key::right, Key::right, Key::right, Key::take, Key::down, Key::take});
+    if (app.depth() != kCareer + 2) throw std::runtime_error("the question about Auto-save was not asked");
+    press({Key::right, Key::take});
+    if (on) {
+      press({Key::take, Key::take, Key::right, Key::take});   // the notice, the place last used, and written over
+      typed << "save 2\n";
+    }
+    if (app.depth() != kCareer || career().world.auto_save != on) throw std::runtime_error("Auto-save was not switched, depth " + std::to_string(app.depth()));
+    press({Key::back, Key::left, Key::left, Key::left, Key::left, Key::left});
+  }
+  // After a stop: the second place holds this day when the career saves itself today, and an older one when it does not.
+  void check_auto_save() {
+    pes::platform::FileStorage files(saves);
+    const uint32_t kept = pes::ml::load_slot(files, 2).world.date, today = career().world.date;
+    if ((kept == today) != pes::ml::saves_itself(career().world)) throw std::runtime_error("Auto-save: the second place holds another day than it should");
+    ++(kept == today ? saved : not_saved);
+  }
+  std::string saves;
+  int saved = 0, not_saved = 0;
 
   // Team Information: the four pages about another club of the own league and about a national team, to look at only.
   void look_at_teams() {
@@ -312,6 +337,7 @@ int main(int argc, char** argv) {
   using enum Key;
   const auto day = [](const Player& p) { return pes::ml::day_number(p.career().world.date); };
   Player p{{MenuApp({data, argv[1], "use", {}, 7}), std::ofstream(argv[2])}};
+  p.saves = argv[1];
   p.typed << "chance 7\nload 1\n";
   p.press({down, right, take, down, down, take, take});   // Master League, Load, the first place
   if (p.app.depth() < kCareer) { std::printf("the career was not opened\n"); return 1; }
@@ -324,7 +350,7 @@ int main(int argc, char** argv) {
   bool kept = false;
   while (day(p) < last) {
     if (!kept && matches > 0) {   // once, after the first match: into the second place, out of the career and in again
-      p.press({right, right, right, right, right, take, take, down, take, back, back, back, right, take});
+      p.press({right, right, right, right, right, take, take, down, take, back, back, right, take});
       p.typed << "save 2\n";
       if (p.app.depth() != 1) { std::printf("the career was not left\n"); return 1; }
       p.press({down, right, take, down, down, take, take});   // the list stands on the place last used
@@ -332,6 +358,7 @@ int main(int argc, char** argv) {
       if (p.app.career()->slot != 2) { std::printf("the second place was not loaded\n"); return 1; }
       p.go_through();
       kept = true;
+      p.switch_auto_save(true);
     }
     if (stops % 8 == 0) p.look_at_schedule();
     if (stops % 8 == 0) p.look_at_competitions();
@@ -357,6 +384,8 @@ int main(int argc, char** argv) {
     }
     p.typed << "next\n";
     p.go_through();
+    if (p.career().world.auto_save || p.saved) p.check_auto_save();
+    if (p.saved == 3 && p.career().world.auto_save) p.switch_auto_save(false);
     stopped_on.insert(day(p));
     if (++stops > 400) { std::printf("the career stands still\n"); return 1; }
   }
@@ -368,6 +397,6 @@ int main(int argc, char** argv) {
     ++kept_days;
   }
   if (kept_days == 0) { std::printf("the schedule does not keep the days of the stops\n"); return 1; }
-  std::printf("by buttons: %d days, %d stops, %d matches, %d answers, %d looks at the schedule, %d at the competitions, %d at teams, %d at the mailbox, saved and loaded: %s, %d pictures\n", int(day(p) - first), stops, matches, p.answers, p.looks, p.competitions, p.teams, p.letters, kept ? "yes" : "no", p.drawn);
-  return matches > 0 && p.answers > 0 && p.letters > 0 && p.squads > 0 && p.teams > 0 && p.numbers == 2 && p.clubs == 2 && p.moneys > 0 && p.reports > 0 && p.managers == 2 && p.given_up == 1 && kept ? 0 : 1;
+  std::printf("by buttons: %d days, %d stops, %d matches, %d answers, %d looks at the schedule, %d at the competitions, %d at teams, %d at the mailbox, saved and loaded: %s, saved by itself on %d stops and not on %d, %d pictures\n", int(day(p) - first), stops, matches, p.answers, p.looks, p.competitions, p.teams, p.letters, kept ? "yes" : "no", p.saved, p.not_saved, p.drawn);
+  return matches > 0 && p.answers > 0 && p.letters > 0 && p.squads > 0 && p.teams > 0 && p.numbers == 2 && p.clubs == 2 && p.moneys > 0 && p.reports > 0 && p.managers == 2 && p.given_up == 1 && kept && p.saved == 3 && p.not_saved > 0 ? 0 : 1;
 }

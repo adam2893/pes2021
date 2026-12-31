@@ -40,7 +40,7 @@ static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new f
 // (agents on), so agents-off hashes are unchanged.
 // UI-3, UI-4: World::mailbox, signing_explained and explained are in no component: no rule reads them and an automatic career sends no mail (ml/mailbox.h).
 // UI-5: of the game plan's new parts only the setting for the eleven is written, with the team, and only when he has set it; World::stored_plans and simple_plan are read by no rule.
-// UI-6: World::transfer_news, season_managers and Job::figure are in no component: only their pages read them.
+// UI-6: World::transfer_news, season_managers, auto_save and Job::figure are in no component: only their pages read them.
 // UI-4: World::history is in no component: no rule reads it. manager_history_test compares it with the game's own.
 // B10: World::training (the user player table) and training_hold_key form "training" (the D2b pass reads and writes them).
 // A7 path E: World::Finance last_fee, wage_commit and ledger form the "user_ledger" component (present only once set); UI-4: the severances follow in it once there is one.

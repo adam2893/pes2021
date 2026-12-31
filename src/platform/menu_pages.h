@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "menu/help_topics.h"
 #include "menu_window.h"
 #include "screens/dialog_view.h"
 #include "screens/list_dialog_view.h"
@@ -21,7 +22,9 @@ class Page {
   virtual ~Page() = default;
   virtual void act(const MenuInput& in, uint32_t now) = 0;
   virtual ui::DrawList draw(uint32_t now, bool covered) const = 0;   // covered: a page that lies over it is open
+  virtual ui::DrawList head(uint32_t) const { return {}; }           // the badge and the name at its top left, in place of the game's name
   virtual std::vector<ui::ButtonHint> hints() const { return {}; }
+  virtual const menu::HelpTopic* help() const { return nullptr; }     // what the page explains by itself; the button for it is then named first
   virtual bool bare() const { return false; }                        // no buttons are named, not even those of a question over it
   virtual bool types() const { return false; }                       // letters are typed: keys of the menus that are letters are none here
   virtual void again(uint32_t) {}                                    // the page over it has been closed
@@ -40,12 +43,7 @@ class HeadedPage : public Page {
   Behind behind() const override { return head_ ? Behind::moving : Behind::named; }
   std::shared_ptr<const ui::Scene> backdrop() const override { return head_ ? head_->backdrop : nullptr; }
 
- protected:
-  ui::DrawList under_head(const ui::DrawList& page, uint32_t now) const {
-    ui::DrawList out = head_ ? head_->scene.draw(now) : ui::DrawList{};
-    out.insert(out.end(), page.begin(), page.end());
-    return out;
-  }
+  ui::DrawList head(uint32_t now) const override { return head_ ? head_->scene.draw(now) : ui::DrawList{}; }
 
  private:
   std::optional<ui::PageHead> head_;
@@ -61,6 +59,7 @@ class Pages {
   void open(std::shared_ptr<Page> page) { stack_.push_back(std::move(page)); }
   void close(uint32_t now);
   size_t depth() const { return stack_.size(); }
+  bool seen(const Page& page) const;           // it is the topmost, or lies below windows only
   void close_to(size_t depth, uint32_t now);   // until so many are left
 
   // A question of the original's kind. `taken` gets the number of the answer, after the question is closed; `on_back`: the answer that the button for

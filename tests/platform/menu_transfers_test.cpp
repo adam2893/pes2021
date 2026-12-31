@@ -58,7 +58,7 @@ struct Player : ButtonPlayer {
   }
   void leave() {
     for (int n = 0; app.depth() > kCareer; ++n) { if (n > 9) wrong("a page cannot be left"); press({Key::back}); }
-    press({Key::back, Key::left});
+    press({Key::left});
     check();
   }
   // Yes to every question and through every message above the page.

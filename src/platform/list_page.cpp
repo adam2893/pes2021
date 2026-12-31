@@ -20,7 +20,7 @@ class ListPage : public HeadedPage {
       shown_.emplace(std::move(next));
     }
   }
-  ui::DrawList draw(uint32_t now, bool) const override { return under_head(shown_->list.draw(now), now); }
+  ui::DrawList draw(uint32_t now, bool) const override { return shown_->list.draw(now); }
   std::vector<ui::ButtonHint> hints() const override {
     std::vector<ui::ButtonHint> out{{ui::kReturnButton, pages_.text(kReturn)}};
     if (shown_->on_x) out.push_back({ui::kXButton, pages_.text(shown_->x_text)});

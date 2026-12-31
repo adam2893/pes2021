@@ -16,7 +16,7 @@ class ShownPage : public HeadedPage {
   ShownPage(Pages& pages, View view, std::optional<ui::PageHead> head) : HeadedPage(std::move(head)), pages_(pages), view_(std::move(view)) {}
 
   void act(const MenuInput& in, uint32_t now) override { if (in.back) pages_.close(now); }
-  ui::DrawList draw(uint32_t now, bool) const override { return under_head(view_.draw(now), now); }
+  ui::DrawList draw(uint32_t now, bool) const override { return view_.draw(now); }
   std::vector<ui::ButtonHint> hints() const override { return {{ui::kReturnButton, pages_.text(0x6C0029)}}; }
 
  private:

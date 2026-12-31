@@ -109,7 +109,8 @@ class FavouritePage : public Page {
     else if (in.back) pages_.close(now);
   }
   ui::DrawList draw(uint32_t now, bool) const override { return view_.draw(now); }
-  std::vector<ui::ButtonHint> hints() const override { return {{ui::kReturnButton, pages_.text(kReturn)}, {ui::kXButton, pages_.text(kDelete)}}; }   // "Help": UI-P24
+  const menu::HelpTopic* help() const override { return &menu::page_help::kFavouritePlayers; }
+  std::vector<ui::ButtonHint> hints() const override { return {{ui::kReturnButton, pages_.text(kReturn)}, {ui::kXButton, pages_.text(kDelete)}}; }
   Behind behind() const override { return Behind::own; }
 
  private:
@@ -183,6 +184,7 @@ class ManagementPage : public Page {
     }
   }
   ui::DrawList draw(uint32_t now, bool) const override { return tiles_.draw(now); }
+  const menu::HelpTopic* help() const override { return &menu::page_help::kManagementCareer; }
   std::vector<ui::ButtonHint> hints() const override { return {{ui::kConfirmButton, pages_.text(kConfirm)}, {ui::kReturnButton, pages_.text(kReturn)}}; }
 
  private:

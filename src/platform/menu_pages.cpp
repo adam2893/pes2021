@@ -5,6 +5,8 @@
 #include <iterator>
 #include <utility>
 
+#include "help_page.h"
+
 namespace pes::platform {
 namespace {
 
@@ -78,6 +80,8 @@ size_t Pages::lowest(const Stack& s) {
   return i;
 }
 
+bool Pages::seen(const Page& page) const { return !stack_.empty() && stack_[lowest(stack_)].get() == &page; }
+
 Pages::Layers Pages::layers(const Stack& s, uint32_t now) const {
   Layers out;
   if (s.empty()) return out;
@@ -85,7 +89,7 @@ Pages::Layers Pages::layers(const Stack& s, uint32_t now) const {
   out.behind = s[first]->behind();
   out.backdrop = s[first]->backdrop();
   if (!out.backdrop) out.backdrop = background_;
-  if (out.behind == Page::Behind::named) out.header = header_.draw(now + 1000);   // at rest from the start
+  out.header = out.behind == Page::Behind::named ? header_.draw(now + 1000) : s[first]->head(now);   // the game's name is at rest from the start
   for (size_t i = first; i <= top; ++i) {
     ui::DrawList d = s[i]->draw(now, i < top);
     ui::DrawList& to = i > first && i == top ? out.dialog : out.page;
@@ -95,18 +99,21 @@ Pages::Layers Pages::layers(const Stack& s, uint32_t now) const {
     out.veil.push_back(std::move(out.dialog.front()));
     out.dialog.erase(out.dialog.begin());
   }
-  if (const auto hints = s.back()->hints(); !hints.empty() && !s[first]->bare()) out.footer = ui::footer(lib_, hints);
+  auto hints = s.back()->hints();
+  if (s.back()->help()) hints.insert(hints.begin(), help_hint(*this));
+  if (!hints.empty() && !s[first]->bare()) out.footer = ui::footer(lib_, hints);
   return out;
 }
 
 void Pages::act(const MenuInput& in, uint32_t now) {
   if (stack_.empty() || (change_ && now < change_->taken_from)) return;
-  if (in.step || in.confirm || in.back) notice_.clear();
+  if (in.step || in.confirm || in.back || in.help) notice_.clear();
   const Stack before = stack_;
   // Pressing something can change what the pages of before show, so their picture is taken first; a page that goes on by itself is looked at afterwards.
-  const bool pressed = in.confirm || in.back || in.x || in.y || in.stick_pressed;
+  const bool pressed = in.confirm || in.back || in.x || in.y || in.stick_pressed || in.help;
   Layers from = pressed ? layers(before, now) : Layers{};
-  before.back()->act(in, now);   // it may close itself
+  if (const menu::HelpTopic* topic = in.help ? before.back()->help() : nullptr) open_help(*this, *topic, now);
+  else before.back()->act(in, now);   // it may close itself
   if (stack_ == before || stack_.empty()) return;
   change(pressed ? std::move(from) : layers(before, now), before, now);
 }
@@ -163,10 +170,11 @@ ui::DrawList Pages::draw(uint32_t now) const {
     const ui::Place page = now < c->page_goes ? ui::Place{} : ui::movement_place(lib_, way, age);
     const ui::Place dialog = c->dialog_goes ? ui::movement_place(lib_, way, now - c->begin, true) : ui::Place{};
     if (f.behind != Page::Behind::own) add(background(*f.backdrop, now));
-    add(ui::put(f.header, stack_[lowest(stack_)]->behind() == Page::Behind::named ? ui::Place{} : gone(after, kHeaderFade)));
     for (const ui::Draw& d : f.page) add(ui::put({d}, f.behind == Page::Behind::own && d.node.starts_with(kOwnPicture) ? gone(age, kOwnFade) : page));
     add(ui::put(f.veil, c->veil_stays ? ui::Place{0, 0, page.strength} : gone(now - c->begin, kVeilFade)));
     add(ui::put(f.dialog, dialog));
+    const bool stays = f.behind == Page::Behind::named && stack_[lowest(stack_)]->behind() == Page::Behind::named;
+    add(ui::put(f.header, stays ? ui::Place{} : gone(after, kHeaderFade)));
     if (after < kFooterLeft) add(ui::put(f.footer, gone(after, ui::kFooterFade)));
     return out;
   }
@@ -175,14 +183,12 @@ ui::DrawList Pages::draw(uint32_t now) const {
   const ui::Movement way = c && c->back ? ui::Movement::back_in : ui::Movement::in;
   if (c && c->pages) {
     const uint32_t age = now - c->page_comes;
-    add(c->from.behind == Page::Behind::named ? std::move(l.header) : ui::put(std::move(l.header), fade(age, kHeaderFade)));
     const ui::Place page = c->own_way ? ui::Place{} : ui::movement_place(lib_, way, age);
     for (ui::Draw& d : l.page) {
       const bool picture = l.behind == Page::Behind::own && d.node.starts_with(kOwnPicture);
       add(ui::put({std::move(d)}, picture ? fade(age, kOwnFade) : page));
     }
   } else {
-    add(std::move(l.header));
     add(std::move(l.page));
     if (c && c->dialog_goes) {
       const ui::Place dialog = ui::movement_place(lib_, c->back ? ui::Movement::back_out : ui::Movement::out, now - c->begin, true);
@@ -193,6 +199,9 @@ ui::DrawList Pages::draw(uint32_t now) const {
   const ui::Place dialog = !c || !c->dialog_comes ? ui::Place{} : now < c->dialog_at ? ui::Place{0, 0, 0} : ui::movement_place(lib_, way, now - c->dialog_at, true);
   add(ui::put(std::move(l.veil), !c || !c->dialog_comes ? ui::Place{} : fade(now - std::min(now, c->dialog_at), kVeilFade)));
   add(ui::put(std::move(l.dialog), dialog));
+  // The name lies above the veil and the window (42 of 42 captures), below the buttons only.
+  const bool stayed = !c || !c->pages || (c->from.behind == Page::Behind::named && l.behind == Page::Behind::named);
+  add(stayed ? std::move(l.header) : ui::put(std::move(l.header), fade(now - c->page_comes, kHeaderFade)));
   add(c ? ui::put(std::move(l.footer), fade(now - std::min(now, c->footer_at), ui::kFooterFade)) : std::move(l.footer));
   return out;
 }

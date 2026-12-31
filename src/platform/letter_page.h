@@ -1,4 +1,4 @@
-// The staff's letter over a page: what a deal did, or what a page is for.
+// The staff's letter: what a deal did, on a page of its own, or what a page is for, over that page.
 #pragma once
 #include <cstdint>
 #include <functional>

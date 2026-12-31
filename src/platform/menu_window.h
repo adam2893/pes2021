@@ -25,6 +25,7 @@ struct MenuInput {
   std::array<float, 2> stick{};                              // the left stick to the right and down, each -1 to 1
   int flick = 0;                                             // the right stick to the left (-1) or right (1); comma and full stop on the keyboard
   bool stick_pressed = false;                                // the right stick pushed in; R on the keyboard
+  bool help = false;                                         // the small button left of the middle; B on the keyboard
 };
 
 struct MenuWindow {

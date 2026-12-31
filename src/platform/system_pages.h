@@ -17,6 +17,6 @@ struct SystemSettings {
 };
 void open_system_settings(Pages& pages, SystemSettings s, uint32_t now);
 void open_language_settings(Pages& pages, SystemSettings s, uint32_t now);   // the page of the above that the choice of a language comes back to
-void open_options(Pages& pages, uint32_t now);
+void open_options(Pages& pages, std::function<void(uint32_t now)> leave, uint32_t now);   // `leave`: back to the main menu, all that "Help" does here
 
 }  // namespace pes::platform

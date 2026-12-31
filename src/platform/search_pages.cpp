@@ -229,6 +229,7 @@ class SearchPage : public Page {
     add(out, bar_->draw(now));
     return out;
   }
+  const menu::HelpTopic* help() const override { return &menu::page_help::kAdvancedSearch; }
   std::vector<ui::ButtonHint> hints() const override {
     const size_t at = view_.focus();
     std::vector<ui::ButtonHint> out;
@@ -329,7 +330,7 @@ class SearchPage : public Page {
     const auto list = [&](Condition condition) { pages_.open(std::make_shared<ConditionPage>(pages_, s_, found_, std::move(condition), now)); };
     const uint32_t title = row < kRowTexts.size() ? kRowTexts[row] : 0;
     if (row == kRowTexts.size()) {
-      if (found_) open_found_players(pages_, s_, contents_, [&s = s_] { return found(s); }, day_over_, now);
+      if (found_) open_found_players(pages_, s_, contents_, [&s = s_] { return found(s); }, false, day_over_, now);
       else pages_.ask({"", pages_.text(kNobody), {{pages_.text(kOk)}}}, [](size_t, uint32_t) {}, 0, now);
       return;
     }

@@ -45,6 +45,7 @@ struct Use {
   std::function<void(uint32_t player, std::function<void(uint32_t now)> then, uint32_t now)> opens;
   uint32_t head = view::kNoTeam;                              // the team whose head stands over it
   std::function<Tick(uint32_t player)> tick;                  // with boxes for a tick
+  const menu::HelpTopic* help = nullptr;                      // what the page explains by itself
   bool closed = false;                                        // another team's: nothing can be done with a player
 };
 
@@ -72,16 +73,17 @@ class PlayersPage : public Page {
       open_list_menu(pages_, s_, contents_, use_.kind, here()->player.player,
                      {[this](uint32_t then) { fresh(then); }, use_.day_over, [this](bool on) { compare(on ? std::optional(*here()) : std::nullopt); }}, now);
   }
+  ui::DrawList head(uint32_t now) const override { return head_ ? head_->draw(now) : ui::DrawList{}; }
   ui::DrawList draw(uint32_t now, bool covered) const override {
     ui::DrawList out;
     const auto add = [&](ui::DrawList d) { out.insert(out.end(), std::make_move_iterator(d.begin()), std::make_move_iterator(d.end())); };
-    if (head_) add(head_->draw(now));
     if (budgets_) add(budgets_->draw(now));
     if (left_ == Left::told) return out;
     add(list_.draw(now, nullptr, covered));
     if (panel_) add(panel_->draw(now));
     return out;
   }
+  const menu::HelpTopic* help() const override { return use_.help; }
   std::vector<ui::ButtonHint> hints() const override {
     std::vector<ui::ButtonHint> out{{ui::kConfirmButton, pages_.text(kConfirm)}, {ui::kReturnButton, pages_.text(kReturn)}, {ui::kXButton, pages_.text(kSort)}};
     if (use_.closed) out.erase(out.begin());
@@ -226,7 +228,7 @@ void open_training_list(Pages& pages, CareerSession& session, const CareerScreen
   const uint32_t club = view::manager_view(session.career.world).club;
   if (club == view::kNoTeam) return;
   constexpr uint32_t kTitle = 1441797;
-  Use use{.players = own_players(session, club), .title = kTitle, .head = youth ? view::kNoTeam : club};
+  Use use{.players = own_players(session, club), .title = kTitle, .head = youth ? view::kNoTeam : club, .help = &menu::page_help::kTraining};
   if (youth) use.players = [&session] { return cards_of(session, view::youth_players(session.career.world)); };
   if (use.players().empty()) return;
   use.value = [&session](uint32_t player) {
@@ -269,9 +271,9 @@ void open_skill_players(Pages& pages, CareerSession& session, const CareerScreen
   pages.open(std::make_shared<PlayersPage>(pages, session, contents, Use{.players = cards, .taken = std::move(taken), .title = kTitle, .head = view::manager_view(session.career.world).club}, now));
 }
 
-void open_found_players(Pages& pages, CareerSession& session, const CareerScreens& contents, std::function<std::vector<uint32_t>()> found, std::function<void(uint32_t)> day_over, uint32_t now) {
+void open_found_players(Pages& pages, CareerSession& session, const CareerScreens& contents, std::function<std::vector<uint32_t>()> found, bool by_scout, std::function<void(uint32_t)> day_over, uint32_t now) {
   const auto cards = [&session, found = std::move(found)] { return cards_of(session, found()); };
-  pages.open(std::make_shared<PlayersPage>(pages, session, contents, Use{.players = cards, .kind = PlayerListKind::found, .day_over = std::move(day_over)}, now));
+  pages.open(std::make_shared<PlayersPage>(pages, session, contents, Use{.players = cards, .kind = PlayerListKind::found, .day_over = std::move(day_over), .help = by_scout ? &menu::page_help::kPlayersToWatch : nullptr}, now));
 }
 
 void open_listed_players(Pages& pages, CareerSession& session, const CareerScreens& contents, std::function<void(uint32_t)> day_over, uint32_t now) {

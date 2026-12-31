@@ -1,4 +1,5 @@
-// "Settings" of the main menu by the buttons: the language of the texts is changed on its page and remembered by the program, and "Quit Game" asks first.
+// "Settings" of the main menu by the buttons: the language of the texts is changed on its page and remembered by the program, and
+// "Quit Game" asks first.
 //   menu_settings_test <empty folder>      needs PES_DATA; 77 without it
 #include <cstdio>
 #include <cstdlib>
@@ -74,7 +75,10 @@ int main(int argc, char** argv) try {
   p.press("bb");
   p.press("dddda");              // Options
   CHECK(p.app.depth() == 2);
-  p.press("bddddda");              // the list of the settings is open; Quit Game is its last row
+  p.press("dddda");              // Help: back to the main menu, with its picture in focus and no list
+  CHECK(p.app.depth() == 1 && p.runs && p.app.title() == "PES 2021");
+  p.press("a");
+  p.press("ddddda");              // the list of the settings is open; Quit Game is its last row
   CHECK(p.app.depth() == 2 && p.runs);
   p.press("a");                     // No
   CHECK(p.app.depth() == 1 && p.runs);

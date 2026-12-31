@@ -22,7 +22,8 @@ std::string pad_text(std::string_view s) {
                                             "\xEE\x81\x8C", "\xEE\x81\x90", "\xEE\x81\x8E", "\xEE\x82\x87", "\xEE\x82\x85", "\xEE\x82\x86", "\xEE\x82\x88"};
   std::string out;
   for (size_t i = 0; i < s.size(); ++i) {
-    if (s[i] != '\x11') { out += s[i]; continue; }
+    const bool layout = i + 1 < s.size() && std::string_view("ics").find(s[i + 1]) != std::string_view::npos;   // layout_text reads these: indent, colour and its end
+    if (s[i] != '\x11' || layout) { out += s[i]; continue; }
     std::span<const std::string_view> table;
     if (i + 2 < s.size()) switch (s[i + 1]) {
       case 'j': table = kJ; break;

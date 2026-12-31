@@ -23,3 +23,8 @@
 0x140b0e8a0	reimplemented	behavioural	src/platform/career_pages.cpp ask_auto_save	captures
 0x140b22490	reimplemented	behavioural	src/platform/pc/languages.cpp installed_languages	decompile; capture
 0x140b222d0	reimplemented	behavioural	src/platform/system_pages.cpp open_languages	decompile; capture
+0x140e78210	reimplemented	behavioural	src/screens/help_view.cpp take	decompile; captures of the lab game
+0x140e78030	reimplemented	behavioural	src/screens/help_view.cpp back	decompile; captures of the lab game
+0x140e784a0	reimplemented	behavioural	src/screens/help_view.cpp turn	decompile; captures of the lab game
+0x140e78930	reimplemented	behavioural	src/screens/help_view.cpp turn	decompile; captures of the lab game
+0x140cb7330	reimplemented	behavioural	src/screens/staff_report_view.cpp StaffLetterView	decompile; one capture, 399 of 399 parts

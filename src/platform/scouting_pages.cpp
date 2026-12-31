@@ -163,7 +163,7 @@ class ScoutingPage : public Page {
         const view::ScoutView order = view::scouts_view(s.career.world).at(scout);
         for (const auto& f : order.found) players.push_back(f.player);
         return players;
-      }, day_over_, then);
+      }, true, day_over_, then);
       if (answer == 1) give(then);
     }, 2, now);
   }

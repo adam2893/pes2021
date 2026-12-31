@@ -32,10 +32,11 @@ class MenuApp::MainPage : public Page {
     if (std::exchange(asked_, false)) return;
     const bool saved = app_.last_saved().has_value();
     menu_.emplace([saved](const MainChoice& c) { return saved || c.kind != MainChoice::Kind::mode_from || c.from != MainChoice::From::automatic_save; });
-    if (std::exchange(settings_, false)) {
+    const bool list = std::exchange(settings_, false), icon = std::exchange(left_, false);
+    if (list || icon) {
       const auto page = menu_->page();
       menu_->set_focus(size_t(std::find_if(page.begin(), page.end(), [](const MainChoice* c) { return c->id == menu::kSettings; }) - page.begin()));
-      menu_->confirm();
+      if (list) menu_->confirm();
     }
     view_.emplace(*app_.lib_, *menu_, app_.o_.background, now);
   }
@@ -52,7 +53,7 @@ class MenuApp::MainPage : public Page {
     }
     settings_ = taken->id == menu::kSystemSettings || taken->id == menu::kOptions;
     if (taken->id == menu::kSystemSettings) { open_system_settings(*app_.pages_, app_.system_settings(), now); return; }
-    if (taken->id == menu::kOptions) { open_options(*app_.pages_, now); return; }
+    if (taken->id == menu::kOptions) { open_options(*app_.pages_, [this, depth = app_.pages_->depth()](uint32_t then) { settings_ = false; left_ = true; app_.pages_->close_to(depth, then); }, now); return; }
     if (taken->mode == menu::kModeMasterLeague) {
       CareerSession& s = app_.session();
       if (taken->from == MainChoice::From::beginning) {
@@ -77,6 +78,7 @@ class MenuApp::MainPage : public Page {
  private:
   MenuApp& app_;
   bool settings_, asked_ = false;   // a page of the settings, or a question, lies over this one
+  bool left_ = false;               // the settings are left without their list: the focus stays on their picture
   std::optional<menu::MainMenu> menu_;
   std::optional<screens::MainMenuView> view_;
 };

@@ -30,7 +30,7 @@ class TurnedPage : public HeadedPage {
     pages_.close(now);
     on(now);
   }
-  ui::DrawList draw(uint32_t now, bool) const override { return under_head(view_.draw(now), now); }
+  ui::DrawList draw(uint32_t now, bool) const override { return view_.draw(now); }
   std::vector<ui::ButtonHint> hints() const override { return {{ui::kConfirmButton, pages_.text(hint_)}}; }
 
  private:
@@ -50,7 +50,7 @@ class FixturesPage : public HeadedPage {
     const size_t to = in.turn > 0 ? std::min(page_ + 1, count() - 1) : in.turn < 0 && page_ ? page_ - 1 : page_;
     if (to != page_) { page_ = to; show(); }
   }
-  ui::DrawList draw(uint32_t now, bool) const override { return under_head(view_->draw(now), now); }
+  ui::DrawList draw(uint32_t now, bool) const override { return view_->draw(now); }
   std::vector<ui::ButtonHint> hints() const override { return {{ui::kReturnButton, pages_.text(kReturn)}}; }
 
  private:
@@ -87,7 +87,7 @@ class GroupsPage : public HeadedPage {
       show();
     }
   }
-  ui::DrawList draw(uint32_t now, bool) const override { return under_head(view_->draw(now), now); }
+  ui::DrawList draw(uint32_t now, bool) const override { return view_->draw(now); }
   std::vector<ui::ButtonHint> hints() const override {
     return {done_ ? ui::ButtonHint{ui::kConfirmButton, pages_.text(kConfirm)} : ui::ButtonHint{ui::kReturnButton, pages_.text(kReturn)}};
   }

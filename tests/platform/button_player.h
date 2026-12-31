@@ -19,7 +19,7 @@ using pes::platform::MenuInput;
 using pes::ui::Direction;
 
 inline constexpr size_t kCareer = 2;   // pages: the main menu and the career's over it
-enum class Key { down, up, right, left, take, back, messages, sort, list, page };
+enum class Key { down, up, right, left, take, back, messages, sort, list, page, help };
 
 struct ButtonPlayer {
   MenuApp app;
@@ -36,6 +36,7 @@ struct ButtonPlayer {
       else if (k == Key::sort) in.x = true;
       else if (k == Key::list) in.trigger = 1;
       else if (k == Key::page) in.turn = 1;
+      else if (k == Key::help) in.help = true;
       else in.step = pes::ui::Step{k == Key::down ? Direction::down : k == Key::up ? Direction::up : k == Key::right ? Direction::right : Direction::left, true};
       const uint32_t told = explained();
       if (!app.act(in, now)) throw std::runtime_error("the program has ended");

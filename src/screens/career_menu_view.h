@@ -50,6 +50,7 @@ class CareerMenuView {
   std::optional<menu::CareerMenu::Taken> confirm(uint32_t now);   // as menu::CareerMenu
   bool back(uint32_t now);
   std::vector<ui::ButtonHint> hints() const;
+  bool explains() const { return !menu_.entry(); }   // the help button does something only while no list is open
   // `covered`: a question lies over it. The original has one veil, below what lies on top.
   ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr, bool covered = false) const;
 

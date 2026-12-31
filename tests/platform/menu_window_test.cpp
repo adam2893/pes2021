@@ -42,7 +42,7 @@ int main() {
     for (int n = 0; n == 0 && !over; wait(20)) SDL_free(SDL_GetWindows(&n));
     pictures(60);   // the first ones are being brought
     constexpr SDL_Scancode kRight = SDL_SCANCODE_RIGHT, kDown = SDL_SCANCODE_DOWN, kTake = SDL_SCANCODE_RETURN, kBack = SDL_SCANCODE_ESCAPE;
-    for (const SDL_Scancode k : {kRight, kRight, kRight, kTake, kTake, kBack, kTake, kDown, kDown, kDown, kDown, kDown, kTake})
+    for (const SDL_Scancode k : {kRight, kRight, kRight, kTake, kTake, kBack, kTake, kDown, kDown, kDown, kDown, kDown, kTake, kRight, kTake})
       for (const bool down : {true, false}) {
         if (over) return;
         SDL_Event e{};

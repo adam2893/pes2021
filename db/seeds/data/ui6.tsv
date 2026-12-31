@@ -12,3 +12,6 @@
 0x142695ee0	table	LanguageSelect_Names	probable	no	text numbers of the languages' names (stage UI-6)
 0x1434fce70	table	Language_Folders	probable	no	24 rows of 32 bytes, first the folder's name (stage UI-6)
 0x1401d70d7	site	Text_GameNames_Init	probable	no	start-up code that fills the 14 names of the series for the text code r (stage UI-6)
+0x1427cdb30	table	Help_Chapters	probable	no	20 chapters: title, topics, count (24 bytes each) (stage UI-6)
+0x1427cd0c0	table	Help_MasterLeagueTopics	probable	no	28 topics of chapter 16: title and text (stage UI-6)
+0x1427cd2d0	table	Help_PageTopics	probable	no	130 topics of chapter 20, the explanations of single pages (stage UI-6)

@@ -11,4 +11,4 @@ EditData	0x1795d35	0x1	training_explained	u8	probable	1 once the staff has expla
 EditData	0x1795d36	0x1	skill_training_explained	u8	probable	1 once the staff has explained this in the career: skill training (0x140BAF0C0, stage UI-4)
 EditData	0x1795d39	0x1	favourites_explained	u8	probable	1 once the staff has explained this in the career: the list of favourite players (0x140C834C0, stage UI-4)
 EditData	0x1795d3a	0x1	no_club_explained	u8	probable	1 once the staff has explained this in the career: the letter after the post is lost (0x140CD1EA0, stage UI-4)
-EditData	0x1795d3c	0x1	club_performance_explained	u8	probable	1 once the staff has explained this in the career: the club performance page (0x140B8D080, stage UI-4)
+EditData	0x1795d3c	0x1	team_status_explained	u8	probable	1 once the staff has explained this in the career: the page Team Status (0x140B8D080, stage UI-6)

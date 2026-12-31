@@ -37,7 +37,7 @@ struct Visitor : ButtonPlayer {
   }
   void leave() {                                           // back to the career, where the plan is written
     for (int n = 0; app.depth() > kCareer; ++n) { if (n > 9) wrong("a page cannot be left"); press({Key::back}); }
-    press({Key::back, Key::left});
+    press({Key::left});
   }
   void same_as(std::initializer_list<std::string> commands) {   // what somebody would type for the same
     for (const std::string& c : commands) typed << "plan " << c << '\n';

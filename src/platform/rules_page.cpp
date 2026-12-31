@@ -46,7 +46,7 @@ class RulesPage : public HeadedPage {
     if (in.back) pages_.close(now);
     else if (in.step) view_.move(*in.step, now);
   }
-  ui::DrawList draw(uint32_t now, bool) const override { return under_head(view_.draw(now), now); }
+  ui::DrawList draw(uint32_t now, bool) const override { return view_.draw(now); }
   std::vector<ui::ButtonHint> hints() const override { return {{ui::kReturnButton, pages_.text(kReturn)}}; }
 
  private:

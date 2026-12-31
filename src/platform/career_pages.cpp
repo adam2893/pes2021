@@ -24,6 +24,7 @@
 #include "ml/money_view.h"
 #include "ml/scenes.h"
 #include "ml/season_run.h"
+#include "help_page.h"
 #include "letter_page.h"
 #include "manager_pages.h"
 #include "money_pages.h"
@@ -61,10 +62,14 @@ class CareerPage : public Page {
 
   void act(const MenuInput& in, uint32_t now) override {
     if (in.step && view_->move(*in.step, now)) return;
-    if (in.y) { open_mailbox(pages_, s_, contents_, now); return; }
+    if (in.y && !menu_->entry()) { open_mailbox(pages_, s_, contents_, now); return; }
+    if (in.help && view_->explains()) { open_help(pages_, menu::kMasterLeagueHelp, now); return; }
     if (in.back && !view_->back(now)) { leave(now); return; }
     if (!in.confirm) return;
-    if (const auto taken = view_->confirm(now)) take(*taken, now);
+    const auto taken = view_->confirm(now);
+    if (!taken) return;
+    take(*taken, now);
+    if (menu_->entry() && !pages_.seen(*this)) view_->back(now);   // who comes back from a page finds the list closed, as in the original
   }
   ui::DrawList draw(uint32_t now, bool covered) const override {
     ui::DrawList out = view_->draw(now, nullptr, covered);
@@ -158,7 +163,7 @@ class CareerPage : public Page {
       case CareerEntry::skill_training: open_skill_training(pages_, s_, contents_, now); explain_page(ml::Explained::skill_training, now); return;
       case CareerEntry::player_status: open_player_status(pages_, s_, contents_); explain_page(ml::Explained::player_status, now); return;
       case CareerEntry::team_roles: open_team_roles(pages_, s_, now); explain_page(ml::Explained::team_roles, now); return;
-      case CareerEntry::club_performance: open_club_performance(pages_, s_, contents_, now); explain_page(ml::Explained::performance, now); return;
+      case CareerEntry::club_performance: open_club_performance(pages_, s_, contents_, now); return;
       case CareerEntry::shirt_numbers: open_shirt_numbers(pages_, s_, contents_, now); return;
       case CareerEntry::account: open_account(pages_, s_, now); return;
       case CareerEntry::budget_report: open_budget_report(pages_, s_); return;

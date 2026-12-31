@@ -15,7 +15,8 @@ constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029;
 constexpr uint32_t kSystemSettings = 60948493, kLanguageSettings = 589824, kInGameText = 589835, kInGameTextTitle = 64880708, kOptions = 7864576;
 constexpr uint32_t kSystemRows[] = {19661448, 3211317, 3211274, 393217, 3211280, 3211314, 3211315, 3211312, 3211316, kLanguageSettings};
 constexpr uint32_t kLanguageRows[] = {kInGameText, 393223};
-constexpr uint32_t kOptionRows[] = {4521985, 19661380, 43254035, 458758, 7077936, 19661384, 196612};
+constexpr uint32_t kHelp = 7077936;   // TopMenu/TopMenuOptionSub: "05_xb1help" leads to TopMenu/TopMenu; it is a program of its own on that console
+constexpr uint32_t kOptionRows[] = {4521985, 19661380, 43254035, 458758, kHelp, 19661384, 196612};
 
 class ListPage : public Page {
  public:
@@ -71,6 +72,6 @@ void open_system_settings(Pages& pages, SystemSettings s, uint32_t now) {
   open_rows(pages, kSystemSettings, kSystemRows, kLanguageSettings, [&pages, s = std::move(s)](uint32_t then) { open_language_settings(pages, s, then); }, now);
 }
 
-void open_options(Pages& pages, uint32_t now) { open_rows(pages, kOptions, kOptionRows, 0, nullptr, now); }
+void open_options(Pages& pages, std::function<void(uint32_t now)> leave, uint32_t now) { open_rows(pages, kOptions, kOptionRows, kHelp, std::move(leave), now); }
 
 }  // namespace pes::platform

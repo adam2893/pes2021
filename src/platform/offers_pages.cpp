@@ -48,6 +48,7 @@ class OffersPage : public Page {
     view_.offers(rows(), now);
   }
   ui::DrawList draw(uint32_t now, bool) const override { return view_.draw(now); }
+  const menu::HelpTopic* help() const override { return national_ ? &menu::page_help::kNationalOffer : &menu::page_help::kClubOffer; }
   std::vector<ui::ButtonHint> hints() const override { return {{ui::kConfirmButton, pages_.text(kConfirm)}, {ui::kReturnButton, pages_.text(kReturn)}}; }
 
  private:

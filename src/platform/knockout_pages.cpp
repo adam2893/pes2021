@@ -25,7 +25,7 @@ class RoundsPage : public HeadedPage {
     if (in.back) { pages_.close(now); return; }
     if (in.turn && rounds_.size() > 1) page_ = turned(page_, in.turn, rounds_.size()), show();
   }
-  ui::DrawList draw(uint32_t now, bool) const override { return under_head(view_->draw(now), now); }
+  ui::DrawList draw(uint32_t now, bool) const override { return view_->draw(now); }
   std::vector<ui::ButtonHint> hints() const override { return {{ui::kReturnButton, pages_.text(kReturn)}}; }
 
  private:
@@ -54,9 +54,10 @@ class TreePage : public HeadedPage {
     if (in.back) { pages_.close(now); return; }
     if (in.turn && !before_.empty()) page_ = turned(page_, in.turn, before_.size() + 1), show();
   }
-  ui::DrawList draw(uint32_t now, bool) const override { return drawn_ ? drawn_->draw(now) : under_head(round_->draw(now), now); }
+  ui::DrawList draw(uint32_t now, bool) const override { return drawn_ ? drawn_->draw(now) : round_->draw(now); }
   std::vector<ui::ButtonHint> hints() const override { return {{ui::kReturnButton, pages_.text(kReturn)}}; }
   Behind behind() const override { return Behind::moving; }
+  ui::DrawList head(uint32_t now) const override { return drawn_ ? ui::DrawList{} : HeadedPage::head(now); }
   std::shared_ptr<const ui::Scene> backdrop() const override { return drawn_ ? nullptr : HeadedPage::backdrop(); }
 
  private:

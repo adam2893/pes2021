@@ -38,7 +38,7 @@ struct Player : ButtonPlayer {
       press({Key::back});
       break;
     }
-    press({Key::back, Key::back, Key::left, Key::left});
+    press({Key::back, Key::left, Key::left});
     if (app.depth() != kCareer) throw std::runtime_error("the schedule was not left");
     ++looks;
   }
@@ -52,7 +52,7 @@ struct Player : ButtonPlayer {
     if (app.depth() != kCareer + 3) throw std::runtime_error("the table was not opened");
     press({Key::back, Key::take, Key::back});   // from the table to the list, a question and out of it
     if (app.depth() != kCareer + 2) throw std::runtime_error("the question was not left");
-    press({Key::back, Key::back, Key::back, Key::left, Key::left, Key::left, Key::left});
+    press({Key::back, Key::back, Key::left, Key::left, Key::left, Key::left});
     if (app.depth() != kCareer) throw std::runtime_error("the competitions were not left");
     ++competitions;
   }
@@ -68,7 +68,7 @@ struct Player : ButtonPlayer {
       typed << "save 2\n";
     }
     if (app.depth() != kCareer || career().world.auto_save != on) throw std::runtime_error("Auto-save was not switched, depth " + std::to_string(app.depth()));
-    press({Key::back, Key::left, Key::left, Key::left, Key::left, Key::left});
+    press({Key::left, Key::left, Key::left, Key::left, Key::left});
   }
   // After a stop: the second place holds this day when the career saves itself today, and an older one when it does not.
   void check_auto_save() {
@@ -113,7 +113,7 @@ struct Player : ButtonPlayer {
     press(Key::down, 40);
     press({Key::take, Key::down, Key::take});                   // the second national team of the last part of the world
     pages();
-    press({Key::back, Key::back, Key::back, Key::left, Key::left, Key::left, Key::left});
+    press({Key::back, Key::back, Key::left, Key::left, Key::left, Key::left});
     at(kCareer, "the teams");
     ++teams;
   }
@@ -130,7 +130,7 @@ struct Player : ButtonPlayer {
     if (app.depth() != kCareer + 2) throw std::runtime_error("the player's menu was not opened");
     press({Key::down, Key::down, Key::down, Key::take, Key::down});
     for (int n = 0; n < 9; ++n) press({Key::page});
-    press({Key::back, Key::back, Key::left, Key::left});
+    press({Key::back, Key::left, Key::left});
     if (app.depth() != kCareer) throw std::runtime_error("the squad list was not left");
     check();
     ++squads;
@@ -153,7 +153,7 @@ struct Player : ButtonPlayer {
     press({Key::take, Key::right, Key::take});
     if (holder(1) != two || holder(2) != one) throw std::runtime_error("the numbers were not exchanged");
     typed << "shirt #" << (one ? *one : *two) << (one ? " 2\n" : " 1\n");
-    press({Key::back, Key::back, Key::left});
+    press({Key::back, Key::left});
     if (app.depth() != kCareer) throw std::runtime_error("the numbers were not left");
     check();
     ++numbers;
@@ -165,15 +165,15 @@ struct Player : ButtonPlayer {
     const auto at = [&](size_t depth, const char* page) { if (app.depth() != depth) throw std::runtime_error(std::string("not opened or not left: ") + page); };
     press({Key::right, Key::right, Key::take, Key::down, Key::down, Key::take});
     at(kCareer + 1, "Player Status");
-    press({Key::down, Key::page, Key::page, Key::down, Key::up, Key::page, Key::back, Key::back, Key::take, Key::down, Key::down, Key::down, Key::take});
+    press({Key::down, Key::page, Key::page, Key::down, Key::up, Key::page, Key::back, Key::take, Key::down, Key::down, Key::down, Key::take});
     at(kCareer + 1, "Team Role List");
-    press({Key::page, Key::down, Key::down, Key::down, Key::page, Key::up, Key::up, Key::up, Key::up, Key::page, Key::back, Key::back, Key::take, Key::down, Key::down, Key::down, Key::down, Key::take});
+    press({Key::page, Key::down, Key::down, Key::down, Key::page, Key::up, Key::up, Key::up, Key::up, Key::page, Key::back, Key::take, Key::down, Key::down, Key::down, Key::down, Key::take});
     at(kCareer + 1, "Club Performance");
     press({Key::take, Key::down});
     at(kCareer + 2, "the club's competitions");
     press({Key::back, Key::down, Key::take, Key::page, Key::down, Key::page});
     at(kCareer + 2, "Player Results");
-    press({Key::back, Key::back, Key::back, Key::left, Key::left});
+    press({Key::back, Key::back, Key::left, Key::left});
     at(kCareer, "Club Performance");
     check();
     ++clubs;
@@ -189,12 +189,15 @@ struct Player : ButtonPlayer {
     press({Key::down, Key::back, Key::down, Key::down, Key::down, Key::down, Key::take});
     for (int n = 0; n < 9; ++n) press({Key::down});
     press({Key::back, Key::back});
-    if (pes::ml::view::budget_report_available(career().world)) { press({Key::down, Key::take, Key::back}); ++reports; }
+    const bool report = pes::ml::view::budget_report_available(career().world);
+    if (report) { press({Key::take, Key::down, Key::down, Key::down, Key::take, Key::back}); ++reports; }
     const auto before = pes::ml::view::budget_choices(career().world);
-    press({Key::down, Key::take, Key::down, Key::right, Key::back});
+    press({Key::take, Key::down, Key::down, Key::down});
+    if (report) press({Key::down});
+    press({Key::take, Key::down, Key::right, Key::back});
     if (before == pes::ml::view::budget_choices(career().world)) throw std::runtime_error("the budget's choice was not kept");
     typed << "budgets 2\n";
-    press({Key::back, Key::left, Key::left, Key::left});
+    press({Key::left, Key::left, Key::left});
     if (app.depth() != kCareer) throw std::runtime_error("the money was not left");
     check();
     ++moneys;
@@ -226,7 +229,7 @@ struct Player : ButtonPlayer {
     }
     if (app.depth() != kCareer + 1) throw std::runtime_error("the favourites were not left");
     ask_a_club();
-    press({Key::back, Key::down, Key::down, Key::down});
+    press({Key::back, Key::take, Key::down, Key::down, Key::down, Key::down});
     if (view::budget_report_available(career().world)) press({Key::down});
     press({Key::take});   // the list
     if (app.depth() != kCareer + 1) throw std::runtime_error("the list of favourites was not opened");
@@ -242,7 +245,7 @@ struct Player : ButtonPlayer {
       for (const uint32_t x : ticked()) if (!before.count(x)) typed << "favourites #" << x << "\n";
       if (ticked().size() == before.size()) throw std::runtime_error("the player was not ticked");
     }
-    press({Key::back, Key::back, Key::left, Key::left, Key::left});
+    press({Key::back, Key::left, Key::left, Key::left});
     if (app.depth() != kCareer) throw std::runtime_error("the manager's pages were not left");
     check();
     ++managers;
@@ -269,6 +272,22 @@ struct Player : ButtonPlayer {
   int managers = 0, given_up = 0;
   uint32_t asked = 0xFFFFFFFFu;
 
+  // Help: the topics about the career, two of them read, and the explanation of a page.
+  void look_at_help() {
+    const auto at = [&](size_t depth, const char* what) { if (app.depth() != depth) throw std::runtime_error(std::string("Help: ") + what + ", depth " + std::to_string(app.depth())); };
+    press({Key::help, Key::down, Key::take, Key::down, Key::page, Key::back});
+    at(kCareer + 1, "the topics");
+    press({Key::back, Key::right, Key::right, Key::take, Key::down, Key::down, Key::take, Key::help});
+    at(kCareer + 2, "the page Player Status");
+    press({Key::back, Key::back, Key::take, Key::down, Key::down, Key::down, Key::down, Key::take, Key::help});
+    at(kCareer + 1, "Club Performance has none");
+    press({Key::back, Key::left, Key::left});
+    at(kCareer, "not left");
+    check();
+    ++helps;
+  }
+  int helps = 0;
+
   // The two newest mails: the mailbox marks them as read, as the command does that shows one.
   void read_mails() {
     const size_t mails = career().world.mailbox.size();
@@ -281,7 +300,7 @@ struct Player : ButtonPlayer {
     if (mails > 1) { press({Key::down}); typed << "news 2\n"; }
     press({Key::back});
     if (app.depth() != kCareer) throw std::runtime_error("the mailbox was not left");
-    if (by_entry) press({Key::back, Key::left, Key::left, Key::left});
+    if (by_entry) press({Key::left, Key::left, Key::left});
     check();
     ++letters;
   }
@@ -350,7 +369,7 @@ int main(int argc, char** argv) {
   bool kept = false;
   while (day(p) < last) {
     if (!kept && matches > 0) {   // once, after the first match: into the second place, out of the career and in again
-      p.press({right, right, right, right, right, take, take, down, take, back, back, right, take});
+      p.press({right, right, right, right, right, take, take, down, take, back, right, take});
       p.typed << "save 2\n";
       if (p.app.depth() != 1) { std::printf("the career was not left\n"); return 1; }
       p.press({down, right, take, down, down, take, take});   // the list stands on the place last used
@@ -367,6 +386,7 @@ int main(int argc, char** argv) {
     if (stops % 4 == 2) p.look_at_money();
     if (stops == 1 || stops == 6) p.look_at_numbers();
     if (stops == 2 || stops == 8) p.look_at_club();
+    if (stops == 1) p.look_at_help();
     if (stops == 3 || stops == 9) p.look_at_manager();
     if (stops % 5 == 0) p.read_mails();
     if (pes::ml::view::calendar_view(p.career().world).match) {
@@ -398,5 +418,5 @@ int main(int argc, char** argv) {
   }
   if (kept_days == 0) { std::printf("the schedule does not keep the days of the stops\n"); return 1; }
   std::printf("by buttons: %d days, %d stops, %d matches, %d answers, %d looks at the schedule, %d at the competitions, %d at teams, %d at the mailbox, saved and loaded: %s, saved by itself on %d stops and not on %d, %d pictures\n", int(day(p) - first), stops, matches, p.answers, p.looks, p.competitions, p.teams, p.letters, kept ? "yes" : "no", p.saved, p.not_saved, p.drawn);
-  return matches > 0 && p.answers > 0 && p.letters > 0 && p.squads > 0 && p.teams > 0 && p.numbers == 2 && p.clubs == 2 && p.moneys > 0 && p.reports > 0 && p.managers == 2 && p.given_up == 1 && kept && p.saved == 3 && p.not_saved > 0 ? 0 : 1;
+  return matches > 0 && p.answers > 0 && p.letters > 0 && p.squads > 0 && p.teams > 0 && p.numbers == 2 && p.clubs == 2 && p.helps == 1 && p.moneys > 0 && p.reports > 0 && p.managers == 2 && p.given_up == 1 && kept && p.saved == 3 && p.not_saved > 0 ? 0 : 1;
 }

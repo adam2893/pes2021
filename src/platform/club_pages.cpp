@@ -51,11 +51,8 @@ class ShirtNumbersPage : public Page {
     if (!view_.picked()) { view_.pick(view_.number(), now); return; }
     exchange(view_.picked(), view_.number(), now);
   }
-  ui::DrawList draw(uint32_t now, bool) const override {
-    ui::DrawList out = head_.draw(now), page = view_.draw(now);
-    out.insert(out.end(), std::make_move_iterator(page.begin()), std::make_move_iterator(page.end()));
-    return out;
-  }
+  ui::DrawList draw(uint32_t now, bool) const override { return view_.draw(now); }
+  ui::DrawList head(uint32_t now) const override { return head_.draw(now); }
   std::vector<ui::ButtonHint> hints() const override {
     std::vector<ui::ButtonHint> out;
     if (view_.can_confirm()) out.push_back({ui::kConfirmButton, pages_.text(kConfirm)});
@@ -107,6 +104,7 @@ class PlayerStatusPage : public Page {
     if (in.step && in.step->direction == ui::Direction::down) view_->roll(1);
   }
   ui::DrawList draw(uint32_t now, bool) const override { return view_->draw(now); }
+  const menu::HelpTopic* help() const override { return &menu::page_help::kPlayerStatus; }
   std::vector<ui::ButtonHint> hints() const override { return {{ui::kReturnButton, pages_.text(kReturn)}}; }
 
  private:
@@ -155,11 +153,9 @@ class PlayerResultsPage : public Page {
     if (in.step && in.step->direction == ui::Direction::up) view_.roll(-1);
     if (in.step && in.step->direction == ui::Direction::down) view_.roll(1);
   }
-  ui::DrawList draw(uint32_t now, bool) const override {
-    ui::DrawList out = head_.draw(now), page = view_.draw(now);
-    out.insert(out.end(), std::make_move_iterator(page.begin()), std::make_move_iterator(page.end()));
-    return out;
-  }
+  ui::DrawList draw(uint32_t now, bool) const override { return view_.draw(now); }
+  ui::DrawList head(uint32_t now) const override { return head_.draw(now); }
+  const menu::HelpTopic* help() const override { return &menu::page_help::kPlayerRecords; }
   std::vector<ui::ButtonHint> hints() const override { return {{ui::kReturnButton, pages_.text(kReturn)}}; }
   Behind behind() const override { return Behind::moving; }
 

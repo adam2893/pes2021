@@ -824,7 +824,6 @@ class Program {
   void settings(const Line& l) {
     GeneralSettings s = general_settings(world());
     if (!l.options.empty()) {
-      if (l.option("window") || l.option("currency")) throw Refused("the first window and the currency are fixed when a career has begun");
       read_settings(l, s);
       change_settings(world(), s);
       unsaved_ = true;

@@ -76,6 +76,13 @@ int main(int argc, char** argv) try {
     p.press({Key::up, Key::take});                       // over the first row to the button
     p.begun(8, "270 lineup=original league=141 manager=136022 name=\"Alex Stone\" country=45 attire=shirt transfers=3 negotiation=1 budget=3 window=off"
                " salaries=weekly level=1 minutes=11 currency=euro stops=never", "Alex Stone");
+    // And again in the career that runs, where the focus passes over the first window and the currency.
+    p.press(Key::right, 5), p.press({Key::take}), p.press({Key::up, Key::take});   // System > General Settings, its last entry
+    p.at(kCareer + 1, "General Settings");
+    for (const Key by : {Key::right, Key::right, Key::left, Key::right, Key::right, Key::left, Key::right}) p.press({by, Key::down});
+    p.press({Key::back});
+    p.typed << "settings transfers=4 negotiation=2 budget=2 salaries=annual level=2 minutes=10 stops=every\n";
+    p.check();
     p.typed.swap(commands);
   }
   return 0;

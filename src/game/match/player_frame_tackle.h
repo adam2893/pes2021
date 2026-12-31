@@ -7,6 +7,7 @@
 #include <array>
 #include <optional>
 
+#include "match/body_parts.h"
 #include "match/player_frame.h"
 #include "match/tackle_choice.h"
 
@@ -29,7 +30,8 @@ class TackleFrame {
   // He always tackles when he is asked to: without a movement that brings him to the ball he misses it.
   void begin();
   // `next`: the action that takes over in the next frame. Nothing else that he is asked for does; only a stagger or a fall ends it earlier.
-  PlayerFrame play(std::optional<int32_t>& next);
+  void play(std::optional<int32_t>& next);
+  bool meets_ball();               // after the pose: whether he gets at it, and what comes of it
   int32_t end() const;             // PlayerAction::speed_class
 
  private:
@@ -44,7 +46,7 @@ class TackleFrame {
   bool ran_into_nobody() const;    // and the movement was made for that
   bool go_on_the_way();
   void pull_up();
-  void touch_ball(PlayerFrame& out);
+  void touch_ball(BallTouch touch);
 
   MatchState& state_;
   const PlayerTraits& traits_;
@@ -57,6 +59,7 @@ class TackleFrame {
   TackleMemory& tackle_;
   const ContactMemory& contact_;
   BodyOrder asked_;
+  bool comes_ = false;             // the touch of his clip is due in this frame
   std::optional<Tackle> chosen_;   // by himself
 };
 

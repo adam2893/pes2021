@@ -6,6 +6,7 @@
 
 #include <optional>
 
+#include "match/body_parts.h"
 #include "match/player_frame.h"
 #include "match/slide_aim.h"
 
@@ -26,13 +27,14 @@ class SlideFrame {
   int32_t aim();
   // He always slides when he is asked to: without a movement that brings him to the ball he takes the one that comes closest.
   void begin();
-  PlayerFrame play(const PlayerOrder& order, std::optional<int32_t>& next);  // `next` as in TackleFrame
+  void play(const PlayerOrder& order, std::optional<int32_t>& next);  // `next` as in TackleFrame
+  bool meets_ball();               // after the pose
 
  private:
   int32_t frame_of(int32_t of_30) const { return anim::match_frames(of_30, 1.0f, s_.match.rate); }
   bool comes_past(int32_t frame) const;
   void get_up(const PlayerOrder& order, std::optional<int32_t>& next);
-  void touch_ball(PlayerFrame& out);
+  void touch_ball(BallTouch touch);
 
   MatchState& state_;
   const PlayerTraits& traits_;
@@ -44,6 +46,7 @@ class SlideFrame {
   PlayerAction& action_;
   SlideMemory& slide_;
   BodyOrder asked_;
+  bool comes_ = false;             // the touch of his clip is due in this frame
 };
 
 }  // namespace pes::match

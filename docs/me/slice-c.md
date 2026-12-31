@@ -659,6 +659,14 @@ Until now the ball went through every player and only the touches of a movement 
 - **Random numbers** are now counted beside the original, too, for each player and frame. They are equal in every frame of trap_a, tk_a, tk_b, sl_c and sl_d. The other differences come from the
   step differences above, or from one action that is not ported (83).
 - **After his own touch** (29 December) a player lets the ball through the parts that his action means, and only those (0x1406EE3D0): a dribbler legs and arms, a trap everything, a plain kick everything, one with a turned foot only the legs. The stored scenes stay as they were.
+- **When a touch happens** (1 January, 0x1406EDCE0; one rule for every action, `ball_touch` in `body_parts.h`). First the bodies are posed and the limbs follow the ball, then it is asked who touches it. A part that plays the ball and really meets it is a touch, whatever
+  the movement had planned: a kick can come up to two frames early or three late. If nothing meets it, the touch the movement has planned for this frame still counts when the place on the foot is near enough; the ball is then only **drawn** to him. How near is a matter of the
+  action: 0.3 m for most (penalties too), 0.4 m for skill moves, half the foot's width and 0.4 m level for a dribble (0.62 m at one step), about 0.22 m for tackles and slides, 0.16 or 0.22 m for kicks. Nobody touches a ball that another player has in his hands.
+- **Drawn or met decides who gets it.** Where several touch the ball in one frame, one who has really met it beats those to whom it was only drawn. A drawn touch does nothing when the ball has just met another man's body.
+- **The first touch** (0x140797CD0) works the same way: what a chest or a thigh does is asked in the frame before or in the frame of the clip's touch, the ball's record and the mistake come before the body moves, and the count of touches goes on only if the ball took the touch.
+- **What a first touch leaves behind** (1 January, 0x14079C2D0). Some values exist once for a player, whatever he does: the way he was asked for, his direction before the present movement, the class of the turn, the way the step was meant for, the place of the touch. The port
+  kept them with the dribble and did not write them when a first touch or a kick began. So a dodge, a skill move, an arm and a second look at the ball right after it worked with old ones. Now each movement of a first touch writes them as the original does: equal in all 284
+  frames of ten live first touches (`trap_live.py`). The place of the touch is where he stands, where the ball is when he stops it, and where the clip has the ball in a movement with more than one touch: 2,270 of 2,271 made-up touches equal.
 - **Seen in the practice scenes:** in 13 of 32 tackles and 25 of 32 slides the opponent's leg meets the ball (the count of 29 December, since every such touch is noted; before, only the touch that belongs to the movement was counted: 4 and 3 of 32). A slide's leg now sometimes knocks the ball a few frames
   before that touch. The original's leg is solid in those frames, but this has **not** been seen in a running original yet.
 - **Not there:** the finer shape for legs that meet legs; the wet ball. Open: the grazes above; leg bones 0.1 percent longer and a chest 1 to 1.8 cm nearer than in the original
@@ -1033,10 +1041,10 @@ slice D) and those in which he only acts as goalkeeper. A start needs ten frames
 | | `mx1` | `du4` |
 |---|---|---|
 | starting points | 542 | 236 |
-| same movements to the end of the stretch | 473 (87 %) | 202 (86 %) |
-| within 5 cm to the end | 419 (77 %) | 186 (79 %) |
-| frames with the same movements, quarters | 38, 70, 70 | 42, 70, 70 |
-| frames within 5 cm, quarters | 30, 62, 70 | 40, 70, 70 |
+| same movements to the end of the stretch | 485 (89 %) | 204 (86 %) |
+| within 5 cm to the end | 430 (79 %) | 187 (79 %) |
+| frames with the same movements, quarters | 39, 70, 70 | 42, 70, 70 |
+| frames within 5 cm, quarters | 34, 68, 70 | 41, 70, 70 |
 | length of the stretches, quarters | 50, 70, 70 | 54, 70, 70 |
 
 On the first evening 381 and 125 stretches stayed within 5 cm. These are distributions, no proof for every situation: two recordings of one player's settings on one pitch.
@@ -1045,8 +1053,13 @@ On the first evening 381 and 125 stretches stayed within 5 cm. These are distrib
 within 1 mm in 279 (74 %), within 5 mm in 309 and within 2 cm in 344. 104 of the frames belong to two cuts in which the bodies lean on each other for a second after a tackle; without these it is 241 of 273 (88 %) within 1 mm. There the original's ragdoll
 moves the trunk, which the port leaves out (ME-C4).
 
-**A presser and a man who stands with the ball** (1 January, scenes `pt_s`, `pt_sf`, `pt_sr` in the emulator, both on their own in the port). From the front he tackles by himself, wins the ball and traps it, the other one is surprised: from frame 16 on the port plays
-the same movements in the same frames for 140 frames and ends 3 mm away. From the side the owner turns his body between and a duel begins: the same for 100 frames, within 1 cm; the duel then goes other ways. A scene in which the presser had been put exactly behind the ball
+**A fault of the comparison, found on 1 January:** a man who is led by the recording had no heels and no toes, because these are not in it, so no leg of the port's man could meet his foot. Now they stand to his ankle as the port's own pose of his clips has them. In one scene (18304) a
+tackler's foot brings the dribbler down in the original; the port let him dodge on, and with the foot there he stumbles and falls with the same movements in the same frames, within 6 cm for 24 frames. In two starts of one other scene the feet now touch a frame early: the gap there is
+1.2 cm, less than the accuracy of a led man's foot. The tables above are measured again with it. Over all cuts, 644 frames have a contact of any part in the original and 638 of them have it in the port, always with the same man (before: 626 of 641). 13 frames have one only in
+the port, eight of them right after a contact of legs: in the original its physics moves the legs apart at once (ME-C4).
+
+**A presser and a man who stands with the ball** (1 January, scenes `pt_s`, `pt_sf`, `pt_sr`, `pt_sb` in the emulator, both on their own in the port). From the front he tackles by himself, wins the ball and traps it, the other one is surprised: from frame 16 on the port plays
+the same movements in the same frames for 140 frames and ends 3 mm away. From the side the owner turns his body between and a duel begins: the same for 100 frames, within 1 cm; the duel then goes other ways. From behind likewise, for 105 frames. A scene in which the presser had been put exactly behind the ball
 showed how little decides: 2 cm to one side, and he goes round the other way.
 
 **What the running game showed that the scenes had not:**
@@ -1060,8 +1073,11 @@ showed how little decides: 2 cm to one side, and he goes round the other way.
 - **A man steered by a user may use his full pace**, the others 0.93 of it (0x140479470); the class of speed at the end of a trap is that of 0x14081E340.
 - **"Somebody between him and the ball"** (0x140A4FF30) is asked with a width that depends on the question: 1 m to each side for most, 0.5, 0.4 or 0.3 m for a tackle, 1.5 m for one more.
 - **A kick knows more of the others** than the scenes had needed: how fast and which way the receiver runs, whether he sprints, how near the opponents press, the surface of the pitch, and the speed of the foot at the touch of
-  this very frame (0x1406E6D10 at 0x1406EE2EB). Of 15 live kicks 9 leave the foot within 5 cm/s of the original's when the port starts eight frames earlier and is told the original's receiver (the choice is slice D). Three more have the same
-  movements and leave it 0.1 to 0.4 m/s off: twice through a length of the receiver's own plan that the recordings do not hold, once through a millimetre at the start of a run-up. The other three begin while the original is leading him to a free ball (slice D) or in the middle of a goalkeeper's trap.
+  this very frame (0x1406E6D10 at 0x1406EE2EB). Of 15 live kicks 10 leave the foot within 5 cm/s of the original's when the port starts six frames earlier and is told the original's receiver (the choice is slice D). Two more have the same
+  movements and leave it 0.1 and 0.4 m/s off, through a length of the receiver's own plan that the recordings do not hold (probable). One is ordered 32 frames ahead while the original leads him to the ball (slice D). In one two men head the same ball and the opponent's head wins it, which the comparison
+  cannot show, because the opponent only repeats what he did. In the last one the opponent's foot grazes the ball by 1.2 mm in the port and not in the original, so the drawn kick is dropped.
+- **A goalkeeper clears the ball off his own goal line by himself** (0x140979920, first seen live on 1 January). The port decided so in the same frame and in the same direction, but then looked for the kick a second time and lost it, asked again in every frame of the kick, and aimed farther than the original,
+  which gives only a direction. All three are put right: from his trap on, through a change of step to the clearance, 25 frames are within 1.1 cm with the same random numbers, and the ball leaves within 3 cm/s.
 - **The slip when a dribbler cuts the ball another way** compares the ball's new speed with the one before the touch. That speed is part of the match's note of the last touch (+92, written by 0x140A17B30); 149 of 150 recorded touches agree.
 - **The goalkeeper's own steps** ask four things the match knew already: that the last touch was a free kick, when an opponent reaches the ball, the last point of his way, and the penalty taker's movement. The movement that had been called "waits for his own
   restart" is the goalkeeper's before a penalty.

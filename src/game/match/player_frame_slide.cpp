@@ -19,6 +19,7 @@ namespace {
 
 constexpr int32_t kMoves = 2;
 constexpr int32_t kSlid = 11;             // KickRecord::kind and MoveMatch::touch_kind
+constexpr float kReachOfFoot = 0.21737187f;  // metres, 0x140787C00
 constexpr float kSettles = 0.4f;          // share of the frames from the touch until he can be up
 constexpr float kKeptHeight = 0.1087f;    // metres: the ball he keeps rolls on
 
@@ -121,24 +122,26 @@ void SlideFrame::get_up(const PlayerOrder& order, std::optional<int32_t>& next) 
   next = kMoves, action_.speed_class = had_touch ? speed_class_ahead(motion_, s_.match.rate) : 3;
 }
 
-PlayerFrame SlideFrame::play(const PlayerOrder& order, std::optional<int32_t>& next) {
-  PlayerFrame out;
-  bool touches = false;
+void SlideFrame::play(const PlayerOrder& order, std::optional<int32_t>& next) {
   if (slide_.step == 4) {
     const StepOn steps{s_, motion_, order.move, seconds_played(body_, motion_.clip, performer_), body_.now.speed, traits_.help.by_user};
     if (const StepOn::End end = steps.go_on(asked_); end.now) next = kMoves, action_.speed_class = end.speed_class.value_or(speed_class_ahead(motion_, s_.match.rate));
   } else if (slide_.step != 1) {
     get_up(order, next);
   } else if (comes_past(frame_of(setting_.animation.info.touches.at(motion_.clip).frame))) {
-    slide_.step = 3, touches = !state_.held_ball.held || state_.held_ball.player == s_.player;
+    slide_.step = 3, comes_ = !state_.held_ball.held || state_.held_ball.player == s_.player;
   }
   if (next) asked_.ends_action();
   move_body(body_, motion_, asked_, false, performer_);
-  if (touches && foot_meets_ball(motion_, body_.feet, s_.ball.point(1).position, performer_)) touch_ball(out);
-  return out;
 }
 
-void SlideFrame::touch_ball(PlayerFrame& out) {
+bool SlideFrame::meets_ball() {
+  const BallTouch touch = ball_touch(state_, s_, performer_, comes_ && brings_to_ball(body_.shown, motion_, action_.touch, 0.5f, s_.ball.point(1).position, kReachOfFoot, performer_));
+  if (touch != BallTouch::none) touch_ball(touch);
+  return touch != BallTouch::none;
+}
+
+void SlideFrame::touch_ball(BallTouch how) {
   const SlideTouch touch = touch_by_slide({.animation = setting_.animation, .clip = motion_.clip, .mirrored = motion_.mirrored, .keeps_ball = slide_.keeps_ball != 0, .facing = motion_.facing,
                                            .goal_way = motion_.way, .ball_way = s_.match.ball_way, .ball = s_.ball.point(0).position, .rate = s_.match.rate});
   KickRecord kick;
@@ -152,12 +155,11 @@ void SlideFrame::touch_ball(PlayerFrame& out) {
     if (math::length(to_ball) > 0.0f) kick.contact.body_normal = math::unit(to_ball);
   }
   kick = as_given(kick, solve_kick(kick, {s_.ball, setting_.ball, setting_.world, traits_.height / 100.0f}));
-  kick.touches = true;
+  kick.touches = true, kick.contested = how == BallTouch::drawn;
   state_.kicks[static_cast<size_t>(s_.player)] = kick;
   state_.control = {.owner = kNoPlayer, .touch_player = s_.player, .touch_frame = s_.match.frame + 1, .touch_kind = kSlid};
   draw_next_foot(traits_.with_ball.weak_foot_use, traits_.with_ball.left_footed, state_.random[static_cast<size_t>(s_.player)]);
   slide_.step = 2, slide_.missed = false;
-  out.touches = true;
 }
 
 }  // namespace pes::match

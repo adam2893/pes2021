@@ -108,7 +108,7 @@ class TrapRules {
   bool stretched(int32_t clip) const;                                     // 0x140847F80: a foot is drawn to the ball
   float turn_angle(anim::Choice clip) const;                              // 0x1406B1C70
   float way_after(const TrapChoice& c, anim::Choice clip) const;          // 0x14084BAF0
-  bool with_head(int32_t clip) const;                                     // 0x140847F40; the parts 3 and 6 (which ones is not established)
+  bool with_foot(int32_t clip) const;                                     // 0x140847F40
 
  private:
   const PlayerMovement& p;

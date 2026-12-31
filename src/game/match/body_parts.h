@@ -52,6 +52,24 @@ bool has_joint(int32_t part);                  // 0x14351E540: the original keep
 std::optional<BodyJoint> joint_of(const PlayerBody::Shown& shown, int32_t part, const Performer& performer);
 Vec3 palm_of(const PlayerBody::Shown& shown, bool left, const Performer& performer);   // 0x1406EAEB0
 
+// Where the body as it is shown has the ball at one of its clip's touches. `spot`: from the joint of the part that plays it, metres, in the joint's axes; in a
+// mirrored clip z goes the other way. Nothing if the clip has no such touch.
+struct TouchPlace {
+  Vec3 at;
+  bool on_joint = true;                        // false: the part has no joint, and this is only where its bone ends
+};
+std::optional<TouchPlace> touch_place(const PlayerBody::Shown& shown, const PlayerMovement& motion, int32_t touch, const Vec3& spot, const Performer& performer);
+Vec3 touch_spot(const anim::MotionInfo& info, int32_t clip, int32_t touch);   // where the clip has it
+// What most actions ask when their touch is due: whether that place is so near the ball. `share` of the clip's spot. 0x1406DEBB0
+bool brings_to_ball(const PlayerBody::Shown& shown, const PlayerMovement& motion, int32_t touch, float share, const Vec3& ball, float within, const Performer& performer);
+// The same in a dribble: with half of the clip's spot, over the ground and upwards apart. 0x1407B7720, 0x1407FB080
+bool dribble_brings_to_ball(const PlayerBody::Shown& shown, const PlayerMovement& motion, int32_t touch, const Vec3& ball, float within, const Performer& performer);
+
+// How a player gets at the ball in this frame, once he is posed: a part that is to play it (BallParts::takes) really meets it, whatever the clip says; or the touch of his
+// clip is due, the ball is near enough by the rule of his action (`near_enough`) and nobody else has it: then it is drawn to him. 0x1406EDCE0
+enum class BallTouch { none, hits, drawn };
+BallTouch ball_touch(const MatchState& state, const MoveSituation& s, const Performer& performer, bool near_enough);
+
 // How a part lies to the ball and how far it has moved in this frame. 0x1406E6D10
 struct PartAtBall { Vec3 normal{0, 0, 1}, step; };
 PartAtBall part_at_ball(const BallBody& him, int32_t part, const Vec3& ball);

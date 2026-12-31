@@ -40,7 +40,7 @@ struct KickDeviation {
 // What a kick record says beyond the ball: the match passes it on to everybody who reads the path.
 struct KickNote {
   Vec3 aim;                             // the record's target; 0 when several players kicked
-  Vec3 second;                          // meaning not established
+  Vec3 second;                          // where the receiver is to get it; (0, -1, 0) in an order that names no place (probable)
   KickDeviation deviation;
 };
 

@@ -22,7 +22,8 @@ class PenaltyFrame {
   bool begins(const KickOrder& order) const { return order.action == kPenalty && action_.kind == kWaitsAtPenalty; }
   void takes_order(const KickOrder& order);
   // `next`: the action that takes over.
-  PlayerFrame play(int32_t work, std::optional<int32_t>& next);
+  void play(int32_t work, std::optional<int32_t>& next);
+  bool meets_ball() { return kick_.meets_penalty(comes_); }   // after the pose
 
  private:
   void begins_movement(int32_t clip, bool mirrored, float fade);
@@ -41,6 +42,7 @@ class PenaltyFrame {
   PlayerAction& action_;
   KickFrame& kick_;
   BodyOrder asked_;
+  bool comes_ = false;   // his movement has its touch in this frame
 };
 
 }  // namespace pes::match

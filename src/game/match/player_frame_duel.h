@@ -20,7 +20,8 @@ class DuelFrame {
 
   bool begins(bool lets_go) const;   // the situation calls for a duel, whatever he is asked for. `lets_go`: the action he is in does (lets_go_for_duel)
   void begin();
-  PlayerFrame play(std::optional<int32_t>& next);
+  void play(std::optional<int32_t>& next);
+  bool meets_ball();               // after the pose: whether he kicks it ahead
   int32_t end() const;             // PlayerAction::speed_class
 
  private:
@@ -29,8 +30,6 @@ class DuelFrame {
   Vec3 lead(const Vec3& place, const std::optional<DuelMove>& starts);
   void start(const DuelMove& move);
   void break_away();
-  bool reaches_ball() const;
-  void touch_ball(PlayerFrame& out);
   void hold_him();
 
   MatchState& state_;
@@ -47,6 +46,7 @@ class DuelFrame {
   size_t near_ = 0;
   DuelSituation situation_;
   BodyOrder asked_;
+  bool comes_ = false;             // the touch of his clip is due in this frame
 };
 
 }  // namespace pes::match

@@ -33,7 +33,7 @@ struct KickRecord {
   static constexpr uint8_t kUsualSpin = 3;
 
   bool touches = false;             // the player meets the ball in this frame
-  bool contested = false;           // against an opponent; counts only when nobody has a clean touch
+  bool contested = false;           // the ball was only drawn to him (BallTouch::drawn): counts when no part of anybody has really met it
   bool holds = false;               // has the ball in the hands or otherwise fixed to the body
   bool no_spin = false;
 

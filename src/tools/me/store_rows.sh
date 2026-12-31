@@ -20,7 +20,7 @@ at() { from=$image+$states/$1.gz; }
 
 # the ball and the player on it, first written with slices A and B
 for seed in 1 2; do run step_$seed port_check made-up -- choose_kick,play_kick 90:$seed OUT 900; done
-from=$image+$states/../lab/sp1_02/me_sp1_02_k99.dmp; [ -f "${from#*+}" ] && from=${from#*+} && run real_k99 port_check watch -- set_up_restart,choose_kick,play_kick 3 OUT 3; from=
+from=$image+$states/../lab/sp1_02/me_sp1_02_k99.dmp; [ -f "${from#*+}" ] && from=${from#*+} && run real_k99 port_check watch -- set_up_restart,choose_kick,play_kick 45 OUT 3; from=
 for seed in 51 52; do run move_$seed move_check -- 700 $seed - -1 store=OUT; done
 run move_live_1 move_live -- 5 47:90:127*25,47:200:127*25,4a:320:127*15 store=OUT
 run dribble_31 dribble_check -- 5 81:90:127*1 500 31 - - store=OUT
@@ -30,6 +30,7 @@ run dribble_live_a dribble_live -- 5 46:180:127*50,46:270:127*50,47:270:127*70,4
 run dribble_live_b dribble_live -- 5 47:180:127*80,47:90:127*50,46:0:127*50,46:45:60*50,none:0:0*40 store=OUT
 run dribble_live_c dribble_live -- 5 46:225:70*50,46:135:127*40,47:315:127*60,46:120:127*50,4a:60:127*40,47:60:127*30 store=OUT
 for seed in 1 2 5 7; do run kick_action_$seed kick_live -- 5 none*3 then=$seed:9 store=OUT; done
+run commands command_check pads -- 60 4 OUT
 run kick_buttons_1 command_check kicks -- 5 40 4 OUT
 run kick_buttons_2 command_check kicks -- 5 40 11 OUT
 run kick_orders_1 command_check aims -- 5 1500 1 OUT

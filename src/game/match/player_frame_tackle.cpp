@@ -22,6 +22,7 @@ namespace {
 constexpr int32_t kMoves = 2, kDribbles = 4;
 constexpr int32_t kTackled = 12;           // KickRecord::kind and MoveMatch::touch_kind
 constexpr int32_t kUpFromCharge = 408;     // row of the clip table: he has run at nobody
+constexpr float kReachOfFoot = 0.21737187f;  // metres, 0x140787C00
 constexpr float kPushedOff = 0.1f;         // metres in a frame, squared
 
 constexpr bool within(int32_t v, int32_t from, int32_t to) { return v >= from && v <= to; }
@@ -198,25 +199,27 @@ bool TackleFrame::leaves_now() const {
   return comes_past(from);
 }
 
-PlayerFrame TackleFrame::play(std::optional<int32_t>& next) {
-  PlayerFrame out;
-  bool touches = false;
+void TackleFrame::play(std::optional<int32_t>& next) {
   if (contact_.pushed != 0 && contact_.other == tackle_.victim && s_.match.frame >= tackle_.began + 2) tackle_.met = true;   // told a frame later
   if (tackle_.step == 1) {
     const int32_t since = s_.match.touch_frame - tackle_.began;
     if (s_.match.touch_player == s_.player && since >= 0 && since < 4) next = kMoves, action_.speed_class = 0;
-    else touches = go_on_the_way();
+    else comes_ = go_on_the_way();
   } else if (leaves_now()) {
     if (ran_into_nobody()) pull_up();
     else next = s_.match.ball_owner == s_.player ? kDribbles : kMoves, action_.speed_class = end();
   }
   if (next) asked_.ends_action();
   move_body(body_, motion_, asked_, false, performer_);
-  if (touches && foot_meets_ball(motion_, body_.feet, s_.ball.point(1).position, performer_)) touch_ball(out);
-  return out;
 }
 
-void TackleFrame::touch_ball(PlayerFrame& out) {
+bool TackleFrame::meets_ball() {
+  const BallTouch touch = ball_touch(state_, s_, performer_, comes_ && brings_to_ball(body_.shown, motion_, action_.touch, 0.5f, s_.ball.point(1).position, kReachOfFoot, performer_));
+  if (touch != BallTouch::none) touch_ball(touch);
+  return touch != BallTouch::none;
+}
+
+void TackleFrame::touch_ball(BallTouch how) {
   const Vec3 ball = s_.ball.point(1).position, own = motion_.position - motion_.position_before;
   TackleTouchSituation t{.animation = setting_.animation, .pitch = s_.match.pitch, .clip = motion_.clip, .mirrored = motion_.mirrored, .body = traits_.size(), .rate = s_.match.rate,
                          .place = motion_.position, .facing = motion_.facing, .way = motion_.way, .facing_at_start = tackle_.facing_at_start, .step_at_start = tackle_.step_at_start,
@@ -239,12 +242,11 @@ void TackleFrame::touch_ball(PlayerFrame& out) {
     if (math::length(to_ball) > 0.0f) kick.contact.body_normal = math::unit(to_ball);
   }
   kick = as_given(kick, solve_kick(kick, {s_.ball, setting_.ball, setting_.world, traits_.height / 100.0f}));
-  kick.touches = true;
+  kick.touches = true, kick.contested = how == BallTouch::drawn;
   state_.kicks[static_cast<size_t>(s_.player)] = kick;
   state_.control = {.owner = tackle_.kind == 3 ? s_.player : kNoPlayer, .touch_player = s_.player, .touch_frame = s_.match.frame + 1, .touch_kind = kTackled};
   draw_next_foot(traits_.with_ball.weak_foot_use, traits_.with_ball.left_footed, state_.random[static_cast<size_t>(s_.player)]);
   tackle_.step = 2, tackle_.missed = false, tackle_.touched = s_.match.frame + 1;
-  out.touches = true;
 }
 
 int32_t TackleFrame::end() const {

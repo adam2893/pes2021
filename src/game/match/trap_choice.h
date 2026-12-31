@@ -92,7 +92,7 @@ struct TrapView {
   bool left_footed = false;            // 52
   uint64_t skills = 0;                 // a bit for each Skill
   uint32_t number = 0;                 // his number in the game's data: some players have movements of their own
-  float facing_before = 0;             // his front when the present action began (KickMemory::facing_before)
+  float facing_before = 0;             // his front when he took the present movement (DribbleMemory::way_before_step)
   uint8_t gait = 0;                    // of his present movement: 1 and 5 stand for one without speed (probable)
   int32_t touch = 0;                   // number of the touch that is next in his present clip
   bool steered = false;                // by a controller
@@ -101,6 +101,7 @@ struct TrapView {
   float clip_seconds = 0;              // his present clip has played
   int32_t task = 0, task_variant = 0;  // of the action request: a KickTask and others
   std::optional<Vec3> glide_extra;     // DribbleSituation::glide_extra
+  Vec3 push;                           // how far others have pushed him in the last frame
   int32_t flight_kind = 0;             // KickRecord::kind of the kick the ball comes from
   bool ball_diverted = false;          // Ball::collided, hit_goal or kicked: it is on another way than in the frame before
   struct Other {                       // what each player is about; the entry of the player himself is not read

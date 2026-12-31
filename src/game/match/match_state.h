@@ -243,7 +243,7 @@ struct MatchState {
   HeldBall held_ball;
   Shared<BallPath> ball_path;
   Shared<BallReport> ball_report;
-  std::array<KickRecord, kPlayers> kicks;    // of this frame; empty ones for players who do not touch the ball
+  std::array<KickRecord, kPlayers> kicks;    // the last one of each player; one who takes a ball keeps it until a part of him meets the ball
   std::array<MatchRandom, kPlayers> random;  // each player's own generator
   std::array<PlayerMovement, kPlayers> motion;
   std::array<PlayerBody, kPlayers> bodies;

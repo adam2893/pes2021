@@ -5,6 +5,7 @@
 
 #include "match/action_groups.h"
 #include "match/pitch_math.h"
+#include "match/player_contacts.h"
 #include "match/player_move_rules.h"
 
 namespace pes::match {
@@ -302,6 +303,39 @@ std::optional<BodyJoint> joint_of(const PlayerBody::Shown& shown, int32_t part, 
 }
 
 Vec3 palm_of(const PlayerBody::Shown& shown, bool left, const Performer& performer) { return joint_of(shown, left ? 14 : 18, performer)->with({0.2f, 0, left ? 0.05f : -0.05f}); }
+
+std::optional<TouchPlace> touch_place(const PlayerBody::Shown& shown, const PlayerMovement& motion, int32_t touch, const Vec3& spot, const Performer& performer) {
+  const anim::MotionInfo& info = performer.animation.info;
+  if (static_cast<size_t>(touch) >= info.touches.of(motion.clip).size()) return {};
+  const int32_t part = limb_at_ball(info, motion, touch);
+  if (const auto joint = joint_of(shown, part, performer)) return TouchPlace{joint->with({spot.x, spot.y, motion.mirrored ? -spot.z : spot.z})};
+  if (part == 1 || part == 4) return TouchPlace{joint_of(shown, part + 1, performer)->at, false};   // a thigh: his knee. 0x141EB5F00
+  return {};
+}
+
+Vec3 touch_spot(const anim::MotionInfo& info, int32_t clip, int32_t touch) {
+  const anim::Point p = info.touches.at(clip, static_cast<size_t>(touch)).offset;
+  return 0.01f * Vec3{p.x, p.y, p.z};
+}
+
+bool brings_to_ball(const PlayerBody::Shown& shown, const PlayerMovement& motion, int32_t touch, float share, const Vec3& ball, float within, const Performer& performer) {
+  const auto there = touch_place(shown, motion, touch, share * touch_spot(performer.animation.info, motion.clip, touch), performer);
+  return there && there->on_joint && math::length(there->at - ball) < within;
+}
+
+bool dribble_brings_to_ball(const PlayerBody::Shown& shown, const PlayerMovement& motion, int32_t touch, const Vec3& ball, float within, const Performer& performer) {
+  constexpr float kUpwards = 0.5f;   // metres
+  const auto there = touch_place(shown, motion, touch, 0.5f * touch_spot(performer.animation.info, motion.clip, touch), performer);
+  return there && level(there->at, ball) < within && std::fabs(there->at.y - ball.y) < kUpwards;
+}
+
+BallTouch ball_touch(const MatchState& state, const MoveSituation& s, const Performer& performer, bool near_enough) {
+  const auto player = static_cast<size_t>(s.player);
+  if (state.held_ball.held && state.held_ball.player != s.player) return BallTouch::none;
+  const BallParts& parts = state.actions[player].parts;
+  if (parts.takes != 0 && parts_met({state.bodies[player], performer, s.goalkeeper, state.finer_body[player] > 0}, parts, state.ball_body, s.ball.point(1).position, s.match.rate) != 0) return BallTouch::hits;
+  return near_enough && !(on_pitch(s.ball.holder) && s.ball.holder != s.player) ? BallTouch::drawn : BallTouch::none;
+}
 
 PartAtBall part_at_ball(const BallBody& him, int32_t part, const Vec3& ball) {
   PartAtBall out;

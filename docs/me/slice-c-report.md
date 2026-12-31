@@ -45,10 +45,10 @@ What is left out has a row in `docs/s1b-obligations.md`, section 8 (ME-B and ME-
 | | `mx1` | `du4` |
 |---|---|---|
 | starting points | 542 | 236 |
-| same movements to the end of the stretch | 473 (87 %) | 202 (86 %) |
-| within 5 cm to the end | 419 (77 %) | 186 (79 %) |
+| same movements to the end of the stretch | 485 (89 %) | 204 (86 %) |
+| within 5 cm to the end | 430 (79 %) | 187 (79 %) |
 
-Skill moves with the right stick: 26 followed for 60 frames, 23 with the same movements to the end of the move, 22 within 5 cm until then. Kicks: 15, of which 9 leave the foot within 5 cm/s of the original's when the port is told the
+Skill moves with the right stick: 26 followed for 60 frames, 23 with the same movements to the end of the move, 22 within 5 cm until then. Kicks: 15, of which 10 leave the foot within 5 cm/s of the original's when the port is told the
 original's receiver. These are distributions from one player on one pitch, no proof for every situation. What separates the rest is listed in `slice-c.md`.
 
 "Exact" is said of rules compared bit for bit or to the last digit, and only for the inputs that were tried. **Behavioural** are: the mixing of clips, the physics engine (contacts of bodies against each other are searched by own code, the ragdoll is left out), the bones of a player whose own proportions are not known.
@@ -65,7 +65,7 @@ original's receiver. These are distributions from one player on one pitch, no pr
 | C-6 beside the original | reported | table above |
 | C-7 followed players | reported | 28 players, 17 with the same movements to the end, 19 within 5 cm |
 | C-8 state | met | `practice_test`: every scene put back in the middle goes on bit for bit |
-| C-9 planted faults | @@C9@@ | |
+| C-9 planted faults | being measured | |
 | C-10 demonstration | **open** | the user's tests V2 and V3 |
 | C-11 production rules | met | no platform code, no address as data; checked by `light_checks.sh` |
 

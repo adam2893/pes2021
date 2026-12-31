@@ -375,7 +375,7 @@ touch is drawn anew, as after every touch (0x1406E47A0).
 
 **In running frames** (`trap_live.py`: two moments in which a pass arrives, 24 made-up ways of holding the sticks): 687 calls compared, 686 equal; the other one was a reading fault of the checker.
 
-- **Behavioural:** whether the ball is reached is judged from the place where the clip has it, within the original's reach for that part of the body; the original asks the posed body.
+- **Behavioural in slice B, exact since slice C (1 January):** whether the ball is reached. It was judged from the place where the clip has it; now the posed body is asked, as in the original (slice-c.md, "When a touch happens").
 - **Not ported:** kinds of traps other than the usual one (`missing`), being pushed while he waits for the ball, and leaving the trap with a long touch at a sprint (`missing`).
 - **Input until the other players decide for themselves:** the original asks how soon each opponent could be at the ball (`TrapView::Other::frames_to_ball`, 0x14092ED30). The estimate is ported (slice-c.md, "Where players meet the ball").
 

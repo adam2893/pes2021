@@ -11,7 +11,7 @@ void begin_frame(MatchState& state) {
   state.ball_path.publish();
   state.ball_report.publish();
   state.reactions.publish();
-  state.kicks.fill({});
+  for (KickRecord& kick : state.kicks) kick.touches = kick.contested = kick.holds = false;
   state.ball.resting = state.held_ball.held;  // as the last frame left it (0x1408724A0), before the players say more
 }
 

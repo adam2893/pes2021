@@ -94,6 +94,8 @@ class Path {
 
 }  // namespace
 
+std::optional<Vec3> FootLeads::AtBall::spot_on_foot() const { return spot == 10 ? std::nullopt : std::optional(kFootPoints.at(static_cast<size_t>(spot))); }
+
 void let_go(FootLeads& feet, float rate) {
   FootLeads::AtBall& b = feet.at_ball;
   if (b.leg >= 0)
@@ -166,7 +168,8 @@ class Leading {
       leg.target = between(after ? b.after : b.from, b.goal, near);
     }
     leg.weight = std::clamp(after ? near : (1.0f - b.weight) * near + b.weight, 0.0f, 1.0f);
-    leg.spot = near * (b.spot == 10 ? point_of(meets) : on_side(kFootPoints.at(static_cast<size_t>(b.spot))));
+    const std::optional<Vec3> on_foot = b.spot_on_foot();
+    leg.spot = near * (on_foot ? on_side(*on_foot) : point_of(meets));
   }
 
   // 0x1406FD740; whether the standing foot of the clip decides about both feet in this frame
@@ -539,8 +542,6 @@ void lead_feet(PlayerBody& body, const PlayerMovement& motion, const BodyOrder& 
 
 void show_leads(FootLeads& feet, anim::Pose& pose, const PlayerMovement& motion, const Vec3& place, const Performer& performer) {
   const anim::Skeleton skeleton = performer.skeleton();
-  Vec3 strikes = 0.5f * kCentimetre * from(performer.animation.info.touches.at(motion.clip).offset);
-  if (motion.mirrored) strikes.z = -strikes.z;
   for (size_t i = 0; i < feet.legs.size(); ++i) {
     FootLead& leg = feet.legs[i];
     const bool left = i == 0;
@@ -549,7 +550,7 @@ void show_leads(FootLeads& feet, anim::Pose& pose, const PlayerMovement& motion,
       anim::lead_foot(pose, skeleton, left, point(1.0f / performer.body * math::turned(leg.target - place, -motion.facing)), point(1.0f / performer.body * leg.spot), share);
     const auto seen = [&](const Vec3& spot) { return performer.body * from(anim::foot_point(pose, skeleton, left, point(1.0f / performer.body * spot))); };
     leg.hip = performer.body * from(anim::hip_of(pose, skeleton, left));
-    leg.toes = seen(kToes), leg.strikes = seen(strikes);
+    leg.toes = seen(kToes);
     const auto height = [&](Vec3 spot) { return seen({spot.x, spot.y, left ? -spot.z : spot.z}).y; };
     leg.sole = std::min(height(kFootPoints[7]), height(kFootPoints[8]));   // of the sole
   }

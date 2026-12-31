@@ -61,24 +61,27 @@ PlayerFrame SkillFrame::play(const DribbleSituation& dribbling, const DribbleOrd
     r.feet.with_ball = !leaves_for;
     if (leaves_for) r.ends_action();
     move_body(body_, motion_, r, false, performer_);
-    if (r.meets && r.kick && reaches_ball(touch)) touch_ball(*r.kick), out.touches = true;
+    if (r.meets) due_ = r.kick, due_touch_ = touch;
     if (r.touch) action_.touch = *r.touch;
   }
   if (leaves_for) action_.speed_class = end();
   return out;
 }
 
-bool SkillFrame::reaches_ball(int32_t touch) const {
-  const Vec3 there = motion_.position + math::turned(ball_from_body(s_.animation, motion_.clip, motion_.mirrored, touch, traits_.size()), action_.skill.touch_facing);
-  return length(there - s_.ball.point(1).position) < kReachOfFoot;
+// shortcut: a part that meets the ball in a later frame, after the touch was too far off, does nothing; the original touches it then. Hold the record when a recording shows one.
+bool SkillFrame::meets_ball() {
+  if (!due_) return false;
+  const BallTouch touch = ball_touch(state_, s_, performer_, brings_to_ball(body_.shown, motion_, due_touch_, 1.0f, s_.ball.point(1).position, kReachOfFoot, performer_));
+  if (touch != BallTouch::none) touch_ball(*due_, touch);
+  return touch != BallTouch::none;
 }
 
-void SkillFrame::touch_ball(const KickRecord& planned) {
+void SkillFrame::touch_ball(const KickRecord& planned, BallTouch touch) {
   KickRecord& kick = state_.kicks[static_cast<size_t>(s_.player)] = skill_kick(planned, s_.player, motion_.position, s_.ball, s_.match.ball_way, s_.match.rate);
   Kick solved = solve_kick(kick, {s_.ball, setting_.ball, setting_.world, traits_.height / 100.0f});
   if (meet_foreign_ball(solved, view_, motion_, body_.now.speed, action_.skill.trick, action_.dribble.way_before_step, s_.match.touch_player, random_)) kick.kind = kBadTouch;
   kick = as_given(kick, solved);
-  kick.touches = true, kick.action = kSkill;
+  kick.touches = true, kick.contested = touch == BallTouch::drawn, kick.action = kSkill;
   action_.skill.has_ball = true, action_.skill.took_over = false;
   keep_ball(state_, s_, traits_, kick.kind);
 }

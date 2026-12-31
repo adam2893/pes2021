@@ -47,7 +47,7 @@ constexpr int32_t kMoves = 2, kWatches = 3, kDribbles = 4, kDribblesSteadily = 5
 constexpr int32_t kTakesBallAway = 49, kIsSurprised = 92;   // MoveOrder::kind of a tackle; of a surprise
 constexpr int32_t kMostFrames = 255;  // of an action, as the original counts them
 constexpr int32_t kDribbled = 6;      // MoveMatch::touch_kind
-constexpr float kReachOfFoot = 0.4f, kReachOfChangedStep = 0.62f, kReachUpwards = 0.5f;  // metres
+constexpr float kReachOfFoot = 0.4f, kReachOfChangedStep = 0.62f;  // metres, 0x1407B7720
 constexpr float kNearBall = 30.0f;    // metres along the pitch: further away the kick buttons do nothing
 constexpr float kAheadInSkill = 5.0f;  // metres to the target of an order for a skill move
 constexpr float kSoon = 0.22f;        // KickSide::Opponent::soon
@@ -240,8 +240,7 @@ void begin_action(PlayerAction& action, int32_t kind, PlayerMovement& motion, Pl
   else if (plays_from_hands(kind)) action.release.step = 0;
   else if (saves_or_picks_up(kind) || kind == kGetsReady) action.save.step = 0;
   else if (takes_penalty(kind)) action.kick.step = KickStep::entering;
-  else if (kind == kTraps) action.kick.facing_before = motion.facing;
-  else if (!is_open_play_kick(kind) && kind != kSkill && kind != kDodge && kind != kSurprise && kind != kBlock && !saves_or_picks_up(kind)) motion.state = MoveState::entering;
+  else if (!is_open_play_kick(kind) && kind != kTraps && kind != kSkill && kind != kDodge && kind != kSurprise && kind != kBlock && !saves_or_picks_up(kind)) motion.state = MoveState::entering;
 }
 
 DribbleOrder dribble_order(const PlayerOrder& order) {
@@ -488,14 +487,8 @@ std::optional<Vec3> gaze(const MatchState& state, size_t player) {
   return looks.kind == Gaze::place ? looks.at : state.ball.now.position;
 }
 
-// The foot meets the ball where it is at the end of this frame.
-bool reaches_ball(const PlayerMovement& motion, const PlayerAction& action, int32_t touch, const MoveSituation& s) {
-  const Vec3 there = motion.position + math::turned(ball_from_body(s.animation, motion.clip, motion.mirrored, touch, s.height / 180.0f), action.dribble.step_way);
-  const Vec3 ball = s.ball.point(1).position;
-  return level(there, ball) < (action.dribble.step == DribbleStep::changed_step ? kReachOfChangedStep : kReachOfFoot) && std::fabs(there.y - ball.y) < kReachUpwards;
-}
-
-PlayerFrame dribble_frame(MatchState& state, const PlayerOrder& asked, const PlayerTraits& traits, const MoveSituation& s, const PlayerSetting& setting) {
+// `due`: the kick of the touch that his clip has in this frame.
+PlayerFrame dribble_frame(MatchState& state, const PlayerOrder& asked, const PlayerTraits& traits, const MoveSituation& s, const PlayerSetting& setting, std::optional<KickRecord>& due) {
   const size_t i = static_cast<size_t>(s.player);
   const float rate = s.match.rate;
   PlayerMovement& motion = state.motion[i];
@@ -508,7 +501,6 @@ PlayerFrame dribble_frame(MatchState& state, const PlayerOrder& asked, const Pla
   DribbleSituation view = dribbling_view(state, traits, s, setting);
   view.begins_trap = &begins_trap;
   const TableDribbleFrame table(state, asked, traits, s, setting, order, view);
-  const int32_t touch = action.touch;
   action.dribble.goal_way = motion.way;   // one value in the original (+3052 of the action), whatever he does
   DribbleResult r = dribble(order, action.dribble, motion, table.for_plain_dribble(), state.random[i]);
   motion.way = action.dribble.goal_way;
@@ -548,17 +540,27 @@ PlayerFrame dribble_frame(MatchState& state, const PlayerOrder& asked, const Pla
   }
   move_body(body, motion, r, false, performer);
 
-  if (r.meets && r.kick && reaches_ball(motion, action, touch, s)) {
-    const BallPath& path = s.ball;
-    KickRecord kick = dribbled_kick(*r.kick, action.dribble.series, s.player, motion.position, path, s.match.ball_way, rate);
-    kick = as_given(kick, solve_kick(kick, {path, setting.ball, setting.world, traits.height / 100.0f}));
-    kick.touches = true, kick.action = kDribbles;
-    action.dribble.touched = 1;
-    state.kicks[i] = kick;
-    keep_ball(state, s, traits, kDribbled);
-    out.touches = true;
-  }
+  if (r.meets) due = r.kick;
   return out;
+}
+
+// After the pose: whether he plays the ball, and what comes of it.
+// shortcut: as in SkillFrame::meets_ball.
+bool dribble_meets_ball(MatchState& state, const KickRecord& planned, const PlayerTraits& traits, const MoveSituation& s, const PlayerSetting& setting) {
+  const size_t i = static_cast<size_t>(s.player);
+  const PlayerMovement& motion = state.motion[i];
+  PlayerAction& action = state.actions[i];
+  const Performer performer = traits.performer(setting.animation, s.match.rate);
+  const float within = action.dribble.step == DribbleStep::changed_step ? kReachOfChangedStep : kReachOfFoot;
+  const BallTouch touch = ball_touch(state, s, performer, dribble_brings_to_ball(state.bodies[i].shown, motion, action.touch, s.ball.point(1).position, within, performer));
+  if (touch == BallTouch::none) return false;
+  KickRecord kick = dribbled_kick(planned, action.dribble.series, s.player, motion.position, s.ball, s.match.ball_way, s.match.rate);
+  kick = as_given(kick, solve_kick(kick, {s.ball, setting.ball, setting.world, traits.height / 100.0f}));
+  kick.touches = true, kick.contested = touch == BallTouch::drawn, kick.action = kDribbles;
+  action.dribble.touched = 1;
+  state.kicks[i] = kick;
+  keep_ball(state, s, traits, kDribbled);
+  return true;
 }
 }  // namespace
 
@@ -621,10 +623,9 @@ std::optional<KickOrder> kick_off_own_line(const MatchState& state, const MoveSi
   if (!saves_own_goal({.board = board, .last_touch = state.history.touches[0], .pitch = s.match.pitch, .player = s.player, .expected = state.next_play.expected, .goalkeeper = s.match.goalkeepers[side],
                        .attack_side = s.attack_side, .task = state.actions[i].task, .reaction = state.reactions.published[i], .keeper_claims = keeper.claims != 0, .may_use_hands = keeper.hands.handles != 0}))
     return {};
-  const PlayerMovement& motion = state.motion[i];
   const float way = clearance_way({.board = board, .player = s.player, .goalkeeper = s.match.goalkeepers[side], .attack_side = s.attack_side, .from = board.ball.point(0).position, .has_ball = true});
   KickOrder order = clearing_kick(way);
-  order.command.wish.note.aim = aim_of_clearance({.direction = way, .stick = 1.0f}, {.place = motion.position, .facing = motion.facing, .side = s.attack_side, .pitch = s.match.pitch, .next = board.next_place}, false);
+  order.command.wish.note.aim = order.command.wish.note.second = {0, -1.0f, 0};   // no place is given, only the way (`judge_kick`)
   return order;
 }
 }  // namespace
@@ -679,8 +680,8 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
   const bool unasked_so_far = begins || tackles || dodges || blocks || surprised;
   if (const std::optional<KickOrder> clears = unasked_so_far || may.guards ? std::nullopt : kick_off_own_line(state, s, setting)) {
     if (!parts.kick) parts.kick.emplace(state, traits, s, setting);
-    if (parts.kick->goes_on(*clears) || parts.kick->begins(*clears)) {
-      order.action = clears->action, order.kick = clears, order.kick_found = false;
+    if (parts.kick->begins(*clears)) {   // never again while he kicks (0x140724CC0)
+      order.action = clears->action, order.kick = clears, order.kick_found = true;
       order.trap.reset(), order.skill.reset(), order.tackles = order.slides = false;
       order.move.kind = listens.work = kTaskClearance;
     }
@@ -711,12 +712,13 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
 
   if (action.kind != kMoves && action.kind != kWatches) straighten_up(motion, match.rate);   // 0x1406E6410
   PlayerFrame out;
+  std::optional<KickRecord> dribbles_on;   // the touch of a plain dribble
   if (begins) {
     parts.stagger->begin(*hit);
   } else if (action.kind == kDuel) {
     std::optional<int32_t> next;
     if (struggles) parts.duel->begin();
-    else out = parts.duel->play(next);
+    else parts.duel->play(next);
     if (next) action.duel.step = 0, begin_action(action, *next, motion, body, s);
   } else if (dodges) {
     parts.dodge->begin();
@@ -738,17 +740,17 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
     if (next == kDribbles) {
       action.parts.let_through(BallParts::kArms);
       tell_action(s, action);
-      out = dribble_frame(state, order, traits, s, setting);
+      out = dribble_frame(state, order, traits, s, setting, dribbles_on);
     }
   } else if (action.kind == kTackles) {
     std::optional<int32_t> next;
     if (action.tackle.step == 0) parts.tackle->begin();
-    else out = parts.tackle->play(next);
+    else parts.tackle->play(next);
     if (next) begin_action(action, *next, motion, body, s);
   } else if (slides(action.kind)) {
     std::optional<int32_t> next;
     if (action.slide.step == 0) parts.slide->begin();
-    else out = parts.slide->play(order, next);
+    else parts.slide->play(order, next);
     if (next) begin_action(action, *next, motion, body, s);
   } else if (saves_or_picks_up(action.kind) || action.kind == kGetsReady) {
     std::optional<int32_t> next;
@@ -764,7 +766,7 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
   } else if (takes_penalty(action.kind)) {
     std::optional<int32_t> next;
     if (!parts.penalty) parts.kick.emplace(state, traits, s, setting), parts.penalty.emplace(state, traits, s, setting, *parts.kick);   // he begins to wait in this frame
-    out = parts.penalty->play(order.move.kind, next);
+    parts.penalty->play(order.move.kind, next);
     if (next) begin_action(action, *next, motion, body, s);
   } else if (is_open_play_kick(action.kind)) {
     std::optional<int32_t> next;
@@ -785,7 +787,7 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
     if (next == kDribbles) {
       tell_action(s, action);
       const bool missing = out.missing;
-      out = dribble_frame(state, order, traits, s, setting), out.missing |= missing;
+      out = dribble_frame(state, order, traits, s, setting, dribbles_on), out.missing |= missing;
     }
   } else if (action.by_table) {
     std::optional<int32_t> next;
@@ -794,10 +796,10 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
     if (next == kDribbles) {
       tell_action(s, action);
       const bool missing = out.missing;
-      out = dribble_frame(state, order, traits, s, setting), out.missing |= missing;
+      out = dribble_frame(state, order, traits, s, setting, dribbles_on), out.missing |= missing;
     }
   } else if (action.kind == kDribbles) {
-    out = dribble_frame(state, order, traits, s, setting);
+    out = dribble_frame(state, order, traits, s, setting, dribbles_on);
   } else {
     std::optional<MoveResult> own = move_as_keeper(state, order, traits, s, setting);
     MoveResult r = own ? std::move(*own) : move_player(order.move, motion, s, state.random[i]);
@@ -809,6 +811,15 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
   if (left_hands || (action.parts.takes != 0 && match.touch_player == player && match.touch_frame == match.frame)) let_go_after_touch(action.parts, action.kind, action.duel.step, ball_use(action));
   forget_after_touch(action.parts, player, action.kind, match);
   if (saves_or_picks_up(action.kind) && parts.save) out = parts.save->meets_ball();
+  if (action.kind == kTraps && parts.trap) out.touches = parts.trap->meets_ball();
+  if (is_open_play_kick(action.kind) && parts.kick) out.touches = parts.kick->meets_ball();
+  if (action.kind == kPenalty && parts.penalty) out.touches = parts.penalty->meets_ball();
+  if (action.kind == kTackles && parts.tackle) out.touches = parts.tackle->meets_ball();
+  if (slides(action.kind) && parts.slide) out.touches = parts.slide->meets_ball();
+  if (action.kind == kDuel && parts.duel) out.touches = parts.duel->meets_ball();
+  if (action.kind == kSkill && parts.skill) out.touches = parts.skill->meets_ball();
+  if (action.by_table && parts.table) out.touches = parts.table->meets_ball();
+  if (dribbles_on) out.touches = dribble_meets_ball(state, *dribbles_on, traits, s, setting);
   carry_ball(state, player, traits, setting.animation, match.rate);
   reach_for_opponent(state, order, s, before, last_step);
   for (int32_t* count : {&action.frames, &action.since_stagger, &action.since_duel, &action.since_tackle, &action.since_ball_action, &action.since_dodge}) *count = std::min(*count + 1, kMostFrames);

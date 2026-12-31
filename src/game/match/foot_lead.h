@@ -56,7 +56,6 @@ struct FootLead : LimbLead {
   // Seen from his place and facing after the last frame.
   Vec3 clip_ankle;            // as the clips alone have it
   Vec3 hip, toes;             // hip: where the leg begins; toes: the ball of the foot
-  Vec3 strikes;               // halfway from the ankle to the point that meets the ball in the clip's first touch
   float sole = 0;             // height of the lower of two points under the foot
 };
 
@@ -76,6 +75,7 @@ struct FootLeads {
     Vec3 from, middle, goal, after;
     float begins = 0;               // seconds of the clip
     float weight = 0;               // then
+    std::optional<Vec3> spot_on_foot() const;   // of `spot`, unless it is the clip's own: from the joint, metres
   } at_ball;
   struct Planting {                 // of the feet that nothing else leads
     enum class Way : int32_t { none, stands_with_ball, stands, moves } way = Way::none;
@@ -91,7 +91,7 @@ struct FootLeads {
   } planting;
 };
 static_assert(std::is_trivially_copyable_v<FootLeads>);
-static_assert(sizeof(FootLead) == sizeof(int32_t) + 4 * sizeof(float) + 6 * sizeof(Vec3));
+static_assert(sizeof(FootLead) == sizeof(int32_t) + 4 * sizeof(float) + 5 * sizeof(Vec3));
 static_assert(sizeof(FootLeads::Standing) == 3 * sizeof(int32_t) + sizeof(FeetOrder::Stand) + 3 * sizeof(float) + 3 * sizeof(Vec3));
 static_assert(sizeof(FootLeads) == 2 * sizeof(FootLead) + sizeof(FootLeads::Standing) + 4 * sizeof(int32_t) + 6 * sizeof(Vec3) + 2 * sizeof(float) + sizeof(FootLeads::Planting));
 static_assert(sizeof(FootLeads::Planting) == sizeof(int32_t) + 2 * (3 * sizeof(int32_t) + sizeof(float) + 2 * sizeof(Vec3)));

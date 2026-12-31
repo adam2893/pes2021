@@ -55,6 +55,11 @@ int32_t limb_at_ball(const anim::MotionInfo& info, const PlayerMovement& motion,
   return motion.mirrored ? anim::mirrored_part(part) : part;
 }
 
+int32_t limb_with_ball(const anim::MotionInfo& info, const PlayerMovement& motion) {
+  const int32_t part = limb_at_ball(info, motion, 0);
+  return part != kNoLimb ? part : motion.mirrored ? anim::mirrored_part(1) : 1;
+}
+
 bool reaches_out(const anim::MotionInfo& info, const PlayerMovement& motion, const PlayerAction& action, int32_t frame, float rate) {
   if (slides(action.kind) && action.slide.step == 4) return frame < frames_of(6, rate);   // 0x140789D00
   const auto danger = info.dangers.of(motion.clip);

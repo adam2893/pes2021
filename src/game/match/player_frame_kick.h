@@ -4,6 +4,7 @@
 // Not ported: a movement that touches the ball twice (`missing`).
 #pragma once
 
+#include "match/body_parts.h"
 #include "match/kick_break.h"
 #include "match/kick_choice.h"
 #include "match/player_frame.h"
@@ -30,8 +31,10 @@ class KickFrame {
   int32_t end();
   // A goalkeeper plays the ball out of his hands, as his KickMemory has it, with this number of the movement's touches.
   void plays_from_hands(const FromHands& hands, int32_t touch);
-  // The strike of a penalty, with its error. False: his foot does not reach the ball.
-  bool takes_penalty();
+  // After the pose: whether the ball is touched, and what comes of it.
+  bool meets_ball();
+  // The same for the strike of a penalty, with its error. `comes`: the movement has its touch in this frame.
+  bool meets_penalty(bool comes);
 
  private:
   void look();   // brings the view up to date with what the kick has changed
@@ -39,12 +42,11 @@ class KickFrame {
   KickAround around(const MoveOrder& next, int32_t work) const;
   KickSpoilers spoilers() const;
   Kicker kicker() const;
-  int32_t limb_with_ball() const;
   Vec3 limb() const;
-  bool meets_ball() const;
+  bool reaches_ball() const;
   std::optional<Stumble> stumble(Mishit mishit) const;   // whether a badly met ball costs him his balance, and how he goes on
   PlayedKick play_ball(const FromHands& hands, const Touch& touch);
-  void touch_ball();
+  void touch_ball(BallTouch touch);
 
   MatchState& state_;
   const PlayerTraits& traits_;
@@ -57,6 +59,7 @@ class KickFrame {
   MatchRandom& random_;
   PitchView pitch_;
   KickView view_;
+  bool comes_ = false;   // the movement has its touch in this frame
 };
 
 // MoveNeighbour::ball_use of a player in that action.

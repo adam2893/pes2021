@@ -467,19 +467,6 @@ bool plays(const PlayerBody& body, int32_t clip, const Performer& performer) {
 
 int32_t frames_played(const PlayerBody& body, int32_t clip, const Performer& performer) { return static_cast<int32_t>(performer.rate * seconds_played(body, clip, performer) + 0.5f); }
 
-// shortcut: a knee counts as being where the ball is in the clip; one tackle (clip 4168) meets it so, all others and the slides with a foot. Upgrade: the turn of the shin.
-bool foot_meets_ball(const PlayerMovement& motion, const FootLeads& feet, const Vec3& ball, const Performer& performer) {
-  constexpr float kNearSquared = 0.047250528f;
-  const auto touches = performer.animation.info.touches.of(motion.clip);
-  if (touches.empty()) return false;
-  const int32_t part = motion.mirrored ? anim::mirrored_part(touches[0].part) : touches[0].part;
-  const bool foot = part == 3 || part == 6;
-  const float before = motion.facing - touches[0].body_angle * (motion.mirrored ? -1.0f : 1.0f);
-  const Vec3 off = ball - motion.position - (foot ? math::turned(feet.legs[part == 3 ? 0 : 1].strikes, motion.facing)
-                                                  : math::turned(ball_from_body(performer.animation, motion.clip, motion.mirrored, 0, performer.size), before));
-  return off.x * off.x + off.y * off.y + off.z * off.z < kNearSquared;
-}
-
 bool crossfades(const PlayerBody& body, const Performer& performer) {
   return body.now.clip >= 0 && body.before.clip >= 0 && (share_of(body.now.fade, performer.rate) < 1.0f || (body.kept.parts != 0 && share_of(body.kept.fade, performer.rate) < 1.0f));
 }

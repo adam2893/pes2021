@@ -7,7 +7,6 @@
 
 #include "match/action_groups.h"
 #include "match/ball_reach.h"
-#include "match/body_parts.h"
 #include "match/duel_start.h"
 #include "match/gait.h"
 #include "match/kick_bend.h"
@@ -25,6 +24,7 @@ namespace pes::match {
 namespace {
 constexpr int32_t kTraps = 7, kSkill = 18;   // PlayerAction::kind
 constexpr float kReach = 0.1630289f, kReachOfSecondTouch = 0.21737187f;  // metres, 0x140724210
+constexpr float kNearerWithHead = 0.054342967f, kReachOfPenalty = 0.3f;   // metres, 0x140724210, 0x1406DEB20
 
 // A joint of his, seen from his place; none for a part between two joints.
 std::optional<Vec3> joint_at(const Stance& s, int32_t part) {
@@ -204,6 +204,7 @@ PlayerFrame KickFrame::play(const KickOrder* order, const MoveOrder& next, int32
   KickAround situation = around(next, work);
   situation.spoilers = &others;
   KickResult r = kick_frame(order, action_.kick, motion_, situation, random_);
+  action_.dribble.asked_way = action_.kick.direction, action_.dribble.way_before_step = action_.kick.facing_before;   // one value each in the original, whatever he does
   PlayerFrame out{.missing = r.missing};
   if (r.clip) {
     motion_.clip = r.clip->clip, motion_.mirrored = r.clip->mirrored, motion_.play_speed = r.clip->speed, action_.touch = 0;
@@ -218,7 +219,7 @@ PlayerFrame KickFrame::play(const KickOrder* order, const MoveOrder& next, int32
   r.feet.with_ball = !leaves_for;
   if (leaves_for) r.ends_action();
   move_body(body_, motion_, r, false, performer_);
-  if (r.meets && meets_ball()) touch_ball(), out.touches = true;
+  comes_ = r.meets;
   return out;
 }
 
@@ -236,23 +237,24 @@ Kicker KickFrame::kicker() const {
   return out;
 }
 
-// The part of the body whose movement counts for the ball: that of the clip's first touch, also at the second one; in a clip without a touch,
-// as a run is, part 1. 0x1406B0180 as 0x1406E6D10 asks it
-int32_t KickFrame::limb_with_ball() const {
-  const int32_t part = limb_at_ball(s_.animation.info, motion_, 0);
-  return part != kNoLimb ? part : motion_.mirrored ? anim::mirrored_part(1) : 1;
+// How the part that plays the ball moved in the last frame. 0x1406E6D10
+Vec3 KickFrame::limb() const { return limb_step(state_.limbs[static_cast<size_t>(s_.player)], limb_with_ball(s_.animation.info, motion_)); }
+
+// From the spot of his foot that is led to the ball, or the clip's. 0x140724210, 0x1407246E0
+bool KickFrame::reaches_ball() const {
+  const KickMemory& k = action_.kick;
+  Vec3 spot = body_.feet.at_ball.spot_on_foot().value_or(touch_spot(s_.animation.info, motion_.clip, action_.touch));
+  if (one_of(kick_type(k.type).technique, {0, 1})) spot = (1.0f - kNearerWithHead / math::length(spot)) * spot;
+  const auto there = touch_place(body_.shown, motion_, action_.touch, spot, performer_);
+  if (!there || !there->on_joint) return false;
+  const Vec3 ball = s_.ball.point(1).position;
+  return level(there->at, ball) < (k.plan.second_touch ? kReachOfSecondTouch : kReach) && std::fabs(there->at.y - ball.y) < (k.plan.second_touch || k.type == 130 ? kReachOfSecondTouch : kReach);
 }
 
-// How that part moved in the last frame. 0x1406E6D10
-Vec3 KickFrame::limb() const { return limb_step(state_.limbs[static_cast<size_t>(s_.player)], limb_with_ball()); }
-
-bool KickFrame::meets_ball() const {
-  const KickMemory& k = action_.kick;
-  const size_t touch = k.plan.second_touch ? 1 : 0;
-  const float turned = s_.animation.info.touches.at(motion_.clip, touch).body_angle * (motion_.mirrored ? -1.0f : 1.0f);
-  const Vec3 there = motion_.position + math::turned(ball_from_body(s_.animation, motion_.clip, motion_.mirrored, static_cast<int32_t>(touch), traits_.size()), motion_.facing - turned);
-  const Vec3 ball = s_.ball.point(1).position;
-  return level(there, ball) < (k.plan.second_touch ? kReachOfSecondTouch : kReach) && std::fabs(there.y - ball.y) < (k.plan.second_touch || k.type == 130 ? kReachOfSecondTouch : kReach);
+bool KickFrame::meets_ball() {
+  const BallTouch touch = ball_touch(state_, s_, performer_, comes_ && reaches_ball());
+  if (touch != BallTouch::none) touch_ball(touch);
+  return touch != BallTouch::none;
 }
 
 // 0x1408397A0. The original also asks for a flag of his that no recording has shown (bit 29 of the object's +9312).
@@ -299,7 +301,7 @@ PlayedKick KickFrame::play_ball(const FromHands& hands, const Touch& touch) {
   KickSpinSetting spin{.speed = {.path = s_.ball, .world = setting_.world, .aim = command.wish.note.aim, .power = command.power, .special_action = view_.now.special_action, .opponent_strength = view_.now.opponent_strength}, .pitch = pitch, .attacks = side, .goal_distance = view_.goal_distance,
                        .asked_bend = command.wish.asked_bend, .cross = k.aim_kind == kAimCross, .clip_touches = touches,
                        .bend = kick_bend(view_, motion_, {command.wish.note.aim, static_cast<KickWish>(now.clip_request), k.aim_kind == kAimCross, k.aim_kind == kAimCross && command.wish.low_cross, command.wish.receiver}),
-                       .limb = limb_step_in_touch(state_, static_cast<size_t>(s_.player), performer_, limb_with_ball())};
+                       .limb = limb_step_in_touch(state_, static_cast<size_t>(s_.player), performer_, limb_with_ball(s_.animation.info, motion_))};
   KickErrorSetting error{.kick = spin, .goal_half_width = measures.goal.half_width, .goal_height = measures.goal.height};
   for (size_t n = 0; n < error.opponents.size(); ++n) {
     const MoveOpponent& near = s_.opponents[n];
@@ -347,17 +349,19 @@ PlayedKick KickFrame::play_ball(const FromHands& hands, const Touch& touch) {
 
 void KickFrame::plays_from_hands(const FromHands& hands, int32_t touch) { play_ball(hands, {.number = touch, .exempt = hands.to_foot.has_value()}); }
 
-bool KickFrame::takes_penalty() {
-  if (!meets_ball()) return false;
+bool KickFrame::meets_penalty(bool comes) {
+  const BallTouch touch = ball_touch(state_, s_, performer_, comes && brings_to_ball(body_.shown, motion_, action_.touch, 1.0f, s_.ball.point(1).position, kReachOfPenalty, performer_));
+  if (touch == BallTouch::none) return false;
   const Kicker now = kicker();
   // shortcut: team_level counts only for free kicks, so it is not asked here; fill it in with the restarts (slice E).
   set_up_restart(action_.kick.command, {.kicker = now, .place_kicking = traits_.place_kicking, .ball = s_.ball.point(0).position, .goal = s_.match.pitch.goal}, random_);
-  touch_ball();
+  touch_ball(touch);
   return true;
 }
 
-void KickFrame::touch_ball() {
+void KickFrame::touch_ball(BallTouch touch) {
   const PlayedKick played = play_ball({}, {});
+  state_.kicks[static_cast<size_t>(s_.player)].contested = touch == BallTouch::drawn;
   if (played.foot && played.foot->kick.stumble) {
     motion_.clip = played.foot->kick.stumble->clip, motion_.play_speed = 1.0f, action_.touch = 0;
     start_clip(body_, {.clip = motion_.clip, .mirrored = motion_.mirrored != 0, .fade = 0.4f}, motion_.memory.pace, performer_);

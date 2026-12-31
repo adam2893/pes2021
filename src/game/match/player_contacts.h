@@ -24,6 +24,8 @@ namespace pes::match {
 // The part of him that is to touch the ball in his clip, the last one stays when it is over; 19: none.
 inline constexpr int32_t kNoLimb = 19;
 int32_t limb_at_ball(const anim::MotionInfo& info, const PlayerMovement& motion, int32_t touch);
+// The part whose movement counts for the ball: that of the clip's first touch, also at the second one; in a clip without a touch, as a run is, part 1. 0x1406B0180 as 0x1406E6D10 asks it
+int32_t limb_with_ball(const anim::MotionInfo& info, const PlayerMovement& motion);
 // He reaches out with a leg that brings others down. `frame`: of his clip.
 bool reaches_out(const anim::MotionInfo& info, const PlayerMovement& motion, const PlayerAction& action, int32_t frame, float rate);
 

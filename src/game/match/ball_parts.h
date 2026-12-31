@@ -62,6 +62,9 @@ struct PartsOfAction {
 };
 void switch_at_touches(BallParts& parts, const PartsOfAction& doing, const PlayedClip& now, const TrapRelease& release, const anim::MotionInfo& info);
 
+// The touch of a trap: from now on this part plays the ball, and those around it. `height`: TrapMemory::height.
+void take_at_trap(BallParts& parts, int32_t part, int32_t height);
+
 // A clip of a kick, a trap or a skill move starts.
 struct PartsAtStart {
   int32_t action = 0;

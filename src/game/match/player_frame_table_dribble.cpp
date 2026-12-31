@@ -16,7 +16,7 @@ namespace {
 constexpr int32_t kDribbles = 4, kAcross = 5;   // as the others see him
 constexpr int32_t kDribbled = 6;                // MoveMatch::touch_kind
 constexpr int32_t kKeepsBall = 3;               // MoveOrder::kind of a user's player with the ball
-constexpr float kReachOfFoot = 0.4f, kReachUpwards = 0.5f;  // metres, 0x1407FB080
+constexpr float kReachOfFoot = 0.4f;  // metres, 0x1407FB080
 
 float recorded_way(const Vec3& velocity) { return math::direction_degrees(as_recorded(velocity)); }
 
@@ -69,9 +69,7 @@ bool TableDribbleFrame::may_leave(int32_t action) const { return may_leave_table
 
 PlayerFrame TableDribbleFrame::play(std::optional<int32_t>& leaves_for) {
   TableDribbleMemory& m = action_.table;
-  const int32_t shown_as = m.shown_as, touch = action_.touch, clip = motion_.clip;
-  const bool mirrored = motion_.mirrored;
-  const float way_at_touch = m.way_at_touch;
+  shown_as_ = m.shown_as, due_touch_ = action_.touch;
   action_.dribble.goal_way = motion_.way;   // one value in the original, whatever he does
   DribbleResult r = table_dribble(order_, m, action_.dribble, motion_, now_);
   motion_.way = action_.dribble.goal_way, action_.kind = m.shown_as;
@@ -84,10 +82,15 @@ PlayerFrame TableDribbleFrame::play(std::optional<int32_t>& leaves_for) {
     return out;
   }
   move(r, leaves_for.has_value());
-  if (!r.meets || !r.kick) return out;
-  const Vec3 there = motion_.position + math::turned(ball_from_body(s_.animation, clip, mirrored, touch, traits_.size()), way_at_touch), ball = s_.ball.point(1).position;
-  if (level(there, ball) < kReachOfFoot && std::fabs(there.y - ball.y) < kReachUpwards) touch_ball(*r.kick, shown_as), out.touches = true;
+  if (r.meets) due_ = r.kick;
   return out;
+}
+
+bool TableDribbleFrame::meets_ball() {
+  if (!due_) return false;
+  const BallTouch touch = ball_touch(state_, s_, performer_, dribble_brings_to_ball(body_.shown, motion_, due_touch_, s_.ball.point(1).position, kReachOfFoot, performer_));
+  if (touch != BallTouch::none) touch_ball(*due_, touch);
+  return touch != BallTouch::none;
 }
 
 PlayerFrame TableDribbleFrame::take_over() {
@@ -107,13 +110,13 @@ void TableDribbleFrame::move(DribbleResult& r, bool leaves) {
   move_body(body_, motion_, r, false, performer_);
 }
 
-void TableDribbleFrame::touch_ball(const KickRecord& planned, int32_t shown_as) {
+void TableDribbleFrame::touch_ball(const KickRecord& planned, BallTouch touch) {
   KickRecord kick = dribbled_kick(planned, action_.dribble.series, s_.player, motion_.position, s_.ball, s_.match.ball_way, s_.match.rate);
   kick = as_given(kick, solve_kick(kick, {s_.ball, setting_.ball, setting_.world, traits_.height / 100.0f}));
-  kick.touches = true, kick.action = shown_as;
+  kick.touches = true, kick.contested = touch == BallTouch::drawn, kick.action = shown_as_;
   state_.kicks[static_cast<size_t>(s_.player)] = kick;
   keep_ball(state_, s_, traits_, kDribbled);
-  if ((shown_as == kAcross || order_.move.look_elsewhere) && action_.table.holds_on && order_.move.kind == kKeepsBall)
+  if ((shown_as_ == kAcross || order_.move.look_elsewhere) && action_.table.holds_on && order_.move.kind == kKeepsBall)
     state_.control.touch_turn = std::fabs(math::turn(recorded_way(s_.match.ball_velocity), recorded_way(s_.match.rate * kick.given_velocity)));
 }
 

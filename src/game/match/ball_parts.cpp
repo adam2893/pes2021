@@ -69,10 +69,6 @@ void switch_at_touches(BallParts& parts, const PartsOfAction& doing, const Playe
     }
     if (touches.size() > 1 && comes_by(1, -ahead)) parts.take_with(part_bit(part));
   } else if (doing.action == kTraps) {
-    if (next < touches.size() && comes_by(next, 0)) {
-      constexpr uint32_t kUpper = part_bit(kBelly) | part_bit(11) | part_bit(12) | part_bit(15) | part_bit(16);
-      parts.take_with(part_bit(part) | (part > 6 ? kUpper : whole_leg(part) | part_bit(kBelly)));
-    }
     if (comes_by(touches.size() - 1, frames_of(static_cast<float>(release.after_touch + 1), now.rate))) {
       parts = {};
       if (next < touches.size()) return;   // the last touch has not come about
@@ -83,6 +79,12 @@ void switch_at_touches(BallParts& parts, const PartsOfAction& doing, const Playe
   } else if (dribbles(doing.action) || doing.action == kSkill) {
     if (next < touches.size() && comes_by(next, 0)) parts.take_with(part_bit(part) | (part <= 6 ? whole_leg(part) : 0));
   }
+}
+
+void take_at_trap(BallParts& parts, int32_t part, int32_t height) {
+  if (parts.takes_with(part)) return;
+  constexpr uint32_t kUpperArms = part_bit(11) | part_bit(12) | part_bit(15) | part_bit(16);
+  parts.take_with(part_bit(part) | part_bit(kBelly) | (height > 3 ? kUpperArms : part <= 3 ? part_bit(1) | part_bit(2) : part_bit(4) | part_bit(5)));
 }
 
 void switch_at_start(BallParts& parts, const PartsAtStart& starts) {

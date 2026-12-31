@@ -29,15 +29,13 @@ void PenaltyFrame::begins_movement(int32_t clip, bool mirrored, float fade) {
   action_.kick.step_before = action_.kick.step;
 }
 
-PlayerFrame PenaltyFrame::play(int32_t work, std::optional<int32_t>& next) {
-  bool meets = false;
+void PenaltyFrame::play(int32_t work, std::optional<int32_t>& next) {
   if (action_.kind == kWaitsAtPenalty) wait(next);
   else if (action_.kick.step == KickStep::entering) begins_movement(penalty_clip(setting_.animation, taker_of(traits_), true), motion_.mirrored != 0, 0.2f), action_.kick.step = kRunsUp;
-  else if (action_.kick.step == kRunsUp) meets = run_up(next);
-  else meets = follow_through(work, next);
+  else if (action_.kick.step == kRunsUp) comes_ = run_up(next);
+  else comes_ = follow_through(work, next);
   if (next) action_.speed_class = 0, asked_.ends_action();
   move_body(body_, motion_, asked_, false, performer_);
-  return {.touches = meets && kick_.takes_penalty()};
 }
 
 void PenaltyFrame::wait(std::optional<int32_t>& next) {

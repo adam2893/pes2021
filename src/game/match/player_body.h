@@ -166,6 +166,5 @@ FormView form_view(const PlayerBody& body, const PlayerMovement& motion, const P
 Vec3 mean_step(const PlayerBody& body, int32_t frames);                    // of his last frames, up to 20. 0x141EB50B0: its argument 1 means the last frame, 2 to 9 ten frames, 10 to 19 twenty
 
 // Whether the part of his body that the clip's first touch is made with is at the ball: less than 22 cm from it. For tackles and slides. 0x140787C00
-bool foot_meets_ball(const PlayerMovement& motion, const FootLeads& feet, const Vec3& ball, const Performer& performer);
 
 }  // namespace pes::match

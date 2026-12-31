@@ -15,14 +15,14 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 
 - **Milestone:** UI-5 (`docs/ui5-plan.md`). About 20 minutes; the tasks can be done in any order.
 - **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-5/play.sh`. Its own folder `saves` holds a new career with Anderlecht (1 July 2020) in place 1. Your other careers are not touched.
-- **What it is:** the original's page "Game Plan" with its sub-pages, built from your own game files: Career menu, "Team Management", "Game Plan". Buttons as before; on the pitch the arrows go from man to man. LB / RB (or the triggers, as the foot of the page says) change the shown formation or preset.
+- **What it is:** the original's page "Game Plan" with its sub-pages, built from your own game files: Career menu, "Team Management", "Game Plan". Buttons as before; on the pitch the arrows go from man to man. With a fluid formation the right stick to the left or right (keyboard comma and full stop) changes the one that is shown; the foot of each page names its buttons.
 
 | # | Task | Expected |
 |---|---|---|
 | 1 | Open "Game Plan", then "Team Sheet". Take a man with the confirm button, go to another, confirm | they change places; below the pitch both are shown with the new rating before you confirm |
 | 2 | Hold the confirm button on a man of the pitch and move him with the stick or arrows; let go | he stands there; dark parts of the pitch are those he cannot play in; his position may change, or a menu asks which of two |
 | 3 | Take a man from the substitutes and put him over a starter; look at his "Player Details" and its four pages | exchange as in 1; the abilities of both side by side with arrows |
-| 4 | Automatic line-up on the team sheet | a new eleven |
+| 4 | Automatic line-up on the team sheet: push the right stick in (keyboard R) | a new eleven |
 | 5 | "Preset Tactics": choose another formation, change attacking and defensive instructions, choose an advanced instruction | the small moving pitch shows what the instruction means |
 | 6 | "Preset Tactics": switch "Fluid Formation" on, and change one of the three formations | three formations: kick-off, with the ball, without it |
 | 7 | "Player Settings": captain, a taker, a player to join the attack. "Support Settings": change some | the captain's sign moves; "Auto-Select Lineup" by ability or form changes the eleven |

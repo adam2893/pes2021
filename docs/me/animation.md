@@ -61,7 +61,7 @@ found by comparing records with the named values in `anim_infos.json`: **confirm
 | CancelData | 12 | 4,819 | 0 | 13-22 frame; root z +4, x +8 |
 | RotData | 8 | 4,345 | 0 | 13-23 angle + 878, 32-41 end + 1, 42-51 start + 517 |
 | DemoConnectData | 4 | 919 | 85 | 13-21 frame, 22-25 state. In the port `Follow`: another movement may be joined on here in the middle of a stride |
-| PersonalizedData | 4 | 71 | 588 (12 bits) | 13 body parts |
+| PersonalizedData | 4 | 71 | 588 (12 bits) | 13 another case (nothing read asks for it), 14 trunk, 15 left arm, 16 right arm. In the port `OwnForm` |
 | FootType | 4 | 14,455 | 16 | 13-21 frame, 22-23 type |
 | DangerData | 4 | 119 | 79 | 13-18 end + 8, 19-22 start |
 | PivotInfo | 8 | 1,895 | 26 | 13-21 end, 22-29 start, 30 right, 32 the ankle keeps the height it has in the clip; 31 unread. In the port `Stand`: the foot is on the ground |
@@ -343,7 +343,7 @@ The clips alone do not give the direction of a player's trunk. Two layers of the
   `UBodyLArm` and `UBodyRArm` are its versions for one arm. It is laid on before lean and look.
 - **Running form** (layer `AnimModifyPlugin`): whole degrees in front of the clip's own rotations, by the player's form of running and by his speed; see `slice-c.md`, "Running form". The bend itself is ported (`anim::bent`, 0x141B17960) for hips, belly, chest and
   both arms, because saves use it; each angle turns its part about an axis at rest, after the clip's rotation: hips, belly and chest about x, upper arm and elbow about the vertical, the lift of the arm about the axis across its bone. An elbow never opens
-  beyond the straight arm, and the legs do not follow leaning hips. The choice of the angles for running is not ported.
+  beyond the straight arm, and the legs do not follow leaning hips. The choice of the angles for running: `next_form` (`running_form.h`).
 - The action object keeps the direction of the trunk (+40) one frame late.
 - **When he looks:** while moving (0x1406F0C20) and while dribbling (0x1407C1AD0) under conditions on pace, step and clip; not in a trap (0x14079C130), a kick (0x140726C80), a feint (0x1407E06D0) or a dodge (0x14073DD10).
 - **What he looks at** is a decision: 22 kinds, 0x1409F4D40 and 0x140A01BE0. What his steps keep in view is another one (0x140515610). Both belong to slice D; until then the port gives the ball for both.

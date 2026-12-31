@@ -12,6 +12,7 @@
 #include "match/body_push.h"
 #include "match/foot_lead.h"
 #include "match/player_move.h"
+#include "match/running_form.h"
 
 namespace pes::match {
 
@@ -105,6 +106,7 @@ struct PlayerBody {
   } kept;
   FootLeads feet;
   std::array<LimbLead, 2> hands;   // left, right
+  RunningForm form;
   std::array<Vec3, 20> steps{};    // over the pitch, the newest at `step`
   int32_t step = 0;
 };
@@ -112,17 +114,23 @@ static_assert(std::is_trivially_copyable_v<PlayerBody>);
 static_assert(sizeof(PlayingClip) == 6 * sizeof(float) + sizeof(Fade) + sizeof(BodyStep));
 static_assert(sizeof(BodyStep) == 3 * sizeof(float) + sizeof(anim::Pose) && sizeof(anim::Pose) == (3 + 4 * anim::kBones) * sizeof(float));
 static_assert(sizeof(PlayerBody::Shown) == sizeof(anim::Pose) + sizeof(Vec3) + sizeof(float) + sizeof(int32_t));
-static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayerBody::Shown) + sizeof(PlayerBody::Arms) + sizeof(PlayerBody::Kept) + 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 9 * sizeof(float) + sizeof(Stance) + sizeof(Vec3) + sizeof(Trunk) + sizeof(PlayerBody::Look) + sizeof(PlayerBody::Glide) + sizeof(BodyLift) + sizeof(FootLeads) + 2 * sizeof(LimbLead) + 22 * sizeof(Vec3));
+static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayerBody::Shown) + sizeof(PlayerBody::Arms) + sizeof(PlayerBody::Kept) + 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 9 * sizeof(float) + sizeof(Stance) + sizeof(Vec3) + sizeof(Trunk) + sizeof(PlayerBody::Look) + sizeof(PlayerBody::Glide) + sizeof(BodyLift) + sizeof(FootLeads) + 2 * sizeof(LimbLead) + sizeof(RunningForm) + 22 * sizeof(Vec3));
 static_assert(sizeof(LimbLead) == sizeof(int32_t) + 3 * sizeof(float) + sizeof(Vec3));
 static_assert(sizeof(PlayerBody::Glide) == 5 * sizeof(Vec3) + 7 * sizeof(int32_t));
+static_assert(sizeof(RunningForm) == sizeof(anim::Bends) + sizeof(LimbLead) + sizeof(Vec3) + sizeof(float) + 2 * sizeof(int32_t));
+
+// How long some of his bones are beside those of a usual player of his height. The rest follows: neck and collars from his height, the legs from Performer::body.
+struct Proportions { float chest = 1.0f, head = 1.0f, shoulders = 1.0f, arms = 1.0f; };
 
 struct Performer {
   const anim::AnimationData& animation;
   float body = 1.0f;  // Runner::body: of his model
   float rate = 54.0f; // frames of the match per second
   float size = 1.0f;  // PlayerTraits::size: what the rules count with. Near `body`, not equal
+  RunningStyle style{};
+  Proportions proportions{};
 
-  // His bones, still to be multiplied by `body`: only the pelvis is as far below the hips in a tall player as in a short one.
+  // His bones, still to be multiplied by `body`: the pelvis is as far below the hips in a tall player as in a short one, and only his legs are as long as `body` says.
   anim::Skeleton skeleton() const;
 };
 
@@ -154,6 +162,7 @@ float seconds_played(const PlayerBody& body, int32_t clip, const Performer& perf
 float length_in_seconds(const PlayerBody& body, const Performer& performer);  // the present clip
 bool plays(const PlayerBody& body, int32_t clip, const Performer& performer);  // shows at all, also while it goes out; 0x1406EBEE0
 bool crossfades(const PlayerBody& body, const Performer& performer);       // the clip before still shows
+FormView form_view(const PlayerBody& body, const PlayerMovement& motion, const Performer& performer);   // what his way to hold himself goes by in this frame
 Vec3 mean_step(const PlayerBody& body, int32_t frames);                    // of his last frames, up to 20. 0x141EB50B0: its argument 1 means the last frame, 2 to 9 ten frames, 10 to 19 twenty
 
 // Whether the part of his body that the clip's first touch is made with is at the ball: less than 22 cm from it. For tackles and slides. 0x140787C00

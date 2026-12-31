@@ -16,7 +16,7 @@ constexpr float kUnitsPerMetre = 128.0f;
 constexpr size_t kMotion = 0x90;
 constexpr int kTurnChannel = 0, kWayChannel = 1, kHipsChannel = 3;  // the same in every clip of the game (body_skel.frig)
 constexpr std::array<int, kBones> kBoneChannels{2, 4, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 24, 25, 26};
-constexpr size_t kHips = 0, kLeftFoot = 4, kRightFoot = 7, kHead = 11;
+constexpr size_t kHips = 0, kLeftFoot = 4, kRightFoot = 7;
 constexpr Point kTrunkForward{0, -0.083f, 0.997f};  // of the waist joint at rest, from recorded joints
 
 float half(uint16_t h) {

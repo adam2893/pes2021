@@ -22,18 +22,19 @@ constexpr int32_t kShot = 10;   // PlayerAction::kind
 
 void scene(const std::string& data, const std::string& name) {
   const Controlled c = parse_control(std::string(SOURCE_DIR) + "/docs/me/" + name + "-example.txt");
-  Pad pad;
-  std::vector<Pad> pads;
-  for (int32_t frame = 0; frame < c.frames; ++frame) {
-    if (const auto now = c.pads.find(frame); now != c.pads.end()) pad = now->second;
-    pads.push_back(pad);
+  std::vector<Pads> pads(static_cast<size_t>(c.frames));
+  for (size_t frame = 0; frame < pads.size(); ++frame) {
+    if (frame > 0) pads[frame] = pads[frame - 1];
+    press(c, static_cast<int32_t>(frame), pads[frame]);
   }
+  const auto play = [&](Practice& practice, const Pads& now) { practice.frame(now[0], nullptr, c.opponent ? &now[1] : nullptr); };
   Practice first(data, c.traits, c.seed), second(data, c.traits, c.seed);
   set_up(first, c), set_up(second, c);
   std::array<int, 32> frames_in{};
   size_t frame = 0, equal = 0;
+  bool won = false;
   int apart = 0, restored = 0, wants = 0, shots = 0, played = 1;
-  for (const Pad& now : pads) {
+  for (const Pads& now : pads) {
     if (frame % kEvery == kEvery - 1) {
       const auto snapshot = std::make_unique<MatchState>(second.state());
       const Pad other{Pad::shoot | Pad::sprint, {Stick{static_cast<float>(frame * 37 % 360), 1.0f}, Stick{}}};
@@ -42,7 +43,8 @@ void scene(const std::string& data, const std::string& name) {
       second.restore(*snapshot), ++restored;
     }
     const int32_t action = first.state().actions[Practice::kPlayer].kind, clip = first.state().motion[Practice::kPlayer].clip;
-    first.frame(now), second.frame(now);
+    play(first, now), play(second, now);
+    won |= first.state().control.touch_player == Practice::kOpponent;
     // A hard shot keeps him to the end of its movement (0x14071CAC0), whatever the stick asks for.
     if (action == kShot && first.state().actions[Practice::kPlayer].kind != kShot) {
       CHECK(played >= pes::anim::match_frames(first.animation().info.ends.at(clip).blend_out, 1.0f, Practice::kRate));
@@ -60,6 +62,7 @@ void scene(const std::string& data, const std::string& name) {
   std::printf("  wants the ball for %d frames\n", wants);
   CHECK((wants > 0) == (name == "shoot") && first.state().commands[Practice::kPlayer].wants_ball == 0);
   CHECK((shots > 0) == (name == "shoot"));
+  CHECK(won == c.opponent.has_value());
   auto changed = std::make_unique<MatchState>(first.state());
   changed->motion[Practice::kPlayer].position.x += 1e-5f;   // the check can fail
   CHECK(checksum(*changed) != checksum(first.state()));
@@ -478,7 +481,7 @@ void stops_with_ball(Practice& first, Practice& second, const MatchState& fresh,
 int main() {
   const char* data = std::getenv("PES_DATA");
   if (data == nullptr) return std::puts("skipped: PES_DATA is not set"), 77;
-  for (const char* name : {"control", "dribble", "trap", "shoot", "skill", "penalty"}) scene(data, name);
+  for (const char* name : {"control", "dribble", "trap", "shoot", "skill", "penalty", "duel"}) scene(data, name);
   penalty(data);
   meeting(data, 0, false, false), meeting(data, 0, true, false), meeting(data, 90, true, false);
   const int stumbles = meeting(data, 0, false, true) + meeting(data, 0, true, true) + meeting(data, 90, true, true);

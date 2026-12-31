@@ -361,8 +361,10 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
     motion.clip_ends_at = motion.position + math::turned(way_to_leave(*asked.clip, performer), motion.facing);
   }
 
+  next_form(body.form, form_view(body, motion, performer), performer.animation.info);
+
   BodyStep way = play_clips(body, motion.memory.pace, performer);
-  way.pose = anim::bent(way.pose, performer.animation.skeleton, asked.bends);
+  way.pose = anim::bent(way.pose, performer.animation.skeleton, body.form.bends);
   go_on(body.arms, performer.rate);
   const float facing = motion.facing / kDegrees, c = std::cos(facing), s = std::sin(facing);
   const float size = std::clamp(performer.body, 0.9167f, 1.0833f);
@@ -395,6 +397,7 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
   const Vec3 posed_at = led ? motion.position : motion.position - (glides - clips);
   if (asked.turns_to_see) body.look.at = *asked.turns_to_see;
   const anim::Skeleton skeleton = performer.skeleton();
+  anim::stand_wide(way.pose, skeleton, {body.form.hips.x, body.form.hips.y, body.form.hips.z}, body.form.apart, body.form.stance.next_share());
   way.pose.turns[anim::kBelly] = anim::after(around(0, 0, 1, motion.lean[1]), way.pose.turns[anim::kBelly]);
   anim::lean(way.pose, skeleton, motion.lean[0]);
   turn_to_see(body.look, way.pose, skeleton, 1.0f / size * math::turned(body.look.at - posed_at, -motion.facing), asked.turns_to_see.has_value(), performer.rate);
@@ -425,9 +428,22 @@ void end_arms(PlayerBody& body, float fade, float rate, int32_t frames) {
 
 anim::Skeleton Performer::skeleton() const {
   anim::Skeleton bones = animation.skeleton;
-  anim::Point& pelvis = bones[anim::kPelvis].at;
-  pelvis = {pelvis.x / body, pelvis.y / body, pelvis.z / body};
+  const auto lengthen = [&](size_t bone, float by) { bones[bone].at = {by * bones[bone].at.x, by * bones[bone].at.y, by * bones[bone].at.z}; };
+  const float usual = size / body;
+  lengthen(anim::kPelvis, 1.0f / body);
+  lengthen(anim::kChest, usual * proportions.chest), lengthen(anim::kNeck, usual), lengthen(anim::kHead, usual * proportions.head);
+  for (const size_t collar : {anim::kLeftCollar, anim::kRightCollar}) {
+    lengthen(collar, usual), lengthen(collar + 1, usual * proportions.shoulders);
+    lengthen(collar + 2, usual * proportions.arms), lengthen(collar + 3, usual * proportions.arms);
+  }
   return bones;
+}
+
+FormView form_view(const PlayerBody& body, const PlayerMovement& motion, const Performer& performer) {
+  const Vec3 last = mean_step(body, 1);
+  return {.clip = motion.clip, .clip_frames = frames_played(body, motion.clip, performer), .pace = body.now.run_set == RunSet::none ? -1.0f : motion.memory.pace,
+          .turn = std::fabs(math::turn(motion.facing, math::direction_degrees(last))), .kmh = kmh_from(std::sqrt(last.x * last.x + last.z * last.z), performer.rate), .arms_busy = body.arms.clip >= 0,
+          .own = performer.style, .rate = performer.rate};
 }
 
 float length_in_seconds(const PlayerBody& body, const Performer& performer) { return body.now.clip < 0 ? 0 : seconds(performer.animation.clips.at(static_cast<size_t>(body.now.clip))); }

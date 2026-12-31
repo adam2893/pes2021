@@ -121,4 +121,15 @@ void lean(Pose& pose, const Skeleton& skeleton, float degrees) {
   lead_foot(pose, skeleton, left, ankle, {}, 1.0f);
 }
 
+void stand_wide(Pose& pose, const Skeleton& skeleton, const Point& hips, float apart, float share) {
+  if (share <= 0) return;
+  Pose wide = pose;
+  wide.hips = sum(wide.hips, hips);
+  for (const bool left : {true, false}) {
+    const Point ankle = leg_of(pose, skeleton, left).tip.at;
+    lead_foot(wide, skeleton, left, {ankle.x + (left ? apart : -apart), std::max(0.0f, ankle.y), ankle.z}, {}, 1.0f);
+  }
+  pose = mixed(pose, wide, share);
+}
+
 }  // namespace pes::anim

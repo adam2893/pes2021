@@ -21,5 +21,8 @@ void turn_pelvis(Pose& pose, const Skeleton& skeleton, float radians);
 // He leans sideways: the pelvis with everything above it, a little lower the farther he leans. The leg he leans away from stays a bit upright, and its foot does not go into the ground.
 // Source: 0x141B29550 (HumanSlantIk); its numbers are the same in all 22 layers of a running match.
 void lean(Pose& pose, const Skeleton& skeleton, float degrees);
+// A wide stance: the hips go by `hips`, each ankle by `apart` to its own side from where it was, not into the ground. `share`: how much of that shows.
+// Source: 0x141B2D690 (HumanModifyLowerIk) as far as the wide stance uses it.
+void stand_wide(Pose& pose, const Skeleton& skeleton, const Point& hips, float apart, float share);
 
 }  // namespace pes::anim

@@ -80,30 +80,35 @@ void trunk_comes_back(SaveRecoil& r, const RecoilSituation& s, int32_t left, boo
   if (back >= least || ends) r.trunk_change = -back;
 }
 
-anim::Bends next_bends(SaveRecoil& r, int32_t clip, bool mirrored) {
-  anim::Bends bends;
+void next_bends(SaveRecoil& r, int32_t clip, bool mirrored, anim::Bends& bends) {
   r.trunk = std::clamp(r.trunk + r.trunk_change, 0.0f, 1.0f);
   if (r.trunk > 0) {
     if (clip != 1357) bends.hips_back = r.trunk * 5.0f;
     const float share = r.trunk >= 1.0f ? 1.0f : std::max(0.0f, (r.trunk - 0.1f) / 0.9f);
     bends.belly_back = bends.chest_back = share * (r.leans == Leans::far ? 15.0f : 10.0f);
     if (r.leans == Leans::turning) bends.turned = share * (mirrored ? -8.0f : 8.0f);
+  } else {
+    bends = {.arms = bends.arms};
   }
   r.arms = std::clamp(r.arms + r.arms_change, 0.0f, 1.0f);
   if (r.arms <= 0) {
     r.arms_change = 0;
     if (r.arms_way != Arms::nothing) r.arms_way = Arms::give_way;
-    return bends;
+    bends.arms = {};
+    return;
   }
   if (r.arms >= r.arms_most) r.arms_change = r.arms_way == Arms::draw_in || r.arms_way == Arms::stretch ? -r.arms_change : -0.1f;
   anim::Bends::Arm &at_ball = bends.arms[r.side == Side::left ? 0 : 1], &other = bends.arms[r.side == Side::left ? 1 : 0];
   switch (r.arms_way) {
-    case Arms::draw_in: at_ball = {.ahead = r.arms * 20.0f, .up = 10.0f, .closed = r.arms * 45.0f}; break;
-    case Arms::stretch: at_ball = {.ahead = r.arms * -20.0f, .up = 10.0f, .closed = r.arms * -10.0f}; break;
-    default: at_ball = {.ahead = r.arms * -20.0f * (clip == 1473 ? 2.0f : clip == 1500 || clip == 1501 ? 1.5f : 1.0f), .closed = r.arms * -20.0f}; return bends;
+    case Arms::draw_in: at_ball.ahead = r.arms * 20.0f, at_ball.closed = r.arms * 45.0f, at_ball.hand.up = r.arms * -60.0f; break;
+    case Arms::stretch: at_ball.ahead = r.arms * -20.0f, at_ball.closed = r.arms * -10.0f, at_ball.hand.up = r.arms * 30.0f; break;
+    default:
+      at_ball.ahead = r.arms * -20.0f * (clip == 1473 ? 2.0f : clip == 1500 || clip == 1501 ? 1.5f : 1.0f), at_ball.closed = r.arms * -20.0f;
+      at_ball.hand.up = r.arms * 45.0f * (clip == 1473 ? 1.8f : clip == 1501 ? 1.5f : 1.0f);
+      return;
   }
-  other = {.ahead = at_ball.ahead * 0.5f, .up = 5.0f, .closed = at_ball.closed * 0.5f};
-  return bends;
+  at_ball.up = 10.0f;
+  other.ahead = at_ball.ahead * 0.5f, other.up = 5.0f, other.closed = at_ball.closed * 0.5f, other.hand.up = at_ball.hand.up * 0.5f;
 }
 
 }  // namespace pes::match

@@ -1148,6 +1148,8 @@ PlayerTraits taken_over(MatchState& state, size_t i, const Memory& object, const
   KeeperAbilities& saves = traits.keeping;
   abilities(22, saves.ability_22), abilities(34, saves.ability_34), abilities(35, saves.ability_35), abilities(36, saves.sure), abilities(37, saves.quick), abilities.bit(64, 30, saves.stops_penalties), abilities.as<uint8_t>(51, saves.left_handed), abilities.bit(72, 19, saves.goes_out), abilities.bit(72, 20, saves.stays_near);
   traits.usual_dribbling = with_ball.dribbling, traits.usual_possession = with_ball.tight_possession;   // without his form: not recorded
+  RunningStyle& style = traits.running;
+  abilities(56, style.trunk_with_ball), abilities(57, style.arms_with_ball), abilities(58, style.trunk), abilities(59, style.arms);
   abilities.as<uint8_t>(52, kicks.left_footed), abilities(64, kicks.skills), abilities.as<uint8_t>(14, traits.free_kick_style), abilities.as<uint8_t>(15, traits.penalty_style);
 
   return traits;
@@ -1433,7 +1435,8 @@ void save_order(const Memory& request, int32_t asked, SaveOrder& save) {
 // players; the first frame's counts), the two of them (contact_follow.py, HIS) with one frame more, facts (who they are, their last ten steps, whether the port moves the ball, too), the results, the sections "ball.o",
 // "freemove.o", "dribble.o", those of the kicks, "pes15Test.o", "trap.o", "feint.o", "feintCommand.o", "contact.o", "tackle.o", "pairAnime.o", "sliding.o", "block.o", "gk.o", "goalKick.o";
 // what a user tells the first of the two, a goalkeeper, while the ball is in his hands: for each frame kind, degrees, strength, power and flags of a command (empty: no user);
-// the distances that the original kept at the start of the recording, with the frames since it last looked at the ball, and the match before each frame from there on (empty: not known).
+// the distances that the original kept at the start of the recording, with the frames since it last looked at the ball, and the match before each frame from there on (empty: not known);
+// how long four bones of each of the two are, metres (empty: as those of a usual player of his height).
 void run_contact_follow(Blocks b) {
   constexpr size_t kFacts = 24, kPitch = 72, kMatch = kFacts + kBallObject + kBallPath + kPitch + kPlayers * kOther;
   constexpr size_t kObject = 15360, kOwn = 1024, kAnimated = 1024, kAbilities = 96, kLook = 76, kTrunk = 28, kContact = 84, kState = 104, kLegs = 640, kRequest = 2400;
@@ -1504,6 +1507,20 @@ void run_contact_follow(Blocks b) {
     Packed known(PortBlock{earlier.data(), earlier.size()});
     traits[i] = taken_over(*state, i, object, own, animated, abilities, known, match.rate);
     traits[i].help = {.by_user = static_cast<int32_t>(k) < users, .level = help};
+    if (b[22].size != 0) {   // of chest, head, shoulder and upper arm as he has them
+      const auto lengths = part(b[22], k, 4 * sizeof(float), 0, 4 * sizeof(float));
+      Proportions& his = traits[i].proportions;
+      size_t n = 0;
+      for (const auto& [part_of, bone] : {std::pair{&his.chest, pes::anim::kChest}, {&his.head, pes::anim::kHead}, {&his.shoulders, pes::anim::kLeftCollar + 1}, {&his.arms, pes::anim::kLeftCollar + 2}}) {
+        const pes::anim::Point& usual = data.skeleton[bone].at;
+        lengths(4 * n++, *part_of), *part_of /= traits[i].size() * std::sqrt(usual.x * usual.x + usual.y * usual.y + usual.z * usual.z);
+      }
+    }
+    // How he holds himself is not in the recording: as after two seconds of what he does.
+    RunningForm& form = state->bodies[i].form;
+    form.action = state->actions[i].kind, next(kRequest)(88, form.style);
+    const Performer him = traits[i].performer(data, match.rate);
+    for (int32_t n = 0; n < 2 * static_cast<int32_t>(match.rate); ++n) next_form(form, form_view(state->bodies[i], state->motion[i], him), data.info), form.stance.next_share();
     feet_led(object, legs, state->motion[i], traits[i].runner.body, match.rate, state->bodies[i].feet);
     Trunk& body = state->bodies[i].capsule;
     trunk(0, body.middle), trunk(12, body.turned);

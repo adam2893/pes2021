@@ -35,7 +35,7 @@ inline constexpr int kFramesPerSecond = 30;
 
 // The bones in the order of the file: hips, pelvis, three of the left and three of the right leg, belly, chest, neck, head, four of the left and four of the
 // right arm (collar, upper arm, forearm, hand).
-inline constexpr size_t kBones = 20, kPelvis = 1, kBelly = 8, kChest = 9, kLeftCollar = 12, kLeftHand = 15, kRightCollar = 16, kRightHand = 19;
+inline constexpr size_t kBones = 20, kPelvis = 1, kBelly = 8, kChest = 9, kNeck = 10, kHead = 11, kLeftCollar = 12, kLeftHand = 15, kRightCollar = 16, kRightHand = 19;
 struct Bone {
   int on = -1;  // the bone it hangs on, always an earlier one
   Point at;     // its place there, metres

@@ -36,6 +36,12 @@ void leads() {
 }
 
 // A dive in which the right hand beats a hard ball aside: that arm gives way at once and comes back.
+pes::anim::Bends bends_of(SaveRecoil& r, int32_t clip, bool mirrored) {
+  pes::anim::Bends bends;
+  next_bends(r, clip, mirrored, bends);
+  return bends;
+}
+
 void arms_give_way() {
   RecoilSituation s{.kind = SaveKind::deflects, .wanted = {3, 2, 1}, .clip = 1400, .part = kRight, .since_touch = 0, .touched = kRight, .ball_kmh = 100.0f, .rate = kRate};
   s.off_palm = {0, 0, 0.3f};
@@ -54,7 +60,8 @@ void arms_give_way() {
   int frames = 0;
   s.since_touch = 1;
   do {
-    const pes::anim::Bends bends = next_bends(r, s.clip, false);
+    pes::anim::Bends bends;
+    next_bends(r, s.clip, false, bends);
     CHECK(bends.arms[0].ahead == 0 && bends.arms[0].closed == 0 && bends.arms[1].ahead <= 0);
     most = std::max(most, -bends.arms[1].ahead);
     move_arms(r, s, random);
@@ -65,7 +72,7 @@ void arms_give_way() {
   slow.since_touch = 0, slow.ball_kmh = 10.0f;
   SaveRecoil still{.side = Side::none};
   move_arms(still, slow, random);
-  CHECK(next_bends(still, s.clip, false).arms[1].ahead == 0 || still.arms_most == 0);
+  CHECK(bends_of(still, s.clip, false).arms[1].ahead == 0 || still.arms_most == 0);
 }
 
 void trunk_leans() {
@@ -81,7 +88,7 @@ void trunk_leans() {
   SaveRecoil r;
   MatchRandom random{1};
   move_trunk(r, s, random);
-  const pes::anim::Bends bends = next_bends(r, 1400, false);
+  const pes::anim::Bends bends = bends_of(r, 1400, false);
   CHECK(bends.hips_back == 1.0f && bends.belly_back > 0 && bends.belly_back == bends.chest_back);
   s.head.y = 0.2f;                      // so near the ground he stops leaning back
   move_trunk(r, s, random);
@@ -95,7 +102,7 @@ void trunk_leans() {
     move_trunk(of, late, random);
     CHECK(of.trunk_change == 0.1f);
     of.trunk = 1;
-    const float right = next_bends(of, late.clip, false).turned, left = next_bends(of, late.clip, true).turned;
+    const float right = bends_of(of, late.clip, false).turned, left = bends_of(of, late.clip, true).turned;
     CHECK(right == -left && (right == 0 || right == 8.0f));
     turning += right != 0;
   }
@@ -128,9 +135,10 @@ void hands_go_to_the_ball() {
       s.since = frame, s.touched = frame == 30, s.step = frame > 30 ? 3 : 2, save.to_touch = static_cast<float>(30 - frame) / kRate;
       begin_hands(h, s);
       const HandsOrder order = lead_hands(h, s);
-      if (order.leads && begun == 0) begun = frame;
-      if (!order.leads && begun != 0 && let_go == 0) let_go = frame;
-      if (!order.leads) continue;
+      const bool leads = order.leads[0] || order.leads[1];
+      if (leads && begun == 0) begun = frame;
+      if (!leads && begun != 0 && let_go == 0) let_go = frame;
+      if (!leads) continue;
       const size_t at_ball = part == kLeft ? 0 : 1;
       most = std::max(most, order.weights[at_ball]);
       CHECK(pes::math::length(order.targets[at_ball] - s.meets) <= pes::math::length(s.hands[at_ball] - s.meets) + 1e-4f);
@@ -149,7 +157,8 @@ void hands_go_to_the_ball() {
   HandsSituation s{.save = save, .ball = ball, .since = 24, .until = 30, .planned = 30};
   SaveHands h;
   begin_hands(h, s);
-  CHECK(!h.begun && !lead_hands(h, s).leads);
+  const std::array<bool, 2> leads = lead_hands(h, s).leads;
+  CHECK(!h.begun && !leads[0] && !leads[1]);
 }
 
 }  // namespace

@@ -17,6 +17,7 @@ Pose bent(Pose pose, const Skeleton& skeleton, const Bends& bends) {
   constexpr Point kBack{-1, 0, 0};
   constexpr float kFront = 0.0824f;                     // the spine's bones do not stand quite upright at rest
   constexpr Point kUp{0, 1, 0}, kAlong{0, 0.9966f, kFront};
+  constexpr float kHandAside = 0.0087f;                 // nor the hands quite in line
   const auto turn = [&](size_t bone, const Point& axis, float degrees) {
     if (degrees != 0) pose.turns[bone] = after(about(axis, degrees), pose.turns[bone]);
   };
@@ -26,12 +27,15 @@ Pose bent(Pose pose, const Skeleton& skeleton, const Bends& bends) {
   if (bends.hips_back != 0 || bends.turned != 0) pose.turns[kPelvis] = after(after(inverse(pose.turns[0]), hips), pose.turns[kPelvis]);
   turn(kBelly, kBack, bends.belly_back), turn(kBelly, kAlong, bends.turned);
   turn(kChest, kBack, bends.chest_back), turn(kChest, kAlong, bends.turned);
+  turn(kNeck, kBack, bends.neck_back), turn(kHead, kBack, bends.head_back);
   for (const bool left : {true, false}) {
     const Bends::Arm& arm = bends.arms[left ? 0 : 1];
     const size_t upper = (left ? kLeftCollar : kRightCollar) + 1, fore = upper + 1;
     const float side = left ? -1.0f : 1.0f;
     const Point bone = skeleton[fore].at, ahead{0, side, 0};  // the arms hang to the sides at rest
     const float length = std::hypot(bone.x, bone.z);
+    turn(fore + 1, {1, 0, side * kHandAside}, arm.hand.turned), turn(fore + 1, ahead, arm.hand.ahead), turn(fore + 1, {kHandAside, 0, -side}, arm.hand.up);
+    turn(upper, {side * bone.x / length, 0, side * bone.z / length}, arm.turned);
     turn(upper, ahead, arm.ahead);
     turn(upper, {-bone.z / length, 0, bone.x / length}, arm.up);
     if (arm.closed == 0) continue;

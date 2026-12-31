@@ -61,7 +61,7 @@ duel that begins in it goes on from the slower step. Before, the port ran 5.1 cm
 
 **A ball that hits a player (29 December).** A shot of about 55 km/h or more that meets a trunk, a head or a thigh throws the man off his balance in the frame after it; a softer one only bounces off. Three made-up shots were given to the running original and followed
 by the port (`l_sh_a` 90 km/h at a chest, `l_sh_b` 76 km/h at a thigh from the side, `l_sh_c` 47 km/h). In the first and the third everything about the man is equal: frame, clip, side, place, random draws. The ball leaves him about 3 cm per frame differently: the physics engine's own
-bounce. In the second the port's man does **not** stagger, because the ball misses the edge of his hips by 1 mm: his hips are 9 mm too high, for want of the running form (below).
+bounce. In the second the port's man does **not** stagger, because the ball misses the edge of his hips by 1 mm: his hips were 9 mm too high, for want of the running form (below; ported since).
 
 Every such touch is now noted, as in the original: kind 13 for a body that was only in the way, 10 to 12 for a leg that blocks, slides or tackles, 14 for the goal. Frame, kind and owner equal the original's in every frame of the three shots and of one slide (`l_sl_a`) in which the ball was the port's own.
 The owner of the ball is judged by it at the start of the next frame. A leg that was meant to win the ball ends his ownership; a mere body does so too, unless the ball has hardly changed its speed or comes back to him.
@@ -83,12 +83,18 @@ Behavioural or left out:
   | head | 10.0 cm | 4.0 cm | 8.6 cm | 4.7 cm |
   | hands | 10.6 and 11.2 cm | 5.0 and 5.4 cm | 10.8 and 12.3 cm | 4.7 and 4.8 cm |
 
-  Known causes of the rest: the looks of neck and head are not ported (the share of the pelvis is, since 29 December), and neither is the running form (next point). The layer is laid over bone by bone, as in the original (29 December; see animation.md, rule 5).
-- **Running form (open, found 28 December).** The original adds whole degrees to trunk and arms in front of the clip, chosen by the player's own form of running and dribbling (hunching, right arm, left arm): layer `AnimModifyPlugin` (0x141B17910), filled by
-  0x1406F6450, 0x1406F0660 and 0x1406F4E80, which are called from 0x1406F52C0. The tables lie in the program (from 0x1425E3810) and change at 13.5 and 22 km/h. **Confirmed** as the source (writes traced in the emulator; four such layers had angles in one frame).
-  For the player followed most (21, clip 2237) it tilts the belly by +4 to -3 and the chest by +2 to -6 degrees, which moves chest and hands by a few centimetres. That a form is the choice of the player's edit data is **probable**: the field was not followed.
-  Not ported: 0x1406F52C0 decides by the number of the clip in dozens of cases. It is visible in play (each player's own way of running) and decides close cases of the rules that measure hands.
-  The same function spreads the feet and lowers the hips to match (`HumanModifyLowerIk`, begun by 0x1406F52C0 with values from the player's live figures): up to 9.5 cm at a foot (`l_pr_near`, from frame 29) and 2.8 cm in `l_sh_b`. About 3,000 instructions with the part above.
+  Known causes of the rest: the looks of neck and head are not ported (the share of the pelvis is, since 29 December), and the running form was not when this was measured (next point). The layer is laid over bone by bone, as in the original (29 December; see animation.md, rule 5).
+- **Running form and wide stance (31 December; `running_form.h`, `anim::stand_wide`).** Every player has a form of his own to run and to dribble, one of five for the trunk and of ten for the arms (`RunningStyle`, live figures 56 to 59), and one
+  player (number 840) has tables made for him alone. The original lays whole degrees in front of the clip: trunk, neck and head, both arms and both hands (layer `AnimModifyPlugin`). 0x1406F52C0 decides from the clip whether his own form shows, or how he
+  runs on after a start or a turn, or one of two crouches while he watches an opponent; `PersonalizedData.bin` says it for all clips that the program does not name. 0x1406F6450 (trunk), 0x1406F0660 (left arm) and 0x1406F4E80 (right arm)
+  then move the angles by 0.5 to 2.7 degrees a frame. The same function lowers the hips by up to 15 cm and sets the feet up to 15 cm further apart (`HumanModifyLowerIk`).
+  **Exact** beside the original's function: `running_form_check.py`, 8,000 made-up cases, 0 different (angles within 0.0002 degrees, which is the way from radians and back). **Visible in play, and it decides duels:** in a recorded duel of 49 frames
+  with the original's ragdoll switched off (`l_pr_norag`), both players now stay within 0.1 cm of the original up to the frame before the last (4.5 cm before), with the same clips and the same random draws in all but one frame.
+  That the four figures come from the player's edit data is **probable**: the field was not followed.
+- **Bones of his own (31 December).** Pelvis as the file has it, legs by the model's leg length (`Runner::body`), all above the pelvis by his height: that is exact for neck and collars of all 22 players of the match image. Chest, head, shoulders and upper
+  arms differ from player to player by up to 9 percent (`Proportions`): his build in the edit data, **probable**. The rule from the edit data to these lengths is **not read**; the port takes the lengths as given and has the usual ones without them, which puts
+  chest and hands up to about 2 cm off. With the 22 players' own lengths (`contact_follow.py bones`) belly, chest and hands of both players of `l_pr_norag` are where the original has them to the centimetre in nearly all frames.
+  The head stays 2 to 3 cm off: the looks of neck and head are not ported.
 - **Lean of the whole body (31 December).** In a curve the original leans pelvis and legs as well as the belly (`HumanSlantIk`, 0x141B29550); until now the port leaned only the belly. `anim::lean` turns the pelvis, holds the outer
   leg back by 19 percent, lowers the hips a little and keeps that foot out of the ground. **Confirmed** by reading and by a recording (`l_pr_near`, player 21 in a curve, frames 20 to 24): his feet were 3 to 5 cm off and are now 0.1 cm off.
 - **An arm clip shows one frame late** when it begins while two clips still fade into each other: the original lays it on before it moves him, the port after. Place 2 mm off in that frame and up to 5 mm later (**confirmed**: without that clip the original's place is the port's). Open, small.
@@ -99,7 +105,7 @@ Behavioural or left out:
   - the direction kept with a player at +1600 is the way his last contact pushed him, and the mark at +1633 says that he was in contact in the last frame. The rules compared by `duel_check.py` were right, their names were not;
   - the ball use (+60) of a player who dribbles is 13, as of one without the ball, in every recorded frame.
 - **Missing beside it:** the dribbler of that shove staggers in the original in the same frame, pulled by the opponent's arm (cause 5). The arm is there now, but the pull does not come: from hand to chest it may be 0.39 m, the original has 0.36 and the port 0.43.
-  The running form above is the known part of that difference. The stumble before it comes one frame late (frame 13 for 12).
+  The running form above was the known part of that difference (ported since). The stumble before it comes one frame late (frame 13 for 12).
 - **Breaking away with the ball (28 December).** A player who shields the ball and has the way free plays it past the opponent (step 15, clips 753, 775 and 796: ahead, half and square to the side). Ported from 0x140780560 and 0x140776000 (a relocated ordinary body
   on the approved list): he goes to where the clip meets the ball and turns as he then stands; the ball leaves at 10 km/h that way, bent by up to 10 degrees towards the place he wants to go to. **Confirmed**: way, turn, last step and ball equal the original in
   4,500 made-up cases (`duel_check.py away`, seeds 1 to 3; the ball compared to 0.02 mm a frame, no difference). In 360 made-up meetings 82 breakaways begin and 70 reach the ball, which has to be within 0.3 m of the foot (0x1406DEB20). Not compared: a breakaway
@@ -844,7 +850,7 @@ point ME-B6 of slice B, and part of what slice C has to deliver.
   | tk_a, before a tackle | 2.2 cm | 0.5 cm | 16.4 cm | 5.0 cm |
   | cx_a | 4.3 cm | 0.5 cm | 16.4 cm | 5.2 cm |
 
-  What is left: the 0.5 cm of every frame is the running form (a layer over the clips, not ported); it also lets one step begin a frame late (3.8 cm). The 5.0 cm and up to 16 cm in three other scenes begin when legs
+  What is left: the 0.5 cm of every frame is the running form (a layer over the clips, not ported when this was measured); it also lets one step begin a frame late (3.8 cm). The 5.0 cm and up to 16 cm in three other scenes begin when legs
   touch, which the port does not have yet (cause **probable**).
 - **The bend** turns thigh and shin about one hinge, the knee's own axis; the hinge stays square to the plane of the clip's leg and to the way to the goal. A goal out of reach stretches the leg and no more.
   Compared with the original function (0x1415C0390, run alone) on 700 made-up legs: 0.2 mm apart in the middle case, 7.5 mm at most.

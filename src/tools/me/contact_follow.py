@@ -5,6 +5,7 @@ where he goes and how is worked out here, too. With `recorded` one of the two do
 
 usage: contact_follow.py record <exe> <image>[+<state>] <ucrtbase.img> <player> <other player> <output.gz> <case> [<case of the other player>]
        contact_follow.py board <exe> <image>[+<state>] <ucrtbase.img> <boards.json>
+       contact_follow.py bones <exe> <image>[+<state>] <ucrtbase.img> <bones.json>
        contact_follow.py compare <match_port library> <recording.gz> [from=<frame>] [frames=<n>] [lines=<every n-th>] [ball=own] [press=own|fast] [recorded=1|2] [restart=<kind>:<first frame in play>] [told=<case>] [users=1|2] [kept=<boards.json>] [more]
 A case is as in request_trace.py: <type, hex>:<degrees>:<strength>*<frames>,... for the player the first controller steers, or none:0:0*<frames>. With a case
 of his own the other player gets a second controller. press:<degrees>:<strength> holds the button to press, press_fast the one to sprint with it; 50 to 58 are the kicks of match_frames.kick; <degrees> can be a player instead: at<number>, towards where he is. The part slide:0:0*1 starts a slide with
@@ -12,6 +13,7 @@ the game's own setter of actions and the aim its own rule gives, and ball:<x>:<y
 users: how many of the two had a controller, the first one or both (2); a user's player looks after the ball less by himself.
 told=<case>, the case of the recording again: the first player's user tells the port the same, a goalkeeper's while he has the ball in his hands; aim and way are compared.
 The original measures the distances from the ball and the goals only now and then (kept_distances.h). `board` notes what it keeps at the start of a state; compare takes that of the recording's first frame ($PES_PRIVATE/me/port-c/boards.json).
+`bones` notes how long chest, head, shoulder and upper arm of all 22 are, which the recordings do not have: $PES_PRIVATE/me/port-c/bones.json is of the match they all come from ([bones=<bones.json>] for another).
 About the slide: the rule whether he may begin (0x140788070) lies in relocated code that is not run here.
 Reads $PES_PRIVATE/gameplay/constant for the tuning values and $PES_DATA for the animation data.
 """
@@ -44,6 +46,7 @@ PLAYER = open(os.path.join(os.environ['PES_PRIVATE'], 'gameplay/constant/constan
 LIMITS, TACKLE, SLIDE, BLOCK, KEEPER = PLAYER[77104:77184], PLAYER[81120:81296], PLAYER[81088:81120], PLAYER[76864:76944], PLAYER[77664:77792]   # contact.o, tackle.o, sliding.o, block.o, gk.o
 DUEL = open(os.path.join(os.environ['PES_PRIVATE'], 'gameplay/constant/constant_team.raw'), 'rb').read()[2384:2608]   # pairAnime.o
 GOAL_KICK = PLAYER[77792:77824]   # goalKick.o
+BONES = 9, 11, 13, 14   # chest, head, left shoulder, left upper arm
 OUT = struct.Struct('<3f6i35f2i2I3fI2i3f2i3f3i')   # as match_port's contact_follow writes it, for each of the two
 
 
@@ -195,6 +198,20 @@ def told(case: str, start: int) -> bytes:
     return b''.join(out[start:])
 
 
+def bones(exe: str, image: str, crt: str, output: str) -> None:
+    from match_frames import MatchFrames
+    m = MatchFrames(exe, image, crt)
+    poses = [m.pointer(m.pointer(m.pointer(PLAYERS + 8 * p) + 2008) + 2568) for p in range(22)]
+    rest = [m.pointer(m.pointer(pose + 392) + 240) for pose in poses]   # each bone's turn and place at rest, 32 bytes
+    json.dump([[math.hypot(*struct.unpack('<3f', m.read(at + 32 * bone + 16, 12))) for bone in BONES] for at in rest], open(output, 'w'))
+
+
+def bones_of(path: str | None, both: list) -> bytes:
+    path = path or os.path.join(os.environ['PES_PRIVATE'], 'me/port-c/bones.json')
+    known = json.load(open(path)) if os.path.exists(path) else None
+    return b''.join(struct.pack('<4f', *known[p]) for p in both) if known else b''
+
+
 def kept_at_first(path: str | None, frames: list) -> bytes:
     path = path or os.path.join(os.environ['PES_PRIVATE'], 'me/port-c/boards.json')
     known = json.load(open(path)).get(hashlib.sha1(frames[0][0]['players']).hexdigest()) if frames and os.path.exists(path) else None
@@ -230,7 +247,7 @@ def compare(library: str, path: str, *options: str) -> None:
     sections = PASS_SECTION, LOFT_SECTION, CROSS_SECTION, THROUGH_SECTION, SHOT_SECTION, PENALTY_SECTION, THROW_SECTION
     ball_section = bytes(first_call(os.path.join(os.environ['PES_PRIVATE'], 'me/follow/squads.bin'))[0])
     blocks = [b''.join(b''.join(f[0].values()) for f in run[:-1]), *(b''.join(b''.join(f[who].values()) for f in run) for who in (1, 2)), struct.pack('<8i', *both, own := choice.get('ball') == 'own', ('', 'own', 'fast', 'save').index(choice.get('press', '')), int(choice.get('recorded', 0)), kind, played - start, int(choice.get('users', 2))) + steps, bytes(2 * OUT.size * (len(run) - 1)),
-              ball_section, CONSTANTS, DRIBBLE, b''.join(struct.pack('<I', len(x)) + x for x in sections), GAUGE, TRAP, FEINT, GESTURES, LIMITS, TACKLE, DUEL, SLIDE, BLOCK, KEEPER, GOAL_KICK, told(choice.get('told', ''), start), kept_at_first(choice.get('kept'), frames[:start])]
+              ball_section, CONSTANTS, DRIBBLE, b''.join(struct.pack('<I', len(x)) + x for x in sections), GAUGE, TRAP, FEINT, GESTURES, LIMITS, TACKLE, DUEL, SLIDE, BLOCK, KEEPER, GOAL_KICK, told(choice.get('told', ''), start), kept_at_first(choice.get('kept'), frames[:start]), bones_of(choice.get('bones'), both)]
     class Block(ctypes.Structure): _fields_ = [('data', ctypes.c_void_p), ('size', ctypes.c_size_t)]
     lib = ctypes.CDLL(os.path.abspath(library))
     lib.match_port_call.restype = ctypes.c_char_p
@@ -282,4 +299,4 @@ def compare(library: str, path: str, *options: str) -> None:
 
 if __name__ == '__main__':
     if len(sys.argv) < 4: sys.exit(__doc__)
-    {'record': record, 'board': board, 'compare': compare}[sys.argv[1]](*sys.argv[2:])
+    {'record': record, 'board': board, 'bones': bones, 'compare': compare}[sys.argv[1]](*sys.argv[2:])

@@ -84,8 +84,10 @@ struct PlayerTraits {
   uint8_t reaction = 40;        // ability 21 (name from its use; probably his defensive awareness)
   KeeperAbilities keeping;
   int32_t skill_controls = -1;  // SkillView::controls
+  RunningStyle running;
+  Proportions proportions;
   float size() const { return height / 180.0f; }   // in every rule about distances and heights; Runner::body only where his clips carry him and how fast they play
-  Performer performer(const anim::AnimationData& animation, float rate) const { return {animation, runner.body, rate, size()}; }
+  Performer performer(const anim::AnimationData& animation, float rate) const { return {animation, runner.body, rate, size(), {running.trunk_with_ball, running.arms_with_ball, running.trunk, running.arms, with_ball.left_footed, number}, proportions}; }
 };
 inline PlayerSetting::Build build_of(const PlayerTraits& traits) { return {traits.kicking.strength, traits.jump, traits.height}; }
 

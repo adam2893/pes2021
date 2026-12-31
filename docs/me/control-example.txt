@@ -10,6 +10,8 @@ energy 100          # percent
 seed 1
 frames 594          # 54 per second
 
+# More words: keeper x y z (a goalkeeper who decides for himself), penalty, opponent x y z and opponent_facing (a second user steers him; see duel-example.txt).
+
 at 27
 stick 90 1          # direction, strength 0 to 1: runs
 at 108

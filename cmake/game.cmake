@@ -190,6 +190,7 @@ add_library(pes_game STATIC
   src/game/match/duel_start.cpp
   src/game/match/foot_lead.cpp
   src/game/match/limb_lead.cpp
+  src/game/match/running_form.cpp
   src/game/match/tackle_touch.cpp
   src/game/match/through_pass.cpp
   src/game/match/trap.cpp

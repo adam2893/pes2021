@@ -55,6 +55,6 @@ void move_arms(SaveRecoil& recoil, const RecoilSituation& s, MatchRandom& random
 // After the touch. `left`: frames until his movement may end; `ends`: it does now.
 void trunk_comes_back(SaveRecoil& recoil, const RecoilSituation& s, int32_t left, bool ends);
 // Once at the end of every frame of a save.
-anim::Bends next_bends(SaveRecoil& recoil, int32_t clip, bool mirrored);
+void next_bends(SaveRecoil& recoil, int32_t clip, bool mirrored, anim::Bends& bends);   // changes only the angles that it uses
 
 }  // namespace pes::match

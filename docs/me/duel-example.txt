@@ -1,0 +1,29 @@
+# One against one, with two users. Run: pes_host --data <the game's Data folder> --control docs/me/duel-example.txt
+# The first user runs at the goal with the ball, the second comes at him, presses and tackles; a goalkeeper of his own mind.
+player -5 0 0
+facing 90
+ball -4.5 0.11 0
+with_ball
+opponent 12 0 1
+opponent_facing 270
+keeper 51 0 0
+seed 3
+simple_skill_moves
+frames 500
+at 5
+user 1              # whose sticks and buttons the next lines are
+stick 90 1
+user 2
+stick 270 1
+at 60
+hold press
+at 150
+stick 0 0
+at 170
+user 1
+stick 0 0
+hold press          # he wants it back
+at 230
+user 2
+release press
+stick 270 1         # and takes it away from him

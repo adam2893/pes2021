@@ -210,6 +210,7 @@ void begin_action(PlayerAction& action, int32_t kind, PlayerMovement& motion, Pl
     action.kind = by_table ? action.table.shown_as : kind, action.by_table = by_table, action.frames = 0, action.parts = {};
     action.foot = foot_after(s.animation, motion.clip, motion.mirrored, s.clip_frames, s.match.rate);
   }
+  body.form.action = action.kind;
   if (by_table) action.parts.let_through(BallParts::kLegs), action.parts.let_through(BallParts::kArms);   // 0x1407F4D90; its step is set where it was chosen
   else if (kind == kDribbles) action.dribble.step = DribbleStep::entering, action.parts.let_through(BallParts::kLegs);
   else if (kind == kTackles) action.tackle.step = 0;
@@ -659,6 +660,7 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
   }
   const bool kick_taken = !tackles && !dodges && !blocks && action.kind != kDuel && take_action(action, order, motion, body, s, parts);
   tell_action(s, action);
+  body.form.action = action.kind, body.form.style = order.move.style;
   switch_at_touches(action.parts,
                     {.action = action.kind, .on_the_way = action.kind == kTackles ? action.tackle.step <= 1 : action.slide.step <= 1, .technique = ball_use(action),
                      .too_late = state.control.touch_player != player && state.control.touch_frame > match.frame - s.clip_frames,

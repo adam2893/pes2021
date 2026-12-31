@@ -9,7 +9,6 @@
 #include <optional>
 #include <span>
 
-#include "formats/anim/bends.h"
 #include "match/ball_path.h"
 #include "match/body_lift.h"
 #include "match/foot_lead.h"
@@ -267,7 +266,6 @@ struct BodyOrder {
   std::optional<float> leads;      // in this frame he goes this way, with steps as long as the clips' own. 0x141EB26F0
   std::optional<Vec3> turns_to_see;  // he turns his upper body to this place, slowly
   FeetOrder feet;
-  anim::Bends bends;               // of this frame
   std::optional<HandsOrder> hands;
 
   // Nothing of an action that is over goes on, neither a turn nor a way of its own. 0x1406EB440

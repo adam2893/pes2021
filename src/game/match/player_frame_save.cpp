@@ -613,7 +613,7 @@ void SaveFrame::play(std::optional<int32_t>& next) {
 }
 
 void SaveFrame::finish(std::optional<int32_t>& next) {
-  if (!next) asked_.bends = next_bends(save_.recoil, motion_.clip, motion_.mirrored);
+  if (!next) next_bends(save_.recoil, motion_.clip, motion_.mirrored, body_.form.bends);
   if (asked_.clip) motion_.clip = action_.caught.clip = asked_.clip->clip, motion_.mirrored = asked_.clip->mirrored, motion_.play_speed = asked_.clip->speed;
   else if (asked_.clip_speed) motion_.play_speed = *asked_.clip_speed;
   if (next) asked_.ends_action(), asked_.hands = HandsOrder{};

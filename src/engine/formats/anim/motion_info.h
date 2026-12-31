@@ -57,6 +57,10 @@ struct Jump {
 struct Danger {  // DangerData: he reaches out with a limb from `from` to `to`
   int from = 0, to = 8;
 };
+struct OwnForm {  // PersonalizedData: where the player's own form of running is laid over the movement
+  bool other_case = false;  // nothing read so far asks for these records
+  bool trunk = false, left_arm = false, right_arm = false;
+};
 struct Cancel {  // the movement may be left for another one here
   int frame = 0;
   Point way;
@@ -126,6 +130,7 @@ struct MotionInfo {
   ClipTable<Hold> holds;
   ClipTable<Jump> jumps;
   ClipTable<Danger> dangers;
+  ClipTable<OwnForm> own_forms;
   ClipTable<Cancel> cancels;
   ClipTable<BodyTurn> turns;
   ClipTable<Step> steps;

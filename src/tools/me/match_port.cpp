@@ -21,6 +21,7 @@
 #include "match/match_frame.h"
 #include "match/kick_bend.h"
 #include "match/kick_break.h"
+#include "match/running_form.h"
 #include "match/save_change.h"
 #include "match/save_rise.h"
 #include "match/kick_buttons.h"
@@ -2108,6 +2109,42 @@ void run_dodge_aside(Blocks b) {
     Memory(b[1], true)(at, r);
   }
 }
+// A player's own form of running and the wide stance; running_form_check.py. The angles in the order of the original's layer.
+struct RunningFormResult { std::array<float, 25> angles; int32_t stance; Vec3 hips; float apart; };
+void run_running_form(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(RunningFormResult)) {
+    RunningForm form;
+    FormView view;
+    view.clip = in.next<int32_t>(), view.clip_frames = in.next<int32_t>();
+    const bool runs = in.next<int32_t>() != 0;
+    view.arms_busy = in.next<int32_t>() != 0, form.action = in.next<int32_t>(), form.style = in.next<int32_t>(), view.own.left_footed = in.next<int32_t>() != 0;
+    const auto pace = in.next<float>(), facing = in.next<float>();
+    if (runs) view.pace = pace;
+    const auto step = in.next<Vec3>();
+    view.turn = std::fabs(pes::math::turn(facing, pes::math::direction_degrees(step))), view.kmh = std::sqrt(step.x * step.x + step.z * step.z) * view.rate * 3.6f;
+    const auto own = in.next<std::array<int32_t, 5>>();
+    view.own.trunk_with_ball = static_cast<uint8_t>(own[0]), view.own.arms_with_ball = static_cast<uint8_t>(own[1]), view.own.trunk = static_cast<uint8_t>(own[2]);
+    view.own.arms = static_cast<uint8_t>(own[3]), view.own.number = static_cast<uint32_t>(own[4]);
+    RunningFormResult r{.angles = in.next<std::array<float, 25>>()};
+    pes::anim::Bends& bends = form.bends;
+    std::array<float*, 25> angles{};
+    angles[0] = &bends.hips_back, angles[3] = &bends.belly_back, angles[6] = &bends.chest_back, angles[23] = &bends.neck_back, angles[24] = &bends.head_back;
+    for (size_t arm = 0; arm < 2; ++arm) {
+      pes::anim::Bends::Arm& a = bends.arms[arm];
+      const std::array<float*, 7> its{&a.hand.turned, &a.hand.ahead, &a.hand.up, &a.closed, &a.turned, &a.ahead, &a.up};
+      std::copy(its.begin(), its.end(), angles.begin() + 9 + 7 * static_cast<std::ptrdiff_t>(arm));
+    }
+    bends.turned = r.angles[1];
+    for (size_t n = 0; n < angles.size(); ++n) if (angles[n]) *angles[n] = r.angles[n];
+    form.stance.state = in.next<LimbLead::State>(), form.hips = in.next<Vec3>(), form.apart = in.next<float>();
+    next_form(form, view, animation().info);
+    r.angles[1] = r.angles[4] = r.angles[7] = bends.turned;
+    for (size_t n = 0; n < angles.size(); ++n) if (angles[n]) r.angles[n] = *angles[n];
+    r.stance = static_cast<int32_t>(form.stance.state), r.hips = form.hips, r.apart = form.apart;
+    Memory(b[1], true)(at, r);
+  }
+}
 // Whether something that happens to the ball surprises a player, and how; surprise_check.py.
 struct SurpriseResult { int32_t lost, surprised; uint32_t after_trial; int32_t does, row, column, clip, mirrored, kind; uint32_t after; };
 void run_surprise(Blocks b) {
@@ -3481,6 +3518,7 @@ const std::map<std::string, Entry> kFunctions{
     {"self_tackle", {5, run_self_tackle}},
     {"dodge_aside", {3, run_dodge_aside}},
     {"surprise", {2, run_surprise}},
+    {"running_form", {2, run_running_form}},
     {"tackle_touch", {3, run_tackle_touch}},
     {"slide_touch", {2, run_slide_touch}},
     {"dodge", {4, run_dodge}},
@@ -3521,7 +3559,7 @@ const std::map<std::string, Entry> kFunctions{
     {"upset", {2, run_upset}},
     {"notice", {2, run_notice}},
     {"follow", {19, run_follow}},
-    {"contact_follow", {22, run_contact_follow}}, {"look_ahead", {7, run_look_ahead}},
+    {"contact_follow", {23, run_contact_follow}}, {"look_ahead", {7, run_look_ahead}},
     {"dribble", {14, run_dribble}},
     {"table_dribble", {13, run_table}},
     {"kick_situation", {13, run_kick_situation}},

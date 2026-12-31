@@ -10,13 +10,16 @@
 #include "match/body_parts.h"
 #include "match/duel_start.h"
 #include "match/gait.h"
+#include "match/kick_bend.h"
 #include "match/kick_clip_rules.h"
 #include "match/kick_order.h"
+#include "match/match_board.h"
 #include "match/pitch_math.h"
 #include "match/player_contacts.h"
 #include "match/player_frame_slide.h"
 #include "match/player_frame_tackle.h"
 #include "match/player_move_rules.h"
+#include "match/restart_aim.h"
 
 namespace pes::match {
 namespace {
@@ -52,9 +55,10 @@ bool is_too_late(const PlayerAction& action, const anim::MotionInfo& info, int32
 
 Vec3 goal_of(const MoveSituation& s) { return {s.attack_side * s.match.pitch.goal.line, 0, 0}; }
 
-// The players as decisions about kicks see them. Left at their defaults: what the team's plan says (lines, midfield, where somebody wants to go), who is
+// The players as decisions about kicks see them. Left at their defaults: what the team's plan says (midfield, where somebody wants to go), who is
 // beaten, the heights.
-PitchView see(const MatchState& state, const anim::AnimationData& animation, float rate) {
+PitchView see(const MatchState& state, const anim::AnimationData& animation, const MoveMatch& match) {
+  const float rate = match.rate;
   PitchView pitch;
   for (size_t p = 0; p < pitch.players.size(); ++p) {
     PitchPlayer& player = pitch.players[p];
@@ -79,7 +83,7 @@ PitchView see(const MatchState& state, const anim::AnimationData& animation, flo
       std::sort(row.begin(), row.begin() + static_cast<std::ptrdiff_t>(seen), [](const Neighbour& a, const Neighbour& b) { return a.distance_squared < b.distance_squared; });
     }
   }
-  pitch.teams = {PitchTeam{.side = 1, .attack_direction = 90.0f}, PitchTeam{.side = -1, .attack_direction = 270.0f}};
+  pitch.teams = {PitchTeam{.side = 1, .attack_direction = 90.0f, .lines = lines_of(state, match, 0)}, PitchTeam{.side = -1, .attack_direction = 270.0f, .lines = lines_of(state, match, 1)}};
   return pitch;
 }
 }  // namespace
@@ -92,7 +96,7 @@ int32_t ball_use(const PlayerAction& action) {
 KickFrame::KickFrame(MatchState& state, const PlayerTraits& traits, const MoveSituation& around, const PlayerSetting& setting)
     : state_(state), traits_(traits), s_(around), setting_(setting), performer_(traits.performer(setting.animation, around.match.rate)),
       motion_(state.motion[static_cast<size_t>(around.player)]), body_(state.bodies[static_cast<size_t>(around.player)]), action_(state.actions[static_cast<size_t>(around.player)]),
-      random_(state.random[static_cast<size_t>(around.player)]), pitch_(see(state, setting.animation, around.match.rate)),
+      random_(state.random[static_cast<size_t>(around.player)]), pitch_(see(state, setting.animation, around.match)),
       view_{.around = around, .ground = setting.kicking.ground, .lofted = setting.kicking.lofted, .shot = setting.kicking.shot} {
   view_.abilities = traits.kicking, view_.weak_foot_use = traits.with_ball.weak_foot_use, view_.help = traits.help, view_.jump = traits.jump;
   view_.number = traits.number, view_.free_kick_style = traits.free_kick_style, view_.own_tap_in = traits.number == 1631;
@@ -111,7 +115,8 @@ void KickFrame::look() {
   view_.touch_ahead.reset();
   if (const int32_t rest = view_.touch_frame - s_.clip_frames - 1; is_open_play_kick(s_.action) && !touches.empty() && rest >= 0) view_.touch_ahead = rest;
   view_.dribble_holds = action_.kind == 4 && !action_.by_table && !may_kick_out_of_dribble(action_.dribble.step, s_.animation, motion_.clip, s_.clip_frames, s_.match.rate);
-  view_.now = {.kicker = kicker(), .aim = action_.kick.command.wish.note.aim, .power = action_.kick.command.power, .asked_bend = action_.kick.command.wish.asked_bend, .limb = limb(0)};
+  view_.now = {.kicker = kicker(), .aim = action_.kick.command.wish.note.aim, .power = action_.kick.command.power, .asked_bend = action_.kick.command.wish.asked_bend,
+               .receiver = action_.kick.command.wish.receiver, .low_cross = action_.kick.command.wish.low_cross, .limb = limb(0)};
 }
 
 bool KickFrame::goes_on(const KickOrder& order) const { return order.action == action_.kind && view_.touch_frame > s_.clip_frames; }
@@ -254,7 +259,9 @@ PlayedKick KickFrame::play_ball(const FromHands& hands, const Touch& touch) {
   const int32_t side = s_.attack_side > 0 ? 1 : -1;
 
   KickSpinSetting spin{.speed = {.path = s_.ball, .world = setting_.world, .aim = command.wish.note.aim, .power = command.power}, .pitch = pitch, .attacks = side, .goal_distance = view_.goal_distance,
-                       .asked_bend = command.wish.asked_bend, .cross = k.aim_kind == kAimCross, .clip_touches = touches, .limb = limb(touch.number)};
+                       .asked_bend = command.wish.asked_bend, .cross = k.aim_kind == kAimCross, .clip_touches = touches,
+                       .bend = kick_bend(view_, motion_, {command.wish.note.aim, static_cast<KickWish>(now.clip_request), k.aim_kind == kAimCross, k.aim_kind == kAimCross && command.wish.low_cross, command.wish.receiver}),
+                       .limb = limb(touch.number)};
   KickErrorSetting error{.kick = spin, .goal_half_width = measures.goal.half_width, .goal_height = measures.goal.height};
   for (size_t n = 0; n < error.opponents.size(); ++n) {
     const MoveOpponent& near = s_.opponents[n];
@@ -294,6 +301,15 @@ PlayedKick KickFrame::play_ball(const FromHands& hands, const Touch& touch) {
 
 void KickFrame::plays_from_hands(const FromHands& hands, int32_t touch) { play_ball(hands, {.number = touch, .exempt = hands.to_foot.has_value()}); }
 
+bool KickFrame::takes_penalty() {
+  if (!meets_ball()) return false;
+  const Kicker now = kicker();
+  // shortcut: team_level counts only for free kicks, so it is not asked here; fill it in with the restarts (slice E).
+  set_up_restart(action_.kick.command, {.kicker = now, .place_kicking = traits_.place_kicking, .ball = s_.ball.point(0).position, .goal = s_.match.pitch.goal}, random_);
+  touch_ball();
+  return true;
+}
+
 void KickFrame::touch_ball() {
   const PlayedKick played = play_ball({}, {});
   if (played.foot && played.foot->kick.stumble) {
@@ -303,7 +319,8 @@ void KickFrame::touch_ball() {
   }
   // The ball is nobody's until somebody takes it.
   const int32_t aim = action_.kick.aim_kind, of_pass = aim == kTaskThroughPass ? 2 : 1, through_air = aim == kTaskClearance ? 4 : 3;
-  state_.control = {.touch_player = s_.player, .touch_frame = s_.match.frame + 1, .touch_kind = action_.kind == kShot ? 5 : action_.kind == kGroundPass ? of_pass : through_air};
+  state_.control = {.touch_player = s_.player, .touch_frame = s_.match.frame + 1, .touch_kind = action_.kind == kShot || action_.kind == kPenalty ? 5 : action_.kind == kGroundPass ? of_pass : through_air,
+                    .touch_restart = s_.match.phase == 3 && s_.player == s_.match.taker ? s_.match.restart : 0};
 }
 
 }  // namespace pes::match

@@ -55,7 +55,7 @@ Each function is counted once, in the first part that needs it.
   **What B6 takes** (as planned; what came of it is under Progress): the request of a steered player, the picture of the situation, the test whether a clip fits, the choice of clip, row and column for balls on the ground, run-up, pull to the ball, steps, contact and end. **What it reports as missing:**
   kicks at balls in the air (0x1408272A0, 0x14082D2D0), an opponent in the way (0x14082C5D0, slice C), the rescue on the goal line (0x140831EA0), and the requests the computer and set pieces make (slice D).
   **State (2026-12-26):** what a player sees before he kicks (`kick_situation.h`, 0x140833CD0) is ported: 200 made-up situations on a recorded match image gave 200 equal results, random numbers included. The way
-  round the opponents (0x1406D9A90) and the frame in which somebody else will touch the ball are taken from the original in this check and are not worked out by the port. Next: the choice of the clip (0x1408364D0, 0x140829E80).
+  round the opponents (0x1406D9A90) and the frame in which somebody else will touch the ball are taken from the original in this check (the way round is ported since 31 December, slice C). Next: the choice of the clip (0x1408364D0, 0x140829E80).
 - Reading of the running part is far ahead of the rest: highest speed, change of speed, steering, 12 of 24 movement states, turns, slips and the way from clip to position are read, the numbers among them compared with the original (`animation.md`).
 
 **Which functions matter for the match** (offline test: one function of the original returns at once, all recorded areas of 22 players and the ball are compared over 12 frames, two images):
@@ -319,7 +319,7 @@ One image, one player; about a quarter of the situations end with a movement, an
 - **Personal movements** (0x1406B3560, 0x1406B3780): some players, and all players by their chosen free kick style, have other clips for a lofted kick. The table is `common/anime/playerID/bin/Derivationdatatable.bin`:
   six lists of 8, 35, 23, 15, 16 and 9 records of 8 bytes. Kicks in open play ask the fourth by the player's number and then the second by the style. A changed file takes effect; the lengths of the lists are fixed as in the original.
 - **Replaced in both during the comparison, so not verified:** an opponent in the way (0x14082C5D0, 0x140824CE0: nobody; slice C), the second try for headers 11 and 13 (0x14082D2D0), the side on which he goes round an
-  opponent (0x1406D9A90, given), the player with his own tap-in (0x140A641D0, given).
+  opponent (0x1406D9A90, given; ported since 31 December, slice C), the player with his own tap-in (0x140A641D0, given).
 - **Kept as the original has it:** with the weaker foot a ground pass compares the ball's place without turning it to his side; the ability test for low passes in 0x140823010 has no effect; type 137 is tried at every shot speed under
   high pressure (0x140830380).
 - **A flag of the match at +4927**, beside a player's number at +4928, turns off flicks and the rescue. Its meaning is not established (`KickView::singled_out`).

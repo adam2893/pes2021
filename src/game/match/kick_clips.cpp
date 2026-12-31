@@ -6,6 +6,7 @@
 
 #include "match/ball_motion.h"
 #include "match/body_height.h"
+#include "match/kick_bend.h"
 #include "match/kick_clip_rules.h"
 #include "match/player_move_rules.h"
 #include "math/ramp.h"
@@ -588,7 +589,7 @@ KickRules::Search KickRules::begin(int32_t type, KickFoot feet, KickFit& found, 
     const Pitch pitch{m.goal.line, m.half_width, m.penalty_area_x, m.penalty_area_half_width, m.goal_area_x, m.goal_area_half_width};
     const auto touches = static_cast<uint8_t>(animation.info.touches.of(kicker.clip).size());
     const KickSpinSetting setting{.speed = {s.ball, view.world, k.aim, k.power, view.now.special_action, view.now.opponent_strength}, .pitch = pitch, .attacks = k.attacks, .goal_distance = view.goal_distance,
-                                  .asked_bend = k.bend, .cross = k.cross, .clip_touches = touches, .bend = static_cast<Bend>(view.bend), .limb = view.now.limb, .now = &view.now};
+                                  .asked_bend = k.bend, .cross = k.cross, .clip_touches = touches, .bend = kick_bend(view, p, {k.aim, k.wish, k.cross, k.cross && view.now.low_cross, view.now.receiver}), .limb = view.now.limb, .now = &view.now};
     for (const bool left : {false, true}) {
       kicker.with_left = left;
       f.curve[left] = kick_spin(kicker, setting, random).spin.y * (group == 2 ? 1.5f : 1.0f);

@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Standing and sliding tackles: the port against the original with made-up pairs inside a frame of a match. Research tool (docs/me/slice-c.md).
 
-usage: tackle_check.py choice|touch|slide|slide_touch|aim <library> <exe> <image> <ucrtbase.img> <count> <seed> [<calls to write>]
+usage: tackle_check.py choice|pressed|touch|slide|slide_touch|aim <library> <exe> <image> <ucrtbase.img> <count> <seed> [<calls to write>]
 
-choice: tackle_choice.h against 0x140791870; touch: tackle_touch.h against 0x14078B860; slide: slide_choice.h against 0x140788DA0;
+choice: tackle_choice.h against 0x140791870; pressed: whether he may begin one by himself, against 0x1407902C0; touch: tackle_touch.h against 0x14078B860; slide: slide_choice.h against 0x140788DA0;
 slide_touch: slide_touch.h against 0x1407860C0; aim: slide_aim.h against 0x140973570 and 0x140A50E00
 """
 from __future__ import annotations
 
 import collections
+import functools
 import math
 import random
 import struct
@@ -21,14 +22,14 @@ from contact_check import ABILITY, Bodies
 from match_frames import PLAYERS
 
 SEARCH, WAY, SPEED, EXPECTED, POINT = 0x140791870, 0x140458740, 0x140477130, 0x140A6C8F0, 0x140A6CF70
-TOUCH = 0x14078B860
+TOUCH, TRIAL = 0x14078B860, 0x1407902C0
 BODY, POINTS = '6i5f9f', 40
 SLIDE, OPPONENT, BETWEEN, AIM = 0x140788DA0, 0x140A50E00, 0x140439E50, 0x140973570
 SLIDE_TOUCH, SLIDES = 0x1407860C0, (3204, 3205, 3206, 3207, 3208, 3209, 3210, 3211, 3212, 3213, 3214, 3215, 3216, 3217, 4066, 4067, 4070, 4071, 4072, 4073)
 RESULT = '10i3f15f'
 
 
-def tackle(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
+def tackle(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None, pressed: bool = False) -> int:
     m, r = MatchFrames(exe, image, crt), random.Random(int(seed))
     into_a_frame(m)
     pesemu.STACK_SIZE //= 2
@@ -36,13 +37,15 @@ def tackle(library: str, exe: str, image: str, crt: str, count: str, seed: str, 
     put, pick, rate = bodies.put, r.choice, bodies.rate
     f32 = lambda v: struct.unpack('<f', struct.pack('<f', v))[0]
     floats = lambda at, n: struct.unpack('<%df' % n, m.read(at, 4 * n))
-    request, out, vector = (m.synthetic(name, 1024) for name in ('request', 'tackle', 'vector'))
-    for at in (request, out, vector): m.define(at, bytes(1024), 'made up', 'made up')
+    request, trial, vector = (m.synthetic(name, 1024) for name in ('request', 'tackle', 'vector'))
+    for at in (request, trial, vector): m.define(at, bytes(1024), 'made up', 'made up')
+    out = trial + 40
     ball, match = m.pointer(bodies.registry + 64), m.pointer(bodies.registry + 624)
     points = [m.call(POINT, ball, n).rax for n in range(POINTS)]
     m.replace(0x140479470, lambda e: m.reg('rax', made['steered'])), m.replace(0x140A40BC0, lambda e: m.reg('rax', 3 if made['aggressive'] > 1 else 0)), m.replace(0x140A3B520, lambda e: m.reg('rax', 0))
     info = m.pointer(m.pointer(PLAYERS + 8) + 2008) + 2744
     m.replace(m.pointer(m.pointer(info) + 0x28), lambda e: m.reg('rax', made['pace']))
+    if pressed: m.replace(0x140A539D0, lambda e: m.reg('rax', made['between']))
     m.mu.ctl_flush_tb()
     row = m.call(0x141E5CA20, m.pointer(0x1437F4808), 60).rax
     limits = m.read(row + 8, 148)                # section tackle.o of constant_player.bin; the file has the first 100 bytes last, their offset in front
@@ -57,8 +60,8 @@ def tackle(library: str, exe: str, image: str, crt: str, count: str, seed: str, 
     for _ in range(int(count)):
         a = r.randrange(1, 11) + pick((0, 11))
         b = r.randrange(1, 11) + (0 if a > 10 else 11)
-        pressing, facing, apart = r.random() < 0.45, r.uniform(0, 360), pick((0.6, 1.0, 1.6, 2.5))
-        who = b if r.random() < 0.9 else 255
+        pressing, facing, apart = pressed or r.random() < 0.45, r.uniform(0, 360), pick((0.6, 1.0, 1.6, 2.5))
+        who = b if pressed or r.random() < 0.9 else 255
         owner = pick((b, b, b, b, 255, a)) if who == b else pick((255, a))
         put(bodies.holder, 'i', owner)
         first = tuple(map(f32, (r.uniform(-20, 20), 0, r.uniform(-20, 20))))
@@ -90,6 +93,9 @@ def tackle(library: str, exe: str, image: str, crt: str, count: str, seed: str, 
                 put(object_ + 15128, 'f', body := f32(r.uniform(0.9, 1.1)))
                 object_a, live_a = object_, live
                 abilities = [m.call(ABILITY, object_, n).rax & 0xFF for n in (30, 31)]
+            else:
+                if pressed and r.random() < 0.5: put(his + 1364, 'f', heading := f32((math.degrees(way) + 180 + r.uniform(-1, 1) * pick((60, 140))) % 360))   # he comes from the front
+                put(act + 292, 'f', sends := f32((heading + r.uniform(-1, 1) * pick((10, 60, 180))) % 360))
             share = 0.69444442 / rate
             m.mu.reg_write(UC_X86_REG_XMM2, struct.unpack('<I', struct.pack('<f', share))[0])
             m.call(EXPECTED, his, vector)
@@ -112,18 +118,21 @@ def tackle(library: str, exe: str, image: str, crt: str, count: str, seed: str, 
         put(request, '256x'), put(request + 140, '3f2i2B', *path[0], who, kind, pressing, charges)
         put(out, '128x'), put(out, '2i', 2410, 9), put(out + 16, 'f', 1.0), put(out + 56, 'i', 255), put(out + 64, '2i', 7, 7)
         work_a = struct.unpack_from('<i', given, 20)[0]
-        done = m.call(SEARCH, out, object_a, request, work_a)
+        made['between'] = r.random() < 0.15
+        if pressed: put(trial, '64x')
+        done = m.call(TRIAL, trial, object_a, ball, request, trial + 512) if pressed else m.call(SEARCH, out, object_a, request, work_a)
         if not done.ok: sys.exit('the original stopped: ' + done.stop)
         given += struct.pack('<5i3f', who, owner, kind, pressing, charges, *(places[owner == b] if owner <= 21 else (0, 0, 0)))
         given += struct.pack('<3f8i', body, rate, ball_way, moves, now, last, *abilities, aggressive, made['steered'], made['pace']) + b''.join(struct.pack('<3f', *p) for p in path)
         whole, half, real = (lambda n: struct.unpack('<i', m.read(out + n, 4))[0]), (lambda n: struct.unpack('<h', m.read(out + n, 2))[0]), (lambda n, k=1: floats(out + n, k))
-        found = done.rax & 0xFF
-        want = struct.pack('<' + RESULT, found, whole(0), whole(4), m.read(out + 100, 1)[0], half(12), half(14), whole(56), whole(60), whole(64), whole(68), *real(8), *real(16), *real(104),
+        found, reason = done.rax & 0xFF, struct.unpack('<i', m.read(trial + 512, 4))[0] if pressed else whole(68)
+        if pressed: given += struct.pack('<fi', sends, made['between'])
+        want = struct.pack('<' + RESULT, found, whole(0), whole(4), m.read(out + 100, 1)[0], half(12), half(14), whole(56), whole(60), whole(64), reason, *real(8), *real(16), *real(104),
                            *real(20, 3), *real(32, 3), *real(44, 3), *real(72, 3), *real(84, 3))
         frames.append((given, want))
-        seen[('found' if found else 'not found'), whole(64), whole(0) if found else whole(68)] += 1
+        seen[('found' if found else 'not found'), whole(64), whole(0) if found else reason] += 1
     print(dict(seen.most_common(40)))
-    return compare(library, 'tackle', [frames], '<' + 2 * BODY + '5i3f3f8i' + '%df' % (3 * POINTS), '<' + RESULT, store, [limits], near=2e-5)
+    return compare(library, 'pressed_tackle' if pressed else 'tackle', [frames], '<' + 2 * BODY + '5i3f3f8i' + '%df' % (3 * POINTS) + ('fi' if pressed else ''), '<' + RESULT, store, [limits], near=2e-5)
 
 
 CLIPS = (79, 3269, 3270, 3271, 3272, 3276, 3277, 3277, 3278, 3280, 3284, 3285, 3286, 3288, 3290, 3291, 3293, 3295, 3295, 3296, 3304, 3309, 3310, 3311, 3313, 3314, 3825, 3943, 4339, 4340)
@@ -357,6 +366,6 @@ def aim(library: str, exe: str, image: str, crt: str, count: str, seed: str, sto
 
 
 if __name__ == '__main__':
-    MODES = {'choice': tackle, 'touch': touch, 'slide': slide, 'slide_touch': slide_touch, 'aim': aim}
+    MODES = {'choice': tackle, 'pressed': functools.partial(tackle, pressed=True), 'touch': touch, 'slide': slide, 'slide_touch': slide_touch, 'aim': aim}
     if len(sys.argv) not in (8, 9) or sys.argv[1] not in MODES: sys.exit(__doc__)
     sys.exit(MODES[sys.argv[1]](*sys.argv[2:]))

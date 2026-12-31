@@ -24,8 +24,9 @@ BEHAVIOUR, ROUTE, ROUTE_SIZE, POINTS = 84496, 2268, 1364, 120
 MEMORY = '2i3f2i8fifif6i'
 # the fields of PlaceMemory in the original's object
 FIELDS = ((88, 'i'), (8, 'i'), (48, '3f'), (60, 'i'), (64, 'i'), (116, '3f'), (104, '3f'), (148, 'f'), (68, 'f'), (92, 'i'), (96, 'f'), (128, 'i'), (132, 'f'), (136, 'B'), (140, 'i'), (144, 'i'), (100, 'i'), (85, 'B'), (84, 'B'))
-GIVEN = '<' + BOARD + 22 * '3fi3f' + f'{3 * POINTS}f3f' + 'if6i' + '44i' + '2fi' + '3i3fi' + '3i3fi3f4i' + WAY + 'i3ffI' + MEMORY
+GIVEN = '<' + BOARD + 22 * '3fi3f' + f'{3 * POINTS}f3f' + 'if6i' + '44i' + '2fi' + '3i3fi' + '3i3fi3f4i' + WAY + 'i3ffI' + MEMORY + '5i'
 OUT = '<' + MEMORY + '6f3i9f3f3iI'
+NO_PENALTY = 0, 1, 0, 0, 255, 0             # the state of the match, its phase, the restart, whose it is, who takes it; and the restart that the last touch was
 three = lambda *v: tuple(f32(x) for x in v)
 degrees = lambda a, b: math.degrees(math.atan2(b[0] - a[0], b[2] - a[2])) % 360
 beyond = lambda at, way, far: three(at[0] + far * math.sin(math.radians(way)), 0, at[2] + far * math.cos(math.radians(way)))
@@ -120,6 +121,27 @@ class Places(Walks):
         s['reach'] = r.randrange(0, 60)
         return s
 
+    def penalty(self, s: dict) -> None:
+        """Makes a penalty out of it: before the kick or after it, mostly against his side; or a scene that the game stages."""
+        r, pick, side, me = self.r, self.r.choice, s['side'], s['me']
+        half, _ = self.half
+        flip = lambda p: int(r.random() < p)
+        who = me // 11 if flip(0.15) else 1 - me // 11
+        phase, state, restart = pick((3, 1)), 9 if flip(0.15) else 0, 6
+        taker = pick([p for p in range(11 * who, 11 * who + 11) if p != me]) if flip(0.9) else 255
+        spot = three(-side * (half - 11), 0.11, 0)
+        if phase == 1:
+            end, flies = three(-side * (half + 0.1), r.uniform(0.11, 2.5), r.uniform(-4, 4)), r.randrange(15, 40)
+            gone = r.randrange(0, flies)
+            s['path'] = [three(*(a + (b - a) * min(1.2, (n + gone) / flies) for a, b in zip(spot, end))) for n in range(300)]
+            s['log'] = 5, who, taker % 11 if taker < 22 else 0, s['frame'] - gone
+        else: s['path'], s['step'][me] = [spot] * 300, pick((s['step'][me], (0.0, 0.0, 0.0)))
+        if flip(0.7): s['players'][me] = three(-side * (half - r.uniform(0, 1)), 0, r.uniform(-1, 1) * pick((0.1, 1, 4)))
+        if taker < 22:
+            s['players'][taker], s['action'][taker] = beyond(spot, r.uniform(0, 360), r.uniform(0.2, 5)), pick((54, 54, 53, 2))
+            s['touch'][taker] = pick((0, s['played'][taker] + r.randrange(0, 30), max(0, s['played'][taker] + r.randrange(-9, 1))))
+        s['penalty'] = state, phase, pick((6, 0)) if phase == 1 else 6, who, taker, pick((6, 6, 6, 0)) if phase == 1 else 0
+
     def lay_out(self, s: dict) -> tuple[list, list, tuple]:
         """Writes the situation; the players and the ball's path as the port gets them, and its velocity."""
         m, put, whole, lists = self.m, self.bodies.put, self.whole, self.lists
@@ -163,13 +185,14 @@ class Places(Walks):
                 if p < 22: put(lists + 149568 + 178 + p, 'B', i)
         put(lists + 155676, 'i', s['owner']), put(lists + 152058, '2B', s['hands'], s['hands']), put(lists + 64 + 20 * team, 'f', s['last_line'])
         # the match, his side and he
-        put(self.info + 4456, '2i', 0, 1), put(self.info + 4504, '2i', s['frame'], s['phase_frames']), put(self.info + 5460, '3i', 0, 0, 0)
+        state, phase, restart, who, taker, logged = s.get('penalty', NO_PENALTY)
+        put(self.info + 4456, '2i', state, phase), put(self.info + 4504, '2i', s['frame'], s['phase_frames']), put(self.info + 5460, '3i', restart, who, 0), put(self.info + 5948, 'i', taker)
         for t in (0, 1):
             squad, up = self.squad[t], side if t == team else -side
             put(squad + 592, 'f', 90 if up > 0 else 270), put(squad + 596, 'b', up), put(squad + 597, 'B', s['has'] if t == team else 1 - s['has']), put(squad + 536, 'i', s['has_frames'] if (t == team) == bool(s['has']) else 0)
             put(squad + 34652, 'f', s['defence']), put(squad + 46814, 'B', s['alone'] if t == team else 0), put(squad + 47266, 'B', 0), put(squad + 19412, '11i', 0, *range(1, 11))
         kind, by, number, when = s['log']
-        put(self.log, '3i', kind, by, number), put(self.log + 16, 'i', when), put(self.log + 28, 'i', 0), put(self.log + 80, '3h', *(int(16 * v) for v in s['log_place']))
+        put(self.log, '3i', kind, by, number), put(self.log + 16, 'i', when), put(self.log + 28, 'i', logged), put(self.log + 80, '3h', *(int(16 * v) for v in s['log_place']))
         put(mind + 4796, '3f', *s['stops']), put(mind + 4905, 'B', s['beaten']), put(mind + 4908, 'i', s['beaten_from'])
         put(self.stats[me] + 22, 'B', s['ability']), put(self.stats[me] + 72, 'I', (0, 1 << 19, 1 << 20)[s['bits']])
         for t in (0, 1):
@@ -189,18 +212,21 @@ class Places(Walks):
         thing = self.behaviours[me]
         remembered = lambda: tuple(v for offset, kind in FIELDS for v in whole(thing + offset, kind))
         logged = whole(self.log + 80, '3h')
-        given = struct.pack(GIVEN, s['owner'], s['next'], 1, s['frame'], *s['next_place'], *(v for p in players for v in p), *(v for t in (0, 1) for row in s['order'][t] for v in row),
+        state, phase, *restart = s.get('penalty', NO_PENALTY)
+        given = struct.pack(GIVEN, s['owner'], s['next'], phase, s['frame'], *s['next_place'], *(v for p in players for v in p), *(v for t in (0, 1) for row in s['order'][t] for v in row),
                             *(v for p in range(22) for v in (*s['sees'][p], s['limb'][p], *s['ways'][p])), *(v for p in path for v in p), *velocity,
                             me, side, s['ability'], s['bits'] == 1, s['bits'] == 2, s['has'], s['has_frames'], s['phase_frames'], *s['plays'], *(p % 11 != 0 for p in range(22)), s['last_line'], s['defence'], s['alone'],
                             kind, by, when, *(v / 16 for v in logged), by < 2 and 11 * by + number == me, s['beaten'], s['beaten_from'], s['flag'], *s['sees'][me], s['style'], *s['stops'], 63, s['before'], s['hands'], s['held'],
-                            *self.packed(), s['next_play'], *s['ahead_of_him'], s['reach'], s['seed'], *remembered())
+                            *self.packed(), s['next_play'], *s['ahead_of_him'], s['reach'], s['seed'], *remembered(), state == 9, *restart)
         def run(f: int, *args) -> int:
             done = m.call(f, *args)
             if not done.ok: sys.exit(f'the original stopped in {f:x}: ' + done.stop)
             return done.rax
         alone = run(ALONE, self.bodies.shared, team) & 0xFF
+        put(self.action, 'i', 94)                # none: then a goalkeeper gets 3
         run(PLACES, thing, self.circumstances, self.decided, self.decided, self.target, self.pace, self.action)
         target, pace, action = whole(self.target, '3f'), whole(self.pace)[0], whole(self.action)[0]
+        if action == 94: action = 3
         run(LOOKS, thing, self.circumstances, self.target, self.looks)
         put(self.order + 32, '3f', *target)
         bearing = run(BEARING, self.circumstances, self.decided, self.order, data) & 0xFFFFFFFF
@@ -236,6 +262,7 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
     k, frames, seen = Places(m, r), [], collections.Counter()
     for _ in range(int(count)):
         s = k.situation()
+        if r.random() < 0.3: k.penalty(s); seen['penalties'] += 1
         thing = k.behaviours[s['me']]
         for offset, kind in FIELDS: k.bodies.put(thing + offset, kind, *(0,) * (3 if kind == '3f' else 1))
         k.bodies.put(thing + 148, 'f', -1), k.bodies.put(thing + 137, 'B', 0)

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Two players of the real game who run into each other, followed in portable code: the port starts from a frame of the original, gets the same requests for both and
 moves, pushes and trips them by itself; the other players are where they were recorded, and so is the ball, unless `ball=own`. With `press=own` whoever presses gets only the button (`fast`: and the one to sprint), and
-where he goes and how is worked out here, too. With `recorded` one of the two does what he did in the recording (who kicks: the replay hands on no orders to kick). Research tool (docs/me/slice-c.md).
+where he goes and how is worked out here, too. With `recorded` one of the two does what he did in the recording. Research tool (docs/me/slice-c.md).
 
 usage: contact_follow.py record <exe> <image>[+<state>] <ucrtbase.img> <player> <other player> <output.gz> <case> [<case of the other player>]
        contact_follow.py board <exe> <image>[+<state>] <ucrtbase.img> <boards.json>
@@ -163,7 +163,11 @@ def board(exe: str, image: str, crt: str, output: str) -> None:
     def fills(_) -> None:
         about = m.reg('rcx')
         lists = m.pointer(about + 1288)
-        first.setdefault('kept', {'counter': m.read(about + 16, 1)[0], 'values': kept_values(m, lists)})
+        registry = m.pointer(REGISTRY)
+        abilities = [m.pointer(registry + ABILITIES + 40 * p) + 0x70 for p in range(22)]
+        height = lambda p: 180 * struct.unpack('<f', m.read(m.pointer(m.pointer(PLAYERS + 8 * p) + 2008) + 15128, 4))[0]
+        builds = [x for p, at in enumerate(abilities) for x in (m.read(at + 40, 1)[0], m.read(at + 44, 1)[0], height(p))]
+        first.setdefault('kept', {'counter': m.read(about + 16, 1)[0], 'values': kept_values(m, lists), 'builds': builds, 'help': m.read(m.pointer(registry + 384) + 107, 1)[0]})   # with passes, of the first user
     m.on(0x1404294C0, begins), m.on(0x140457070, fills)
     m.mu.ctl_flush_tb()
     if (end := m.frame()) != 'returned': sys.exit('the original stopped: ' + end)
@@ -193,7 +197,7 @@ def kept_at_first(path: str | None, frames: list) -> bytes:
     path = path or os.path.join(os.environ['PES_PRIVATE'], 'me/port-c/boards.json')
     known = json.load(open(path)).get(hashlib.sha1(frames[0][0]['players']).hexdigest()) if frames and os.path.exists(path) else None
     if not known: return b''
-    return struct.pack('<i180f', known['counter'], *known['values']) + b''.join(b''.join(f[0].values()) for f in frames)
+    return struct.pack('<i180f66fi', known['counter'], *known['values'], *known.get('builds', (0, 0, 180) * 22), known.get('help', 0)) + b''.join(b''.join(f[0].values()) for f in frames)
 
 
 def number(data: bytes, at: int, kind: str = 'i'): return struct.unpack_from('<' + kind, data, at)[0]

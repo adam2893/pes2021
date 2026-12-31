@@ -56,11 +56,29 @@ bool SaveFrame::may_watch(int32_t leaves_in) const {
   return true;
 }
 
-// shortcut: the state does not tell what a restart was nor follow a shot, so the ball of a penalty counts as any other (he would not leave it, 0x14074CD60); add it with the restarts (slice E).
+// 0x14074CD60. The original keeps the last shot by itself (0x1404B1010) and looks through ten touches; here both have to be among the last eight.
+bool SaveFrame::goes_beside(int32_t leaves_in) const {
+  constexpr int32_t kShot = 5;   // MoveMatch::touch_kind
+  constexpr float kThreeRadii = 0.3260578f;
+  const auto& touches = state_.history.touches;
+  const GoalFrame& goal = s_.match.pitch.goal;
+  const Vec3& there = s_.ball.point(leaves_in).position;
+  const auto shot = std::ranges::find(touches, kShot, &BallHistory::Touch::kind);
+  const int32_t last = s_.match.touch_player;
+  const bool turned_aside = shot != touches.end() && is_player(shot->player) && is_player(last) && side_of(last) != side_of(shot->player) && s_.match.goalkeepers[static_cast<size_t>(side_of(last))] == last;
+  if (turned_aside && (goal.half_width + kThreeRadii < std::fabs(there.z) || goal.height + kThreeRadii < std::fabs(there.y))) return true;
+  return std::ranges::any_of(touches, [&](const BallHistory::Touch& t) { return t.kind == kShot && t.restart == kPenaltyRestart && rate_ * 3.0f > static_cast<float>(s_.match.frame - t.frame); });
+}
+
+// Part of 0x140757FB0
+// shortcut: the state does not tell what the referee gives, neither a goal (then a penalty's ball counts as any other) nor a corner (then he leaves only a ball that he has touched last); add them with the rules (slice E).
 SaveFrame::BallOut SaveFrame::ball_runs_out() const {
+  constexpr int32_t kSpins = 14;   // a touch that counts for nothing here
   const int32_t in = ball_leaves_in();
-  if (in > static_cast<int32_t>(rate_) / 2 || !may_watch(in)) return {};
-  return {.leaves = true, .calm = motion_.clip != 1550};
+  const auto& touches = state_.history.touches;
+  const auto played = std::ranges::find_if(touches, [](const BallHistory::Touch& t) { return t.kind != 0 && t.kind != kSpins; });
+  if (in > static_cast<int32_t>(rate_) / 2 || !may_watch(in) || (played != touches.end() ? *played : touches[0]).restart == kPenaltyRestart) return {};
+  return {.leaves = true, .calm = motion_.clip != 1550 && !goes_beside(in)};
 }
 
 // 0x140752F50

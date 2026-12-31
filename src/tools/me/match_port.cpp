@@ -19,6 +19,7 @@
 #include "match/ground_pass.h"
 #include "match/lofted_pass.h"
 #include "match/match_frame.h"
+#include "match/kick_bend.h"
 #include "match/kick_break.h"
 #include "match/save_change.h"
 #include "match/save_rise.h"
@@ -32,6 +33,7 @@
 #include "match/stagger_end.h"
 #include "match/stagger_start.h"
 #include "match/block_choice.h"
+#include "match/dodge_aside.h"
 #include "match/dodge_choice.h"
 #include "match/duel_run.h"
 #include "match/duel_start.h"
@@ -50,7 +52,9 @@
 #include "match/possession.h"
 #include "match/press.h"
 #include "match/restart_aim.h"
+#include "match/penalty_kick.h"
 #include "match/restart_kicks.h"
+#include "match/self_tackle.h"
 #include "match/set_piece.h"
 #include "match/shot.h"
 #include "match/skill_order.h"
@@ -574,8 +578,8 @@ struct OpenKick {
 void present_kick(Blocks b, KickView& view) {
   const OpenKick o(b);
   const KickSpeedSetting& speed = o.kick.speed;
-  view.now = {o.kicker, speed.aim, speed.power, o.kick.asked_bend, o.kick.limb, speed.special_action, speed.opponent_strength};
-  view.goal_distance = o.kick.goal_distance, view.world = o.w.world, view.bend = static_cast<int32_t>(o.kick.bend);
+  view.now = {o.kicker, speed.aim, speed.power, o.kick.asked_bend, 255, false, o.kick.limb, speed.special_action, speed.opponent_strength};
+  view.goal_distance = o.kick.goal_distance, view.world = o.w.world, view.known_bend = o.kick.bend;
 }
 namespace {
 
@@ -771,7 +775,7 @@ PitchView pitch_view(const PortBlock& block) {
   for (size_t i = 0; i < v.teams.size(); ++i) {
     const Memory at = m.at(6864 + 20 * i);
     PitchTeam& t = v.teams[i];
-    at.as<int32_t>(0, t.side), at(4, t.attack_direction), at(8, t.lines);
+    at.as<int32_t>(0, t.side), at(4, t.attack_direction), at(8, t.lines.front), at(12, t.lines.middle), at(16, t.lines.back);
   }
   return v;
 }
@@ -823,6 +827,31 @@ void run_lane_test(Blocks b, bool (*test)(const Lane&, Blocks)) {  // lane, resu
   const Lane l(b);
   bool result = test(l, b);
   Memory(b[5], true)(0, result);
+}
+
+void run_kick_bend(Blocks b) {  // lane, result, the pitch's measures; the lane's flag: cross, 2 a low one
+  const Lane l(b);
+  const Memory a(b[3], false);
+  PitchView pitch = l.pitch;
+  pes::anim::AnimationData animation;
+  MoveConstants constants;
+  MoveMatch match;
+  match.rate = l.rate, match.pitch = pitch_measures(b[6]);
+  BallPath path = l.path;
+  MoveSituation s{.animation = animation, .constants = constants, .match = match, .ball = path, .player = l.kicker};
+  PlayerMovement p;
+  GroundPassConstants ground;
+  LoftedPassConstants lofted;
+  ShotConstants shot;
+  KickView view{.around = s, .ground = ground, .lofted = lofted, .shot = shot};
+  view.pitch = &pitch;
+  int32_t flags = 0, wish = 0;
+  bool weighted = false;
+  a(8, flags), a(12, wish), a(16, p.position), a(28, p.facing), a(32, s.kmh), a(36, s.attack_side), a.as<int32_t>(40, weighted), a(44, view.other_keeper);
+  a(48, path.points[1].position), a(60, pitch.teams[0].lines.offside), a(64, pitch.teams[1].lines.offside), a(68, s.kept.squared), a(156, s.kept.goals[s.attack_side > 0].from);
+  if (weighted) view.abilities.skills = uint64_t{1} << static_cast<int>(Skill::WeightedPass);
+  auto bend = static_cast<int32_t>(kick_bend(view, p, {l.target, static_cast<KickWish>(wish), flags != 0, flags == 2, l.receiver}));
+  Memory(b[5], true)(0, bend);
 }
 
 void run_pass_rise(Blocks b) {  // open kick, error facts, arguments (lofted, distance), constants, near, far, least, most
@@ -1307,7 +1336,7 @@ struct TackleResult {
   float turn, play_speed, spare;
   Vec3 ball, tried, ball_step, place, change;
 };
-void run_tackle(Blocks b) {
+void tackle_calls(Blocks b, bool pressed) {
   Packed in(b[0]);
   const TackleConstants constants = decode_tackle_constants({b[2].data, b[2].size});
   for (size_t at = 0; at < b[1].size; at += sizeof(TackleResult)) {
@@ -1321,11 +1350,14 @@ void run_tackle(Blocks b) {
     s.aggressive = in.next<int32_t>(), s.steered = in.next<int32_t>() != 0, s.pace = in.next<int32_t>();
     for (size_t i = 0; i < 40; ++i) ball.points[i].position = in.next<Vec3>();
     Tackle t;
-    const bool found = choose_tackle(s, t);
+    const float sends = pressed ? in.next<float>() : 0.0f;
+    const bool found = pressed ? may_tackle_by_himself(s, sends, in.next<int32_t>() != 0, t) : choose_tackle(s, t);
     TackleResult r{found, t.row, t.column, t.mirrored, t.frames, t.cut, t.who, t.distance, t.kind, t.reason, t.turn, t.play_speed, t.spare, t.ball, t.tried, t.ball_step, t.place, t.change};
     Memory(b[1], true)(at, r);
   }
 }
+void run_tackle(Blocks b) { tackle_calls(b, false); }
+void run_pressed_tackle(Blocks b) { tackle_calls(b, true); }
 struct SlideResult {
   int32_t row, column, clip, mirrored, frames, keeps_ball, reason;
   float play_speed, turn, turn_limit;
@@ -1656,12 +1688,54 @@ void run_save_lift(Blocks b) {
     Memory(b[1], true)(at, result);
   }
 }
+// The user's aim, the place of the taker and his strike, as penalty_kick_check.py writes them.
+void run_penalty_aim(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += 12) {
+    const auto number = [&] { return in.next<float>(); };
+    const Stick stick{.direction = number(), .strength = number()};
+    const float side = number();
+    GoalFrame goal;
+    PenaltyConstants constants;
+    for (float* v : {&goal.line, &goal.half_width, &goal.height, &goal.bar_thickness, &goal.post_thickness, &constants.aim_from_bar, &constants.aim_from_post}) *v = number();
+    Vec3 aim = penalty_aim(stick, side, goal, constants);
+    Memory(b[1], true)(at, aim);
+  }
+}
+void run_penalty_stand(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(PenaltyStand)) {
+    PenaltyTaker taker{.number = in.next<uint32_t>(), .style = in.next<int32_t>()};
+    taker.left_footed = in.next<int32_t>() != 0;
+    const auto body = in.next<float>();
+    const auto ball = in.next<Vec3>();
+    PenaltyStand stand = penalty_stand(animation(), taker, body, ball, in.next<float>());
+    Memory(b[1], true)(at, stand);
+  }
+}
+struct StrikeResult { int32_t reaches, clip, touch; Vec3 place, last; float facing, way; };
+void run_penalty_strike(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(StrikeResult)) {
+    KickCommand command{.direction = in.next<float>(), .power = in.next<float>()};
+    command.wish.note.aim = in.next<Vec3>();
+    command.through = static_cast<uint8_t>(in.next<int32_t>());
+    const auto style = in.next<int32_t>(), mirrored = in.next<int32_t>();
+    const auto ball = in.next<Vec3>();
+    ReachStart from{.position = in.next<Vec3>(), .facing = in.next<float>()};
+    from.step = in.next<Vec3>(), from.body = in.next<float>(), from.rate = in.next<float>();
+    const PenaltyStrike to = penalty_strike(animation(), command, style, ball, from, mirrored != 0);
+    StrikeResult result{};
+    if (to.reaches) result = {1, to.clip, to.touch, to.place, to.last_step, to.facing, to.way};
+    Memory(b[1], true)(at, result);
+  }
+}
 void run_in_the_air(Blocks b) {
   Packed in(b[0]);
   for (size_t at = 0; at < b[1].size; at += 4) {
     PlayerMovement motion;
     PlayerAction action;
-    action.kind = in.next<int32_t>(), motion.clip = in.next<int32_t>(), action.dodge_style = in.next<int32_t>(), action.stagger.place = in.next<int32_t>();
+    action.kind = in.next<int32_t>(), motion.clip = in.next<int32_t>(), action.dodge.style = in.next<int32_t>(), action.stagger.place = in.next<int32_t>();
     if (action.kind == kTableDribble) action.kind = 4, action.by_table = true;
     const auto frame = in.next<int32_t>();
     int32_t result = is_in_the_air(animation().info, motion, action, frame, in.next<float>());
@@ -1897,7 +1971,7 @@ void run_ball_pick_up(Blocks b) {
   }
 }
 // The picture of the pitch, as board_of of save_judge_check.py packs it.
-struct PackedPlayer { Vec3 place, step, aim; float facing; int32_t action, clip, row, played, touch, touched, lies, work, gait, height_cm, jump; };
+struct PackedPlayer { Vec3 place, step, aim; float facing; int32_t action, clip, row, played, touch, touched, in_net, work, gait, height_cm, jump; };
 struct BoardCall {
   explicit BoardCall(const BallPath& ball, const PitchMeasures& pitch) : board{.ball = ball, .pitch = pitch} {}
   MatchBoard board;
@@ -1907,7 +1981,7 @@ struct BoardCall {
     for (BoardPlayer& p : board.players) {
       const auto v = in.next<PackedPlayer>();
       p = {.place = v.place, .step = v.step, .expected = expected_step(v.step, v.facing, v.gait, board.rate), .aim = v.aim, .facing = v.facing, .gait = v.gait, .action = v.action, .clip = v.clip, .row = v.row,
-           .played = v.played, .touch = v.touch, .touched = v.touched != 0, .lies = v.lies != 0, .work = v.work, .height_cm = v.height_cm, .jump = v.jump};
+           .played = v.played, .touch = v.touch, .touched = v.touched != 0, .in_net = v.in_net != 0, .work = v.work, .height_cm = v.height_cm, .jump = v.jump};
     }
     for (auto& side : board.arrivals) for (Arrival& a : side) a = in.next<Arrival>();
     outdated(board);   // again where the ball comes later
@@ -1945,6 +2019,74 @@ void run_save_judge(Blocks b) {
     Memory(b[1], true)(at, r);
   }
 }
+// Whether somebody tackles by himself; self_tackle_check.py.
+struct SelfTackleResult { int32_t does, kind, asked, asked_kind; std::array<int32_t, 3> soonest; };
+void run_self_tackle(Blocks b) {
+  Packed in(b[0]);
+  const auto number = [&] { return in.next<int32_t>(); };
+  const auto flag = [&] { return in.next<int32_t>() != 0; };
+  TackleConstants tackling = decode_tackle_constants({b[2].data, b[2].size});
+  TrapConstants trapping = decode_trap_constants({b[3].data, b[3].size});
+  const PitchMeasures pitch = pitch_measures(b[4]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(SelfTackleResult)) {
+    BallPath path;
+    BoardCall of(path, pitch);
+    of.next(in);
+    MatchBoard& board = of.board;
+    for (BoardPlayer& p : board.players) p.has_way = flag();
+    board.kept.squared = in.next<std::array<float, 22>>(), board.kept.from_ball = in.next<std::array<float, 22>>();
+    for (auto& goal : board.kept.goals) goal.from = in.next<std::array<float, 22>>();
+    board.last_line = in.next<std::array<float, 2>>();
+    if (flag()) {   // other rules than the game's own files give
+      tackling.running = number(), tackling.at_most_paces = flag(), tackling.at_second_pace = flag();
+      trapping.contested.applies = number();
+    }
+    const auto player = number(), opponent = number(), reaches = number();
+    const SelfTackleSituation s{.board = board, .tackling = tackling, .trapping = trapping, .player = player, .opponent = opponent, .steered = flag(), .may_begin = flag(), .pace = number(), .aggressive = number(),
+                                .goes = in.next<Vec3>(), .opponent_goes = in.next<Vec3>(), .opponent_ball_use = number(), .ball_way = in.next<float>(), .side = in.next<float>(),
+                                .goalkeepers = in.next<std::array<int32_t, 2>>(), .touch_kind = number(), .touched_by = number(), .since_touch = number(), .had = {number(), number(), number()}, .keeper_holds = flag(),
+                                .soonest = in.next<std::array<int32_t, 3>>(), .soonest_trap = number(), .meets = {in.next<Vec3>(), flag()}};
+    path.velocity = in.next<Vec3>();
+    for (int i = 0; i < BallPath::kPoints; ++i) path.points[static_cast<size_t>(i)].position = i < 120 ? in.next<Vec3>() : path.points[119].position;
+    SelfTackleResult r{0, 0, 0, 0, {}};
+    const BoardPlayer& own = board.players[static_cast<size_t>(player)];
+    for (int32_t far = 0; far < 3; ++far) r.soonest[static_cast<size_t>(far)] = soonest_tackle(own.step, own.facing, tackling, board.rate, far);
+    const auto t = tackles_by_himself(s, [&](int32_t kind, const Vec3& aim) { return r.asked = aim.x == s.meets.at.x && aim.z == s.meets.at.z, r.asked_kind = kind, reaches != 0; });
+    if (t) r.does = 1, r.kind = t->kind;
+    Memory(b[1], true)(at, r);
+  }
+}
+// Whether somebody gets out of the way of the ball, a net or a post, and how he begins; dodge_aside_check.py.
+struct DodgeAsideResult { int32_t does, row, column, mirrored, clip; float turn; int32_t looks; float look_x, look_z; int32_t frames; Vec3 to, first, last; int32_t spins; float spin_to; int32_t spin_frames, scores; };
+void run_dodge_aside(Blocks b) {
+  Packed in(b[0]);
+  const auto number = [&] { return in.next<int32_t>(); };
+  const auto flag = [&] { return in.next<int32_t>() != 0; };
+  const PitchMeasures pitch = pitch_measures(b[2]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(DodgeAsideResult)) {
+    BallPath path;
+    BoardCall of(path, pitch);
+    of.next(in);
+    MatchBoard& board = of.board;
+    board.kept.squared = in.next<std::array<float, 22>>(), board.kept.from_ball = in.next<std::array<float, 22>>();
+    const int32_t occasion = number(), player = number();
+    const BoardPlayer& own = board.players[static_cast<size_t>(player)];
+    AsideSituation s{.board = board, .animation = animation(), .player = player, .behind_line = number(), .steered = flag(), .goalkeeper = number(), .possession = number(), .first = number(), .had_ball = number(),
+                     .penalty_taker = number(), .touch = {number(), number(), number(), flag(), number()}};
+    s.kmh = in.next<float>(), s.side = in.next<float>(), s.from = {own.place, own.facing, own.step, in.next<float>(), board.rate}, path.velocity = in.next<Vec3>();
+    for (int i = 0; i < BallPath::kPoints; ++i) path.points[static_cast<size_t>(i)].position = i < 120 ? in.next<Vec3>() : path.points[119].position;
+    DodgeAsideResult r{};
+    r.scores = flies_into_goal(path, pitch);
+    if (const auto a = occasion == 1 ? lets_ball_pass(s) : occasion == 2 ? stops_at_net(s) : rounds_post(s)) {
+      const AsideStart start = start_aside(s, *a);
+      r.does = 1, r.row = a->row, r.column = a->column, r.mirrored = a->mirrored, r.clip = a->clip, r.turn = a->turn, r.looks = a->looks_at.has_value();
+      if (a->looks_at) r.look_x = a->looks_at->x, r.look_z = a->looks_at->z;
+      r.frames = start.glide.frames, r.to = start.glide.to, r.first = start.glide.first, r.last = start.glide.last;
+      if (start.spin) r.spins = 1, r.spin_to = start.spin->to, r.spin_frames = start.spin->frames;
+    }
+    Memory(b[1], true)(at, r);
+  }
+}
 struct SaveLaterResult { int32_t catches, catch_frame, beaten, meets, parries, parry_frame, punches, punch_frame; };
 void run_save_later(Blocks b) {   // as save_judge, then from where
   Packed in(b[0]);
@@ -1970,7 +2112,7 @@ struct SaveWaysResult {
   int32_t fast, holds;
   struct { int32_t suits, waits; } timing;
   struct { int32_t can, frame, reach; } snap;
-  int32_t sees_off;
+  int32_t sees_off, has_it_there;
 };
 void run_save_ways(Blocks b) {
   Packed in(b[0]);
@@ -1992,7 +2134,7 @@ void run_save_ways(Blocks b) {
     const auto timing = ways.timing(frame);
     const auto snap = ways.snaps(passes != 0);
     SaveWaysResult r{{later.can, later.frame, later.beaten}, {tackle.can, tackle.frame}, {loose.can, loose.can ? loose.frame : -1}, ways.catches_fast(frame), ways.keeps_hold(frame),
-                     {static_cast<int32_t>(timing.suits), timing.waits}, {snap.can, snap.frame, snap.reach}, ways.sees_off(late != 0, frame)};
+                     {static_cast<int32_t>(timing.suits), timing.waits}, {snap.can, snap.frame, snap.reach}, ways.sees_off(late != 0, frame), ways.has_it_there(late != 0 ? 180.0f : 0.0f)};
     Memory(b[1], true)(at, r);
   }
 }
@@ -2031,7 +2173,7 @@ void run_save_block(Blocks b) {   // given as save_ways, then his ability 22, wh
     for (BoardPlayer& p : of.board.players) p.way = in.next<float>(), p.sent_way = in.next<float>(), p.gave_up = p.touched && kicks_in_play(p.action);
     const SaveBlock block = place_block(call.s, view);
     SaveWork work{.task = KeeperTask::blocks, .stage = in.next<int32_t>(), .meets = in.next<Vec3>()};
-    const SaveRequest asks = ask_for_save(call.s, view, {.task = KeeperTask::blocks}, may_handle, 0, work);
+    const SaveRequest asks = ask_for_save(call.s, view, {.task = KeeperTask::blocks}, may_handle, 0, {}, work);
     SaveBlockResult r{judge_block(call.s, view, now, may_handle), block.can, block.frame, block.close, block.meets, asks.order->until, asks.order->close, asks.leaves, work.stage, asks.order->meets};
     Memory(b[1], true)(at, r);
   }
@@ -2073,10 +2215,12 @@ struct SaveRequestResult {
   int32_t asks, kind, until, close, other_close, may_hold, low_parry, more_ways, late_free, plain, leaves, stage, waits, began;
   Vec3 meets;
 };
-void run_save_request(Blocks b) {   // as save_ways, then the decision and what he was at
+struct DiveResult { SaveRequestResult save; int32_t hops_on, walks; Vec3 towards, look_at; int32_t waits_there; float way; };
+template <typename Result>
+void run_requests(Blocks b) {   // as save_ways, then the decision and what he was at; for a penalty also what the match is at and his dive so far
   Packed in(b[0]);
   const PitchMeasures pitch = pitch_measures(b[3]);
-  for (size_t at = 0; at < b[1].size; at += sizeof(SaveRequestResult)) {
+  for (size_t at = 0; at < b[1].size; at += sizeof(Result)) {
     KeeperCall call;
     call.constants = decode_save_constants({b[2].data, b[2].size});
     next_save_situation(in, call), next_save_surroundings(in, call);
@@ -2093,18 +2237,32 @@ void run_save_request(Blocks b) {   // as save_ways, then the decision and what 
     const int32_t last_touch = number();
     work.meets = in.next<Vec3>();
     d.late.late_free = flag(), d.late.other_close = flag(), d.late.at = in.next<Vec3>();
-    const SaveRequest got = ask_for_save(call.s, view, d, may_handle, last_touch, work);
+    PenaltyDive dive;
+    if constexpr (std::is_same_v<Result, DiveResult>) {
+      of.board.phase = number(), of.board.restart.kind = number(), of.board.staged = flag(), dive.chipped = flag(), work.waits_there = flag();
+      work.way = in.next<float>(), dive.towards = in.next<Vec3>();
+    }
+    const SaveRequest got = ask_for_save(call.s, view, d, may_handle, last_touch, dive, work);
     const SaveOrder o = got.order.value_or(SaveOrder{});
     SaveRequestResult r{got.order.has_value(), static_cast<int32_t>(o.kind), o.until, o.close, o.other_close, o.may_hold, o.low_parry, o.more_ways, o.late_free, o.plain, got.leaves, work.stage, work.waits,
                         work.began, work.meets};
-    Memory(b[1], true)(at, r);
+    if constexpr (std::is_same_v<Result, DiveResult>) {
+      const SaveRequest::Walk walk = got.walks.value_or(SaveRequest::Walk{});
+      DiveResult dives{r, got.hops_on, got.walks.has_value(), walk.towards, walk.look_at, work.waits_there, work.way};
+      Memory(b[1], true)(at, dives);
+    } else {
+      Memory(b[1], true)(at, r);
+    }
   }
 }
+void run_save_request(Blocks b) { run_requests<SaveRequestResult>(b); }
+void run_penalty_dive(Blocks b) { run_requests<DiveResult>(b); }
 // The answers that save_decision_check.py has made up, in its order.
 class MadeUpWays final : public SaveWays {
  public:
   static constexpr int32_t kTable = 8;
   int32_t last_ = -1, thorough_ = 0;   // of the look
+  float asked_there_ = -1;             // of the way to where he guessed
   bool planned_ = false;
   explicit MadeUpWays(Packed& in, bool planned) : planned_(planned) {
     const auto number = [&] { return in.next<int32_t>(); };
@@ -2135,6 +2293,7 @@ class MadeUpWays final : public SaveWays {
   bool makeshift(int32_t last) override { return *at(2 * kTable + last % kTable) != 0; }
   bool sees_off(bool late, int32_t frame) override { return *at((late ? 4 : 3) * kTable + frame % kTable) != 0; }
   bool picks_up() override { return picks_up_; }
+  bool has_it_there(float way) override { return asked_there_ = way, *at(5 * kTable) != 0; }
 
  private:
   SavePlan plan_;
@@ -2149,12 +2308,14 @@ struct SaveDecisionResult {
   int32_t task, frame, close, other_close, loose, hurried, beaten, beaten_from, first, third, slows, caught_fast, weighed, last, thorough;
   Vec3 at;
 };
-void run_save_decision(Blocks b) {
+struct KeeperPenaltyResult { SaveDecisionResult decides; PenaltyGuess guess; uint32_t random; float asked_there; };
+// `penalty`: with what else he has to know at one, after the answers.
+void run_decisions(Blocks b, bool penalty) {
   Packed in(b[0]);
   const auto number = [&] { return in.next<int32_t>(); };
   const auto flag = [&] { return in.next<int32_t>() != 0; };
   const PitchMeasures pitch = pitch_measures(b[2]);
-  for (size_t at = 0; at < b[1].size; at += sizeof(SaveDecisionResult)) {
+  for (size_t at = 0; at < b[1].size; at += penalty ? sizeof(KeeperPenaltyResult) : sizeof(SaveDecisionResult)) {
     KeeperDecision d;
     d.task = static_cast<KeeperTask>(number()), d.frame = number(), d.close = flag(), d.other_close = flag(), d.loose = flag(), d.hurried = flag(), d.beaten = flag(), d.beaten_from = number();
     d.late.late_free = flag(), d.late.other_close = flag(), d.slows = number(), d.caught_fast = flag(), d.weighed = flag();
@@ -2172,11 +2333,25 @@ void run_save_decision(Blocks b) {
     for (auto& side : board.arrivals) for (Arrival& a : side) a = in.next<Arrival>();
     MadeUpWays ways(in, planned);
     for (int i = 0; i < BallPath::kPoints; ++i) path.points[static_cast<size_t>(i)].position = i < 80 ? in.next<Vec3>() : path.points[79].position;
-    decide_save(v, ways, d);
+    KeeperPenaltyResult p{};
+    if (penalty) {
+      KeeperMindView mind{.asks = v, .touch = {}};
+      mind.touch.kind = number(), mind.touch.frame = number(), mind.touch.restart = number(), board.frame = number(), board.restart.taker = number();
+      const bool helped = flag();
+      MatchRandom random{in.next<uint32_t>()};
+      p.guess = in.next<PenaltyGuess>();
+      decide_at_penalty(mind, helped, ways, p.guess, random, d);
+      p.random = random.state, p.asked_there = ways.asked_there_;
+    } else {
+      decide_save(v, ways, d);
+    }
     SaveDecisionResult r{static_cast<int32_t>(d.task), d.frame, d.close, d.other_close, d.loose, d.hurried, d.beaten, d.beaten_from, d.late.late_free, d.late.other_close, d.slows, d.caught_fast, d.weighed, ways.last_, ways.thorough_, d.late.at};
-    Memory(b[1], true)(at, r);
+    if (penalty) p.decides = r, Memory(b[1], true)(at, p);
+    else Memory(b[1], true)(at, r);
   }
 }
+void run_save_decision(Blocks b) { run_decisions(b, false); }
+void run_keeper_penalty(Blocks b) { run_decisions(b, true); }
 struct KeeperMindResult {
   int32_t task, beaten, beaten_from, begun, one_height, only_low, only_high, holds_line, comes_out, chosen, planned, came, penalties;
   float waits;
@@ -2295,6 +2470,7 @@ void run_keeper_place(Blocks b) {
     runs.frames = in.next<float>();
     MatchRandom random{in.next<uint32_t>()};
     PlaceMemory m = in.next<PlaceMemory>();
+    of.board.staged = flag(), of.board.restart.kind = number(), of.board.restart.side = number(), of.board.restart.taker = number(), v.touch.restart = number();
     const KeeperPlaceOrder o = keep_place(v, runs, m, random);
     KeeperPlaceResult r{m, o.target, o.look_at, o.pace, o.action, o.corners, o.corner, runs.asked, keeper_bearing(v, o.target), keeper_bearing(v, o.target, true), left_alone(v, next, dribble), random.state};
     Memory(b[1], true)(at, r);
@@ -2801,7 +2977,8 @@ void run_ball_plans(Blocks b) {
 struct ReadyResult {
   ReadyMemory memory;
   int32_t goes_on;
-  ReadyOrder order;
+  Vec3 target, looks_at;
+  int32_t frames, stands;
 };
 void run_keeper_ready(Blocks b) {
   Packed in(b[0]);
@@ -2815,8 +2992,9 @@ void run_keeper_ready(Blocks b) {
     const auto player = in.next<int32_t>();
     const auto side = in.next<float>();
     ReadyResult r{.memory = in.next<ReadyMemory>()};
-    const auto order = get_ready(of.board, player, side, r.memory);
-    r.goes_on = order.has_value(), r.order = order.value_or(ReadyOrder{});
+    of.board.restart.kind = in.next<int32_t>(), of.board.restart.taker = in.next<int32_t>(), of.board.staged = in.next<int32_t>() != 0;
+    const auto guess = in.next<PenaltyGuess>();
+    if (const auto order = get_ready(of.board, player, side, guess, r.memory)) r.goes_on = 1, r.target = order->target, r.looks_at = order->looks_at, r.frames = order->frames, r.stands = order->stands;
     Memory(b[1], true)(at, r);
   }
 }
@@ -3185,6 +3363,7 @@ const std::map<std::string, Entry> kFunctions{
        Memory(all[6], false)(28, area), Memory(all[6], false)(20, goal_area);
        return crosses_from_wing(l.pitch, l.kicker, l.receiver, l.target, l.path, area, goal_area);
      }); }}},
+    {"kick_bend", {7, run_kick_bend}},
     {"pass_rise", {15, run_pass_rise}},
     {"receive_speed", {15, run_receive_speed}},
     {"ground_pass", {15, run_ground_pass}},
@@ -3216,9 +3395,11 @@ const std::map<std::string, Entry> kFunctions{
     {"stances", {2, run_stances}},
     {"possession", {2, run_possession}}, {"side_with_ball", {2, run_side_with_ball}}, {"next_play", {2, run_next_play}}, {"ease_off", {2, run_ease_off}}, {"clearance_way", {3, run_clearance_way}}, {"keeper_after_catch", {3, run_keeper_after_catch}}, {"keeper_by_stick", {3, run_keeper_by_stick}}, {"keeper_in_area", {3, run_keeper_in_area}}, {"keeper_sends", {5, run_keeper_sends}}, {"keeper_claim", {2, run_keeper_claim}}, {"keeper_ready", {3, run_keeper_ready}}, {"ball_meeting", {3, run_ball_meeting}}, {"ball_plans", {2, run_ball_plans}},
     {"judge", {3, run_judge}},
-    {"tackle", {3, run_tackle}},
+    {"tackle", {3, run_tackle}}, {"pressed_tackle", {3, run_pressed_tackle}},
     {"slide", {3, run_slide}},
     {"slide_aim", {2, run_slide_aim}},
+    {"self_tackle", {5, run_self_tackle}},
+    {"dodge_aside", {3, run_dodge_aside}},
     {"tackle_touch", {3, run_tackle_touch}},
     {"slide_touch", {2, run_slide_touch}},
     {"dodge", {4, run_dodge}},
@@ -3233,11 +3414,12 @@ const std::map<std::string, Entry> kFunctions{
     {"save_flags", {3, run_save_flags}},
     {"save_rules", {3, run_save_rules}},
     {"save_hands", {2, run_save_hands}},
+    {"penalty_aim", {2, run_penalty_aim}}, {"penalty_stand", {2, run_penalty_stand}}, {"penalty_strike", {2, run_penalty_strike}},
     {"save_kick", {2, run_save_kick}},
     {"save_touch", {2, run_save_touch}},
     {"let_go", {2, run_let_go}},
     {"save_search", {3, run_save_search}},
-    {"ball_pick_up", {2, run_ball_pick_up}}, {"save_trial", {4, run_save_trial}}, {"save_block", {4, run_save_block}}, {"save_late_block", {4, run_save_late_block}}, {"save_clear", {4, run_save_clear}}, {"save_judge", {4, run_save_judge}}, {"save_later", {4, run_save_later}}, {"keeper_run", {3, run_keeper_run}}, {"save_decision", {3, run_save_decision}}, {"save_ways", {4, run_save_ways}}, {"save_request", {4, run_save_request}}, {"keeper_mind", {3, run_keeper_mind}}, {"keeper_work", {3, run_keeper_work}}, {"way_plan", {2, run_way_plan}}, {"keeper_place", {3, run_keeper_place}}, {"keeper_out", {3, run_keeper_out}}, {"keeper_press", {3, run_keeper_press}}, {"keeper_reaction", {4, run_keeper_reaction}}, {"hands_law", {3, run_hands_law}},
+    {"ball_pick_up", {2, run_ball_pick_up}}, {"save_trial", {4, run_save_trial}}, {"save_block", {4, run_save_block}}, {"save_late_block", {4, run_save_late_block}}, {"save_clear", {4, run_save_clear}}, {"save_judge", {4, run_save_judge}}, {"save_later", {4, run_save_later}}, {"keeper_run", {3, run_keeper_run}}, {"save_decision", {3, run_save_decision}}, {"keeper_penalty", {3, run_keeper_penalty}}, {"save_ways", {4, run_save_ways}}, {"save_request", {4, run_save_request}}, {"penalty_dive", {4, run_penalty_dive}}, {"keeper_mind", {3, run_keeper_mind}}, {"keeper_work", {3, run_keeper_work}}, {"way_plan", {2, run_way_plan}}, {"keeper_place", {3, run_keeper_place}}, {"keeper_out", {3, run_keeper_out}}, {"keeper_press", {3, run_keeper_press}}, {"keeper_reaction", {4, run_keeper_reaction}}, {"hands_law", {3, run_hands_law}},
     {"save_start", {3, run_save_start}},
     {"press", {4, run_press}},
     {"duel_start", {2, run_duel_start}},

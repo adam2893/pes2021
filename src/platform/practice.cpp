@@ -2,6 +2,7 @@
 
 #include "formats/afp/afp.h"
 #include "match/keeper_play.h"
+#include "match/player_frame_penalty.h"
 #include "pc/exe_tables.h"
 
 namespace pes::platform {
@@ -87,6 +88,17 @@ void Practice::place_ball(const Vec3& place, bool his) {
   ground_.place_ball(*state_, place);
 }
 
+void Practice::place_penalty() {
+  constexpr float kAhead = 90.0f, kOut = 270.0f;
+  const PlayerTraits taker = traits_[kPlayer];
+  const Vec3 ball{kPitch.penalty_mark_x, kBallRadius, 0};
+  const PenaltyStand stand = penalty_stand(animation_, taker_of(taker), taker.size(), ball, kAhead);
+  place_player({stand.place.x, 0, stand.place.z}, stand.facing);
+  state_->actions[kPlayer].kind = kWaitsAtPenalty;
+  if (plays(kKeeper)) place_keeper({kPitch.goal.line, 0, 0}, kOut, PlayerTraits{traits_[kKeeper]});
+  place_ball(ball);
+}
+
 PlayerFrame Practice::frame_for_one(const Pad& pad, PlayerOrder* order) {
   const PlayerFrame played = keeper_has_ball() ? frame({}, order, &pad) : frame(pad, order);
   for (const int player : {kPlayer, kKeeper}) state_->commands[static_cast<size_t>(player)].buttons_before = pad.buttons;   // a button that is still held when the ball changes hands is no new press
@@ -97,6 +109,9 @@ PlayerFrame Practice::frame(const Pad& pad, PlayerOrder* order, const Pad* secon
   begin_frame(*state_);
   MoveMatch match = match_;
   match.frame = match.phase_frames = static_cast<int32_t>(state_->frame);
+  if (const int32_t does = state_->actions[kPlayer].kind; does == kWaitsAtPenalty || (does == kPenalty && state_->control.touch_player != kPlayer))
+    match.phase = 3, match.restart = kPenaltyRestart, match.restart_side = 0, match.taker = kPlayer;
+  else if (state_->control.touch_restart != 0) match.phase_frames = match.frame - state_->control.touch_frame + 1;   // play began with that touch
   settle_possession(*state_, match, setting_);
   look_ahead(*state_, traits_, match, setting_);
   std::array<PlayerDecision, 22> decisions;
@@ -117,7 +132,7 @@ PlayerFrame Practice::frame(const Pad& pad, PlayerOrder* order, const Pad* secon
   renew_plans(*state_, traits_, match, setting_);
   if (order) *order = decisions[kPlayer].order;
   settle_side(*state_, match);
-  settle_claims(*state_, traits_, match, setting_);
+  settle_claims(*state_, match, setting_);
   *published_ = *state_;
   const PlayerContacts contacts(*published_, traits_, match, setting_);
   PlayersInTurn turns(*state_);

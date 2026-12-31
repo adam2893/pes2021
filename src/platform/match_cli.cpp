@@ -11,6 +11,7 @@
 #include "match/kick_choice.h"
 #include "match/match_frame.h"
 #include "match/pitch_math.h"
+#include "match/player_frame_penalty.h"
 #include "match/restart_aim.h"
 #include "practice.h"
 #include "vfs/vfs.h"
@@ -149,6 +150,7 @@ void set_up(Practice& practice, const Controlled& c) {
   practice.place_player(c.place, c.facing);
   if (c.keeper) practice.place_keeper(*c.keeper, kOut, c.keeper_traits);
   practice.place_ball(c.ball, c.with_ball);
+  if (c.penalty) practice.place_penalty();
 }
 
 Controlled parse_control(const std::string& path) {
@@ -178,7 +180,8 @@ Controlled parse_control(const std::string& path) {
   Words words{{"player", [&] { vec(c.place); }}, {"facing", [&] { line >> c.facing; }}, {"ball", [&] { vec(c.ball); }}, {"seed", [&] { line >> c.seed; }},
                           {"keeper", [&] { vec(c.keeper.emplace()); }}, {"keeping", [&] { KeeperAbilities& k = c.keeper_traits.keeping; small(k.ability_22), k.ability_34 = k.ability_35 = k.sure = k.quick = k.ability_22; }},
                           {"height", [&] { line >> c.traits.height, r.body = c.traits.height / 180.0f; }}, {"speed", [&] { small(r.speed), a.speed = r.speed; }},
-                          {"acceleration", [&] { small(r.acceleration), a.acceleration = r.acceleration; }}, {"with_ball", [&] { c.with_ball = true; }},
+                          {"acceleration", [&] { small(r.acceleration), a.acceleration = r.acceleration; }}, {"with_ball", [&] { c.with_ball = true; }}, {"penalty", [&] { c.penalty = true; }}, {"penalty_style", [&] { line >> c.traits.penalty_style; }}, {"place_kicking", [&] { small(c.traits.place_kicking); }},
+                         
                           {"dribbling", [&] { small(a.dribbling); }}, {"tight_possession", [&] { small(a.tight_possession); }}, {"ball_control", [&] { small(a.control); }},
                           {"weak_foot", [&] { small(a.weak_foot), kicking.weak_foot = a.weak_foot; }}, {"weak_foot_use", [&] { small(a.weak_foot_use); }}, {"left_footed", [&] { a.left_footed = kicking.left_footed = true; }}, {"energy", [&] { small(r.energy), r.short_energy = r.energy; }}, {"simple_skill_moves", [&] { c.traits.skill_controls = 1; }},
                           {"at", [&] { line >> frame; }}, {"stick", stick(0)}, {"second_stick", stick(1)}, {"reset", [&] { c.resets.insert(frame); }}, {"hold", button(true)}, {"release", button(false)},
@@ -210,7 +213,7 @@ int steer(const std::string& data_dir, const std::string& path) {
     std::printf("%4d  %4.1f km/h %3.0f  %8.3f %8.3f  %5.2f  %6.2f  %2d %2d %4d | %8.3f %6.3f %8.3f  %5.1f%s%s", frame, order.move.kmh,
                 order.move.speed ? direction(motion.position_before, order.move.target) : 0.0f, motion.position.x, motion.position.z,
                 kmh_from(level(motion.position, motion.position_before), Practice::kRate), motion.facing, action.kind,
-                action.kind == 4 ? static_cast<int>(action.dribble.step) : action.kind == 7 ? static_cast<int>(action.trap.step_now) : action.kind == 18 ? static_cast<int>(action.skill.step) : is_open_play_kick(action.kind) ? static_cast<int>(action.kick.step) : static_cast<int>(motion.state), motion.clip, ball.x, ball.y, ball.z,
+                action.kind == 4 ? static_cast<int>(action.dribble.step) : action.kind == 7 ? static_cast<int>(action.trap.step_now) : action.kind == 18 ? static_cast<int>(action.skill.step) : is_open_play_kick(action.kind) || takes_penalty(action.kind) ? static_cast<int>(action.kick.step) : static_cast<int>(motion.state), motion.clip, ball.x, ball.y, ball.z,
                 3.6f * math::length(state.ball.now.velocity), played.touches ? "  touch" : "", played.missing ? "  NOT PORTED" : "");
     if (c.keeper) {
       const PlayerMovement& his = state.motion[Practice::kKeeper];

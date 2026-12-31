@@ -292,7 +292,6 @@ void SaveFrame::plays_on(int32_t last, int32_t left) {
 }
 
 // 0x1407706A0
-// shortcut: after a penalty (slice E) he lies as after any other shot.
 void SaveFrame::lies(std::optional<int32_t>& next) {
   if (save_.waits > 0) {
     --save_.waits;
@@ -305,10 +304,10 @@ void SaveFrame::lies(std::optional<int32_t>& next) {
   const float belly = on_pitch_at(body_.stance.belly).y;
   const int32_t end = ending();
   const auto cancels = info_.cancels.of(clip);
-  bool early = match.phase == 1 || (match.phase == 2 && !save_.hurries);
+  bool early = match.phase == 1 || save_.is_to_play || (match.phase == 2 && !save_.hurries);
   if (within(clip, 1366, 1368) && (match.pitch.penalty_area_x + 0.3f > std::fabs(motion_.position.x) || std::fabs(motion_.position.z) > match.pitch.penalty_area_half_width - 0.3f)) early = false;
   if (order_.move.kind == 17 && (within(clip, 1985, 1987) || within(clip, 2008, 2010))) early = false;
-  if (match.phase == 1 && clip == 1986 && turned(order_.move.target - motion_.position, against(motion_.facing)).z > 2.0f) early = false;
+  if (match.phase == 1 && !save_.is_to_play && clip == 1986 && turned(order_.move.target - motion_.position, against(motion_.facing)).z > 2.0f) early = false;
   if (within(clip, 2050, 2051) && (cancels.size() < 2 || now > cancel(clip, 1) || angle(motion_.facing, out_of_goal()) > 120.0f)) early = false;
   if (end == 5 && (size_ * 0.5f > s_.head.y || size_ * 0.7f > belly || clip == 1618 || clip == 1375)) early = false;
   if (down && match.phase != 2 && within(clip, 1978, 1980) && order_.move.speed == kInHurry && angle(to(order_.move.target), math::direction_degrees(mean_step(body_, 1))) < 30.0f) early = false;
@@ -320,7 +319,7 @@ void SaveFrame::lies(std::optional<int32_t>& next) {
     const bool at_second = one_of(clip, {402, 2023}) || bumped || (catches && !save_.hurries && !down);
     // Somebody else of his side is there first, and the others are far.
     const bool not_his = first_in_line(state_, team_of(s_.player)) != s_.player && match.touch_frame + static_cast<int32_t>(rate_) / 2 <= match.frame && opponent_time() > 2 * static_cast<int32_t>(rate_);
-    if (within(clip, 1988, 1991) || one_of(clip, {1350, 2011}) || match.phase == 2 || (catches && !down && holds) || not_his) save_.in_peace = true;
+    if (within(clip, 1988, 1991) || one_of(clip, {1350, 2011}) || match.phase == 2 || (match.touch_restart != kPenaltyRestart && ((catches && !down && holds) || not_his))) save_.in_peace = true;
     if (cancels.size() == 1 || (!cancels.empty() && !at_second && !save_.in_peace)) last = cancel(clip, 0);
     else if (!cancels.empty()) last = cancel(clip, at_second ? 1 : cancels.size() - 1);
     if (clip == 1657) last -= part_of_second(4);

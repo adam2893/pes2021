@@ -57,6 +57,7 @@ struct KeeperPlaceView {
     int32_t kind = 0, side = 2, frame = 0;
     Vec3 place;
     bool his = false;
+    int32_t restart = 0;
   } touch;                                   // the last one of the match, KeeperMindView::touch
   bool beaten = false;                       // KeeperDecision::beaten
   int32_t beaten_from = 0;

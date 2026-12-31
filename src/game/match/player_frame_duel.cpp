@@ -46,7 +46,7 @@ DuelFrame::DuelFrame(MatchState& state, const PlayerOrder& order, const PlayerTr
   situation_.half_length = s_.match.pitch.goal.line, situation_.half_width = s_.match.pitch.half_width, situation_.half_goal = s_.match.pitch.goal.half_width;
 }
 
-DuelBody duel_body(const MatchState& state, const PlayerOrder& order, const MoveSituation& around, const PlayerSetting& setting, int32_t player) {
+DuelBody duel_body(const MatchState& state, const MoveSituation& around, const PlayerSetting& setting, int32_t player) {
   const size_t p = static_cast<size_t>(player);
   const PlayerMovement& motion = state.motion[p];
   const PlayerAction& action = state.actions[p];
@@ -54,13 +54,12 @@ DuelBody duel_body(const MatchState& state, const PlayerOrder& order, const Move
   const ContactMemory& contact = state.contacts[p];
   DuelBody b;
   static_cast<TackleBody&>(b) = tackle_body(state, around, setting, player);
-  if (player == around.player) b.work = order.move.kind;
   b.player = player, b.before = action.before, b.duel_step = action.duel.step, b.kind = action.kind == kTackles ? action.tackle.kind : 0;
   b.ball_use = around.players[p].ball_use;
   b.closed_frames = action.duel.held_frames - action.since_duel, b.close_frames = action.duel.held_frames;
   b.physical_contact = setting.builds[p].physical;
   b.mirrored = motion.mirrored;
-  const float size = setting.builds[p].size;
+  const float size = setting.builds[p].size();
   b.falls = staggers_or_falls(action.kind);
   b.chest_up = body.stance.head.y > size && body.stance.belly.y > size * 0.5f;
   b.in_contact = contact.pushed != 0;
@@ -71,7 +70,7 @@ DuelBody duel_body(const MatchState& state, const PlayerOrder& order, const Move
   const auto joint = [&](const Vec3& in_body) { return motion.position + math::turned(in_body, motion.facing); };
   b.right_foot = joint(body.stance.right_foot), b.left_foot = joint(body.stance.left_foot), b.hand = joint(body.stance.right_hand), b.other_hand = joint(body.stance.left_hand);
   b.belly = joint(body.stance.belly);
-  b.target = player == around.player ? order.move.target : action.target;
+  b.target = action.target;
   return b;
 }
 

@@ -1,13 +1,14 @@
 // What a goalkeeper can do about the ball: the answers that his decision (save_decision.h) asks for.
 // Source: PES2021.exe 1.01.00, 0x14058F220 (fast ball), 0x14058F430 (holds it), 0x140586A10 (timing), 0x14058EC10 (snaps), 0x140587A60 (loose ball), 0x140506BA0 (sees it off).
 // fidelity: exact against the original functions run in the emulation oracle, with made-up situations (save_ways_check.py). The blocks and the kicks have their own files,
-// save_block.h, save_late_block.h and save_clear.h.
+// save_block.h, save_late_block.h and save_clear.h; the dive at a penalty is in save_dive.h.
 #pragma once
 
 #include <optional>
 
 #include "match/save_block.h"
 #include "match/save_clear.h"
+#include "match/save_dive.h"
 #include "match/save_late_block.h"
 
 namespace pes::match {
@@ -32,6 +33,7 @@ class KeeperWays final : public SaveWays {
   bool makeshift(int32_t) override { return judge_makeshift(s, v, kick_); }
   bool sees_off(bool late, int32_t frame) override;
   bool picks_up() override { return picks_up_; }
+  bool has_it_there(float way) override { return meets_on_dive(s, v, way, true).has_value(); }
 
   Beaten beaten() const { return plan_ ? Beaten{plan_->beaten, plan_->beaten_from} : v.beaten_before; }   // by his last look
 

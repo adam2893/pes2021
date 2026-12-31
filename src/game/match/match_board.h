@@ -11,6 +11,7 @@
 #include "match/kept_distances.h"
 #include "match/pitch_math.h"
 #include "match/pitch_measures.h"
+#include "match/pitch_view.h"
 
 namespace pes::match {
 
@@ -27,7 +28,8 @@ struct BoardPlayer {
   int32_t row = -1;                // the kind's own number for how he does it
   int32_t played = 0, touch = 0;   // match frames of it: now, and at its touch (0: it has none)
   bool touched = false;            // it has met the ball
-  bool lies = false;               // state 1 of action 21 (meaning probable)
+  bool in_net = false;             // he has stopped himself at the net of a goal and still leans in it
+  bool has_way = false;            // his last order sends him somewhere
   int32_t work = 0;                // his decision of the last frame, the original's numbers (KeeperTask names a goalkeeper's)
   int32_t height_cm = 180, jump = 40;
   Vec3 looks_at;                   // what he watches
@@ -57,6 +59,8 @@ struct Arrival {
   float frames = 0;                // until he can have the ball
 };
 
+inline constexpr int32_t kPenaltyRestart = 6;   // MatchBoard::Restart::kind
+
 struct MatchBoard {
   const BallPath& ball;
   const PitchMeasures& pitch;
@@ -70,7 +74,13 @@ struct MatchBoard {
   std::array<float, 2> last_line{};  // where the last man of each side but the goalkeeper stands, as x
   int32_t phase = 1;               // of the match, the original's numbers: 1 the ball is in play
   int32_t frame = 0;               // of the match
+  struct Restart {
+    int32_t kind = 0, side = 2;    // of the last one, or the one that the match is at; the side that has it
+    int32_t taker = kNoPlayer;
+  } restart;
+  bool staged = false;             // MoveMatch::staged
 
+  bool penalty_to_come() const { return staged || (phase == 3 && restart.kind == kPenaltyRestart); }
   std::span<const BoardPlayer, 11> opponents_of(int32_t player) const { return std::span(players).subspan(side_of(player) == 0 ? 11 : 0).first<11>(); }
   const std::array<Arrival, 11>& others_of(int32_t player) const { return arrivals[static_cast<size_t>(1 - side_of(player))]; }   // the opponents', the first one first
   // Frames until he can have the ball; 0 for somebody who is on no list.
@@ -83,10 +93,14 @@ struct MatchBoard {
 struct MatchState;
 struct MoveMatch;
 struct PlayerSetting;
-struct PlayerTraits;
 // The board at the beginning of a frame. Somebody who does not play stands far away and never comes to the ball.
 // shortcut: what a player has touched is told by the last touch alone.
-MatchBoard board_of(const MatchState& state, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting);
+MatchBoard board_of(const MatchState& state, const MoveMatch& match, const PlayerSetting& setting);
+// The lines of a side across the pitch. 0x14045BFE0, for the offside line 0x14045CF30.
+// shortcut: his shoulders are not counted for the offside line (the original adds two points of the chest); needed with the offside rule of slice E.
+TeamLines lines_of(const MatchState& state, const MoveMatch& match, size_t side);
+// Somebody, of either side, stands where the ball comes to him, and gets up to it before it comes that far. 0x140A4FF30
+bool somebody_between(const MatchBoard& board, int32_t player);
 // The three of a side nearest to the ball, the nearest first.
 std::array<int32_t, 3> nearest_to_ball(const MatchBoard& board, int32_t side);
 

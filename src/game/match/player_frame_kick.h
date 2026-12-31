@@ -31,6 +31,8 @@ class KickFrame {
   int32_t end();
   // A goalkeeper plays the ball out of his hands, as his KickMemory has it, with this number of the movement's touches.
   void plays_from_hands(const FromHands& hands, int32_t touch);
+  // The strike of a penalty, with its error. False: his foot does not reach the ball.
+  bool takes_penalty();
 
  private:
   void look();   // brings the view up to date with what the kick has changed

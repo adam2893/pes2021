@@ -5,6 +5,7 @@
 
 #include "match/ball_contacts.h"
 #include "match/body_height.h"
+#include "match/kick_bend.h"
 #include "match/kick_choice.h"
 #include "match/player_move_rules.h"
 #include "math/ramp.h"
@@ -243,7 +244,7 @@ KickSituation judge_kick(const KickOrder& order, const PlayerMovement& p, const 
   k.asked_speed = c.wish.asked_speed;
   if (body_part(k.ball.y, s.height / 180.0f) >= 2) k.length *= 0.8f;
   k.receiver = c.wish.receiver;
-  k.bend = c.wish.asked_bend == 0 || c.wish.asked_bend == 5 ? view.bend : c.wish.asked_bend;
+  k.bend = c.wish.asked_bend == 0 || c.wish.asked_bend == 5 ? static_cast<int32_t>(kick_bend(view, p, {k.aim, k.wish, k.cross, c.wish.low_cross, k.receiver})) : c.wish.asked_bend;
   if (view.pushed_from) k.pushed = true, k.push_side = math::turn(p.facing, direction(p.position, *view.pushed_from));
   k.squeezed = !k.in_run && std::fabs(k.opponent_turn) > 60.0f && (s.action == 72 || k.pushed || k.opponent_distance < 1.0f);
   k.first_frame = view.first_frame;

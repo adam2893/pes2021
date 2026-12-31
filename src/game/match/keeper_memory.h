@@ -42,13 +42,13 @@ struct KeeperPlay {
   int32_t worked = static_cast<int32_t>(KeeperTask::keeps_place), weighed = false;   // `task` and KeeperDecision::weighed as the last frame left them
   int32_t claims = false;                    // he goes for the ball, and his side leaves it to him: claims_ball()
   int32_t thought = 0;                       // the frame in which he last thought; 0: never
-  int32_t behind_line = 0;                   // KeeperSight::behind_line
   // The last order: he goes on with it in frames in which he does not think.
   int32_t action = 2;
   MoveOrder move;
   PlaceMemory place;                         // of the work that keeps his place,
   int32_t lets_past = false;                 // of his saving run (saving_run()),
   ReadyMemory ready;                         // of getting ready for a shot,
+  PenaltyGuess penalty;                      // of a penalty,
   KeeperPressMemory press;                   // and of the work that goes for the ball,
   int32_t lets_come = false;                 // which last let it come to him
   Beaten beaten;                             // SaveJudgeView::beaten_before
@@ -59,7 +59,7 @@ struct KeeperPlay {
   int32_t side_had = 2, side_frames = 0;     // which side the ball counts for (BallHistory::side), and for how many frames
   MatchRandom decides;                       // the random numbers of his decisions
 };
-static_assert(sizeof(KeeperMemory) == sizeof(SavingRun) + 6 * sizeof(int32_t) && sizeof(KeeperDecision) == 13 * sizeof(int32_t) + sizeof(Vec3) && sizeof(SaveWork) == 5 * sizeof(int32_t) + sizeof(Vec3));
-static_assert(sizeof(KeeperPlay) == sizeof(HandsAllowed) + sizeof(KeeperMemory) + sizeof(KeeperDecision) + sizeof(SaveWork) + 16 * sizeof(int32_t) + sizeof(KeptKick) + sizeof(HandsAsked) + sizeof(MoveOrder) + sizeof(PlaceMemory) + sizeof(ReadyMemory) + sizeof(KeeperPressMemory) + sizeof(WayPlan) + sizeof(Vec3) + sizeof(MatchRandom));
+static_assert(sizeof(KeeperMemory) == sizeof(SavingRun) + 6 * sizeof(int32_t) && sizeof(KeeperDecision) == 13 * sizeof(int32_t) + sizeof(Vec3) && sizeof(SaveWork) == 6 * sizeof(int32_t) + sizeof(float) + sizeof(Vec3));
+static_assert(sizeof(KeeperPlay) == sizeof(PenaltyGuess) + sizeof(HandsAllowed) + sizeof(KeeperMemory) + sizeof(KeeperDecision) + sizeof(SaveWork) + 15 * sizeof(int32_t) + sizeof(KeptKick) + sizeof(HandsAsked) + sizeof(MoveOrder) + sizeof(PlaceMemory) + sizeof(ReadyMemory) + sizeof(KeeperPressMemory) + sizeof(WayPlan) + sizeof(Vec3) + sizeof(MatchRandom));
 
 }  // namespace pes::match

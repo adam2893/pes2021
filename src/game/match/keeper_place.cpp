@@ -21,10 +21,10 @@ using math::ramp_down;
 using math::ramp_up;
 
 constexpr int32_t kRuns = 2, kWatches = 3;                       // KeeperPlaceOrder::action
-constexpr int32_t kTraps = 7, kShoots = 10, kBlocksKick = 14, kSkill = 18;   // BoardPlayer::action
+constexpr int32_t kTraps = 7, kShoots = 10, kBlocksKick = 14, kSkill = 18, kTakesPenalty = 54;   // BoardPlayer::action
 constexpr int32_t kHead = 10;                                    // BoardPlayer::limb
 constexpr int32_t kNear = 10;                                    // PlaceMemory::mode
-constexpr int32_t kOpponentHas = 1, kOwnSideHas = 2, kAlone = 3; // PlaceMemory::rule
+constexpr int32_t kOpponentHas = 1, kOwnSideHas = 2, kAlone = 3, kPenalty = 6;   // PlaceMemory::rule
 constexpr float kNever = 250.0f;                                 // a time of arrival
 constexpr float kBallBehindLine = kBallRadius * 3.0f;
 
@@ -54,6 +54,7 @@ class Placing {
   float from_goal(const Vec3& place) const { return level_squared(place, goal()); }
   Vec3 goal() const { return {-side * pitch.goal.line, 0.0f, 0.0f}; }
   bool in_play() const { return b.phase == 1; }
+  bool against_penalty() const { return b.staged || (!in_play() && b.restart.side != side_of(v.player) && b.restart.kind == kPenaltyRestart); }   // it is still to be taken
   bool own_side(int32_t player) const { return side_of(player) == side_of(v.player); }
   const BoardPlayer& player(int32_t p) const { return b.players[static_cast<size_t>(p)]; }
   const Arrival& first() const { return b.arrivals[static_cast<size_t>(side_of(v.player))][0]; }
@@ -103,7 +104,7 @@ class Placing {
   int32_t action(const Vec3& target, int32_t pace);
   void finish(KeeperPlaceOrder& o) const;
   void bend(KeeperPlaceOrder& o) const;
-  Vec3 looks_at() const;
+  Vec3 looks_at(const Vec3& target) const;
 
   const KeeperPlaceView& v;
   const MatchBoard& b;
@@ -461,6 +462,7 @@ Vec3 Placing::after_save(Vec3 place) {
     if (m.turned != 0 || level_squared(he.place, place) <= 2.25f) return he.place;
     if (angle(to_ball, aside) > 135.0f) m.turned = 1;
     if (v.touch.his && static_cast<float>(b.frame - v.touch.frame) < static_cast<float>(frames) * 0.1f) m.turned = 0;
+    if (v.touch.restart == kPenaltyRestart && v.touch.side != 2) m.turned = 1;
     if (he.touch != 0 && he.played < he.touch) m.turned = 0;
     const bool beside_post = std::fabs(he.place.x) > pitch.goal.line && std::fabs(std::fabs(he.place.z) - pitch.goal.half_width) < 1.0f;
     return from_here(beside_post || !in_play() ? attack : aside, 5.0f);
@@ -484,6 +486,16 @@ Vec3 Placing::after_save(Vec3 place) {
 }
 
 Vec3 Placing::place() {
+  const Vec3 on_line{sign(ball().x) * pitch.goal.line, 0.0f, 0.0f};
+  if (!in_play() && b.restart.side != side_of(v.player)) {   // shortcut: only a penalty of the restarts, or a scene, where he stays (the others with slice E)
+    if (b.staged) return he.place;
+    if (b.restart.kind == kPenaltyRestart) return m.rule = kPenalty, on_line;
+  }
+  if (b.restart.side != side_of(v.player) && (v.touch.restart == kPenaltyRestart || b.staged)) {
+    Vec3 out = on_line;
+    keep_before_line(out, 0.5f);
+    return b.staged ? out : after_save(out);
+  }
   Vec3 out = v.alone ? alone() : v.side_has ? own_side_has() : opponent_has();
   keep_before_line(out, 0.5f);
   return after_save(out);
@@ -559,7 +571,7 @@ int32_t Placing::pace_far(const Vec3& target) const {
 // 0x1409E1500
 int32_t Placing::pace(const Vec3& target) {
   if (b.phase == 2) return 1;
-  const bool near = !v.side_has && (v.alone || (from_ball_squared() < 400.0f && std::sqrt(b.kept.goal_squared(v.player, -side)) < 20.0f));
+  const bool near = !v.side_has && (v.alone || b.staged || (from_ball_squared() < 400.0f && std::sqrt(b.kept.goal_squared(v.player, -side)) < 20.0f));
   if (near) m.mode = kNear;
   if (near) return std::max(pace_near(target), 1);
   int32_t out = pace_far(target);
@@ -671,9 +683,14 @@ void Placing::bend(KeeperPlaceOrder& o) const {
 }
 
 // 0x1409DA6C0
-Vec3 Placing::looks_at() const {
+Vec3 Placing::looks_at(const Vec3& target) const {
   const auto ahead = [&](float way) { Vec3 out = he.place; go_on(out, way, 10.0f); return out; };
   const float to_ball = direction(he.place, ball()), from_ball = b.kept.metres(v.player);
+  const int32_t own = side_of(v.player);
+  if ((b.staged && b.restart.side != own) || (v.touch.restart == kPenaltyRestart && v.touch.side != own)) {
+    const Vec3 mark{sign(he.place.x) * pitch.penalty_mark_x, 0.0f, 0.0f};
+    return saves_or_picks_up(he.action) && own_kmh() < 5.0f && level(he.place, target) > 1.0f ? ahead(turned_towards(he.facing, direction(he.place, target), 20.0f)) : mark;
+  }
   if (saves_or_picks_up(he.action)) {
     if (is_player(b.next)) return b.next_place;
     const Vec3& later = ball(frames / 2);
@@ -709,6 +726,10 @@ KeeperPlaceOrder Placing::frame() {
   m.mode = 1;
   KeeperPlaceOrder o;
   o.target = place();
+  if (against_penalty()) {
+    o.pace = pace(o.target), o.action = kWatches, o.look_at = looks_at(o.target);
+    return o;
+  }
   if (level(o.target, behind) > level(ball(), behind)) {
     const float way = direction(behind, o.target), metres = level(ball(), behind);
     o.target = behind, go_on(o.target, way, metres);
@@ -717,7 +738,7 @@ KeeperPlaceOrder Placing::frame() {
   o.action = action(o.target, o.pace);
   finish(o);
   bend(o);
-  o.look_at = looks_at();
+  o.look_at = looks_at(o.target);
   return o;
 }
 
@@ -732,8 +753,19 @@ int32_t keeper_bearing(const KeeperPlaceView& v, const Vec3& target, bool saving
   const bool owned = is_player(b.owner), own = owned && side_of(b.owner) == side_of(v.player);
   const float up = v.attack_side * he.place.x;
   float far = level_squared(he.place, ball);
-  if (saving_run && angle(math::direction_degrees(he.expected), he.facing) > 150.0f) return 6;   // he goes backwards
-  if (!v.side_has || static_cast<float>(v.side_frames) <= b.rate) {
+  const bool taken = is_player(b.restart.taker), theirs = taken && side_of(b.restart.taker) != side_of(v.player);
+  const BoardPlayer& taker = b.players[taken ? static_cast<size_t>(b.restart.taker) : 0];
+  if (b.penalty_to_come()) return (taken ? side_of(b.restart.taker) : 0) == side_of(v.player) ? 6 : taken && taker.action == kTakesPenalty ? 4 : 5;   // nobody counts for the first team
+  bool as_own = false;   // as if his side had had the ball for long
+  if (b.restart.kind != 0) {
+    const int32_t a = taker.action;
+    const bool kicks = a == 31 || a == 32 || a == 33 || a == 35 || a == 36 || a == 50;
+    if (!taken || (theirs && b.restart.kind != 3 && !(kicks && static_cast<float>(taker.played) + b.rate > static_cast<float>(taker.touch)))) return 2;
+    as_own = !theirs || b.restart.kind == 3;
+  } else if (saving_run && angle(math::direction_degrees(he.expected), he.facing) > 150.0f) {
+    return 6;   // he goes backwards
+  }
+  if (!as_own && (b.restart.kind != 0 || !v.side_has || static_cast<float>(v.side_frames) <= b.rate)) {
     if (b.ball.point(static_cast<int32_t>(b.rate) / 8).position.y > 3.0f || up > -b.pitch.penalty_area_x || std::fabs(he.place.z) > b.pitch.penalty_area_half_width || !v.hands || ball.y > 4.0f) return 2;
     if (v.alone && ((owned && far <= 225.0f) || far <= 49.0f)) return 4;
     if (far <= 64.0f) {

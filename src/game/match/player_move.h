@@ -162,7 +162,9 @@ struct MoveMatch {
   int32_t phase = 1;          // 1 in play, 2 and 3 around a restart
   int32_t frame = 0;
   int32_t phase_frames = 0;   // since the phase began
-  int32_t restart = 0;        // kind
+  int32_t restart = 0;        // kind of the last one, or of the one that the match is at,
+  int32_t restart_side = 2;   // whose it is,
+  int32_t taker = 255;        // and who takes it
   int32_t scene = 0;
   bool restart_waits = false;
   bool wet = false;
@@ -177,6 +179,7 @@ struct MoveMatch {
   float ball_way = 0;           // the direction of the ball's flight
   Vec3 ball_velocity;           // metres per second
   int32_t touch_kind = 0, touch_player = 255, touch_frame = 0;  // the last touch of the ball
+  int32_t touch_restart = 0;    // the kind of restart that it was; 0: none
   Vec3 touch_velocity;          // of the ball at that touch; before or after it is not established
   std::array<int32_t, 2> goalkeepers = {255, 255};  // of both teams; 255: nobody
 };

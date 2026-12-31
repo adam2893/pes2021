@@ -23,6 +23,7 @@ struct Controlled {
   Vec3 place, ball{0, kBallRadius, 0};
   float facing = 0;
   bool with_ball = false;
+  bool penalty = false;         // instead of the places above
   std::optional<Vec3> keeper;   // the goalkeeper of the goal at the end x > 0; without the line nobody keeps it
   PlayerTraits traits{.runner = {.speed = 75, .acceleration = 75, .defence = 60},
                       .with_ball = {.dribbling = 75, .tight_possession = 75, .control = 75, .speed = 75, .acceleration = 75, .physical = 70, .weak_foot_use = 1, .weak_foot = 1},

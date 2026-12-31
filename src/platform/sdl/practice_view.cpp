@@ -64,6 +64,8 @@ const char* name_of(int32_t action) {
     case 9: return "passes along the ground";
     case 10: return "shoots";
     case 18: return "skill move";
+    case 53: return "waits at the penalty mark";
+    case 54: return "takes the penalty";
     default: return "?";
   }
 }

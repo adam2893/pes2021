@@ -218,6 +218,46 @@ void saved_shot(Practice& empty, Practice& first, Practice& second, const MatchS
   CHECK(equal == kFrames && saving > 5 && goal && !let_in && (touch == kCatch) == holds && touch != 0);
 }
 
+// A penalty as in a recorded match (night1_05, frames 7,059 to 7,258): the same taker, aim and power. He waits, runs up and strikes at the same places in the same movements, and the goalkeeper gets
+// ready as long before the touch as the recorded one. He throws himself once, and does not change his mind on the way.
+void penalty(const std::string& data) {
+  struct Seen { int32_t since, clip; Vec3 place; };   // frames since he began the kick
+  static constexpr std::array<Seen, 5> kRecorded{{{0, 2927, {35.078f, 0, -2.359f}}, {120, 2927, {37.107f, 0, -1.665f}}, {151, 2927, {39.215f, 0, -1.042f}},
+                                                   {169, 2390, {41.039f, 0, -0.834f}}, {190, 2390, {42.308f, 0, -0.640f}}}};
+  constexpr int32_t kWaits = 53, kKick = 54, kGetsReady = 71, kDives = 58, kWaiting = 2914, kTouch = 171, kReadyBefore = 14;
+  constexpr float kNear = 0.002f;   // metres
+  const Controlled c = parse_control(std::string(SOURCE_DIR) + "/docs/me/penalty-example.txt");
+  Practice p(data, c.traits, c.seed);
+  set_up(p, c);
+  const MatchState& s = p.state();
+  Pad pad;
+  int32_t began = -1, ready = -1, touch = -1, dives = 0, before = 0;
+  float apart = 0;
+  size_t next = 0;
+  for (int32_t frame = 0; frame < c.frames; ++frame) {
+    if (const auto now = c.pads.find(frame); now != c.pads.end()) pad = now->second;
+    if (began < 0 && frame > 0) CHECK(s.actions[Practice::kPlayer].kind == kWaits && s.motion[Practice::kPlayer].clip == kWaiting);
+    p.frame(pad);
+    const int32_t keeper = s.actions[Practice::kKeeper].kind;
+    if (began < 0 && s.actions[Practice::kPlayer].kind == kKick) began = frame;
+    if (ready < 0 && keeper == kGetsReady) ready = frame;
+    if (touch < 0 && s.control.touch_player == Practice::kPlayer) {
+      touch = frame;
+      CHECK(s.control.touch_restart == kPenaltyRestart);
+    }
+    if (before != keeper) dives += keeper == kDives, before = keeper;
+    if (began >= 0 && next < kRecorded.size() && frame - began == kRecorded[next].since) {
+      const PlayerMovement& his = s.motion[Practice::kPlayer];
+      apart = std::max(apart, length(his.position - kRecorded[next].place));
+      CHECK(his.clip == kRecorded[next].clip);
+      ++next;
+    }
+  }
+  std::printf("penalty: touch %d frames after he began, goalkeeper ready %d before it, dives %d times, places at most %.1f mm from the recorded ones\n", touch - began, touch - ready, dives,
+              static_cast<double>(apart * 1000.0f));
+  CHECK(next == kRecorded.size() && apart < kNear && touch - began == kTouch && touch - ready == kReadyBefore && dives == 1);
+}
+
 // A ball that lies a step before him: he bends down by himself and has it in his hands. Put back while he bends down the scene goes on bit for bit.
 void loose_ball(Practice& first, Practice& second, const MatchState& fresh) {
   constexpr int32_t kPicksUp = 69;
@@ -281,7 +321,7 @@ void from_his_hands(Practice& first, Practice& second, const MatchState& fresh, 
 }
 
 // The opponent holds the press button and nothing else while the player runs off with the ball or stands with it: he comes by himself, and a duel for the
-// ball begins if the player moves; before a standing one he waits. Put back in the middle of it the scene goes on bit for bit.
+// ball begins if the player moves, or he tackles by himself, as in the recorded scenes pt_a and pt_b; before a standing one he waits. Put back in the middle of it the scene goes on bit for bit.
 constexpr uint32_t kContested = 6;   // a seed with which a duel begins when he presses from the front; with most a leg knocks the ball away first
 void pressing(const std::string& data, float from, bool sprints, bool dribbles, uint32_t seed = Controlled{}.seed) {
   const Controlled c;
@@ -295,7 +335,7 @@ void pressing(const std::string& data, float from, bool sprints, bool dribbles, 
   }
   auto snapshot = std::make_unique<MatchState>();
   constexpr int kFrames = 360;
-  int equal = 0, dueling = 0, begins = 0, other = 0;
+  int equal = 0, dueling = 0, begins = 0, other = 0, tackling = 0;
   float nearest = 8.0f;
   for (int frame = 0; frame < kFrames; ++frame) {
     const MatchState& s = first.state();
@@ -303,10 +343,13 @@ void pressing(const std::string& data, float from, bool sprints, bool dribbles, 
     if (dribbles) mine.sticks[0] = {0, 0.6f};
     his.buttons = static_cast<uint32_t>(Pad::press) | (sprints ? static_cast<uint32_t>(Pad::sprint) : 0u);
     nearest = std::min(nearest, level(s.motion[Practice::kPlayer].position, s.motion[Practice::kOpponent].position));
-    const bool duels = s.actions[Practice::kOpponent].kind == 72;
+    const int32_t kind = s.actions[Practice::kOpponent].kind;
+    const bool duels = kind == 72;
+    tackling += kind == 13;
     other += s.actions[Practice::kPlayer].kind == 72;
     if (duels && begins == 0) begins = frame;
-    if (duels && ++dueling == 6) {
+    dueling += duels;
+    if ((duels || kind == 13) && dueling + tackling == 6) {
       *snapshot = second.state();
       for (int i = 0; i < kAstray; ++i) second.frame(his, nullptr, &mine);
       CHECK(checksum(second.state()) != checksum(*snapshot));
@@ -315,13 +358,13 @@ void pressing(const std::string& data, float from, bool sprints, bool dribbles, 
     first.frame(mine, nullptr, &his), second.frame(mine, nullptr, &his);
     equal += checksum(first.state()) == checksum(second.state());
   }
-  std::printf("pressing from %.0f degrees, %s, the player %s: %d frames equal, comes to %.2f m, duel from frame %d, %d frames of it, the player %d\n", from, sprints ? "sprinting" : "running",
-              dribbles ? "dribbles" : "stands", equal, nearest, begins, dueling, other);
-  CHECK(equal == kFrames && nearest < 1.0f && (dueling > 6) == dribbles);
+  std::printf("pressing from %.0f degrees, %s, the player %s: %d frames equal, comes to %.2f m, duel from frame %d, %d frames of it, the player %d, %d in a tackle\n", from, sprints ? "sprinting" : "running",
+              dribbles ? "dribbles" : "stands", equal, nearest, begins, dueling, other, tackling);
+  CHECK(equal == kFrames && nearest < 1.0f && (dueling + tackling > 6) == dribbles);
 }
 
 // The opponent runs up to the player, who has the ball, and presses twice `apart` metres before him, or once for a slide. The movement either brings his foot to the ball, which then leaves the
-// player, or he misses it, or runs into a player who comes towards him and falls; afterwards he goes on. If his body meets the ball before he begins or in his first four frames he runs on (0x14078CE90). The player may get out of his way. Put back in the middle of the tackle the scene goes on
+// player, or he misses it, or runs into a player who comes towards him and falls; afterwards he goes on. If his body meets the ball before he begins or in his first four frames he runs on (0x14078CE90). Who runs up to slide may tackle by himself before the button. The player may get out of his way. Put back in the middle of the tackle the scene goes on
 // bit for bit.
 int dodges = 0;   // begun in all of them
 bool tackle(Practice& first, Practice& second, const MatchState& fresh, float from, float apart, bool dribbles, bool slides) {
@@ -336,7 +379,7 @@ bool tackle(Practice& first, Practice& second, const MatchState& fresh, float fr
   }
   auto snapshot = std::make_unique<MatchState>();
   int equal = 0, tackling = 0, won = 0, pressed = 0, after = 0, fell = 0, dodging = 0;
-  bool brushed = false;
+  bool brushed = false, by_himself = false;
   constexpr int kFrames = 360;
   for (int frame = 0; frame < kFrames; ++frame) {
     const MatchState& s = first.state();
@@ -355,6 +398,7 @@ bool tackle(Practice& first, Practice& second, const MatchState& fresh, float fr
       second.restore(*snapshot);
     }
     const bool down = kind == 16 || kind == 17;
+    by_himself |= slides && kind == 13 && tackling == 0;
     brushed |= tackling < 5 && s.control.touch_player == Practice::kOpponent && s.control.touch_kind == 13;
     after += tackling > 0 && !in_it && !down, fell += down;
     const PlayerAction& own = s.actions[Practice::kPlayer];
@@ -368,10 +412,10 @@ bool tackle(Practice& first, Practice& second, const MatchState& fresh, float fr
       CHECK(first.state().control.touch_player == Practice::kOpponent && length(first.state().ball.now.velocity) > 0.05f);
     }
   }
-  std::printf("%s from %.0f degrees, %.1f m, %s: %d frames equal, %d in the tackle, ball %s, then %d frames on his way, %d off his feet, the other one %d in a dodge\n", slides ? "slide" : "tackle", from, apart, dribbles ? "dribbled at" : "standing", equal, tackling,
-              won != 0 ? "won" : "missed", after, fell, dodging);
+  std::printf("%s from %.0f degrees, %.1f m, %s: %d frames equal, %d in the tackle, ball %s, then %d frames on his way, %d off his feet, the other one %d in a dodge%s\n", slides ? "slide" : "tackle", from, apart, dribbles ? "dribbled at" : "standing", equal, tackling,
+              won != 0 ? "won" : "missed", after, fell, dodging, by_himself ? ", tackles by himself first" : "");
   CHECK(dodging < kFrames);
-  CHECK(equal == kFrames && (tackling > 15 || fell > 0 || brushed) && (after + fell > 20 || (brushed && tackling == 0)));
+  CHECK(equal == kFrames && (by_himself || tackling > 15 || fell > 0 || brushed) && (by_himself || after + fell > 20 || (brushed && tackling == 0)));
   return won != 0;
 }
 // The player kicks from the feet towards the goal, 22 m away; the opponent, whom nobody steers, stands `apart` metres away, `from` degrees off that way. Returns the frames after the start of the kick at which he
@@ -434,7 +478,8 @@ void stops_with_ball(Practice& first, Practice& second, const MatchState& fresh,
 int main() {
   const char* data = std::getenv("PES_DATA");
   if (data == nullptr) return std::puts("skipped: PES_DATA is not set"), 77;
-  for (const char* name : {"control", "dribble", "trap", "shoot", "skill"}) scene(data, name);
+  for (const char* name : {"control", "dribble", "trap", "shoot", "skill", "penalty"}) scene(data, name);
+  penalty(data);
   meeting(data, 0, false, false), meeting(data, 0, true, false), meeting(data, 90, true, false);
   const int stumbles = meeting(data, 0, false, true) + meeting(data, 0, true, true) + meeting(data, 90, true, true);
   CHECK(stumbles > 0 && stumbles < 3);   // whoever has the ball may be pushed off his feet, or a leg knocks it away first

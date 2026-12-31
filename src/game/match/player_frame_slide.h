@@ -14,6 +14,10 @@ namespace pes::match {
 constexpr int32_t kSlides = 11, kSlidesAndKeepsBall = 12;   // PlayerAction::kind
 constexpr bool slides(int32_t action) { return action == kSlides || action == kSlidesAndKeepsBall; }
 
+SlideOpponent seen_as_opponent(const MatchState& state, const MoveSituation& around, const PlayerSetting& setting, int32_t player);
+// The opponent who owns the ball or, with one that is nobody's, really goes for it (is_at_ball). `work`: MoveOrder::kind of the player who looks.
+int32_t opponent_at_ball(const MatchState& state, const MoveSituation& around, const PlayerSetting& setting, int32_t work);
+
 class SlideFrame {
  public:
   SlideFrame(MatchState& state, const PlayerTraits& traits, const MoveSituation& around, const PlayerSetting& setting);
@@ -25,7 +29,6 @@ class SlideFrame {
   PlayerFrame play(const PlayerOrder& order, std::optional<int32_t>& next);  // `next` as in TackleFrame
 
  private:
-  int32_t opponent_at_ball() const;
   int32_t frame_of(int32_t of_30) const { return anim::match_frames(of_30, 1.0f, s_.match.rate); }
   bool comes_past(int32_t frame) const;
   void get_up(const PlayerOrder& order, std::optional<int32_t>& next);

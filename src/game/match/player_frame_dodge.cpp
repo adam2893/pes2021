@@ -9,6 +9,7 @@
 #include "match/pitch_math.h"
 #include "match/player_contacts.h"
 #include "match/player_frame_duel.h"
+#include "match/player_move_rules.h"
 #include "match/player_frame_slide.h"
 
 namespace pes::match {
@@ -16,16 +17,14 @@ namespace {
 
 constexpr int32_t kMoves = 2, kDribbles = 4, kTraps = 7, kTackles = 13, kSkill = 18, kLeavesTheBall = 20;
 constexpr int32_t kPassesHim = 767, kPassesHimAside = 768;     // rows of the clip table: past an opponent who runs with the ball
+constexpr int32_t kNetRunning = 2067, kNet = 2068;             // the clips with his hands in the net,
+constexpr int32_t kOffNetRunning = 783, kOffNet = 785;         // and the rows of those that follow
+constexpr float kOnPitch = 52.5f;                              // metres
 constexpr float kNoticed = 3.0f;                               // metres
 constexpr float kSharp = 60.0f;                                // degrees
 constexpr float kTurnsPerSecond = 150.0f, kMostSpin = 4.0f;    // degrees; the second in a frame
 constexpr float kFast = 25.0f;                                 // km/h
 
-constexpr bool one_of(int32_t v, std::initializer_list<int32_t> of) {
-  for (const int32_t o : of)
-    if (v == o) return true;
-  return false;
-}
 constexpr bool with_ball_at_feet(int32_t style) { return style == 5 || style == 9; }
 
 }  // namespace
@@ -63,13 +62,13 @@ DodgeBody DodgeFrame::body_of(int32_t player) const {
   const PlayerAction& action = state_.actions[p];
   const anim::MotionInfo& info = setting_.animation.info;
   DodgeBody b;
-  static_cast<DuelBody&>(b) = duel_body(state_, order_, s_, setting_, player);
+  static_cast<DuelBody&>(b) = duel_body(state_, s_, setting_, player);
   b.kick_way = action.dribble.asked_way;
   b.limb = limb_at_ball(info, motion, action.touch), b.reaches_out = reaches_out(info, motion, action, b.frame, s_.match.rate);
   if (const auto cancels = info.cancels.of(motion.clip); !cancels.empty())
     b.may_leave = anim::match_frames((action.kind == 14 ? cancels.back() : cancels.front()).frame, 1.0f, s_.match.rate);
   b.keeper = player == s_.match.goalkeepers[p < static_cast<size_t>(kPlayers) / 2 ? 0 : 1];
-  b.near_ground = near_ground(motion, state_.bodies[p], setting_.builds[p].size);
+  b.near_ground = near_ground(motion, state_.bodies[p], setting_.builds[p].size());
   b.head = motion.position + math::turned(state_.bodies[p].stance.head, motion.facing);
   b.aim = action.kind == kTackles ? action.tackle.aim : slides(action.kind) ? action.slide.aim : Vec3{};
   return b;
@@ -99,9 +98,31 @@ bool DodgeFrame::evades(int32_t player) {
   return chosen_.row != kNoDodgeRow && setting_.animation.choices.at(chosen_.row, kDodgeColumn).clip >= 0;
 }
 
+// The ball, a net, a post.
+bool DodgeFrame::goes_aside(int32_t work, bool guards) {
+  const float rate = s_.match.rate;
+  const bool ball = !guards && ball_comes_near(s_.kept, s_.ball, s_.player, rate), goal = !(s_.match.pitch.goal.line - 1.0f > std::fabs(motion_.position.x));
+  if (!ball && !goal) return false;
+  MatchBoard board = board_of(state_, s_.match, setting_);
+  board.players[static_cast<size_t>(s_.player)].work = work;
+  const size_t side = static_cast<size_t>(team_of(s_.player));
+  const BallHistory& history = state_.history;
+  const AsideSituation v{.board = board, .animation = setting_.animation, .player = s_.player, .from = {motion_.position, motion_.facing, mean_step(body_, 1), traits_.size(), rate}, .kmh = s_.kmh,
+                         .behind_line = action_.behind_line, .steered = traits_.help.by_user, .side = s_.attack_side, .goalkeeper = s_.match.goalkeepers[side], .possession = history.side,
+                         .first = state_.next_play.first[side], .had_ball = history.runs[0].owner, .penalty_taker = penalty_taker_at_ball(history),
+                         .touch = {s_.match.touch_kind, s_.match.touch_player, s_.match.touch_frame, ball && flies_into_goal(s_.ball, s_.match.pitch), state_.ball_report.published.kick.receiver}};
+  std::optional<Aside> found = ball ? lets_ball_pass(v) : std::nullopt;
+  if (!found && goal) found = stops_at_net(v);
+  if (!found && goal && !guards) found = rounds_post(v);
+  if (found) aside_ = AsidePlan{*found, start_aside(v, *found)};
+  return found.has_value();
+}
+
 // The nearest opponent, then the nearest of his own team.
-bool DodgeFrame::begins() {
-  if (!setting_.dodging.any() || action_.in_the_air || near_ground(motion_, body_, traits_.size()) || (action_.before == kDodge && action_.frames <= 1)) return false;
+bool DodgeFrame::begins(int32_t work, bool guards) {
+  if (action_.in_the_air || near_ground(motion_, body_, traits_.size()) || (action_.before == kDodge && action_.frames <= 1)) return false;
+  if (goes_aside(work, guards)) return true;
+  if (guards || !setting_.dodging.any()) return false;
   if (const MoveOpponent& him = s_.opponents.front(); on_pitch(him.player) && him.distance_squared <= kNoticed * kNoticed && evades(him.player)) return true;
   const int32_t mate = nearest_mate();
   return on_pitch(mate) && evades(mate);
@@ -141,15 +162,42 @@ void DodgeFrame::turn_and_glide(int32_t touch, bool out_of_ball_action) {
   asked_.glide = glide;
 }
 
+void DodgeFrame::begin_aside() {
+  const auto& [aside, start] = *aside_;
+  action_.dodge = {.style = aside.from, .step = aside.from == Aside::net ? 1 : 2, .turn = aside.from == Aside::post && start.spin ? start.spin->to : aside.turn};
+  action_.dribble.way_before_step = motion_.facing, action_.touch = 0;
+  motion_.clip = aside.clip, motion_.mirrored = aside.mirrored, motion_.play_speed = 1.0f;
+  asked_.clip = ClipStart{.clip = motion_.clip, .mirrored = motion_.mirrored, .fade = 0.2f, .speed = 1.0f};
+  asked_.glide = start.glide;
+  if (aside.from != Aside::post) asked_.spin = start.spin;
+  if (aside.from == Aside::ball) action_.parts.let_through(BallParts::kLegs), action_.parts.let_through(BallParts::kArms);
+  move_body(body_, motion_, asked_, false, performer_);
+}
+
+int32_t DodgeFrame::work() const {
+  static constexpr std::array<int32_t, 4> kWorks{14, 41, 11, 12};
+  return kWorks[static_cast<size_t>(aside_ ? aside_->aside.from : 0)];
+}
+
+// 0x140A08340: round a post to the ball, or back onto the pitch while the match rests.
+std::optional<Vec3> DodgeFrame::heads_for() const {
+  if (!aside_ || aside_->aside.from != Aside::post) return {};
+  if (s_.match.phase == 1) return s_.ball.point(0).position;
+  Vec3 out = motion_.position;
+  go(out, out.x <= 0.0f ? 90.0f : 270.0f, 20.0f);
+  return out;
+}
+
 // The caller has made it his action already.
 void DodgeFrame::begin() {
+  if (aside_) return begin_aside();
   const auto before = setting_.animation.info.touches.of(motion_.clip);
   const float rate = s_.match.rate;
   const bool touched = !before.empty() && s_.clip_frames >= anim::match_frames(before[std::min(static_cast<size_t>(action_.touch), before.size() - 1)].frame, 1.0f, rate);
   const int32_t row = row_at_start();
   if (with_ball_at_feet(chosen_.style) && s_.match.ball_owner == s_.player && s_.match.touch_player == s_.player) action_.parts.let_through(BallParts::kLegs);
   if (chosen_.style == 8) chosen_.mirrored = random_.below(1000) % 2 == 0;
-  action_.dodge_style = chosen_.style, action_.dribble.way_before_step = motion_.facing, action_.touch = 0;
+  action_.dodge = {.style = chosen_.style, .step = 2}, action_.dribble.way_before_step = motion_.facing, action_.touch = 0;
   motion_.clip = setting_.animation.choices.at(row, kDodgeColumn).clip, motion_.mirrored = chosen_.mirrored, motion_.play_speed = 1.0f;
   asked_.clip = ClipStart{.clip = motion_.clip, .mirrored = motion_.mirrored, .fade = 0.2f, .speed = 1.0f};
   const auto touches = setting_.animation.info.touches.of(motion_.clip);
@@ -165,35 +213,57 @@ std::optional<float> DodgeFrame::faces() const {
   const auto frame_of = [&](int32_t of_30) { return anim::match_frames(of_30, 1.0f, rate); };
   const auto touches = info.touches.of(motion_.clip);
   const bool played = s_.clip_frames > (touches.empty() ? 0 : frame_of(touches.front().frame));
-  if (!(action_.dodge_style == 8 || (with_ball_at_feet(action_.dodge_style) && played))) return motion_.facing;
+  if (!(action_.dodge.style == 8 || (with_ball_at_feet(action_.dodge.style) && played))) return motion_.facing;
   if (const auto jumps = info.jumps.of(motion_.clip); !jumps.empty() && s_.clip_frames >= frame_of(jumps.front().from) && s_.clip_frames <= frame_of(jumps.front().to) - frames_of(4.0f, rate)) return motion_.facing;
   if (level_squared(motion_.position, order_.move.target) <= 0.0001f) return motion_.facing;
   const float most = kTurnsPerSecond / rate;
   return math::wrapped_degrees(motion_.facing + std::clamp(math::turn(motion_.facing, direction(motion_.position, order_.move.target)), -most, most));
 }
 
+// He pushes himself off and turns to where it goes on; false: there is no movement for it.
+bool DodgeFrame::turns_off_net() {
+  if (motion_.clip != kNetRunning && motion_.clip != kNet) return false;
+  const anim::AnimationData& data = setting_.animation;
+  const int32_t row = motion_.clip == kNet ? kOffNet : kOffNetRunning;
+  motion_.clip = data.choices.at(row, closest_column(data.choices, row, std::fabs(action_.dodge.turn))).clip;
+  asked_.clip = ClipStart{.clip = motion_.clip, .mirrored = motion_.mirrored, .fade = 0.2f, .speed = 1.0f};
+  const anim::BodyTurn turn = data.info.turns.at(motion_.clip);
+  const auto frame_of = [&](int32_t of_30) { return anim::match_frames(of_30, 1.0f, s_.match.rate); };
+  asked_.spin = {.to = wrapped_sum(motion_.facing, math::wrapped_degrees(action_.dodge.turn)), .frames = frame_of(turn.to) - frame_of(turn.from)};
+  action_.dodge.step = 2;
+  return true;
+}
+
 void DodgeFrame::play(std::optional<int32_t>& next) {
   const anim::MotionInfo& info = setting_.animation.info;
-  if (s_.clip_frames >= anim::match_frames(info.ends.at(motion_.clip).blend_out, 1.0f, s_.match.rate)) next = kMoves;
-  else if (may_leave(kMoves)) next = s_.match.ball_owner == s_.player ? kDribbles : kMoves;
+  const float rate = s_.match.rate;
+  const auto frame_of = [&](int32_t of_30) { return anim::match_frames(of_30, 1.0f, rate); };
+  const bool in_net = action_.dodge.step == 1, over = s_.clip_frames >= frame_of(info.ends.at(motion_.clip).blend_out);
+  if (over && !(in_net && turns_off_net())) next = kMoves;
+  else if (!in_net && may_leave(kMoves)) next = s_.match.ball_owner == s_.player ? kDribbles : kMoves;
   if (next) action_.speed_class = end();
   if (next == kDribbles) return;   // the dribble moves him in this frame
   if (next) asked_.ends_action();
-  else asked_.facing = faces();
+  else if (const auto turns = info.turns.of(motion_.clip); action_.dodge.style == Aside::post && turns_late(motion_.clip) && !turns.empty() &&
+                                                          comes_past(frame_of(turns.front().from), seconds_played(body_, motion_.clip, performer_), motion_.play_speed, rate))
+    asked_.spin = {.to = action_.dodge.turn, .frames = frame_of(turns.front().to) - frame_of(turns.front().from)};
+  else if (!in_net) asked_.facing = faces();
   move_body(body_, motion_, asked_, false, performer_);
 }
 
 bool DodgeFrame::may_leave(int32_t action) const {
   const float rate = s_.match.rate;
-  if (is_open_play_kick(action) && action_.dodge_style == 7 && s_.ball.point(0).position.y > 2.0f) return true;   // 0x1407266B0
+  if (is_open_play_kick(action) && action_.dodge.style == 7 && s_.ball.point(0).position.y > 2.0f) return true;   // 0x1407266B0
   const auto cancels = setting_.animation.info.cancels.of(motion_.clip);
   if (cancels.empty()) return false;
-  const bool keeps_ball = with_ball_at_feet(action_.dodge_style), owner = s_.match.ball_owner == s_.player;
+  if (motion_.clip == 2276 && is_open_play_kick(action)) return true;
+  const bool keeps_ball = with_ball_at_feet(action_.dodge.style), owner = s_.match.ball_owner == s_.player;
   if (keeps_ball && action_.before >= 4 && action_.before <= 6 && !owner && !(s_.match.touch_player == s_.player && (s_.match.touch_kind == 6 || s_.match.touch_kind == 7)) &&
       had_ball_lately(state_.history, s_.player, 2 * static_cast<int32_t>(rate))) return false;
   if (s_.clip_frames < frames_of(4.0f, rate)) return false;
   bool lets_go = s_.clip_frames >= anim::match_frames(cancels.front().frame, 1.0f, rate);
   if (action_.before == kTackles) return lets_go;
+  if (motion_.clip >= 2063 && motion_.clip <= 2066) lets_go = std::fabs(motion_.position.x) < kOnPitch;   // round a post: as soon as he is on the pitch again
   if (one_of(motion_.clip, {25, 27, 29, 30})) {
     if (s_.kept.squared[static_cast<size_t>(s_.player)] > 1.0f && angle(motion_.facing, s_.kept.to_ball(s_.player)) > 90.0f) lets_go = s_.clip_frames >= anim::match_frames(cancels.back().frame, 1.0f, rate);
   } else if (one_of(motion_.clip, {2956, 2957, 2958})) {

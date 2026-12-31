@@ -9,7 +9,6 @@
 namespace pes::match {
 namespace {
 
-
 // The one with the ball or who gets it next; one of his own side does not count, then it is the opponent nearest to the ball.
 int32_t who_shoots(const MatchBoard& b, int32_t player) {
   if (is_player(b.owner)) return b.owner;
@@ -27,8 +26,20 @@ int32_t frames_left(const MatchBoard& b, int32_t player) {
 
 }  // namespace
 
-std::optional<ReadyOrder> get_ready(const MatchBoard& b, int32_t player, float attack_side, ReadyMemory& memory) {
+std::optional<ReadyOrder> get_ready(const MatchBoard& b, int32_t player, float attack_side, const PenaltyGuess& guess, ReadyMemory& memory) {
   const BoardPlayer& he = b.players[static_cast<size_t>(player)];
+  if (b.penalty_to_come()) {
+    constexpr int32_t kTakesPenalty = 54;
+    memory.begun = true;
+    if (is_player(b.restart.taker) && b.players[static_cast<size_t>(b.restart.taker)].action == kTakesPenalty) {
+      const BoardPlayer& taker = b.players[static_cast<size_t>(b.restart.taker)];
+      const auto rate = static_cast<int32_t>(b.rate);
+      ReadyOrder out{.target = he.place, .frames = 20 * rate / 48};
+      out.stands = taker.touch == 0 || (taker.touch >= taker.played && taker.touch - taker.played > 14 * rate / 48);
+      if (!out.stands && guess.towards.y > -0.5f) go(out.target, direction(he.place, guess.towards), 1.0f);
+      return out;
+    }
+  }
   const Vec3& ball = b.ball.point(0).position;
   ReadyOrder out{.frames = 20};
   if (memory.begun == 0) {

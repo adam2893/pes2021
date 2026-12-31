@@ -25,7 +25,14 @@ struct TackleConstants {
   int32_t near_cut = 0, middle_cut = 0, far_cut = 0, shoulder_cut = 0; // 60ths of a second left out at the start
   bool holds = false, shoulder_only = false, steps_far = false;
   float step_in_slide = 0;                               // metres to the side over the whole movement
+  // What holds back a player who would tackle by himself (self_tackle.h):
+  int32_t running = 2;                                   // 2: a steered player may do it out of a plain run; else, when he keeps his eyes on the ball, only at a pace that the next two allow
+  bool at_most_paces = false, at_second_pace = false;
+  float near_own_line = 0, deep = 0;                     // near the line of his last men and deep in his own half: how far off the opponent's touch has to be, 1 at the start of its movement, 0 at the touch
+  float front_slow = 0, front_fast = 0;                  // degrees off the opponent's front from which he may come, below 11 km/h of the other one and above
+  bool past_him = false;                                 // a good tackler also from further behind, if the ball is on his side
   float touch_seen = 0;                                  // share of an opponent's kick from which a pressing player reacts to where it goes
+  bool given() const { return front_slow > 0.0f; }       // without them nobody tackles by himself
 };
 TackleConstants decode_tackle_constants(std::span<const uint8_t> section);
 
@@ -76,10 +83,13 @@ struct Tackle {
   float spare = 0;                           // metres
 };
 
-// The frames that a ball must be away at least for him to tackle for it, by how fast he goes forward (`step`: metres in this frame). 0x14078E470 for the nearest class
-int32_t soonest_tackle(const Vec3& step, float facing, const TackleConstants& constants, float rate);
+// The frames that a ball must be away at least for him to tackle for it, by how fast he goes forward (`step`: metres in this frame) and by the class of the movement's distance. 0x14078E470
+int32_t soonest_tackle(const Vec3& step, float facing, const TackleConstants& constants, float rate, int32_t distance = 0);
 
 // Whether he gets there; without a movement that does, `tackle` holds the one that came closest.
 bool choose_tackle(const TackleSituation& situation, Tackle& tackle);
+// Whether he may begin one by himself while he presses: that, not from behind the other one, with nobody in between and not for a ball that is too high for his feet. 0x1407902C0.
+// `sends_way`: where the other one's action sends the ball (SlideOpponent::goal_way); `somebody_between`: somebody gets to the ball before him (match_board.h).
+bool may_tackle_by_himself(const TackleSituation& situation, float sends_way, bool somebody_between, Tackle& tackle);
 
 }  // namespace pes::match

@@ -74,6 +74,8 @@ class Practice {
   void place_opponent(const Vec3& place, float facing, const PlayerTraits& traits);
   void place_keeper(const Vec3& place, float facing, const PlayerTraits& traits);
   void place_ball(const Vec3& place, bool his = false);
+  // The player waits at the penalty mark for the user's kick, and the goalkeeper, if there is one, on his line. From the touch on it is play as always.
+  void place_penalty();
   // `second`: the user of the other side. He steers the opponent, and the goalkeeper while that one has the ball.
   PlayerFrame frame(const Pad& pad, PlayerOrder* order = nullptr, const Pad* second = nullptr);
   // With one controller for both: it has the goalkeeper while the ball is his, and the player otherwise.

@@ -34,9 +34,11 @@ int32_t usual_time(const SlideAimSituation& s) {
   return anim::match_frames(s.animation.info.touches.at(clip).frame, slide_play_speed(s.ball_winning), s.rate);
 }
 
+}  // namespace
+
 // 0x1405BEBD0
-Vec3 meeting_place(const SlideAimSituation& s, int32_t time) {
-  Vec3 to = s.ball.point(time + 1).position;
+MeetingPlace meeting_with_ball(const MeetingView& s, int32_t time) {
+  MeetingPlace to{.at = s.ball.point(time + 1).position};
   if (s.opponent == nullptr || !s.ball_moves) return to;
   const SlideOpponent& him = *s.opponent;
   if (!(runs_with_ball(him.action) || him.action == kTakes) || him.touch == 0) return to;
@@ -45,13 +47,15 @@ Vec3 meeting_place(const SlideAimSituation& s, int32_t time) {
   const bool onward = him.action == kLongTouch && off <= 35.0f;
   if (until > 0 && until <= time && off > 22.5f) {
     if (!onward && s.touch_seen >= static_cast<float>(him.frame) / static_cast<float>(him.touch)) return to;
-    to = s.ball.point(until + 1).position;
-    go(to, way, (1.0f - static_cast<float>(until) / static_cast<float>(time)) * 0.2f);
+    to = {s.ball.point(until + 1).position, true};
+    go(to.at, way, (1.0f - static_cast<float>(until) / static_cast<float>(time)) * 0.2f);
   } else if (onward) {
-    go(to, way, 0.5f);
+    go(to.at, way, 0.5f), to.elsewhere = true;
   }
   return to;
 }
+
+namespace {
 
 // The ball is about to be played, or a kick is on its way: he slides into its line. 0x140973570
 void into_its_line(const SlideAimSituation& s, Vec3& aim) {
@@ -96,7 +100,7 @@ bool is_at_ball(const SlideOpponent& him, const Vec3& own_place, int32_t work, c
 }
 
 SlideAim aim_slide(const SlideAimSituation& s) {
-  SlideAim out{.place = meeting_place(s, usual_time(s))};
+  SlideAim out{.place = meeting_with_ball({.ball = s.ball, .ball_way = s.ball_way, .ball_moves = s.ball_moves, .opponent = s.opponent, .touch_seen = s.touch_seen}, usual_time(s)).at};
   if (s.player != nullptr) into_its_line(s, out.place);
   // Towards his own goal he does not send it on.
   out.keeps_ball = s.nobody && angle(direction(s.place, out.place), s.own_goal_way) <= 90.0f;

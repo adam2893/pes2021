@@ -53,6 +53,7 @@ struct BallControl {
   static constexpr int32_t kNoPart = 20;
   int32_t touch_part = kNoPart;   // touched_part() in the frame of the touch
   float touch_change = 0;    // of a ball that met something (kinds 10 to 14): how much slower or faster it became, km/h
+  int32_t touch_restart = 0; // the kind of restart that the touch was; 0: none
   float touch_turn = 0;      // of a touch that ends a movement of the table dribble with which he plays the ball aside: how far that turned the ball's way, 0 to 180 degrees
   bool held_by(int32_t player) const { return owner == player && touch_kind == kHeld; }   // in his hands
   static constexpr int32_t kHeld = 8;
@@ -61,7 +62,7 @@ struct BallControl {
 
 // Who has touched the ball and who has had it, newest first.
 struct BallHistory {
-  struct Touch { int32_t player = kNoPlayer, frame = 0, kind = 0; Vec3 place; float turn = 0; int32_t part = BallControl::kNoPart; };   // as in BallControl; where the ball then was
+  struct Touch { int32_t player = kNoPlayer, frame = 0, kind = 0; Vec3 place; float turn = 0; int32_t part = BallControl::kNoPart, restart = 0; };   // as in BallControl; where the ball then was
   struct Run { int32_t owner = kNoPlayer, frames = 0; };               // kNoPlayer: nobody; then the count begins anew with every kick
   std::array<Touch, 8> touches;
   std::array<Run, 5> runs;
@@ -154,6 +155,13 @@ struct DuelMemory {
 static_assert(sizeof(ArmReach) == 5 * sizeof(int32_t));
 static_assert(sizeof(DuelMemory) == 3 * sizeof(int32_t));
 
+struct DodgeMemory {
+  int32_t style = 11;            // Dodge::style or Aside::from of his last one
+  int32_t step = 0;              // 1: he has his hands in the net; 2: after that, and in every other one
+  float turn = 0;                // off the net: by how much; round a post: the direction he turns to
+};
+static_assert(sizeof(DodgeMemory) == 2 * sizeof(int32_t) + sizeof(float));
+
 // The action a player is in, beside how he moves.
 struct PlayerAction {
   int32_t kind = 2, before = 2;  // the original's numbers: 2 moves, 4 dribbles (5: across the ball's way), 7 takes the ball, 8 to 10 kick (KickAction), 11 and 12 slide, 13 tackles, 14 gets into the way of a kick, 16 staggers, 17 falls, 18 does a skill move, 56 to 61 saves (SaveKind), 21 dodges, 72 struggles for the ball (a duel)
@@ -162,7 +170,7 @@ struct PlayerAction {
   int32_t speed_class = 0;       // that the action before left him with (MoveSituation::speed_class)
   int32_t foot = 0;              // the foot that was next when the action before ended (MoveSituation::foot)
   int32_t touch = 0;             // number of the next touch in the present clip
-  int32_t dodge_style = 11;      // Dodge::style of his last one
+  DodgeMemory dodge;
   // Frames since he left a stagger or DribbleStep::close_step; a duel; a tackle; an action with the ball (7 to 10); a dodge. At most 255. 0x1406EB440
   int32_t since_stagger = 255, since_duel = 255, since_tackle = 255, since_ball_action = 255, since_dodge = 255;
   DribbleMemory dribble;
@@ -185,6 +193,7 @@ struct PlayerAction {
   Vec3 target;
   int32_t pace = 0;  // and how fast, 0 to 4 (MoveOrder::speed)
   int32_t in_the_air = false;    // is_in_the_air() when his frame began
+  int32_t behind_line = 0;       // behind_goal_line()
 };
 
 // What a user has pressed lately, for commands that take more than one frame.
@@ -243,7 +252,7 @@ static_assert(std::is_trivially_copyable_v<MatchState>);
 static_assert(sizeof(MatchState) == sizeof(uint32_t) + sizeof(Ball) + sizeof(Vec3) + 2 * sizeof(int32_t) + sizeof(BallPlace) + 2 * (sizeof(BallPath) + sizeof(BallReport)) + kPlayers * (sizeof(KickRecord) + sizeof(MatchRandom) + sizeof(PlayerMovement) + sizeof(PlayerBody) + sizeof(CommandMemory) + sizeof(PlayerAction) + sizeof(ContactMemory) + sizeof(Gaze) + sizeof(float) + sizeof(LimbMotion) + sizeof(BallPlan)) + 2 * sizeof(UserInput) + sizeof(BallControl) + sizeof(BallHistory) + sizeof(NextPlay) + sizeof(KeptDistances) + 2 * sizeof(KeeperPlay));
 static_assert(sizeof(LimbMotion) == 11 * 2 * sizeof(Vec3) + sizeof(float) + sizeof(int32_t));
 static_assert(sizeof(UserInput) == PadHistory::kFrames * (sizeof(uint32_t) + 4 * sizeof(float)) + 3 * sizeof(int32_t));
-static_assert(sizeof(Gaze) == 2 * (sizeof(int32_t) + sizeof(Vec3)) && sizeof(BallControl) == 5 * sizeof(int32_t) + 2 * sizeof(float) && sizeof(BallHistory) == 75 * sizeof(int32_t) && sizeof(NextPlay) == sizeof(Vec3) + 9 * sizeof(int32_t) && sizeof(PlayerAction) == sizeof(ArmReach) + sizeof(BallParts) + sizeof(SaveMemory) + sizeof(KeeperMovement) + sizeof(CaughtBall) + sizeof(ReleaseMemory) + 17 * sizeof(int32_t) + sizeof(Vec3) + sizeof(DribbleMemory) + sizeof(TableDribbleMemory) + sizeof(KickMemory) + sizeof(TrapMemory) + sizeof(SkillMemory) + sizeof(StaggerMemory) + sizeof(TackleMemory) + sizeof(SlideMemory) + sizeof(BlockMemory) + sizeof(DuelMemory));
+static_assert(sizeof(Gaze) == 2 * (sizeof(int32_t) + sizeof(Vec3)) && sizeof(BallControl) == 6 * sizeof(int32_t) + 2 * sizeof(float) && sizeof(BallHistory) == 83 * sizeof(int32_t) && sizeof(NextPlay) == sizeof(Vec3) + 9 * sizeof(int32_t) && sizeof(PlayerAction) == sizeof(DodgeMemory) + sizeof(ArmReach) + sizeof(BallParts) + sizeof(SaveMemory) + sizeof(KeeperMovement) + sizeof(CaughtBall) + sizeof(ReleaseMemory) + 17 * sizeof(int32_t) + sizeof(Vec3) + sizeof(DribbleMemory) + sizeof(TableDribbleMemory) + sizeof(KickMemory) + sizeof(TrapMemory) + sizeof(SkillMemory) + sizeof(StaggerMemory) + sizeof(TackleMemory) + sizeof(SlideMemory) + sizeof(BlockMemory) + sizeof(DuelMemory));
 
 // 64-bit FNV-1a over the bytes of the state. Equal states give equal numbers; -0 and 0 count as different, as they are to the original.
 uint64_t checksum(const MatchState& state);

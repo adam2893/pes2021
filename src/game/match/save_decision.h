@@ -5,6 +5,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 
 #include "match/match_board.h"
 #include "match/save_judge.h"
@@ -49,6 +50,7 @@ class SaveWays {
   virtual bool makeshift(int32_t last) = 0;
   virtual bool sees_off(bool late, int32_t frame) = 0;     // walks beside the ball until it is out
   virtual bool picks_up() = 0;
+  virtual bool has_it_there(float way) = 0;                // a penalty: he gets to the ball if he throws himself this way along his line, 0 or 180 degrees
 };
 
 // His decision, and what he remembers of it for the next frames. A new decision writes only what belongs to it.
@@ -83,6 +85,8 @@ struct SaveDecisionView {
   bool lets_come = false;                    // SaveJudgeView::lets_come
 };
 
+// When the ball crosses his goal line, a little before it near a post or beside the goal; none: it does not.
+std::optional<int32_t> crosses_line(const MatchBoard& b);
 // What becomes of `d` in this frame. `d.task` is what he has decided so far: none, presses or saving_move leave the choice open.
 void decide_save(const SaveDecisionView& v, SaveWays& ways, KeeperDecision& d);
 

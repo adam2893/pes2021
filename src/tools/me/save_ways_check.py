@@ -2,7 +2,7 @@
 """What a goalkeeper can do about the ball, question by question, against the original's functions, with made-up situations inside a frame of a match. Research tool (docs/me/slice-c.md).
 
 usage: save_ways_check.py <library> <exe> <image> <ucrtbase.img> <count> <seed> [<calls to write>]
-save_ways.h, KeeperWays: a later catch, going to meet somebody who comes with the ball, a loose ball, fast balls, whether he holds it, which save suits its speed, snapping under it, seeing it off.
+save_ways.h, KeeperWays: a later catch, going to meet somebody who comes with the ball, a loose ball, fast balls, whether he holds it, which save suits its speed, snapping under it, seeing it off, whether he has it on a side of his at a penalty.
 """
 from __future__ import annotations
 
@@ -18,10 +18,10 @@ from command_check import MatchFrames, compare, into_a_frame
 from save_check import KEEPER, MORE, SECTION, WORLD, f32, three
 from save_judge_check import BOARD, VIEW, Judge
 
-LATER, TACKLES, LOOSE, FAST, KEEPS, TIMING, SNAPS, SEES_OFF = 0x14058BD90, 0x140587F40, 0x140587A60, 0x14058F220, 0x14058F430, 0x140586A10, 0x14058EC10, 0x140506BA0
+LATER, TACKLES, LOOSE, FAST, KEEPS, TIMING, SNAPS, SEES_OFF, THERE = 0x14058BD90, 0x140587F40, 0x140587A60, 0x14058F220, 0x14058F430, 0x140586A10, 0x14058EC10, 0x140506BA0, 0x140590C90
 EXPECTED, IN_FRONT, NEAR_ANGLE = 0x140A6C8F0, 0x1406EA340, 23
 PLAYER = '10f11i'
-GIVEN, OUT = '<' + KEEPER[1:] + MORE + '3f' + BOARD + VIEW + '7i', '<15i'
+GIVEN, OUT = '<' + KEEPER[1:] + MORE + '3f' + BOARD + VIEW + '7i', '<16i'
 GAIT = struct.calcsize('<' + KEEPER[1:] + MORE + '3f' + BOARD) + 4 * 7   # in GIVEN: how fast he is sent
 
 
@@ -31,7 +31,7 @@ way = lambda p, q: f32(math.degrees(math.atan2(q[0] - p[0], q[2] - p[2])) % 360)
 class Ways(Judge):
     """And true lists of who is how far from whom, for the questions that go through them."""
 
-    flights = 'out', 'low', 'low', 'as made'
+    flights = 'out', 'low', 'low', 'as made', 'in'
 
     def __init__(self, m: MatchFrames, r: random.Random) -> None:
         super().__init__(m, r)
@@ -45,6 +45,7 @@ class Ways(Judge):
         s = self.make()
         scene, has = pick(self.flights), None
         if scene == 'out': self.goes_out(s)
+        if scene == 'in': self.goes_in(s)
         self.alone = r.random() < (0.85 if scene == 'low' else 0.6)
         if self.alone:
             for p in s['others'][flip(0.5):]: put(self.data(p) + 1372, '3f', *self.away(s['place']))
@@ -110,6 +111,15 @@ class Ways(Judge):
         place = three(-side * (half - r.uniform(0, 5)), 0, r.uniform(-9, 9))
         self.stands(s, start, end, flies, place, pick((way(place, start), 90 if side > 0 else 270, 270 if side > 0 else 90)) + r.uniform(-12, 12))
 
+    def goes_in(self, s: dict) -> None:
+        """A shot into the goal that is slow enough for a penalty's question, and he stands on the line."""
+        r, pick, side = self.r, self.r.choice, s['side']
+        half, post = self.half
+        place = three(-side * (half - pick((r.uniform(0, 0.6), r.uniform(0, 3)))), 0, r.uniform(-1, 1) * pick((0.5, 0.5, post)))
+        start, kmh = (-side * (half - pick((11, r.uniform(2, 11)))), 0.11, r.uniform(-1, 1) * pick((0.2, 4))), r.uniform(30, 75)
+        end = -side * half, r.uniform(0.11, 2.4), r.uniform(-1, 1) * (post + 0.3)
+        self.stands(s, start, end, max(2, round(math.dist(start, end) / (kmh / 3.6) * self.bodies.rate)), place, (90 if side < 0 else 270) + r.uniform(-1, 1) * pick((5, 30)))
+
     def comes_low(self, s: dict) -> int | None:
         """A low ball rolls to him or past him; an opponent may have it, who is returned."""
         r, pick, side = self.r, self.r.choice, s['side']
@@ -172,7 +182,9 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
         put(out + 8, 'h', 0)
         got += [ask(SNAPS, out, out + 8, k.circumstances, out + 109), whole(out), whole(out + 8, 'h')]
         got += [ask(SEES_OFF, k.circumstances, late, frame)]
-        for name, at in (('later', 0), ('beaten', 2), ('tackle', 3), ('loose', 5), ('fast', 7), ('holds', 8), ('snap', 11), ('sees off', 14)): seen[name] += got[at]
+        m.mu.reg_write(UC_X86_REG_XMM2, struct.unpack('<I', struct.pack('<f', 180 * late))[0])
+        got += [ask(THERE, k.circumstances, 0, 0, out + 120, out + 124, 1)]
+        for name, at in (('later', 0), ('beaten', 2), ('tackle', 3), ('loose', 5), ('fast', 7), ('holds', 8), ('snap', 11), ('sees off', 14), ('has it there', 15)): seen[name] += got[at]
         seen['tackle not yet'] += not got[3] and got[4] >= 0; seen['snap not yet'] += not got[11] and got[12] >= 0; seen[f'suits {got[9]}'] += 1; seen['waits'] += got[10] > 0
         frames.append((given, struct.pack(OUT, *got)))
     print(dict(sorted(seen.items())))

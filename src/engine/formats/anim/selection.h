@@ -43,11 +43,11 @@ class KickRows {
 };
 
 // Derivationdatatable: the movements that single players, or all with the same chosen free kick style, have in place of the common one. The file has six lists of
-// fixed length without a header; which one is asked depends on the action. Kicks in open play ask `lofted` by the player and `set_kick` by the style; the
+// fixed length without a header; which one is asked depends on the action. Kicks in open play ask `lofted` by the player and `set_kick` by the style, penalties `penalty` by both; the
 // other lists are read, their use is not established.
 class PersonalClips {
  public:
-  enum class List : uint8_t { first, set_kick, third, lofted, fifth, sixth };
+  enum class List : uint8_t { first, set_kick, third, lofted, penalty, sixth };
   PersonalClips() = default;
   explicit PersonalClips(std::span<const uint8_t> file);
   // The clip to play instead of `clip`; `clip` itself when there is none. `player`: his number in the game's data, not 0.

@@ -41,7 +41,7 @@ bool is_in_the_air(const anim::MotionInfo& info, const PlayerMovement& motion, c
   constexpr int32_t kStyle = 9;   // Dodge::style, the only one in which the clip counts
   const int32_t kind = action.by_table ? kTableDribble : action.kind;
   if (kind == 0 || (kind >= 2 && kind <= 3) || kind == 5 || kind == 6 || slides(kind) || kind == 73 || kind == 74 || (kind >= 87 && kind <= 89)) return false;
-  if (kind == kDodges && action.dodge_style != kStyle) return false;
+  if (kind == kDodges && action.dodge.style != kStyle) return false;
   if (staggers_or_falls(kind)) return action.stagger.place == 2 || action.stagger.place == 3;
   const auto jumps = info.jumps.of(motion.clip);
   return !jumps.empty() && anim::match_frames(jumps.front().from, 1.0f, rate) <= frame && frame <= anim::match_frames(jumps.front().to, 1.0f, rate);

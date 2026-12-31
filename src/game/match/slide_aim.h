@@ -24,6 +24,20 @@ struct SlideOpponent {
 // Whether an opponent, who owns the ball or is his team's nearest, really is at it: he goes for it, or is as near to it as the one who asks. work: PlayerData +1488
 bool is_at_ball(const SlideOpponent& him, const Vec3& own_place, int32_t work, const BallPath& ball, float rate);
 
+// Where a movement that takes some time meets the ball: on its way, or where an opponent is about to send it.
+struct MeetingPlace {
+  Vec3 at;
+  bool elsewhere = false;                       // he plays it away before
+};
+struct MeetingView {
+  const BallPath& ball;
+  float ball_way = 0;                           // direction of its flight
+  bool ball_moves = true;
+  const SlideOpponent* opponent = nullptr;      // the opponent who owns the ball, or is_at_ball()
+  float touch_seen = 0;                         // TackleConstants
+};
+MeetingPlace meeting_with_ball(const MeetingView& view, int32_t frames);
+
 struct SlideAimSituation {
   const anim::AnimationData& animation;
   const BallPath& ball;

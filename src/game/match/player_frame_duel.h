@@ -11,8 +11,8 @@
 
 namespace pes::match {
 
-// A player as his opponent in a duel sees him; `around`: of the one who acts, `order`: his.
-DuelBody duel_body(const MatchState& state, const PlayerOrder& order, const MoveSituation& around, const PlayerSetting& setting, int32_t player);
+// A player as his opponent in a duel sees him; `around`: of the one who acts.
+DuelBody duel_body(const MatchState& state, const MoveSituation& around, const PlayerSetting& setting, int32_t player);
 
 class DuelFrame {
  public:
@@ -24,7 +24,7 @@ class DuelFrame {
   int32_t end() const;             // PlayerAction::speed_class
 
  private:
-  DuelBody body_of(int32_t player) const { return duel_body(state_, order_, s_, setting_, player); }
+  DuelBody body_of(int32_t player) const { return duel_body(state_, s_, setting_, player); }
   bool on_ground(int32_t player) const;
   Vec3 lead(const Vec3& place, const std::optional<DuelMove>& starts);
   void start(const DuelMove& move);

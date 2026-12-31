@@ -26,11 +26,12 @@ PenaltyConstants decode_penalty_constants(std::span<const uint8_t> section) {
   SectionReader in(section);
   PenaltyConstants c;
   std::array<float, 1> chip;
-  std::array<float, 8> shoot;
+  std::array<float, 12> shoot;   // 9 and 11: the limits of an aim that moves in steps
   in.read(chip), in.read(shoot);
   c.chip_speed = chip[0];
   c.power_adds = shoot[0], c.power_to = shoot[1], c.power_from = shoot[2], c.height_adds = shoot[3], c.least_speed = shoot[4];
   c.ability_to = shoot[5], c.ability_from = shoot[6], c.ability_adds = shoot[7];
+  c.aim_from_bar = shoot[8], c.aim_from_post = shoot[10];
   return c;
 }
 

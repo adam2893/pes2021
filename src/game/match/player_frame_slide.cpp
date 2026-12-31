@@ -29,24 +29,21 @@ SlideFrame::SlideFrame(MatchState& state, const PlayerTraits& traits, const Move
       motion_(state.motion[static_cast<size_t>(around.player)]), body_(state.bodies[static_cast<size_t>(around.player)]), action_(state.actions[static_cast<size_t>(around.player)]),
       slide_(action_.slide) {}
 
-namespace {
 SlideOpponent seen_as_opponent(const MatchState& state, const MoveSituation& s, const PlayerSetting& setting, int32_t player) {
   const TackleBody body = tackle_body(state, s, setting, player);
   const MoveNeighbour& him = s.players[static_cast<size_t>(player)];
   return {.action = him.action, .frame = body.frame, .touch = body.touch, .asked_way = him.asked_way, .goal_way = him.action_way, .place = him.position, .step = him.step};
 }
-}  // namespace
 
-// The opponent who owns the ball or, with one that is nobody's, really goes for it.
-int32_t SlideFrame::opponent_at_ball() const {
-  const int32_t owner = s_.match.ball_owner;
-  if (on_pitch(owner)) return team_of(owner) != team_of(s_.player) ? owner : kNoPlayer;
-  const int32_t first = state_.next_play.first[static_cast<size_t>(1 - team_of(s_.player))];
-  return on_pitch(first) && is_at_ball(seen_as_opponent(state_, s_, setting_, first), motion_.position, s_.runner.work, s_.ball, s_.match.rate) ? first : kNoPlayer;
+int32_t opponent_at_ball(const MatchState& state, const MoveSituation& s, const PlayerSetting& setting, int32_t work) {
+  const int32_t owner = s.match.ball_owner;
+  if (on_pitch(owner)) return team_of(owner) != team_of(s.player) ? owner : kNoPlayer;
+  const int32_t first = state.next_play.first[static_cast<size_t>(1 - team_of(s.player))];
+  return on_pitch(first) && is_at_ball(seen_as_opponent(state, s, setting, first), state.motion[static_cast<size_t>(s.player)].position, work, s.ball, s.match.rate) ? first : kNoPlayer;
 }
 
 int32_t SlideFrame::aim() {
-  const int32_t at_ball = opponent_at_ball(), last = s_.match.touch_player;
+  const int32_t at_ball = opponent_at_ball(state_, s_, setting_, s_.runner.work), last = s_.match.touch_player;
   // Who is to play it next: also an opponent who is not at the ball yet that his team touched last.
   int32_t player = s_.match.ball_owner;
   if (!on_pitch(player) && on_pitch(last) && team_of(last) != team_of(s_.player)) player = state_.next_play.first[static_cast<size_t>(1 - team_of(s_.player))];
@@ -68,7 +65,7 @@ void SlideFrame::begin() {
     const MoveNeighbour& seen = s_.players[static_cast<size_t>(player)];
     return SlideBody{.place = seen.position, .step = seen.step, .facing = seen.facing, .way = seen.way};
   };
-  const int32_t who = opponent_at_ball();
+  const int32_t who = opponent_at_ball(state_, s_, setting_, s_.runner.work);
   // shortcut: the ball's velocity of the frame before is not kept, the present one stands for it; matters in the frame after a touch or a bounce.
   SlideSituation t{.animation = setting_.animation, .constants = setting_.sliding, .own = body_of(s_.player), .other = on_pitch(who) ? body_of(who) : SlideBody{}, .who = who,
                    .owner = s_.match.ball_owner, .action = action_.kind, .keeps_ball = slide_.keeps_ball != 0, .aim = slide_.aim, .target = s_.heads_for, .ball = s_.ball.point(0).position,

@@ -1,6 +1,6 @@
 // A goalkeeper gets ready for a shot: he hops into his stance in time with it and a little towards where he wants to stand, slides on to his side, and once the ball flies he starts towards it.
 // Source: PES2021.exe 1.01.00, action 71 (PreSaving): 0x140745780 (may begin), 0x1407476C0 with 0x140744EC0 (begins), 0x1407457E0 (goes on).
-// fidelity: behavioural, compared with a recorded shot of an opponent (docs/me/slice-c.md); when he gets ready is keeper_ready.h. Not included: penalties (slice E) and the planting of his feet (0x1406F0380, ME-B2).
+// fidelity: behavioural, compared with a recorded shot of an opponent (docs/me/slice-c.md); when he gets ready is keeper_ready.h. Not included: the planting of his feet (0x1406F0380, ME-B2).
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -19,7 +19,10 @@ using math::turned;
 constexpr int32_t kMoves = 2, kWatches = 3, kSkill = 18, kSlowsAside = 55;   // PlayerAction::kind; the name of 55 is a guess
 constexpr int32_t kKeepsPlace = 63, kWaits = 17;                             // KeeperTask
 constexpr int32_t kHops = 1886, kStartsAside = 1893, kStartsAsideNarrow = 1889;
-enum Way : int32_t { kHop = 0, kSlowHop = 1, kAside = 2, kSettles = 9, kAsideCrowded = 12 };   // step_clip()
+constexpr int32_t kThrows = 2;                                               // SaveMemory::step
+constexpr int32_t kPenaltySide = 1894, kPenaltyMiddle = 1895;                // movements in which he waits for a penalty
+constexpr int32_t kBallWide = 2021, kBallComes = 2022, kUpAgain = 1970, kOtherSide = 1642;   // and what follows them, named by when he takes it
+enum Way : int32_t { kHop = 0, kSlowHop = 1, kAside = 2, kSettles = 9, kAsideCrowded = 12, kPenaltyAside = 13, kPenaltyStays = 14 };   // step_clip()
 
 constexpr float sign(float v) { return v >= 0.0f ? 1.0f : -1.0f; }
 constexpr Vec3 mixed(const Vec3& a, const Vec3& b, float share) {
@@ -32,6 +35,7 @@ bool SaveFrame::begins_ready() const { return (action_.kind == kMoves || action_
 
 void SaveFrame::gets_ready(std::optional<int32_t>& next) {
   if (save_.step == 0) hops();
+  else if (save_.step == kThrows) waits_thrown(next);
   else waits_for_shot(next);
   if (asked_.clip) motion_.clip = asked_.clip->clip, motion_.mirrored = asked_.clip->mirrored, motion_.play_speed = asked_.clip->speed;
   else if (asked_.clip_speed) motion_.play_speed = *asked_.clip_speed;
@@ -64,7 +68,12 @@ void SaveFrame::hops() {
   turn -= clip_turn(clip, mirrored);
   const Vec3 post = turned(Vec3{sign(place.x) * goal.line, 0.0f, sign(place.z) * goal.half_width} - Vec3{place.x, 0.0f, place.z}, against(wrapped_sum(motion_.facing, turn)));
   if (post.z > 0.0f) turn += math::turn(post.x >= 0.0f ? 90.0f : 270.0f, math::direction_degrees(post)) * 0.5f;
-  starts_ready(code, mirrored, save_.start.play_speed);
+  if (s_.match.staged || (s_.match.phase != 1 && s_.match.restart == kPenaltyRestart)) {
+    const float aside = turned(order_.move.target - place, against(motion_.facing)).x;
+    starts_ready(std::fabs(aside) > 0.5f ? kPenaltyAside : kPenaltyStays, aside < 0.0f, save_.start.play_speed);
+  } else {
+    starts_ready(code, mirrored, save_.start.play_speed);
+  }
   asked_.spin = {.to = wrapped_sum(motion_.facing, turn), .frames = time};
 
   // How far he still gets: a good one comes closer to where he wants to be.
@@ -92,7 +101,6 @@ void SaveFrame::hops() {
 }
 
 // 0x1407457E0
-// shortcut: how he waits for a penalty (clips 1894 and 1895) is not included; add it with the penalties (slice E).
 void SaveFrame::waits_for_shot(std::optional<int32_t>& next) {
   const Vec3& place = motion_.position;
   const float line = s_.match.pitch.goal.line;
@@ -101,6 +109,18 @@ void SaveFrame::waits_for_shot(std::optional<int32_t>& next) {
   const bool hopping = motion_.clip == kHops;
   const float runs = static_cast<float>(second) * step.x;
   const int32_t early = std::fabs((runs + runs) / 3.0f + place.x) > line ? second / 10 : 0;   // he is about to cross the line
+  if (motion_.clip == kPenaltySide || motion_.clip == kPenaltyMiddle) {
+    const auto throws = [&](int32_t clip, float speed) { asked_.clip = ClipStart{.clip = clip, .mirrored = motion_.mirrored != 0, .fade = 0.2f, .speed = speed}, save_.step = kThrows; };
+    if (second / 10 + played >= save_.until && sign(place.z) == sign(s_.ball.point(0).position.z)) {
+      int32_t crosses = 0;
+      while (crosses < BallPath::kPoints - 1 && !(std::fabs(s_.ball.point(crosses).position.x) > line)) ++crosses;
+      const Vec3& there = s_.ball.point(crosses).position;
+      const bool reaches = crosses <= 4 * second / 5 || std::fabs(there.z) <= s_.match.pitch.goal.half_width - 1.0f || size_ * 1.5f <= std::fabs(there.y);
+      asked_.ends_glide = true;
+      return reaches ? throws(kBallComes, 1.3f) : throws(kBallWide, 1.0f);
+    }
+    if (played + early >= save_.until) return throws(kOtherSide, 1.0f);
+  }
   if (played + early >= save_.until) {
     next = kWatches, action_.speed_class = s_.kmh >= 5.0f ? 2 : 0;
     return;
@@ -133,6 +153,13 @@ void SaveFrame::waits_for_shot(std::optional<int32_t>& next) {
     }
   }
   if (s_.match.touch_kind >= 1 && s_.match.touch_kind <= 5 && code <= kSlowHop) starts_aside(since, reaction);
+}
+
+// 0x140748390
+void SaveFrame::waits_thrown(std::optional<int32_t>& next) {
+  if (s_.clip_frames < blend_out(motion_.clip)) return;
+  if (motion_.clip == kBallWide) asked_.clip = ClipStart{.clip = kUpAgain, .mirrored = motion_.mirrored != 0, .fade = 0.2f};
+  else next = kWatches, action_.speed_class = 0;
 }
 
 // Where the ball goes, as far as he sees it already; else where he wants to be.

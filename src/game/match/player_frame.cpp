@@ -12,6 +12,7 @@
 #include "match/kick_choice.h"
 #include "match/kick_order.h"
 #include "match/gait.h"
+#include "match/pitch_lines.h"
 #include "match/pitch_math.h"
 #include "match/skill_order.h"
 #include "match/player_contacts.h"
@@ -23,6 +24,7 @@
 #include "match/player_frame_block.h"
 #include "match/player_frame_dodge.h"
 #include "match/player_frame_keeper.h"
+#include "match/player_frame_penalty.h"
 #include "match/player_frame_release.h"
 #include "match/player_frame_save.h"
 #include "match/player_frame_duel.h"
@@ -35,6 +37,7 @@
 namespace pes::match {
 namespace {
 constexpr int32_t kMoves = 2, kWatches = 3, kDribbles = 4, kDribblesSteadily = 5, kTraps = 7, kStaggers = 16, kFalls = 17, kSkill = 18, kDuels = 72;
+constexpr int32_t kTakesBallAway = 49;   // MoveOrder::kind of a tackle
 constexpr int32_t kMostFrames = 255;  // of an action, as the original counts them
 constexpr int32_t kDribbled = 6;      // MoveMatch::touch_kind
 constexpr float kReachOfFoot = 0.4f, kReachOfChangedStep = 0.62f, kReachUpwards = 0.5f;  // metres
@@ -99,7 +102,7 @@ MoveMatch with_ball(MoveMatch match, const MatchState& state) {
   match.ball_velocity = state.ball_path.published.velocity;
   match.ball_way = direction({}, match.ball_velocity);
   match.ball_owner = state.control.owner;
-  match.touch_player = state.control.touch_player, match.touch_frame = state.control.touch_frame, match.touch_kind = state.control.touch_kind;
+  match.touch_player = state.control.touch_player, match.touch_frame = state.control.touch_frame, match.touch_kind = state.control.touch_kind, match.touch_restart = state.control.touch_restart;
   match.play_place = state.next_play.place;
   return match;
 }
@@ -158,7 +161,7 @@ MoveSituation situation(const MatchState& state, int player, const PlayerOrder& 
   MoveSituation s{setting.animation, setting.moving, match, state.ball_path.published};
   s.player = player, s.runner = traits.runner, s.height = traits.height, s.goalkeeper = match.goalkeepers[static_cast<size_t>(team_of(player))] == player;
   tell_action(s, action);
-  s.runner.work = order.move.kind, s.covers = order.covers, s.physical = traits.with_ball.physical, s.balance = traits.balance;
+  s.runner.work = action.task, s.covers = order.covers, s.physical = traits.with_ball.physical, s.balance = traits.balance;
   const Performer performer = traits.performer(setting.animation, match.rate);
   s.clip_frames = frames_played(body, motion.clip, performer);
   if (body.now.run_set != RunSet::none) {
@@ -180,7 +183,7 @@ namespace {
 
 // 0x1406EB440
 void count_from_here(PlayerAction& left) {
-  if (left.kind == kDuels || (left.kind == kDodge && left.dodge_style == 7)) left.since_duel = 0;
+  if (left.kind == kDuels || (left.kind == kDodge && left.dodge.style == 7)) left.since_duel = 0;
   else if (left.kind == kTackles) left.since_tackle = 0;
   else if (left.kind == kStaggers || (left.kind == kDribbles && !left.by_table && left.dribble.step == DribbleStep::close_step)) left.since_stagger = 0;
   else if (left.kind == kDodge) left.since_dodge = 0;
@@ -207,6 +210,7 @@ void begin_action(PlayerAction& action, int32_t kind, PlayerMovement& motion, Pl
   else if (kind == kDuel) action.duel.step = 0;
   else if (plays_from_hands(kind)) action.release.step = 0;
   else if (saves_or_picks_up(kind) || kind == kGetsReady) action.save.step = 0;
+  else if (takes_penalty(kind)) action.kick.step = KickStep::entering;
   else if (kind == kTraps) action.kick.facing_before = motion.facing;
   else if (!is_open_play_kick(kind) && kind != kSkill && kind != kDodge && kind != kBlock && !saves_or_picks_up(kind)) motion.state = MoveState::entering;
 }
@@ -234,11 +238,12 @@ DribbleSituation dribbling_view(const MatchState& state, const PlayerTraits& tra
 // The parts of a frame that he needs in this one.
 struct Parts {
   Parts(MatchState& state, const PlayerOrder& order, const PlayerTraits& traits, const MoveSituation& s, const PlayerSetting& setting, bool hit = false) {
-    if (order.kick || is_open_play_kick(s.action)) kick.emplace(state, traits, s, setting);
+    if (order.kick || is_open_play_kick(s.action) || takes_penalty(s.action)) kick.emplace(state, traits, s, setting);
+    if (kick && (takes_penalty(s.action) || order.kick->action == kPenalty)) penalty.emplace(state, traits, s, setting, *kick);
     if (order.trap || s.action == kTraps) trap.emplace(state, traits, s, setting);
     if (order.skill || s.action == kSkill) skill.emplace(state, traits, s, setting);
     if (hit || staggers_or_falls(s.action)) stagger.emplace(state, traits, s, setting);
-    if (order.tackles || s.action == kTackles) tackle.emplace(state, traits, s, setting);
+    if (order.tackles || s.action == kTackles || setting.tackling.given()) tackle.emplace(state, traits, s, setting);
     if (order.slides || slides(s.action)) slide.emplace(state, traits, s, setting);
     if (setting.dueling.any()) duel.emplace(state, order, traits, s, setting);
     dodge.emplace(state, order, traits, s, setting);
@@ -248,6 +253,7 @@ struct Parts {
     if (state.actions[static_cast<size_t>(s.player)].by_table) table.emplace(state, order, traits, s, setting, dribble_order(order), dribbling_view(state, traits, s, setting));
   }
   std::optional<KickFrame> kick;
+  std::optional<PenaltyFrame> penalty;
   std::optional<TrapFrame> trap;
   std::optional<SkillFrame> skill;
   std::optional<StaggerFrame> stagger;
@@ -302,10 +308,23 @@ bool lets_go_for_dodge(const PlayerAction& action, const PlayerMovement& motion,
   return is_open_play_kick(action.kind) && !cancels.empty() && s.clip_frames >= std::max(frame_of(cancels.back().frame), action.kick.plan.frames);
 }
 
+// Out of a duel, unless a tackle has led into it, he may at any time tackle or get into the way of a kick. 0x140779DF0
+bool out_of_duel(const PlayerAction& action) { return action.kind == kDuel && action.before != kTackles; }
+
 // Whether the present action lets him get into the way of a kick. 0x14072A180
-// shortcut: a duel lets go too when its own rule says so (its slot for this action), which is not read; add it when a recording shows a block out of a duel.
 bool lets_go_for_block(const PlayerAction& action, const PlayerMovement& motion, const MoveSituation& s) {
-  return (action.kind == kMoves || action.kind == kWatches) && may_leave_movement(s.animation, motion.clip, s.clip_frames, s.match.rate);
+  return out_of_duel(action) || ((action.kind == kMoves || action.kind == kWatches) && may_leave_movement(s.animation, motion.clip, s.clip_frames, s.match.rate));
+}
+
+// Whether it lets him tackle. 0x140791160; a slide by the same rule: probable, its own (0x140788070) may not be read
+bool lets_go_for_tackle(const PlayerAction& action, const PlayerMovement& motion, const MoveSituation& s, const Parts& parts) {
+  switch (action.kind) {
+    case kMoves: case kWatches: return may_leave_movement(s.animation, motion.clip, s.clip_frames, s.match.rate);
+    case kTraps: return parts.trap->may_leave(kTackles);
+    case kDodge: return parts.dodge->may_leave(kTackles);
+    case kBlock: return parts.block->may_leave();
+    default: return out_of_duel(action);
+  }
 }
 
 // Whether the present action lets him go into a duel, for those that may_begin_duel asks. A tackle: 0x140790160
@@ -328,7 +347,13 @@ bool lets_go_for_duel(const PlayerAction& action, const PlayerMovement& motion, 
 // whether a kick he is asked for is under way.
 bool take_action(PlayerAction& action, const PlayerOrder& order, PlayerMovement& motion, PlayerBody& body, const MoveSituation& s, Parts& parts) {
   int32_t asked = order.action;
-  const bool off_feet = staggers_or_falls(action.kind);
+  const bool off_feet = staggers_or_falls(action.kind), strikes = order.kick && order.kick->action == kPenalty;
+  if (takes_penalty(action.kind) || strikes || asked == kWaitsAtPenalty) {
+    const bool begins = strikes && parts.penalty->begins(*order.kick);
+    if (begins) parts.penalty->takes_order(*order.kick), begin_action(action, kPenalty, motion, body, s);
+    else if (asked == kWaitsAtPenalty && (action.kind == kMoves || action.kind == kWatches)) begin_action(action, kWaitsAtPenalty, motion, body, s);
+    return begins;
+  }
   if (order.release || plays_from_hands(action.kind)) {
     if (order.release && parts.release->begins(parts.save && parts.save->lets_go_for(order.release->kick.action))) {
       end_action(action, motion, s, parts);
@@ -364,8 +389,7 @@ bool take_action(PlayerAction& action, const PlayerOrder& order, PlayerMovement&
     if (order.trap && parts.stagger->gives_way_to(kTraps) && parts.trap->begins(*order.trap)) end_action(action, motion, s, parts), begin_action(action, kTraps, motion, body, s);
     return false;
   }
-  if ((order.tackles || order.slides) && s.match.ball_owner != s.player &&   // 0x140971AB0, 0x140791160; a slide by the same rule: probable, its own (0x140788070) may not be read
-      (action.kind == kTraps ? parts.trap->may_leave(kTackles) : action.kind == kDodge ? parts.dodge->may_leave(kTackles) : (action.kind == kMoves || action.kind == kWatches) && may_leave_movement(s.animation, motion.clip, s.clip_frames, s.match.rate))) {
+  if ((order.tackles || order.slides) && s.match.ball_owner != s.player && lets_go_for_tackle(action, motion, s, parts)) {   // 0x140971AB0
     const int32_t begins = order.slides ? parts.slide->aim() : kTackles;
     end_action(action, motion, s, parts);
     begin_action(action, begins, motion, body, s);
@@ -516,6 +540,19 @@ void reach_for_opponent(MatchState& state, const PlayerOrder& order, MoveSituati
 }
 }  // namespace
 
+namespace {
+// What he may do without an order. A goalkeeper whose side does not have the ball does little while he may pick it up, and nothing after a penalty. 0x140A06FD0, 0x140A06DD0
+struct Unasked {
+  bool guards = false, at_penalty = false;
+  bool plays_ball = true;   // tackles and blocks: not while somebody has the ball in his hands
+};
+Unasked unasked(const MatchState& state, const MoveSituation& s) {
+  const size_t side = static_cast<size_t>(team_of(s.player));
+  const bool defends = s.goalkeeper && state.history.side != static_cast<int32_t>(side), penalty = defends && state.control.touch_restart == kPenaltyRestart;
+  return {.guards = penalty || (defends && state.keepers[side].hands.picks_up), .at_penalty = penalty, .plays_ball = state.ball_report.published.keeper != BallKeeper::Player};
+}
+}  // namespace
+
 PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& order, const PlayerTraits& traits, const MoveMatch& around_ball, const PlayerSetting& setting, const StaggerSituation* hit) {
   const size_t i = static_cast<size_t>(player);
   PlayerMovement& motion = state.motion[i];
@@ -530,28 +567,42 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
   if (action.caught.leaves || (action.caught.hand != 0 && s.goalkeeper && gives_up_ball(action.kind, motion.position, match))) action.caught.hand = 0, action.caught.leaves = false;   // the last frame still launched the ball from there
   action.in_the_air = is_in_the_air(setting.animation.info, motion, action, s.clip_frames, match.rate);
   Parts parts(state, order, traits, s, setting, hit != nullptr);
-  action.task = order.move.kind, action.target = order.move.target, action.pace = order.move.speed;
-  const bool begins = hit && parts.stagger->may_begin(hit->falls);
+  struct { int32_t work; Vec3 target; int32_t pace; } listens{order.move.kind, order.move.target, order.move.speed};   // seen by everybody, himself as well, only in the next frame
+  const Unasked may = unasked(state, s);
+  const bool begins = hit && !may.at_penalty && parts.stagger->may_begin(hit->falls);
   if (begins) {
     end_action(action, motion, s, parts);
     begin_action(action, hit->falls ? kFalls : kStaggers, motion, body, s);
   }
-  const bool dodges = !begins && action.kind != kDodge && lets_go_for_dodge(action, motion, s, parts) && parts.dodge->begins();
+  const bool tackles = !begins && !may.guards && may.plays_ball && parts.tackle && parts.tackle->begins_by_himself(lets_go_for_tackle(action, motion, s, parts));
+  if (tackles) {
+    end_action(action, motion, s, parts);
+    begin_action(action, kTackles, motion, body, s);
+    listens = {kTakesBallAway, motion.position, 0};   // it counts as his order of this frame
+  }
+  const bool dodges = !begins && !tackles && !may.at_penalty && action.kind != kDodge && lets_go_for_dodge(action, motion, s, parts) && parts.dodge->begins(action.task, may.guards);
   if (dodges) {
     end_action(action, motion, s, parts);
     begin_action(action, kDodge, motion, body, s);
+    listens.work = parts.dodge->work(), listens.target = parts.dodge->heads_for().value_or(listens.target);
   }
-  const bool blocks = !begins && !dodges && parts.block && lets_go_for_block(action, motion, s) && parts.block->begins();
+  const bool blocks = !begins && !tackles && !dodges && !may.guards && may.plays_ball && parts.block && lets_go_for_block(action, motion, s) && parts.block->begins();
   if (blocks) {
     end_action(action, motion, s, parts);
     begin_action(action, kBlock, motion, body, s);
   }
-  const bool struggles = !begins && !dodges && !blocks && parts.duel && action.kind != kDuel && parts.duel->begins(lets_go_for_duel(action, motion, s, parts));
+  if (tackles || blocks) action.duel.step = 0;
+  const bool struggles = !begins && !tackles && !dodges && !blocks && !may.guards && parts.duel && action.kind != kDuel && parts.duel->begins(lets_go_for_duel(action, motion, s, parts));
   if (struggles) {
     end_action(action, motion, s, parts);
     begin_action(action, kDuel, motion, body, s);
   }
-  const bool kick_taken = !dodges && !blocks && action.kind != kDuel && take_action(action, order, motion, body, s, parts);
+  if (!struggles && order.tackles && out_of_duel(action) && match.ball_owner != player) {   // by button
+    end_action(action, motion, s, parts);
+    begin_action(action, kTackles, motion, body, s);
+    action.duel.step = 0;
+  }
+  const bool kick_taken = !tackles && !dodges && !blocks && action.kind != kDuel && take_action(action, order, motion, body, s, parts);
   tell_action(s, action);
   switch_at_touches(action.parts,
                     {.action = action.kind, .on_the_way = action.kind == kTackles ? action.tackle.step <= 1 : action.slide.step <= 1, .technique = ball_use(action),
@@ -608,6 +659,11 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
     std::optional<int32_t> next;
     out = parts.release->play(next);
     if (next) begin_action(action, *next, motion, body, s);
+  } else if (takes_penalty(action.kind)) {
+    std::optional<int32_t> next;
+    if (!parts.penalty) parts.kick.emplace(state, traits, s, setting), parts.penalty.emplace(state, traits, s, setting, *parts.kick);   // he begins to wait in this frame
+    out = parts.penalty->play(order.move.kind, next);
+    if (next) begin_action(action, *next, motion, body, s);
   } else if (is_open_play_kick(action.kind)) {
     std::optional<int32_t> next;
     out = parts.kick->play(order.kick && order.kick->action == action.kind ? &*order.kick : nullptr, order.move, order.move.kind, next);
@@ -648,6 +704,8 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
   reach_for_opponent(state, order, s, before, last_step);
   for (int32_t* count : {&action.frames, &action.since_stagger, &action.since_duel, &action.since_tackle, &action.since_ball_action, &action.since_dodge}) *count = std::min(*count + 1, kMostFrames);
   if (action.dribble.long_touch_rest != 0) --action.dribble.long_touch_rest;
+  action.behind_line = behind_goal_line(action.behind_line, motion.position, match.pitch);
+  action.task = listens.work, action.target = listens.target, action.pace = listens.pace;
   out.kick_taken = kick_taken;
   return out;
 }
@@ -777,6 +835,7 @@ PlayerDecision command_player(MatchState& state, int player, const PlayerCommand
   PlayerOrder asked = presses ? *presses : order_from(command, around, state.commands[i]);
   if (command.stops()) face_while_stopping(asked, command.kind, around.with_ball, motion, attack_sign(player), state.distances.to_goal(player, attack_sign(player)), state.ball_path.published);
   asked.tackles = command.kind == CommandKind::tackle, asked.slides = command.kind == CommandKind::slide;
+  if (asked.tackles && !around.with_ball) asked.move.kind = kTakesBallAway, stay_at(motion.position, asked);   // 0x140971990
   bool missing = false;
   // 0x140933450: an order to kick waits until he can follow it, while the ball is his; the aim is taken anew in every frame.
   PlayerCommand& waiting = state.commands[i].waiting;
@@ -892,7 +951,23 @@ PlayerCommand user_command(MatchState& state, int player, const Pad& pad, const 
   return skill ? *skill : kick.kind != CommandKind::none ? kick : defence.kind != CommandKind::none ? defence : stop.kind != CommandKind::none ? stop : way;
 }
 
+namespace {
+// He waits at the ball until the button has been let go; after the kick he is steered as always.
+PlayerDecision steer_penalty(MatchState& state, int player, const Pad& pad, const MoveMatch& match, const PlayerSetting& setting) {
+  const size_t i = static_cast<size_t>(player);
+  CommandMemory& memory = state.commands[i];
+  const Vec3 aim = penalty_aim(pad.sticks[0], state.ball.now.position.x >= 0.0f ? 1.0f : -1.0f, match.pitch.goal, setting.kicking.penalty);
+  const std::optional<KickCommand> kick = penalty_of_user(pad, state.actions[i].kind == kWaitsAtPenalty, aim, match.rate, memory.kick, memory.buttons_before);
+  memory.buttons_before = pad.buttons, state.users[static_cast<size_t>(team_of(player))].held.add(pad);
+  PlayerDecision out{.order = {.action = kWaitsAtPenalty}};
+  out.order.move.target = state.motion[i].position;
+  if (kick) out.order.kick = KickOrder{.action = kPenalty, .aim_kind = kTaskShot, .command = *kick};
+  return out;
+}
+}  // namespace
+
 PlayerDecision steer_player(MatchState& state, int player, const Pad& pad, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting) {
+  if (match.phase == 3 && match.restart == kPenaltyRestart && match.taker == player) return steer_penalty(state, player, pad, match, setting);
   return command_player(state, player, user_command(state, player, pad, traits, match, setting), traits, match, setting);
 }
 

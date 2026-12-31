@@ -2,24 +2,30 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 #include "match/action_groups.h"
+#include "match/pitch_math.h"
 #include "match/save_block.h"
+#include "match/save_dive.h"
 
 namespace pes::match {
 
 namespace {
 
 constexpr int32_t byte(int32_t n) { return n & 255; }   // the original keeps these times in bytes: 255 when there is no time left
+constexpr int32_t kDived = 5;                          // SaveWork::stage: he cannot catch the penalty and throws himself there
+constexpr int32_t kGetsReady = 71, kHopsAside = 1894, kHopsAtFirst = 1642;   // an action; two of its movements
 
 class Request {
  public:
-  Request(const SaveSituation& situation, const SaveJudgeView& view, const KeeperDecision& decision, bool may_handle, int32_t last_touch, SaveWork& work)
-      : s(situation), v(view), d(decision), b(view.board), he(b.players.at(static_cast<size_t>(view.player))), rate(static_cast<int32_t>(s.rate)), may_handle(may_handle), last_touch(last_touch), w(work) {}
+  Request(const SaveSituation& situation, const SaveJudgeView& view, const KeeperDecision& decision, bool may_handle, int32_t last_touch, const PenaltyDive& penalty, SaveWork& work)
+      : s(situation), v(view), d(decision), b(view.board), he(b.players.at(static_cast<size_t>(view.player))), rate(static_cast<int32_t>(s.rate)), may_handle(may_handle), last_touch(last_touch), penalty(penalty), w(work) {}
 
   SaveRequest of_catch();
   SaveRequest of_punch();
   SaveRequest of_parry();
+  SaveRequest of_dive();
   SaveRequest of_tackle();
   SaveRequest of_scoop();
   SaveRequest of_snap();
@@ -35,6 +41,9 @@ class Request {
     return r;
   }
   void begins(int32_t n) { w.meets = ball(n), ++w.stage; }
+  bool at_penalty() const { return (b.phase == 3 && b.restart.kind == kPenaltyRestart) || s.restart == kPenaltyRestart; }
+  int32_t frames_to_line() const;
+  Vec3 nearest_along_pitch(int32_t& frame) const;
   bool looks_on_whole_way(int32_t& until, bool& leaves);
 
   const SaveSituation& s;
@@ -45,6 +54,7 @@ class Request {
   const int32_t rate;
   const bool may_handle;
   const int32_t last_touch;
+  const PenaltyDive& penalty;
   SaveWork& w;
 };
 
@@ -65,19 +75,39 @@ bool Request::looks_on_whole_way(int32_t& until, bool& leaves) {
   if (level_squared(there, w.meets) < 12.25f) {
     if (std::fabs(w.meets.z) > std::fabs(there.z)) w.meets = there, until = at_line - 1;
   } else {
-    leaves = true;
+    leaves = !at_penalty();
   }
   return true;
 }
 
+// A shot from the spot: until just before it is at the line, a little earlier beside a post.
+int32_t Request::frames_to_line() const {
+  const GoalFrame& goal = b.pitch.goal;
+  if (std::fabs(ball(BallPath::kPoints - 1).x) > goal.line) {
+    for (int32_t n = 0; n < BallPath::kPoints; ++n) {
+      if (std::fabs(ball(n).x) > goal.line - (goal.half_width - std::fabs(ball(n).z) <= 1.2f ? 0.8f : 0.0f)) return n;
+    }
+  }
+  return static_cast<int32_t>(s.rate * 1.1f);
+}
+
 SaveRequest Request::of_catch() {
+  if (w.stage == kDived) return ask(SaveKind::deflects, 0);
   const bool saving = saves_or_picks_up(he.action), again = w.stage == 1 && !saving;
   if (again) w.stage = 0;
   int32_t until = 0;
   bool leaves = false, close = false, other_close = false;
   if (w.stage == 0) {
-    close = d.close, other_close = d.other_close, until = byte(d.frame - 1);
-    begins(d.frame);
+    int32_t frame = d.frame;
+    close = d.close, other_close = d.other_close;
+    if (b.staged || s.restart == kPenaltyRestart) {
+      const int32_t line = frames_to_line();
+      const LaterCatch now = judge_later_catch(s, v, goes_on(s, v, 0), 0, line);
+      if (!now.can) return w.meets = ball(line), w.stage = kDived, ask(SaveKind::deflects, byte(line - 1));
+      frame = now.frame, close = now.close, other_close = now.other_close;
+    }
+    until = byte(frame - 1);
+    begins(frame);
     w.may_hold = !d.caught_fast, w.began = b.frame;
     if (!again && saving) w.stage = 0;
   } else if (w.stage != 2 || !looks_on_whole_way(until, leaves)) {
@@ -104,7 +134,56 @@ SaveRequest Request::of_punch() {
   return r;
 }
 
+// Where the ball is as far up the pitch as he stands, or as near to that as it comes before it turns back.
+Vec3 Request::nearest_along_pitch(int32_t& frame) const {
+  Vec3 nearest;
+  float far = 100.0f;
+  for (int32_t n = 0, last = static_cast<int32_t>(s.rate * 1.1f); n < last; ++n) {
+    const float off = std::fabs(ball(n).x - he.place.x);
+    if (!(far > off)) break;
+    nearest = ball(n), far = off, frame = n;
+  }
+  return nearest;
+}
+
+// The dive at a penalty, to the side that he has guessed.
+SaveRequest Request::of_dive() {
+  constexpr float kNear = 1.5f, kBehind = 5.0f;   // metres
+  const bool waited = std::exchange(w.waits_there, false) != 0;
+  float way = direction(he.place, penalty.towards);
+  if (he.action == kGetsReady) {
+    if (he.clip == kHopsAside) way = math::direction_degrees(he.expected);
+  } else if (waited) {
+    way = w.way;
+  }
+  int32_t until = 0;
+  const auto dives = [&] { return w.stage = 2, w.began = b.frame, ask(SaveKind::deflects, byte(until)); };
+  if ((way >= 80.0f && way <= 100.0f) || (way >= 260.0f && way <= 280.0f)) {
+    for (int32_t n = 0, last = static_cast<int32_t>(s.rate * 1.1f); n < last; ++n) {
+      if (level_squared(ball(n), he.place) < kNear * kNear) { w.meets = ball(n), until = n - 1; break; }
+    }
+    return dives();
+  }
+  if (he.action == kGetsReady && he.clip == kHopsAtFirst) return {.hops_on = true};
+  const std::optional<int32_t> there = meets_on_dive(s, v, way, false);
+  if (!there && !waited) return w.meets = dive_point(b, he, way, true), dives();
+  const DiveParry parry = parries_on_dive(s, v);
+  if (parry.frame) return w.meets = ball(*parry.frame), until = *parry.frame - 1, dives();
+  const auto walks = [&] {
+    w.way = way, w.waits_there = true;
+    return SaveRequest{.walks = SaveRequest::Walk{ball(there.value_or(0)), {he.place.x - (he.place.x < 0.0f ? -kBehind : kBehind), he.place.y, he.place.z}}};
+  };
+  if ((parry.spare > 0 || penalty.chipped) && last_touch <= b.frame) return walks();
+  int32_t beside = 0;
+  const Vec3 nearest = nearest_along_pitch(beside);
+  w.meets = dive_point(b, he, way, true);
+  if (beside < 22 * rate / 48) w.meets = nearest, until = beside - 1;
+  else if (last_touch < b.frame || !penalty.chipped) return walks();
+  return dives();
+}
+
 SaveRequest Request::of_parry() {
+  if (w.stage == 0 && at_penalty()) return of_dive();
   if (w.stage == 0) {
     const int32_t n = d.frame > BallPath::kPoints - 1 ? 0 : d.frame;
     begins(n), w.began = b.frame;
@@ -203,9 +282,9 @@ SaveRequest Request::of_late_block() {
 
 }  // namespace
 
-SaveRequest ask_for_save(const SaveSituation& s, const SaveJudgeView& v, const KeeperDecision& d, bool may_handle, int32_t last_touch, SaveWork& work) {
+SaveRequest ask_for_save(const SaveSituation& s, const SaveJudgeView& v, const KeeperDecision& d, bool may_handle, int32_t last_touch, const PenaltyDive& penalty, SaveWork& work) {
   if (work.task != d.task) work = {.task = d.task};
-  Request request(s, v, d, may_handle, last_touch, work);
+  Request request(s, v, d, may_handle, last_touch, penalty, work);
   switch (d.task) {
     case KeeperTask::catches: return request.of_catch();
     case KeeperTask::punches: return request.of_punch();

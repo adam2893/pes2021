@@ -87,6 +87,7 @@ SaveFrom goes_on(const SaveSituation& s, const SaveJudgeView& view, int32_t wait
 struct LaterCatch : SaveChance {
   bool beaten = false;             // SavePlan::beaten, by then
   int32_t meets = 0;               // as SavePlan::Catch::meets
+  bool close = false, other_close = false;
 };
 LaterCatch judge_later_catch(const SaveSituation& s, const SaveJudgeView& view, const SaveFrom& from, int32_t waits, int32_t last);
 SaveChance judge_later_parry(const SaveSituation& s, const SaveJudgeView& view, const SaveFrom& from, int32_t waits, int32_t last);

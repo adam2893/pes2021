@@ -63,6 +63,7 @@ struct SaveMemory {
   int32_t long_dive = false;
   int32_t from_ground = false, close = false, no_time = false, opponent_near = false;
   int32_t late = false;               // after the touch he stays down to the end of the movement
+  int32_t is_to_play = false;         // a user has pressed a kick button while he had the ball in his hands
   int32_t in_peace = false;           // no need to get up quickly: he lies as long as his movement lets him
   int32_t skill = 40;                 // save_skill()
   float later = 0;                    // seconds: where the movement he gets up with goes on from
@@ -78,7 +79,7 @@ struct SaveMemory {
 // Where he means to have the ball, if that movement has only begun and is still open for another save. `frame`: of the movement. Of 0x1407550E0
 std::optional<Vec3> could_go_elsewhere(const SaveMemory& save, int32_t frame, float rate);
 
-static_assert(sizeof(SaveMemory) == 35 * sizeof(int32_t) + sizeof(SaveRecoil) + sizeof(SaveHands) + sizeof(Vec3) + sizeof(SaveClass) + sizeof(FirstStep) + sizeof(SaveStart));
+static_assert(sizeof(SaveMemory) == 36 * sizeof(int32_t) + sizeof(SaveRecoil) + sizeof(SaveHands) + sizeof(Vec3) + sizeof(SaveClass) + sizeof(FirstStep) + sizeof(SaveStart));
 static_assert(sizeof(FirstStep) == 7 * sizeof(int32_t) + sizeof(Vec3) && sizeof(SaveStart) == 11 * sizeof(int32_t) + 4 * sizeof(Vec3));
 
 }  // namespace pes::match

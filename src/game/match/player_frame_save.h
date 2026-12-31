@@ -63,6 +63,7 @@ class SaveFrame {
   // Of getting ready.
   void hops();
   void waits_for_shot(std::optional<int32_t>& next);
+  void waits_thrown(std::optional<int32_t>& next);   // the movement in which he has thrown himself at a penalty plays out
   Vec3 shot_goes(int32_t since, int32_t reaction, float quick) const;
   void starts_aside(int32_t since, int32_t reaction);
   void starts_ready(int32_t code, bool mirrored, float speed = 1.0f, float from = 0.0f);   // step_clip()
@@ -101,6 +102,8 @@ class SaveFrame {
   int32_t stays_down(const Vec3& post, bool left, float& slides);
   bool rests_at_post(const Vec3& post, bool left);
   bool slides_backwards() const;
+  bool ball_runs_past_all() const;
+  bool goes_beside(int32_t leaves_in) const;   // the ball that leaves the pitch then is of a shot that he has turned aside, or of a penalty
   bool gives_up(bool only_away) const;         // `only_away`: only when the ball flies away from his goal
   RecoilSituation recoil() const;
   bool shot_passes() const;

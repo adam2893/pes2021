@@ -169,7 +169,7 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
 - **Unverified:** a tackle that meets the ball, beside the original in running frames.
 - **Known differences, marked `shortcut:` in the code:** with a loose ball the opponent is the nearest one, the original keeps a list of its own; "won" does not look at the last
   three touches; the axis for the ball's spin goes from his place to the ball instead of from the shin.
-- **Not there:** tackles out of pressing (button held), and limbs that meet the ball or the opponent by themselves.
+- Tackles that nobody orders: see "A tackle that nobody orders". The ball that meets a limb: see "The ball meets bodies".
 
 ## What is ported of C2: the slide by button
 
@@ -222,6 +222,22 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
 - **Placeholders and shortcuts** (register, section 10): whom the tactics name as the first at the ball (slice D, see "Where players meet the ball"); the slower steps of a tired player; a distance above 5 m of the setting `near`; the computer's own ways
   of closing in.
 - `practice_test` presses from three sides, running and sprinting; every scene goes on bit for bit after it was put back in the middle of the duel.
+
+### A tackle that nobody orders (31 December)
+
+Who presses, runs at an opponent with the stick, or waits with an order to kick tackles by himself as soon as the ball is within reach and the moment is good. In the original this rule runs in every frame for every player, a user's as well as the computer's (0x14096F870).
+
+| Part | Original | Where | Made-up cases compared, 0 different |
+|---|---|---|---|
+| whether he tackles, or waits, stays beside a man who runs to the ball, or rather takes the ball | 0x14096F870, 0x140970E40, 0x14096FDA0, 0x14096F9A0, 0x140971450, 0x1409F9600 | `self_tackle.h` | 12,000 |
+| which movements such an order allows | 0x140791870 with the mark for pressing | `tackle_choice.h` (`tackle_check.py pressed`) | 1,500 |
+| where he meets the ball, and whether an opponent is at it | 0x1405BEBD0, 0x140A50E00 | `slide_aim.h` | with the cases above |
+
+- **Beside the original in running frames:** in three recorded scenes (`cx_a`, `pt_a`, `pt_b`) a player who presses tackles by himself. The port's begins in the same frame each time (95, 18 and 51 of the recordings) with the same movement, and is not more than 0.5 cm from the recorded place until the end of
+  the scene. In a fourth scene (`pt_c`, two players side by side after the ball) neither tackles; both are equal in all 98 frames, random numbers included.
+- **The dribbler who has lost the ball** then shows the reaction (action 20) in the original. The port lets him go on at once.
+- **What a player knows of himself is one frame old,** as for everybody else: work, target and pace that these rules ask for are those of the last frame. Tackle, block, duel and the way of moving now do the same; no recorded scene changed by it.
+- **Not there:** the slide that nobody orders (0x140971BA0; the computer's players, slice D); the hardest pressing of a team, which makes a destroyer bolder still (slice D); a player with a booking, who is never bold (slice E).
 
 **Players beside the original in all recorded scenes** (29 December; both start from the original's memory once and then follow the buttons for the whole scene, the ball is the port's own; within 1 cm of the original's place):
 
@@ -456,7 +472,31 @@ A ball that will come over his line, but not to where he stands: he runs to the 
 - **After a catch** the port asks for the original's work, action, pace and target in 188 of the 200 recorded frames; the others differ by the frame in which he looks anew.
 - **Coming out while his side leaves him the ball:** with the claim ported he presses in five more of the recorded frames in which the original does (`gs_cle`: 98 of 103 frames with the original's order, 95 before). **Shortcut:** that the side's tactics name him the first man at the ball ends no claim here;
   in the recorded scenes they never name him. It comes with the first men (slice D).
-- **Not there yet:** getting ready for a penalty (slice E); to whom he throws or kicks the ball, or a team mate whom the plan names (slice D).
+- **Not there yet:** to whom he throws or kicks the ball, or a team mate whom the plan names (slice D).
+
+## A penalty, taker and goalkeeper (31 December)
+
+A user can take a penalty and a goalkeeper of his own mind tries to save it (`docs/me/penalty-example.txt`, also by hand in the practice window). What comes before and after belongs to the restarts of slice E: the walk to the mark, the places of the others, the shoot-out.
+
+| Part | Original | Where | Beside the original, made-up cases |
+|---|---|---|---|
+| where the user aims, the button and its power | 0x1408ABC30, 0x1408B74C0, 0x1408B7510, 0x140A66580 | `penalty_kick.cpp` (`penalty_kick_check.py aim`) | 7,300, 0 different |
+| where the taker stands, and how he waits | 0x140782930, 0x140782770 | `penalty_kick.cpp` (`... stand`) | 7,400, 0 different |
+| the strike: movement, place and frame of the touch | 0x140783700, 0x140782E00 | `penalty_kick.cpp`, `player_frame_penalty.cpp` (`... strike`) | 4,500, 0 different |
+| the goalkeeper guesses a side or stays, 14 forty-eighths of a second before the touch | 0x142114940 | `keeper_penalty.cpp` (`keeper_penalty_check.py`) | 5,500, 0 different |
+| where he dives to, whether he comes to the ball on the way, when he plays it away | 0x14058EEE0, 0x140590C90, 0x1405887E0 | `save_dive.cpp` (`save_ways_check.py`) | 1,800, 0 different |
+| the order that follows: hops on, walks a little to his side, dives; a ball that he would catch in open play and cannot here | 0x1440ECF40, 0x1409D58B0, 0x1409D5860 | `save_request.cpp` (`penalty_dive_check.py`) | 9,500, 0 different |
+
+- **Confirmed with a recorded penalty** (`night1_05`, frames 7,059 to 7,258; taker 1.90 m, run-up style 4): with the same aim and power the port's taker waits, runs up and strikes in the same three movements, touches the ball in the same frame (171 after the run-up began), and is never more than 1.0 mm
+  and 0.01 degrees from the recorded place. The goalkeeper hops 14 frames before the touch in both. The recorded one then goes to his side with the clips 1916 and 1684; the port's does the same with one of the six seeds tried, and with other dives of the same kind or a late one from the
+  middle with the others. His guess is a draw, so the recorded one can only be met by chance. A test in `practice_test.cpp` keeps all this.
+- **Found by the checks, both were faults of the port:** a taker whose facing had passed 360 degrees was set down up to 0.9 m beside the ball at the touch; and a goalkeeper who had guessed a side changed between diving and watching in every frame, because the place to dive to was missing.
+- **How a penalty is told from other shots:** by the restart that the last touch of the ball was (6), as in the original. With it the rules that were left out of the save are in: he does not play the ball away with the parts that others let through, does not change in flight, lies until his movement
+  ends, and gets up after a ball that rolls out instead of lying there and watching it (0x14074CD60). **Two rules hold in open play as well:** he does not stay down either while a ball that he has turned aside goes out beside or over his goal, and he gives up a block when the ball leaves the
+  pitch near the goal by itself. The 17 recorded saves are unchanged.
+- **Confidence of these last rules: probable.** They are read from one decompiler and no recorded scene reaches them; the made-up cases cover only the ones about the flight.
+- **Not there:** the aim in steps, a setting of the user (0x1408ABF50); the dive that a user orders for his goalkeeper (0x1409E4BD0, action 83); a gesture after the kick (action 81); a goalkeeper whom a setting of his side lets not guess (0x140A55D40, taken as off); what he does once the referee has
+  given a goal or a corner (slice E).
 
 ## The ball out of his hands (31 December)
 
@@ -522,7 +562,7 @@ While nothing asks him for a save he keeps a place between the ball and his goal
 - **A number the decompiler had lost:** the first man at the ball counts within a lane 1.0 m wide, all others within 0.7 m. The made-up cases found it (25 of 12,000 different).
 - **Kept from the original although it looks unintended:** when he runs past the place on the way to a stop, metres are compared with a square of metres. The estimate also keeps the time to full speed of one question for the next one in the same frame, even if only one of them keeps his eyes on the
   ball; that one is **not** ported and named in `reach_time.h`.
-- **Not there:** gestures; the restarts, among them corner, free kick and penalty (slice E); how he plays with a lead of four goals; one player with rules of his own, whom the original names by his number (33185); the tactics' defence line (slice D; now the place of the last man); a tired player's
+- **Not there:** gestures; the restarts but for the penalty, among them corner and free kick (slice E); how he plays with a lead of four goals; one player with rules of his own, whom the original names by his number (33185); the tactics' defence line (slice D; now the place of the last man); a tired player's
   slower pace (0x140512CD0, 0x1405BE1B0); going round other players and closed areas on the way (`AvoidPlayer`, `AvoidArea`); the turn before he sets off (0x140514E10).
 
 ## Coming out, running out, picking the ball up (30 December)
@@ -624,7 +664,24 @@ A player who is tackled, slid at or run into may hop over the leg, swerve, or sq
   dodge); every change of action ends the glide and the turn of the body that were going on (up to 20 cm off); his facing is held in every frame after the turn at the start; in the frame in which he
   goes back to the dribble his arms already let the ball through.
 - **Seen in the practice scenes:** one dodge in 64 tackles and slides against a player who stands or runs; the slides come at the ball, not at his legs. The scene list in `practice_test` counts them.
-- **Not there:** the three other occasions of the original, out of the way of the ball (0x140A070E0), at a line (0x140A07DD0) and 0x140A08340; that a player with an arm on his opponent does not dodge.
+- **Not there:** that a player with an arm on his opponent does not dodge.
+
+### Out of the way of the ball, of a net and of a post (31 December)
+
+The same action has three more occasions, for which he looks before he looks at the men around him (`dodge_aside.h`; the original numbers them 1, 2 and 3):
+
+| Occasion | When | What he does | Original |
+|---|---|---|---|
+| the ball of his own side comes at him | it is not meant for him, or he runs away from it; it flies low enough, at 22 km/h or more, and is a third of a second away; or a mate next to him is about to shoot and he stands before the goal. A user's player does it only after a shot, or when he has taken a penalty | jumps, ducks or turns his back; the ball then flies through his arms and legs | 0x140A070E0, 0x14073BD80, 0x14073CD80 |
+| the net of a goal is in front of him | he runs at it from outside, or from inside at its back or its sides, faster than 5 km/h | puts his hands into it, waits until that movement ends, pushes himself off and turns to where it goes on | 0x140A07DD0, 0x14073C5D0, 0x14073D7D0 |
+| a goal post is in his way | within a metre of the goal line and of the post, on the way to it; not with the ball, and not when he is the one to get a ball that lies there | goes round it, and turns to the ball in some of the movements | 0x140A08340, 0x14073C9C0, 0x14073DA40 |
+
+- **Checked:** 14,700 made-up situations beside the original's three rules and the beginning of the movement: whether, row and column of the clip table, side, clip, turn, where he glides to with first and last step, and where he turns: equal in all.
+  Whether his present action lets him was given in these cases.
+- **A goalkeeper has other things to do** (0x140A06FD0): while the other side has the ball and he may pick it up, he does none of this but stop at a net; neither does he tackle, block, evade a man or struggle by himself. After a penalty nothing at all happens without an order, not even a
+  stagger. Read, and with it corrected: the port had let him do all of it, except the tackle after a penalty.
+- **Shown to the others:** somebody who leans in the net does not count as a man in the ball's way. The port had taken this mark for a player who lies on the ground.
+- **Not there:** the last shooter of a shoot-out, who counts like the taker of a penalty (slice E).
 
 ## Into the way of a kick: the block
 
@@ -657,6 +714,25 @@ An opponent who is already where the foot goes can stop a kick before it meets t
 - **A header after a push:** when the pushes of the last frames have carried him more than 0.1 m, the ball meets him as it would anybody; a header that does not quite reach never takes the ball.
 - **Not there:** the gesture after a kick that was broken off (action 81).
 
+## A kick bent round the opponents (31 December)
+
+When the user's command leaves it free, the original chooses by itself to which side a pass, cross or shot curls: round an opponent in the way, away from the goalkeeper, or towards the receiver's run (0x1406D9A90 with nine rules, about 3,900 instructions; `kick_bend.h`). Until now the
+port kicked straight then.
+
+- **Checked:** 6,000 made-up situations beside the original's function, 0 different (`kick_bend_check.py`).
+- **In play** (six recorded kicks; the port starts from the original's memory and then follows the buttons alone, its ball is its own):
+
+  | Kick | Player off at most | Ball off |
+  |---|---|---|
+  | low cross | 0.3 cm | 0.0 cm until an opponent deflects it (frame 26) |
+  | short pass | 0.3 cm | 0.0 cm until an opponent deflects it (frame 19 to 23) |
+  | long pass | 0.3 cm | 0.3 cm after 54 frames; at most 35.9 cm for some frames in between, cause not found |
+  | shot | 0.3 cm | 1.7 cm at most |
+  | through pass to player 9 | 0.3 cm | 18.2 cm at most, 10 cm after 54 frames; cause not found |
+  | through pass to player 8 | 18.3 cm | equal until an opponent deflects it (about frame 26) |
+
+- Opponents who are not steered stand still in the port, so a ball that one of them deflects in the original flies on.
+
 ## Shots at a ball that comes, and orders that wait
 
 The shoot button may be pressed long before the ball arrives. Four shots by a steered player at a pass to him were played by the port from buttons alone, the ball moved by the port as well, and compared with the running
@@ -678,7 +754,7 @@ In the two first-time shots the player's random numbers are the same in every fr
 - **Off balance after a badly met ball** (part of 0x1408397A0): the clip of the kick is left for a stumble. Ported with the draw.
 - **How fast the foot moves** (0x1406E6D10) is taken from his real limbs. They are followed only while he is among the four nearest to the ball and within about 3.9 m; before that the last movement stays. This decides how much of
   the ball's own spin is left after the kick, and with it the curve and the choice of the movement. Until 29 December the port used 20 m/s for everybody.
-- **Not there:** an opponent who spoils the kick before the touch (0x140718950).
+- An opponent who spoils the kick before the touch: see "A kick that somebody spoils".
 
 After a pass the original gives the cursor to the receiver at once, before the ball has left the foot; what the user presses then is meant for that player. The port has one steered player and keeps him (slice D).
 

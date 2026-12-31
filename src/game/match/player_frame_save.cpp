@@ -29,7 +29,7 @@ using math::turned;
 using math::wrapped_degrees;
 
 constexpr int32_t kMoves = 2, kWatches = 3, kStaggers = 16;
-constexpr int32_t kPlayedAsShot = 5, kCaught = 8;   // MoveMatch::touch_kind
+constexpr int32_t kPlayedAsShot = 5, kDribbled = 6, kCaught = 8;   // MoveMatch::touch_kind
 constexpr float kNobodyNear = 1e6f;                   // square metres
 constexpr uint32_t kSpecialKeeper = 33185;            // the one player that the original treats apart
 constexpr float sign(float v) { return v >= 0.0f ? 1.0f : -1.0f; }
@@ -88,7 +88,7 @@ bool may_begin_save(const MatchState& state, int32_t player, SaveKind kind, cons
   }
 }
 
-// shortcut: the state does not tell the score (he never plays for time), what a restart was (penalties, slice E), and the marks of a clip (that he is near the ground).
+// shortcut: the state does not tell the score (he never plays for time; with the rules of the match, slice E), and the marks of a clip (that he is near the ground).
 SaveSituation save_situation(const MatchState& state, const MoveSituation& around, const PlayerTraits& traits, const PlayerSetting& setting) {
   SaveSituation s{.animation = setting.animation, .ball = around.ball, .constants = setting.saving};
   const MoveMatch& match = around.match;
@@ -101,7 +101,7 @@ SaveSituation save_situation(const MatchState& state, const MoveSituation& aroun
   s.clip = motion.clip, s.frame = around.clip_frames, s.mirrored = motion.mirrored, s.clip_seconds = seconds_played(body, motion.clip, traits.performer(setting.animation, match.rate)), s.recent_step = mean_step(body, 10);
   s.near_ground = near_ground(motion, body, traits.size());
   if (saves_or_picks_up(state.actions[me].kind)) s.meets_now = could_go_elsewhere(state.actions[me].save, s.frame, match.rate);
-  s.no_steps = match.staged, s.saving = saves_or_picks_up(state.actions[me].before);
+  s.no_steps = match.staged || (match.phase != 1 && match.restart == kPenaltyRestart), s.restart = match.touch_restart, s.saving = saves_or_picks_up(state.actions[me].before);
   const KeeperAbilities& able = traits.keeping;
   s.sure = able.sure, s.quick = able.quick, s.ability_22 = able.ability_22, s.ability_34 = able.ability_34, s.ability_35 = able.ability_35, s.ability_44 = traits.jump, s.stops_penalties = able.stops_penalties;
   s.special = traits.number == kSpecialKeeper;
@@ -241,9 +241,9 @@ void SaveFrame::begin(std::optional<int32_t>& next) {
   save_.hands.misjudged = misjudged_height(wanted.kind, wanted.late_block, state_.ball_report.published.kick.no_spin_kind, c.wanted.reach, save_.start.touch + steps - c.until, save_.found != 0, rate_,
                                            state_.random[static_cast<size_t>(s_.player)]);
 
-  // shortcut: a penalty's shot counts as any other ball, because the state does not tell what a restart was; add it with the restarts (slice E).
   save_.may_hold = parts_as_save_begins({.kind = wanted.kind, .clip = save_.start.clip, .mirrored = save_.start.mirrored != 0, .wanted = c.wanted, .first_step = steps > 0 ? c.step.clip : anim::kNoClip,
-                                         .may_hold = wanted.may_hold, .late_block = wanted.late_block, .ball_metres = s.far_from_ball, .ball_kmh = kmh_from(math::length(s_.ball.step(0, rate_)), rate_)},
+                                         .may_hold = wanted.may_hold, .late_block = wanted.late_block,
+                                         .penalty_shot = s.restart == kPenaltyRestart && s.touch_kind == kPlayedAsShot, .ball_metres = s.far_from_ball, .ball_kmh = kmh_from(math::length(s_.ball.step(0, rate_)), rate_)},
                                         action_.parts);
 
   if ((save_.out_of_run || save_.at_feet) && !has(c.flags, SaveFlag::runs_across)) {
@@ -268,16 +268,27 @@ void SaveFrame::begin(std::optional<int32_t>& next) {
   finish(next);
 }
 
+// The ball leaves the pitch by itself within three seconds, no further than 1 m beside the goal, and no opponent gets there within one. Part of 0x140754C20
+bool SaveFrame::ball_runs_past_all() const {
+  const GoalFrame& goal = s_.match.pitch.goal;
+  const auto out = [&](int32_t n) { const Vec3& ball = s_.ball.point(n).position; return std::fabs(ball.x) - goal.line > kBallRadius || std::fabs(ball.z) - s_.match.pitch.half_width > kBallRadius; };
+  int32_t n = 0;
+  while (!s_.match.ball_dead && n < BallPath::kPoints - 1 && !out(n)) ++n;
+  const auto second = static_cast<int32_t>(rate_);
+  return goal.half_width + 1.0f > std::fabs(s_.ball.point(n).position.z) && opponent_time() >= second && n < 3 * second;
+}
+
 // 0x140754C20
-// shortcut: a penalty that a team-mate has played on, and for kind 61 a ball that is about to roll out of play, are not told apart.
 bool SaveFrame::gives_up(bool only_away) const {
+  if (action_.kind == static_cast<int32_t>(SaveKind::blocks) && save_.wanted.depth >= 2 && ball_runs_past_all()) return true;
   if (!save_.may_give_up) return false;
   if (order_.leaves_save) return true;
   const int32_t last = s_.match.touch_frame;
   if (s_.match.touch_player == s_.player) return false;
   if (last < save_.touched || last + (last == save_.touched ? 1 : 0) < save_.began) return false;
   const Vec3 beside{motion_.position.x, 0.0f, 0.0f};   // on the line from goal to goal: away from his own one
-  return !only_away || angle(direction(beside, {}), math::direction_degrees(s_.ball.step(1, rate_))) < 60.0f;
+  if (!only_away || angle(direction(beside, {}), math::direction_degrees(s_.ball.step(1, rate_))) < 60.0f) return true;
+  return save_.late_block && s_.match.touch_kind == kDribbled && is_player(s_.match.touch_player) && side_of(s_.match.touch_player) == side_of(s_.player);
 }
 
 void SaveFrame::stops(std::optional<int32_t>& next) {
@@ -541,7 +552,6 @@ void SaveFrame::movement(std::optional<int32_t>& next) {
   if (leaves_ball() && static_cast<float>(info_.jumps.at(motion_.clip).from) / 30.0f > now) stops(next);
 }
 
-// shortcut: a penalty's shot counts as any other ball, as in begin(); add it with the restarts (slice E).
 ChangeSituation SaveFrame::changing(float now) const {
   const size_t me = static_cast<size_t>(s_.player);
   const Stance& pose = body_.stance;
@@ -553,7 +563,7 @@ ChangeSituation SaveFrame::changing(float now) const {
                     .touch = static_cast<float>(info_.touches.at(motion_.clip).frame) / 30.0f, .play_speed = save_.start.play_speed, .size = size_, .last_step = mean_step(body_, 1),
                     .recent_step = mean_step(body_, 10), .pelvis = on_pitch_at(pose.pelvis), .belly = on_pitch_at(pose.belly), .chest = on_pitch_at(pose.chest), .head = on_pitch_at(pose.head),
                     .pelvis_moved = on_pitch_at(pose.pelvis) - body_.pelvis_before, .opponent_time = opponent_time(), .leaves_in = ball_leaves_in(), .holds = holds_ball(), .leaves_save = order_.leaves_save};
-  c.calm = may_watch(c.leaves_in);
+  c.calm = may_watch(c.leaves_in), c.penalty = s_.match.touch_restart == kPenaltyRestart;
   if (on_pitch(met.other)) c.to_other = level(seen(met.other).position, seen(s_.player).position);
   if (const int32_t p = at_ball(s_); on_pitch(p)) c.at_ball = {.player = p, .frame = frame(p), .touch = touch(p), .body_facing = state_.motion[static_cast<size_t>(p)].body_facing, .to_keeper = direction(seen(p).position, seen(s_.player).position)};
   if (const int32_t p = ahead_of(s_, motion_.facing); on_pitch(p)) c.ahead = {.player = p, .frame = frame(p), .touch = touch(p)};
@@ -585,6 +595,7 @@ void SaveFrame::after_pulling_out(std::optional<int32_t>& next) {
 }
 
 void SaveFrame::play(std::optional<int32_t>& next) {
+  if (holds_ball() && order_.chases) save_.is_to_play = true;
   switch (save_.step) {
     case 1: first_step(next); break;
     case 2: movement(next); break;

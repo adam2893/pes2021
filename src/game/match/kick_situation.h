@@ -59,7 +59,7 @@ struct KickView {
   std::optional<float> keeper_distance;   // from him to the other goalkeeper
   int32_t others_touch_in = 255;          // frames until somebody else touches the ball
   std::optional<Vec3> pushed_from;        // the place of the body that pushes him, when it does so hard enough (probable)
-  int32_t bend = 5;                       // the way round the opponents when the command leaves it free: 1 or 2 one side, 3 and 5 none
+  std::optional<Bend> known_bend;         // the answer of kick_bend, when it is already known (checks of what comes after it)
   bool dribbles_past = false;             // comes out of action 72 with a movement of the kinds 1 to 3 or 7 to 10 (Trap; names not established)
   bool dribbles_past_early = false;       // the same for the kinds 1 to 3 and 7 to 9
   std::optional<Vec3> glide_extra;        // DribbleSituation::glide_extra

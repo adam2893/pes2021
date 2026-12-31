@@ -60,15 +60,9 @@ class Decision {
 
   void look_ahead() {
     const GoalFrame& goal = b.pitch.goal;
-    last = static_cast<int32_t>(b.rate * 1.1f);
-    if (!(std::fabs(ball(BallPath::kPoints - 1).x) > goal.line)) return;
-    for (int32_t n = 0; n < BallPath::kPoints; ++n) {
-      const Vec3& at = ball(n);
-      if (!(std::fabs(at.x) > goal.line - (goal.half_width - std::fabs(at.z) <= 1.2f ? 0.8f : 0.0f))) continue;
-      passes = at.y > goal.height + 1.0f || std::fabs(at.z) > goal.half_width + 1.0f;
-      last = n;
-      return;
-    }
+    const std::optional<int32_t> crosses = crosses_line(b);
+    last = crosses.value_or(static_cast<int32_t>(b.rate * 1.1f));
+    if (crosses) passes = ball(last).y > goal.height + 1.0f || std::fabs(ball(last).z) > goal.half_width + 1.0f;
   }
 
   void take(KeeperTask task, int32_t frame) { d.task = task, d.frame = frame & 0xFF; }
@@ -348,6 +342,16 @@ class Decision {
 };
 
 }  // namespace
+
+std::optional<int32_t> crosses_line(const MatchBoard& b) {
+  const GoalFrame& goal = b.pitch.goal;
+  if (!(std::fabs(b.ball.point(BallPath::kPoints - 1).position.x) > goal.line)) return {};
+  for (int32_t n = 0; n < BallPath::kPoints; ++n) {
+    const Vec3& at = b.ball.point(n).position;
+    if (std::fabs(at.x) > goal.line - (goal.half_width - std::fabs(at.z) <= 1.2f ? 0.8f : 0.0f)) return n;
+  }
+  return {};
+}
 
 void decide_save(const SaveDecisionView& v, SaveWays& ways, KeeperDecision& d) { Decision(v, ways, d).decide(); }
 

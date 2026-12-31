@@ -4,8 +4,8 @@ kick is compared.
 
 The match runs in the original. Where the action looks for a movement (0x140724CC0), and where a frame of it begins (a changed command 0x1407253D0, the step
 0x140719F20), it is stopped; what the memory holds is written down, the original goes on to the end of that routine, and the port does the same from what was
-written down. Two answers are taken from the original's run: on which side he goes round an opponent (0x1406D9A90) and when somebody else will touch the ball. A frame in which an opponent
-breaks the kick off (0x140718950, not ported) is counted as 'opponent'.
+written down. Two answers are taken from the original's run: on which side he goes round an opponent (0x1406D9A90, compared by kick_bend_check.py) and when somebody else will touch the ball. A frame in which an opponent
+breaks the kick off (0x140718950, compared by kick_break_check.py) is counted as 'opponent'.
 Research tool (docs/me/slice-b.md, B6).
 
 usage: kick_live.py <library> <exe> <image> <ucrtbase.img> <player> <case> [then=<seed>:<kicks>] [only=<kick>,...] [store=<file>] [all]

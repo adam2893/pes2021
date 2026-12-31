@@ -44,7 +44,8 @@ TrapConstants decode_trap_constants(std::span<const uint8_t> section) {
   rebound.read(c.rebound.seconds), rebound.read(c.rebound.passes_too), rebound.read(c.rebound.running_degrees), rebound.read(c.rebound.degrees), rebound.read(c.rebound.applies);
   SectionReader jumping = root.part();
   jumping.part().read(c.leaves_jump);
-  root.skip(1);
+  SectionReader contested = root.part();
+  contested.read(c.contested.height), contested.read(c.contested.metres), contested.read(c.contested.kmh_up), contested.skip(2), contested.read(c.contested.applies);
   SectionReader going_on = root.part();
   going_on.read(c.going_on.later), going_on.read(c.going_on.latest);
   SectionReader abilities = going_on.part();
@@ -69,7 +70,7 @@ TrapConstants decode_trap_constants(std::span<const uint8_t> section) {
   root.read(c.low_ball);
   root.skip(2);
   SectionReader waiting = root.part();
-  waiting.read(c.waiting.after_others), waiting.skip(1), waiting.read(c.waiting.after_mate), waiting.read(c.waiting.after_shot), waiting.read(c.waiting.after_fast_shot);
+  waiting.read(c.waiting.after_others), waiting.read(c.waiting.owned), waiting.read(c.waiting.after_mate), waiting.read(c.waiting.after_shot), waiting.read(c.waiting.after_fast_shot);
   root.skip(1);
   SectionReader skipped = root.part();
   skipped.read(c.most_skipped), skipped.read(c.short_skipped);

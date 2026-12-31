@@ -51,6 +51,7 @@ add_library(pes_game STATIC
   src/game/match/kick_search_pass.cpp
   src/game/match/kick_search_shot.cpp
   src/game/match/kick_search_volley.cpp
+  src/game/match/kick_bend.cpp
   src/game/match/kick_situation.cpp
   src/game/match/kick_solver.cpp
   src/game/match/kick_speed.cpp
@@ -74,6 +75,8 @@ add_library(pes_game STATIC
   src/game/match/player_dribble_turns.cpp
   src/game/match/player_frame.cpp
   src/game/match/player_frame_kick.cpp
+  src/game/match/player_frame_penalty.cpp
+  src/game/match/penalty_kick.cpp
   src/game/match/player_frame_pick_up.cpp
   src/game/match/player_frame_ready.cpp
   src/game/match/player_frame_skill.cpp
@@ -128,6 +131,7 @@ add_library(pes_game STATIC
   src/game/match/match_board.cpp
   src/game/match/keeper_reaction.cpp
   src/game/match/ease_off.cpp
+  src/game/match/keeper_penalty.cpp
   src/game/match/keeper_place.cpp
   src/game/match/keeper_press.cpp
   src/game/match/high_ball.cpp
@@ -161,6 +165,7 @@ add_library(pes_game STATIC
   src/game/match/save_clear.cpp
   src/game/match/save_late_block.cpp
   src/game/match/save_ways.cpp
+  src/game/match/save_dive.cpp
   src/game/match/save_judge.cpp
   src/game/match/set_piece.cpp
   src/game/match/shot.cpp
@@ -170,12 +175,14 @@ add_library(pes_game STATIC
   src/game/match/skill_order.cpp
   src/game/match/stagger_end.cpp
   src/game/match/stagger_start.cpp
+  src/game/match/self_tackle.cpp
   src/game/match/slide_aim.cpp
   src/game/match/slide_choice.cpp src/game/match/slide_touch.cpp
   src/game/match/tackle_choice.cpp
   src/game/match/arm_reach.cpp
   src/game/match/duel_move.cpp
   src/game/match/duel_run.cpp
+  src/game/match/dodge_aside.cpp
   src/game/match/dodge_choice.cpp
   src/game/match/duel_start.cpp
   src/game/match/foot_lead.cpp

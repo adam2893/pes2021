@@ -69,7 +69,6 @@ class Judge {
 
   bool in_catch();
   bool outside_area() const { return pitch.penalty_area_x > std::fabs(s.begins.x) || std::fabs(s.begins.z) > pitch.penalty_area_half_width; }
-  bool somebody_between() const;
   void begins_from(const SaveFrom& from, int32_t waits) { start = s.now = waits, s.begins = from.place, s.begins_facing = from.facing; }
   void rules_out();
   void rules_out_parry();
@@ -153,7 +152,7 @@ bool Judge::beaten_at(int32_t n) const {
         if (!o.goes_for_ball() || !(far_from(o.place, his) > far_from(o.place, o.aim)) || !in_lane(o.aim, he.place, way, 1.5f, lane)) continue;
       }
       if (!(std::fabs(turn(goes, direction(his, there))) > 30.0f) && v.asked_gait >= 3 && far_from(his, there) > far_from(own, there)) continue;
-      if (!o.lies && there.y <= o.reach() + kBallWidth / 2.0f) return true;
+      if (!o.in_net && there.y <= o.reach() + kBallWidth / 2.0f) return true;
     }
   }
   return false;
@@ -175,7 +174,7 @@ bool Judge::others_first() const {
       const float near = far_from(o.place, now);
       const bool at_ball = near < 0.8f * 0.8f && near > 0.0f && 120.0f * 0.5f > std::fabs(turn(goes, direction(now, o.place)));
       if (!at_ball && !(far > 0.5f && in_lane(later(o, soon), there, back, 2.0f, far - 0.5f))) continue;
-      if (!o.lies && ball(frames_to_pass(s.ball, later(o, then))).y <= o.reach() + kBallWidth / 2.0f) return true;
+      if (!o.in_net && ball(frames_to_pass(s.ball, later(o, then))).y <= o.reach() + kBallWidth / 2.0f) return true;
     }
   }
   return false;
@@ -587,7 +586,7 @@ LaterCatch Judge::look_later(const SaveFrom& from, int32_t waits, int32_t until)
   LaterCatch out;
   SavePlan::Catch& c = plan.catching;
   begins_from(from, waits), s.at_pace = true;
-  const auto answer = [&](bool can) { return out.can = can, out.frame = c.frame, out.meets = c.meets, out; };
+  const auto answer = [&](bool can) { return out.can = can, out.frame = c.frame, out.meets = c.meets, out.close = c.close, out.other_close = c.other_close, out; };
   if (in_catch()) return answer(true);
   if (outside_area()) return answer(false);
   const float flight = angle(s.facing, math::direction_degrees(s.ball.velocity));
@@ -657,19 +656,6 @@ SaveChance Judge::punch_later(const SaveFrom& from, int32_t waits, int32_t until
   return {false, plan.punching.frame};
 }
 
-// Somebody stands where the ball comes to him, and gets up to it. 0x140A4FF30
-bool Judge::somebody_between() const {
-  const Vec3 own = he.place + he.step;
-  const float far = level(own, ball(1)), way = direction(own, ball(1));
-  if (!(far > 0.2f)) return false;
-  for (int32_t player = 0; player < 22; ++player) {
-    const BoardPlayer& o = b.players[static_cast<size_t>(player)];
-    if (player == v.player || far_from(he.place, o.place) > far * far + 4.0f || !in_lane(o.place + o.step, own, way, 1.0f, far - 0.2f)) continue;
-    if (ball(frames_to_pass(s.ball, o.place)).y <= o.reach() + 0.1f) return true;
-  }
-  return false;
-}
-
 SaveChance Judge::look_for_tackle() {
   constexpr int32_t kRuns = 4, kThirdKick = 10, kAction18 = 18;
   SaveChance out;
@@ -678,7 +664,7 @@ SaveChance Judge::look_for_tackle() {
   const int32_t plays = is_player(b.owner) ? b.owner : b.next;
   const BoardPlayer& who = is_player(plays) ? b.players[static_cast<size_t>(plays)] : b.players[static_cast<size_t>(nearest_to_ball(b, 1 - side_of(v.player)).front())];
   if (who.action == kThirdKick) return out;
-  if (somebody_between() || kmh(ball_step(0)) > 70.0f) return out;
+  if (somebody_between(b, v.player) || kmh(ball_step(0)) > 70.0f) return out;
   int32_t others = static_cast<int32_t>(opponents[0].frames);
   if (const auto [player, frames] = b.arrivals[static_cast<size_t>(side_of(v.player))][0]; is_player(player) && player != v.player && plays_ball(b.players[static_cast<size_t>(player)].action)) {
     if (static_cast<int32_t>(frames) + rate / 4 < others) return out;

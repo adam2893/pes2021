@@ -5,8 +5,11 @@
 
 #include "match/action_groups.h"
 #include "match/ball_plans.h"
+#include "match/dodge_choice.h"
 #include "match/gait.h"
 #include "match/match_state.h"
+#include "match/next_play.h"
+#include "match/pitch_lines.h"
 #include "match/player_contacts.h"
 #include "match/player_frame.h"
 #include "match/player_move_rules.h"
@@ -14,7 +17,7 @@
 namespace pes::match {
 namespace {
 
-constexpr int32_t kTraps = 7, kSkill = 18, kStaggers = 21;
+constexpr int32_t kTraps = 7, kSkill = 18;
 constexpr Vec3 kAway{0.0f, 0.0f, 1000.0f};   // somebody who does not play is near nothing
 
 // The original keeps one way for all of them (byte 284 of the action's record).
@@ -23,10 +26,11 @@ Vec3 watched(const Gaze& gaze, const Vec3& ball) { return gaze.steps_kind == Gaz
 
 }  // namespace
 
-MatchBoard board_of(const MatchState& state, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting) {
+MatchBoard board_of(const MatchState& state, const MoveMatch& match, const PlayerSetting& setting) {
   const BallPath& ball = state.ball_path.published;
   const int32_t owner = state.control.owner;
-  MatchBoard b{.ball = ball, .pitch = match.pitch, .rate = match.rate, .owner = owner, .next = state.next_play.expected, .next_place = state.next_play.place, .phase = match.phase, .frame = match.frame};
+  MatchBoard b{.ball = ball, .pitch = match.pitch, .rate = match.rate, .owner = owner, .next = state.next_play.expected, .next_place = state.next_play.place, .phase = match.phase, .frame = match.frame,
+               .restart = {match.restart, match.restart_side, match.taker}, .staged = match.staged};
   b.kept = state.distances;
   for (size_t p = 0; p < b.players.size(); ++p) {
     BoardPlayer& o = b.players[p];
@@ -47,20 +51,54 @@ MatchBoard board_of(const MatchState& state, std::span<const PlayerTraits, 22> t
     if (const PlayerBody::Glide& glide = state.bodies[p].glide; glide.frames != 0) o.glides = glide.frames - glide.frame;
     o.touched = state.control.touch_player == number && match.frame - state.control.touch_frame < action.frames;
     o.gave_up = is_open_play_kick(action.kind) && action.kick.step == KickStep::broken_off;
-    o.lies = action.kind == kStaggers && action.stagger.step == 1;
-    o.work = action.task, o.height_cm = static_cast<int32_t>(traits[p].height), o.jump = traits[p].jump;
+    o.in_net = action.kind == kDodge && action.dodge.step == 1;
+    o.has_way = action.pace != 0, o.work = action.task, o.height_cm = static_cast<int32_t>(setting.builds[p].height), o.jump = setting.builds[p].jump;
     o.meets_ball = state.plans[p].at, o.newest_meeting = state.plans[p].newest, o.soon = state.plans[p].soon, o.run_frames = state.plans[p].run_frames;
     arrival = {number, state.plans[p].listed};
   }
   for (auto& side : b.arrivals) std::ranges::stable_sort(side, {}, &Arrival::frames);
-  for (size_t side = 0; side < 2; ++side) {   // with nobody else on the pitch the line is the halfway line
-    const float up = side == 0 ? 1.0f : -1.0f, own_goal = match.pitch.goal.line;
-    float last = own_goal;
-    for (size_t p = 11 * side; p < 11 * side + 11; ++p)
-      if (state.bodies[p].now.clip >= 0 && static_cast<int32_t>(p) != match.goalkeepers[side]) last = std::min(last, up * b.players[p].place.x);
-    b.last_line[side] = last == own_goal ? 0.0f : up * last;
-  }
+  for (size_t side = 0; side < 2; ++side) b.last_line[side] = lines_of(state, match, side).back;
   return b;
+}
+
+TeamLines lines_of(const MatchState& state, const MoveMatch& match, size_t side) {
+  const float up = side == 0 ? 1.0f : -1.0f, goal_line = match.pitch.goal.line;
+  float front = -goal_line, last = goal_line;                // of all but the goalkeeper
+  std::array<float, 2> rearmost{};                           // of all: how far back the two last ones reach, never beyond the halfway line
+  int32_t men = 0;
+  for (size_t p = 11 * side; p < 11 * side + 11; ++p) {
+    if (state.bodies[p].now.clip < 0) continue;
+    const PlayerMovement& motion = state.motion[p];
+    const Stance& s = state.bodies[p].stance;
+    const float x = up * motion.position.x;
+    float reach = x;
+    const auto counts = [&](const Vec3& joint, float more) { reach = std::min(reach, up * (motion.position.x + math::turned(joint, motion.facing).x) - more); };
+    counts(s.head, 0.15f), counts(s.belly, 0.15f);
+    for (const Vec3& joint : {s.left_foot, s.right_foot, s.left_knee, s.right_knee}) counts(joint, 0.06f);
+    counts(s.left_toes, 0.0f), counts(s.right_toes, 0.0f);
+    if (reach < rearmost[0]) rearmost = {reach, rearmost[0]};
+    else rearmost[1] = std::min(rearmost[1], reach);
+    ++men;
+    if (static_cast<int32_t>(p) != match.goalkeepers[side]) front = std::max(front, x), last = std::min(last, x);
+  }
+  TeamLines lines;                                           // with nobody but the goalkeeper on the pitch: the halfway line
+  if (last != goal_line) lines.front = up * front, lines.back = up * last, lines.middle = (lines.back + lines.front) * 0.5f;
+  const float behind = std::min(men < 2 ? -goal_line : rearmost[1], up * state.ball_path.published.point(0).position.x);
+  lines.offside = up * std::clamp(behind, -goal_line, 0.0f);
+  return lines;
+}
+
+bool somebody_between(const MatchBoard& board, int32_t player) {
+  const BoardPlayer& he = board.players[static_cast<size_t>(player)];
+  const Vec3 own = he.place + he.step, next = board.ball.point(1).position;
+  const float far = level(own, next), way = direction(own, next);
+  if (!(far > 0.2f)) return false;
+  for (int32_t other = 0; other < 22; ++other) {
+    const BoardPlayer& o = board.players[static_cast<size_t>(other)];
+    if (other == player || level_squared(he.place, o.place) > far * far + 4.0f || !in_lane(o.place + o.step, own, way, 1.0f, far - 0.2f)) continue;
+    if (board.ball.point(frames_to_pass(board.ball, o.place)).position.y <= o.reach() + 0.1f) return true;
+  }
+  return false;
 }
 
 std::array<int32_t, 3> nearest_to_ball(const MatchBoard& board, int32_t side) {

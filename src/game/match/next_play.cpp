@@ -239,21 +239,21 @@ NextPlayView view_of(const MatchState& state, const MoveMatch& match) {
 }
 }  // namespace
 
-void place_next_play(MatchState& state, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting) {
+void place_next_play(MatchState& state, const MoveMatch& match, const PlayerSetting& setting) {
   if (match.phase != 1) return;
-  const MatchBoard board = board_of(state, traits, match, setting);
+  const MatchBoard board = board_of(state, match, setting);
   state.next_play = played_next(board, view_of(state, match));
   note_holder(state.next_play, board, match.frame - state.control.touch_frame);
 }
 
-void expect_next_man(MatchState& state, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting) {
+void expect_next_man(MatchState& state, const MoveMatch& match, const PlayerSetting& setting) {
   if (match.phase != 1) return;
-  state.next_play.expected = next_at_ball(board_of(state, traits, match, setting), view_of(state, match));
+  state.next_play.expected = next_at_ball(board_of(state, match, setting), view_of(state, match));
 }
 
-void name_first_men(MatchState& state, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting) {
+void name_first_men(MatchState& state, const MoveMatch& match, const PlayerSetting& setting) {
   if (match.phase != 1) return;
-  const MatchBoard board = board_of(state, traits, match, setting);
+  const MatchBoard board = board_of(state, match, setting);
   for (size_t side = 0; side < 2; ++side) state.next_play.first[side] = first_who_can(board, side, match.goalkeepers[side]);
 }
 

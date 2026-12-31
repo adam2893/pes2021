@@ -45,7 +45,7 @@ void note_contact(MatchState& state, const AroundBall& around) {
     kind = kind_of_contact(ball.body_detail, him.action, him.limb);
     if (control.touch_player == ball.body_player && control.touch_kind == kind && (kind == kSlid || now - control.touch_frame < 3)) return;   // still the same touch
   }
-  control.touch_player = ball.body_player, control.touch_frame = now, control.touch_kind = kind, control.touch_turn = 0.0f;
+  control.touch_player = ball.body_player, control.touch_frame = now, control.touch_kind = kind, control.touch_turn = 0.0f, control.touch_restart = 0;
   control.touch_change = std::fabs(recorded_speed(state.ball_path.next.velocity) - recorded_speed(ball.last_velocity));
 }
 }  // namespace

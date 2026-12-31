@@ -168,7 +168,7 @@ void renew_plans(MatchState& state, std::span<const PlayerTraits, 22> traits, co
     if (plan.known != 0 && !looks_anew(v)) {
       count_down(plan);
     } else {
-      if (!scene) scene.emplace(Scene{state, traits, match, setting, board_of(state, traits, match, setting), since_touch});
+      if (!scene) scene.emplace(Scene{state, traits, match, setting, board_of(state, match, setting), since_touch});
       Look look(*scene, player, plan);
       renew_plan(plan, v, look);
     }
@@ -179,11 +179,11 @@ void renew_plans(MatchState& state, std::span<const PlayerTraits, 22> traits, co
 
 void look_ahead(MatchState& state, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting) {
   keep_goal_ways(state, match);
-  place_next_play(state, traits, match, setting);
+  place_next_play(state, match, setting);
   const bool measured = keep_ball_distances(state, match);
   if (match.phase == 1) list_arrivals(state, match, setting, measured);
-  name_first_men(state, traits, match, setting);
-  expect_next_man(state, traits, match, setting);
+  name_first_men(state, match, setting);
+  expect_next_man(state, match, setting);
 }
 
 }  // namespace pes::match

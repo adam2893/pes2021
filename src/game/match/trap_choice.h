@@ -43,7 +43,8 @@ struct TrapConstants {
   int32_t leaves_jump = 0;             // 60ths of a second after he has jumped during which he may still leave
   GoingOn going_on;
   // For so many seconds after the last touch nobody takes the ball (trap_order.cpp): a mate's pass, a shot, one above 80 km/h, any other touch.
-  struct Waiting { float after_mate = 0, after_shot = 0, after_fast_shot = 0, after_others = 0; } waiting;
+  // `owned`: for so long nobody else leaves the ball to a player who has it, rather than to tackle (self_tackle.cpp).
+  struct Waiting { float owned = 0, after_mate = 0, after_shot = 0, after_fast_shot = 0, after_others = 0; } waiting;
   // The ball has just come off somebody else and is not slow: he stops it, unless he looks where he wants to go (trap_order.cpp).
   struct Rebound {
     float seconds = 0;                 // since that touch
@@ -64,6 +65,8 @@ struct TrapConstants {
     struct Factor { float most = 0, least = 0, share = 1.0f; } asked_long, asked_runs_on;               // the length times this, within these limits
     ByPace chasing;                    // when he goes for the ball at once
   } after_touch;
+  // When an opponent who has the ball at his feet keeps another from taking it with a trap (self_tackle.cpp): it hardly rises or falls, is lower than this, and further away than that.
+  struct Contested { float height = 0, metres = 0, kmh_up = 0; int32_t applies = 0; } contested;
   bool wide_sides = false;             // see TrapRules::ball_range
   bool strict_sides = false;           // the ball has to come from about the direction the movement is made for. Off in the game's own file
   float reach_kmh = 0;                 // meaning not established

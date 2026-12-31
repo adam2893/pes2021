@@ -28,4 +28,13 @@ bool in_lane(const Vec3& place, const Vec3& from, float way, float half_width, f
   return at.x > -half_width && at.x < half_width && at.z > -back && at.z < length;
 }
 
+int32_t behind_goal_line(int32_t before, const Vec3& at, const PitchMeasures& pitch) {
+  constexpr float kMargin = 1.0f;
+  const float x = std::fabs(at.x), z = std::fabs(at.z), half = pitch.goal.half_width, back = pitch.net_back_at_ground;
+  if (pitch.goal.line > x) return 0;
+  if (before == 0) return half <= z ? 2 : 1;
+  if (before == 1) return x > back + kMargin || z > half + kMargin ? 2 : 1;
+  return back - kMargin > x && half - kMargin > z ? 1 : 2;
+}
+
 }  // namespace pes::match

@@ -227,7 +227,7 @@ GivenKick::GivenKick(Blocks b) : Given(b) {
   a.left_footed = flag(), view.weak_foot_use = static_cast<uint8_t>(whole()), a.skills = f.next<uint64_t>();
   view.help.by_user = flag(), view.help.level = whole();
   if (const float distance = f.next<float>(); distance >= 0) view.keeper_distance = distance;
-  view.others_touch_in = whole(), view.pushed_from = place(), view.bend = whole();
+  view.others_touch_in = whole(), view.pushed_from = place(), view.known_bend = static_cast<Bend>(whole());
   const int32_t trap = whole();   // the kind of movement of action 72
   view.dribbles_past = s.action == 72 && ((trap >= 1 && trap <= 3) || (trap >= 7 && trap <= 10)), view.dribbles_past_early = view.dribbles_past && trap != 10;
   view.glide_extra = place(), view.runs_up = flag(), view.run_up_facing = f.next<float>(), view.power_before = f.next<float>(), view.first_frame = whole(), view.singled_out = flag();
@@ -1139,7 +1139,7 @@ PlayerTraits taken_over(MatchState& state, size_t i, const Memory& object, const
   const std::pair<size_t, uint8_t*> values[] = {{23, &with_ball.dribbling}, {24, &with_ball.tight_possession}, {25, &with_ball.control}, {39, &with_ball.speed}, {43, &with_ball.acceleration},
                                                 {40, &with_ball.physical}, {53, &with_ball.weak_foot_use}, {38, &with_ball.weak_foot}, {16, &with_ball.style}};
   for (const auto& [at, value] : values) abilities(at, *value);
-  abilities.as<uint8_t>(52, with_ball.left_footed), abilities.bit(64, 3, with_ball.lifts);
+  abilities.as<uint8_t>(52, with_ball.left_footed), abilities.bit(64, 3, with_ball.lifts), abilities.bit(72, 12, traits.destroyer);
   KickAbilities& kicks = traits.kicking;
   const std::pair<size_t, uint8_t*> of_kicks[] = {{26, &kicks.finishing}, {27, &kicks.low_pass}, {28, &kicks.lofted_pass}, {29, &kicks.heading}, {33, &kicks.curl}, {38, &kicks.weak_foot},
                                                   {40, &kicks.strength}, {42, &kicks.kicking_power}, {44, &traits.jump}, {32, &traits.place_kicking}, {41, &traits.balance}, {30, &traits.ball_winning}, {31, &traits.aggression}, {21, &traits.reaction}};
@@ -1147,7 +1147,7 @@ PlayerTraits taken_over(MatchState& state, size_t i, const Memory& object, const
   KeeperAbilities& saves = traits.keeping;
   abilities(22, saves.ability_22), abilities(34, saves.ability_34), abilities(35, saves.ability_35), abilities(36, saves.sure), abilities(37, saves.quick), abilities.bit(64, 30, saves.stops_penalties), abilities.as<uint8_t>(51, saves.left_handed), abilities.bit(72, 19, saves.goes_out), abilities.bit(72, 20, saves.stays_near);
   traits.usual_dribbling = with_ball.dribbling, traits.usual_possession = with_ball.tight_possession;   // without his form: not recorded
-  abilities.as<uint8_t>(52, kicks.left_footed), abilities(64, kicks.skills), abilities.as<uint8_t>(14, traits.free_kick_style);
+  abilities.as<uint8_t>(52, kicks.left_footed), abilities(64, kicks.skills), abilities.as<uint8_t>(14, traits.free_kick_style), abilities.as<uint8_t>(15, traits.penalty_style);
 
   return traits;
 }
@@ -1234,6 +1234,7 @@ void place_others(MatchState& state, const uint8_t* frame, const auto& is) {
     Vec3 step;
     other(0, m.facing), other(8, m.position), other(32, step), other(48, state.actions[p].kind), other(52, m.clip);
     m.position_before = m.position - step, state.bodies[p].now.clip = m.clip;
+    if (state.actions[p].kind == 2) m.state = pes::math::length(step) > 0.02f ? MoveState::running : MoveState::standing;   // not in the recording; told from how fast he goes
   }
 }
 // The step he is in, as the original keeps it in one place for all actions.
@@ -1295,7 +1296,8 @@ void run_follow(Blocks b) {
   const SkillConstants skills = decode_skill_constants({b[17].data, b[17].size}, {b[11].data, b[11].size});
   const SkillGestures gestures = decode_skill_gestures({b[18].data, b[18].size}, match.rate);
   const ContactLimits contacts;   // one player alone meets nobody
-  const PlayerSetting setting{data, moving, dribbling, trapping, skills, constants, stadium.world, kicking, decode_kick_gauge({b[15].data, b[15].size}), gestures, contacts};
+  PlayerSetting setting{data, moving, dribbling, trapping, skills, constants, stadium.world, kicking, decode_kick_gauge({b[15].data, b[15].size}), gestures, contacts};
+  setting.builds[i] = build_of(traits);
   // Of a frame: by the buttons?, kind, degrees, strength, power, flags of the message; the controller; how much the game helps; what he looks at; what his steps keep in view.
   constexpr size_t kCommand = 80;
   Row out(b[12]);
@@ -1385,15 +1387,16 @@ void run_look_ahead(Blocks b) {
   const KickTuning kicking{};
   const SkillGestures gestures{};
   const ContactLimits limits{};
-  const PlayerSetting setting{.animation = animation(), .moving = moving, .dribbling = dribbling, .trapping = trapping, .skills = skills, .ball = ball, .world = {}, .kicking = kicking, .gauge = {}, .gestures = gestures,
-                              .contacts = limits, .tackling = decode_tackle_constants({b[5].data, b[5].size})};
+  PlayerSetting setting{.animation = animation(), .moving = moving, .dribbling = dribbling, .trapping = trapping, .skills = skills, .ball = ball, .world = {}, .kicking = kicking, .gauge = {}, .gestures = gestures,
+                        .contacts = limits, .tackling = decode_tackle_constants({b[5].data, b[5].size})};
+  for (size_t i = 0; i < traits.size(); ++i) setting.builds[i] = build_of(traits[i]);
   // As look_ahead(), but with the first men that the original names; which ones the port would name is told beside.
   const std::array<int32_t, 2> first = state->next_play.first;
-  place_next_play(*state, traits, match, setting);
+  place_next_play(*state, match, setting);
   list_arrivals(*state, match, setting, keep_ball_distances(*state, match));
-  name_first_men(*state, traits, match, setting);
+  name_first_men(*state, match, setting);
   const std::array<int32_t, 2> named = std::exchange(state->next_play.first, first);
-  expect_next_man(*state, traits, match, setting);
+  expect_next_man(*state, match, setting);
   renew_plans(*state, traits, match, setting);
   settle_side(*state, match);
   state->next_play.first = named;
@@ -1449,10 +1452,19 @@ void run_contact_follow(Blocks b) {
     place_others(*state, b[0].data + n * kMatch + kMatch - kPlayers * kOther, [&](size_t p) { return static_cast<int32_t>(p) == both[0] || static_cast<int32_t>(p) == both[1]; });
   };
   match.pitch = pitch_measures({b[0].data + kFacts + kBallObject + kBallPath, kPitch});
+  std::array<PlayerSetting::Build, kPlayers> builds;
+  int32_t help = 0;   // with passes, of the user
   if (b[21].size != 0) {
-    constexpr size_t kKept = 4 + sizeof(KeptDistances) - sizeof(int32_t);
+    constexpr size_t kBuilds = sizeof(KeptDistances), kKept = kBuilds + kPlayers * 3 * sizeof(float) + sizeof(int32_t);
     Packed kept(b[21]);
-    state->next_play.waited = kept.next<int32_t>(), state->distances = kept.next<KeptDistances>(), state->distances.known = true;   // the rest of the record is not its `known`, but the match
+    state->next_play.waited = kept.next<int32_t>();
+    std::memcpy(&state->distances, b[21].data + 4, sizeof(KeptDistances) - sizeof(int32_t)), state->distances.known = true;
+    Packed bodies(PortBlock{b[21].data + kBuilds, kKept - kBuilds});
+    for (PlayerSetting::Build& his : builds) {
+      const Vec3 of = bodies.next<Vec3>();
+      his = {.physical = static_cast<uint8_t>(of.x), .jump = static_cast<uint8_t>(of.y), .height = of.z};
+    }
+    help = bodies.next<int32_t>();
     for (size_t at = kKept + kMatch; at < b[21].size; at += kMatch) {
       const Memory m = part(b[21], 0, 0, at, kFacts);
       m(0, match.frame), m(12, state->control.owner);
@@ -1475,7 +1487,7 @@ void run_contact_follow(Blocks b) {
     std::memcpy(earlier.data(), steps[k].data(), sizeof steps[k]), std::memcpy(earlier.data() + sizeof steps[k], his.data + frame * kHis + (kObject + kOwn + kAnimated + kAbilities) + 64, 12);
     Packed known(PortBlock{earlier.data(), earlier.size()});
     traits[i] = taken_over(*state, i, object, own, animated, abilities, known, match.rate);
-    traits[i].help.by_user = static_cast<int32_t>(k) < users;
+    traits[i].help = {.by_user = static_cast<int32_t>(k) < users, .level = help};
     feet_led(object, legs, state->motion[i], traits[i].runner.body, match.rate, state->bodies[i].feet);
     Trunk& body = state->bodies[i].capsule;
     trunk(0, body.middle), trunk(12, body.turned);
@@ -1495,7 +1507,6 @@ void run_contact_follow(Blocks b) {
   const SkillConstants skills = decode_skill_constants({b[11].data, b[11].size}, {b[7].data, b[7].size});
   const SkillGestures gestures = decode_skill_gestures({b[12].data, b[12].size}, match.rate);
   const ContactLimits limits = decode_contact_limits({b[13].data, b[13].size});
-  std::array<PlayerSetting::Build, kPlayers> builds;   // of the two; the others are not known here
   for (const int32_t who : both) builds[static_cast<size_t>(who)] = build_of(traits[static_cast<size_t>(who)]);
   const PlayerSetting setting{data, moving, dribbling, trapping, skills, constants, stadium.world, kicking, decode_kick_gauge({b[9].data, b[9].size}), gestures, limits, decode_tackle_constants({b[14].data, b[14].size}), decode_slide_constants({b[16].data, b[16].size}), decode_duel_constants({b[15].data, b[15].size}), decode_dodge_constants({b[14].data, b[14].size}, {b[9].data, b[9].size}), decode_press_constants({b[9].data, b[9].size}), decode_block_constants({b[17].data, b[17].size}), decode_save_constants({b[18].data, b[18].size}), decode_hand_reach({b[18].data, b[18].size}, {b[19].data, b[19].size}), builds};
   AroundBall around;
@@ -1517,6 +1528,7 @@ void run_contact_follow(Blocks b) {
     look_ahead(*state, traits, match, setting);
     const auto plays = [&](size_t k) { return static_cast<int32_t>(k) != recorded - 1; };
     std::array<PlayerDecision, 2> decisions;
+    std::array<bool, 2> commanded{};   // by a user, whom the port heard itself
     const auto decide = [&](size_t k) {
       const size_t i = static_cast<size_t>(both[k]), at = kObject + kOwn + kAnimated + kAbilities;
       const Memory request = part(b[1 + k], n, kHis, kHis - kRequest, kRequest), look = part(b[1 + k], n + 1, kHis, at, kLook);  // as he looks after this frame
@@ -1531,13 +1543,14 @@ void run_contact_follow(Blocks b) {
       if (order.move.target.x == stood.x && order.move.target.z == stood.z) order.move.target = state->motion[i].position;
       if (pressing != 0 && order.move.kind == kPress) {
         decisions[k] = command_player(*state, both[k], {.kind = CommandKind::press, .flags = pressing - 1}, traits[i], match, setting);
-        worked_out[k] = decisions[k].order;
+        worked_out[k] = decisions[k].order, commanded[k] = true;
         return;
       }
       order.action = order.move.kind == 3 || state->control.owner == both[k] ? 4 : 2, request(80, order.looks), request(100, order.manner), request.as<uint8_t>(1476, order.chases);
       constexpr int32_t kNoTrap = 5;
       int32_t asked = 0;
-      request(4, asked), order.tackles = asked == kTackles, order.slides = pes::match::slides(asked);
+      bool by_himself = false;   // the port finds that out itself
+      request.as<uint8_t>(1876, by_himself), request(4, asked), order.tackles = asked == kTackles && !by_himself, order.slides = pes::match::slides(asked);
       worked_out[k] = order;
       int32_t pace_after = kNoTrap;
       request(1864, pace_after);
@@ -1555,6 +1568,10 @@ void run_contact_follow(Blocks b) {
         ReleaseOrder& release = order.release.emplace();
         release.kick.action = asked, release.may_stop = leaves, kick_command(request.at(1516), release.kick.command);
         request(asked == kPunt ? 1920 : 1916, release.style);
+      }
+      if (is_open_play_kick(asked)) {
+        KickOrder& kick = order.kick.emplace();
+        kick.action = asked, kick.aim_kind = order.move.kind, kick.look_at = order.move.target, kick_command(request.at(1516), kick.command);
       }
       const bool keeps_goal = match.goalkeepers[static_cast<size_t>(team_of(both[k]))] == both[k];
       const bool told = k == 0 && (n + 1) * sizeof(Told) <= b[20].size && (!keeps_goal || (state->control.owner == both[0] && state->control.touch_kind == kInHands));
@@ -1577,7 +1594,8 @@ void run_contact_follow(Blocks b) {
         Told t{};
         Memory(b[20], false)(n * sizeof(Told), t);
         const PlayerCommand command{.kind = static_cast<CommandKind>(t.kind), .degrees = t.degrees, .strength = t.strength, .power = t.power, .flags = t.flags};
-        order = keeps_goal ? keeper_order(*state, both[0], traits, match, setting, 0, &command).order : command_player(*state, both[0], command, traits[i], match, setting).order;
+        decisions[k] = keeps_goal ? keeper_order(*state, both[0], traits, match, setting, 0, &command) : command_player(*state, both[0], command, traits[i], match, setting);
+        commanded[k] = !keeps_goal;
         worked_out[k] = order;
         if (order.release) worked_out[k].action = order.release->kick.action, worked_out[k].move.target = order.release->kick.command.wish.note.aim;
       }
@@ -1587,7 +1605,7 @@ void run_contact_follow(Blocks b) {
     for (size_t k = 0; k < both.size(); ++k) if (plays(k)) decide(k);
     renew_plans(*state, traits, match, setting);
     settle_side(*state, match);
-    settle_claims(*state, traits, match, setting);
+    settle_claims(*state, match, setting);
     *published = *state;
     for (size_t p = 0; p < kPlayers; ++p)   // the others have no bodies here
       if (static_cast<int32_t>(p) != both[0] && static_cast<int32_t>(p) != both[1]) published->bodies[p].now.clip = -1;
@@ -1597,7 +1615,7 @@ void run_contact_follow(Blocks b) {
       if (!plays(k)) continue;
       const size_t i = static_cast<size_t>(both[k]);
       const std::optional<StaggerSituation> hit = contacts.judge(both[k]);
-      if (pressing != 0 && decisions[k].order.move.kind == kPress) follow_command(*state, both[k], decisions[k], traits[i], match, setting, hit ? &*hit : nullptr);
+      if (commanded[k]) follow_command(*state, both[k], decisions[k], traits[i], match, setting, hit ? &*hit : nullptr);
       else move_player_frame(*state, both[k], decisions[k].order, traits[i], match, setting, hit ? &*hit : nullptr);
       turns.acted(both[k], *published);
     }

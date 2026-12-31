@@ -5,11 +5,15 @@
 
 #include "anim/animation_data.h"
 #include "match/ball_reach.h"
+#include "match/match_board.h"
 #include "match/pitch_math.h"
 #include "match/player_dribble.h"
+#include "match/player_frame_slide.h"
 #include "match/player_frame_stagger.h"
 #include "match/player_move_rules.h"
+#include "match/self_tackle.h"
 #include "match/tackle_touch.h"
+#include "match/trap_rules.h"
 
 namespace pes::match {
 namespace {
@@ -65,7 +69,7 @@ TackleBody tackle_body(const MatchState& state, const MoveSituation& around, con
   return out;
 }
 
-Tackle TackleFrame::choose() const {
+TackleSituation TackleFrame::situation() const {
   const int32_t who = opponent(), owner = s_.match.ball_owner;
   TackleSituation t{.animation = setting_.animation, .ball = s_.ball, .constants = setting_.tackling, .own = body_of(s_.player), .other = on_pitch(who) ? body_of(who) : TackleBody{},
                     .who = who, .owner = owner};
@@ -73,13 +77,50 @@ Tackle TackleFrame::choose() const {
   if (on_pitch(owner)) t.owner_place = s_.players[static_cast<size_t>(owner)].position;
   t.body = traits_.size(), t.rate = s_.match.rate, t.ball_way = s_.match.ball_way, t.ball_moves = math::length(s_.match.ball_velocity) != 0.0f;
   t.frame = s_.match.frame, t.last_touch = s_.match.touch_frame, t.ball_winning = traits_.ball_winning, t.aggression = traits_.aggression, t.steered = traits_.help.by_user;
+  t.aggressive = traits_.destroyer, t.pace = action_.kind;   // shortcut: 2 for a destroyer whose team presses hardest; add it with the tactics of a team (slice D)
+  return t;
+}
+
+Tackle TackleFrame::choose() const {
   Tackle found;
-  choose_tackle(t, found);
+  choose_tackle(situation(), found);
   return found;
 }
 
+// 0x14096F870
+bool TackleFrame::begins_by_himself(bool lets_go) {
+  constexpr float kReach = 5.0f;   // metres; the rule asks the same again, after everything is gathered
+  if (!lets_go || !setting_.tackling.given() || s_.match.phase != 1 || s_.kept.squared[static_cast<size_t>(s_.player)] > kReach * kReach) return false;
+  const int32_t him = opponent_at_ball(state_, s_, setting_, s_.runner.work);
+  if (!on_pitch(him)) return false;
+  const MatchBoard board = board_of(state_, s_.match, setting_);
+  const BoardPlayer& own = board.players[static_cast<size_t>(s_.player)];
+  const TackleBody his = body_of(him);
+  TackleSituation t = situation();
+  t.who = him, t.other = his, t.pressing = true;
+  const MoveNeighbour& seen = s_.players[static_cast<size_t>(him)];
+  const SlideOpponent view = seen_as_opponent(state_, s_, setting_, him);
+  const bool ball_moves = math::length(s_.match.ball_velocity) != 0.0f;
+  const auto& runs = state_.history.runs;
+  SelfTackleSituation v{.board = board, .tackling = setting_.tackling, .trapping = setting_.trapping, .player = s_.player, .opponent = him, .steered = traits_.help.by_user, .may_begin = lets_go, .pace = action_.pace,
+                        .aggressive = t.aggressive, .goes = t.own.expected, .opponent_goes = his.expected, .opponent_ball_use = seen.ball_use, .ball_way = s_.match.ball_way, .side = s_.attack_side,
+                        .goalkeepers = s_.match.goalkeepers, .touch_kind = s_.match.touch_kind, .touched_by = s_.match.touch_player, .since_touch = s_.match.frame - s_.match.touch_frame,
+                        .had = {runs[0].owner, runs[1].owner, runs[0].frames},
+                        .keeper_holds = on_pitch(runs[0].owner) && s_.match.goalkeepers[static_cast<size_t>(team_of(runs[0].owner))] == runs[0].owner && state_.control.held_by(runs[0].owner)};
+  for (int32_t far = 0; far < 3; ++far) v.soonest[static_cast<size_t>(far)] = soonest_tackle(own.step, own.facing, setting_.tackling, board.rate, far);
+  v.soonest_trap = TrapRules::soonest(traits_.runner, board.rate);
+  v.meets = meeting_with_ball({.ball = s_.ball, .ball_way = s_.match.ball_way, .ball_moves = ball_moves, .opponent = &view, .touch_seen = setting_.tackling.touch_seen}, v.soonest[0] == 0 ? 17 : v.soonest[0]);
+  Tackle tackle;
+  const bool begins = tackles_by_himself(v, [&](int32_t kind, const Vec3&) {
+    t.kind = kind;
+    return may_tackle_by_himself(t, view.goal_way, somebody_between(board, s_.player), tackle);
+  }).has_value();
+  if (begins) chosen_ = tackle;
+  return begins;
+}
+
 void TackleFrame::begin() {
-  const Tackle found = choose();
+  const Tackle found = chosen_ ? *chosen_ : choose();
   const float rate = s_.match.rate;
   const Vec3 step = motion_.position - motion_.position_before;
   tackle_ = {.step = 1, .began = s_.match.frame, .victim = found.who, .missed = found.reason != 0, .touched = tackle_.touched, .kind = found.kind, .facing_at_start = motion_.facing, .step_at_start = step, .aim = found.ball};

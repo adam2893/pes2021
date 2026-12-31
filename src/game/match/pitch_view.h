@@ -43,6 +43,7 @@ struct PitchPlayer {
 // Lines of a team across the pitch, as x: from its most advanced one to its last.
 struct TeamLines {
   float front = 0, middle = 0, back = 0;
+  float offside = 0;           // of the second last man, his body and limbs counted
 };
 struct PitchTeam {
   int8_t side = 1;             // 1 or -1: the half with the goal it attacks

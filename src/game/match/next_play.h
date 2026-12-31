@@ -37,9 +37,9 @@ int32_t next_at_ball(const MatchBoard& board, const NextPlayView& v);        // 
 int32_t first_who_can(const MatchBoard& board, size_t side, int32_t goalkeeper);
 
 // Once a frame, after the ownership is settled: where it is played next and who is about to have it; then, with the times of arrival renewed, whom everybody expects to have it.
-void place_next_play(MatchState& state, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting);
-void expect_next_man(MatchState& state, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting);
+void place_next_play(MatchState& state, const MoveMatch& match, const PlayerSetting& setting);
+void expect_next_man(MatchState& state, const MoveMatch& match, const PlayerSetting& setting);
 // NextPlay::first, by the times of arrival: a stand-in, since the original's tactics name them and often name nobody (slice D). expect_next_man() then takes the first by these same times, so they are named anew before it asks.
-void name_first_men(MatchState& state, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting);
+void name_first_men(MatchState& state, const MoveMatch& match, const PlayerSetting& setting);
 
 }  // namespace pes::match

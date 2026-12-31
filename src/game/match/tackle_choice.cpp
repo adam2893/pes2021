@@ -500,15 +500,40 @@ TackleConstants decode_tackle_constants(std::span<const uint8_t> section) {
   c.shoulder_computer = flag(20), c.step_in_computer = flag(21), c.step_in_steered = flag(22), c.shoulder_steered = flag(23);
   c.enter_speed = number(movements, 28), c.far_cut = whole(32), c.holds = flag(36), c.middle_cut = whole(40), c.near_cut = whole(44), c.shoulder_cut = whole(80);
   c.step_in_slide = number(movements, 84), c.shoulder_only = flag(88), c.steps_far = flag(96), c.touch_seen = number(section, 24);
+  c.at_most_paces = section[4] != 0, c.near_own_line = number(section, 12), c.deep = number(section, 16), c.at_second_pace = section.size() > 32 && section[32] != 0;
+  std::memcpy(&c.running, section.data() + 28, section.size() >= 32 ? 4 : 0);
+  c.past_him = flag(24), c.front_slow = number(movements, 56), c.front_fast = number(movements, 68);
   return c;
 }
 
-int32_t soonest_tackle(const Vec3& step, float facing, const TackleConstants& constants, float rate) {
+int32_t soonest_tackle(const Vec3& step, float facing, const TackleConstants& constants, float rate, int32_t distance) {
   const float kmh = kmh_from(std::fmax(math::turned(step, wrapped_degrees(-facing)).z, 0.0f), rate);
-  const int32_t touch = kmh < constants.enter_speed ? 16 : 20;   // 60ths of a second in the clips; without what is left out at their start
-  return static_cast<int32_t>(rate * static_cast<float>(static_cast<uint16_t>(touch - constants.near_cut)) / 60.0f);
+  const int32_t cut = distance == 0 ? constants.near_cut : distance == 1 ? constants.middle_cut : constants.far_cut;
+  const int32_t touch = kmh < constants.enter_speed && distance != 2 ? 16 : 20;   // 60ths of a second in the clips; without what is left out at their start
+  return static_cast<int32_t>(rate * static_cast<float>(static_cast<uint16_t>(touch - cut)) / 60.0f);
 }
 
 bool choose_tackle(const TackleSituation& situation, Tackle& tackle) { return Search(situation, tackle).run(); }
+
+bool may_tackle_by_himself(const TackleSituation& s, float sends_way, bool somebody_between, Tackle& tackle) {
+  constexpr int32_t kNotFromThere = 3, kTooHigh = 8, kOthersThere = 16, kDuel = 72;   // as Tackle::reason
+  constexpr float kOverhead = 2.0f, kForFeet = 0.3260578f, kNextForFeet = 0.9781734f;   // metres
+  const TackleConstants& c = s.constants;
+  const TackleBody& him = s.other;
+  const Vec3& ball = s.ball.point(1).position;
+  tackle = {};
+  if (s.pressing) {
+    float limit = s.aggressive == 1 ? 135.0f : s.aggressive == 2 ? 157.5f : him.kmh < 11.0f ? c.front_slow : c.front_fast;
+    const float near = math::ramp_down(level_squared(him.place, s.own.place), 0.010000001f, 2.25f);
+    limit = std::max(limit - near * near * (limit * 0.4f), 0.0f);
+    const float from = direction(him.place, s.own.place), sends = him.action != kDuel && him.touch != 0 && him.frame >= him.touch >> 1 ? sends_way : him.facing;
+    const bool past_him = c.past_him && math::ramp_up(static_cast<float>(s.ball_winning), 79.0f, 95.0f) * 22.5f + 112.5f > std::fabs(turn(from, direction(him.place, ball)));
+    if ((std::fabs(turn(him.facing, wrapped_degrees(from))) > limit || std::fabs(turn(sends, wrapped_degrees(from))) > limit) && !past_him) return tackle.reason = kNotFromThere, false;
+    if (ball.y < kOverhead && somebody_between) return tackle.reason = kOthersThere, false;
+  }
+  choose_tackle(s, tackle);
+  if (!hold(tackle.row) && tackle.row != 2414 && tackle.row != 2425 && (tackle.ball.y > kForFeet || ball.y > kNextForFeet)) tackle.reason = kTooHigh;
+  return tackle.reason == 0;
+}
 
 }  // namespace pes::match

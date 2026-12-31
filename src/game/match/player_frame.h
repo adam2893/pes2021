@@ -48,7 +48,11 @@ struct PlayerSetting {
   BlockConstants blocking{};    // nobody gets into the way of a kick with these
   SaveConstants saving{};       // nor saves one
   HandReach from_hands{};       // nor throws it further than to his feet
-  struct Build { uint8_t physical = 0; float size = 1.0f; };   // ability 40; height / 180 cm
+  struct Build {
+    uint8_t physical = 0, jump = 0;       // abilities 40 and 44
+    float height = 180.0f;                // cm
+    float size() const { return height / 180.0f; }
+  };
   std::array<Build, kPlayers> builds{};   // of all players, as the others see them
 };
 
@@ -67,13 +71,14 @@ struct PlayerTraits {
   KickAbilities kicking;
   uint8_t jump = 0;             // these four: KickView
   uint32_t number = 0;
-  int32_t free_kick_style = 0;
+  int32_t free_kick_style = 0, penalty_style = 0;
   PassHelp help;
   uint8_t place_kicking = 0;    // ability
   uint8_t usual_dribbling = 0, usual_possession = 0;  // these three: TrapView
   bool trickster = false;
   uint8_t ball_winning = 40;    // ability 30
   uint8_t aggression = 40;      // ability 31
+  bool destroyer = false;       // a playing style of his data (name probable): he goes into tackles that others leave
   uint8_t balance = 40;         // ability 41 (name from its use, probable)
   uint8_t reaction = 40;        // ability 21 (name from its use; probably his defensive awareness)
   KeeperAbilities keeping;
@@ -81,7 +86,7 @@ struct PlayerTraits {
   float size() const { return height / 180.0f; }   // in every rule about distances and heights; Runner::body only where his clips carry him and how fast they play
   Performer performer(const anim::AnimationData& animation, float rate) const { return {animation, runner.body, rate, size()}; }
 };
-inline PlayerSetting::Build build_of(const PlayerTraits& traits) { return {traits.kicking.strength, traits.size()}; }
+inline PlayerSetting::Build build_of(const PlayerTraits& traits) { return {traits.kicking.strength, traits.jump, traits.height}; }
 
 struct PlayerFrame {
   bool touches = false;   // his touch went to the ball: MatchState::kicks has it

@@ -24,6 +24,7 @@
 #include "ml/dev_pass.h"
 #include "ml/finance.h"
 #include "ml/messages.h"
+#include "ml/rating_course.h"
 #include "ml/regulation_setup.h"
 #include "ml/season_creation.h"
 #include "ml/squad_meter.h"
@@ -564,6 +565,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   }
   // 7. K6: Competition_Season_BuildSeason at creation (ml::run_creation_build) from the constructor's own S0, on empty match and day
   //    tables (they are empty at the game's BuildSeason entry). Only when S0 holds: without the coach the generator is not S0.
+  for (uint32_t i = 0; i < w.players.size(); ++i) pes::ml::start_ratings(w, tables.development, i);  // the last step of MLUser_Player_InitTraining; no draws
   c.rng_s0 = rng;
   if (c.s0) c.world_s0 = w;
   if (c.s0) {

@@ -44,7 +44,7 @@ OWNERS = {
     "reg_teams": "ml/competition_rules.cpp ml/day_competitions.cpp ml/regulation_setup.cpp ml/season_build.cpp ml/season_creation.cpp ml/season_refile.cpp",  # the competitions: who is entered, at creation and at each build of the season
     "league_keys": "ml/regulation_setup.cpp ml/season_creation.cpp",  # the competitions as a career begins
     "finance": "ml/general_settings.cpp ml/ml_day.cpp ml/user_finance.cpp",  # user_finance.cpp; the manager's setting of the budgets; the month's settlement is a step of ml_day.cpp
-    "training": "ml/career_growth.cpp ml/manager_posts.cpp ml/user_training.cpp",  # user_training.cpp; a new club empties it, a World from a capture gets its table in career_growth.cpp
+    "training": "ml/career_growth.cpp ml/manager_posts.cpp ml/rating_course.cpp ml/user_training.cpp",  # user_training.cpp; the ratings of the half years: rating_course.cpp; a new club empties it, a World from a capture gets its table in career_growth.cpp
     "training_hold_key": "",
     "mailbox": "ml/mailbox.cpp",  # whoever shows the box marks a mail as read
     "history": "ml/manager_history.cpp",

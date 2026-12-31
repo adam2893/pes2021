@@ -608,6 +608,32 @@ DrawList exchange_list(Library& lib, uint32_t frame, SceneReport& report) {
   return made;
 }
 
+// The course of a player's rating with the captured curves: beside the list of players, and on the page of the negotiations (development_talks).
+DrawList development(Library& lib, const std::string& which, uint32_t frame, SceneReport& report) {
+  const bool talks = which == "development_talks";
+  pes::screens::Development d;
+  d.within = 1 / 6.0f;
+  const auto curve = [](std::initializer_list<int> ratings) { std::vector<float> v; for (const int r : ratings) v.push_back(float(r) / 100.0f); return v; };
+  if (talks) {
+    d.ages = {29, 31, 33};
+    d.now = 71;
+    d.actual = curve({74, 74, 74, 74, 72, 71, 71});
+    d.expected = curve({0, 0, 0, 0, 0, 71, 70, 70, 70});
+    d.training = curve({0, 0, 0, 0, 0, 71, 71, 70, 70});
+    d.training_words = text_of(lib, 3342463);
+    pes::screens::NegotiationView view(lib, 0);
+    view.page(pes::screens::NegotiationRole{{"-", {}, 0, 0}, d}, text_of(lib, 1704102), 6, 6);
+    return view.draw(frame, &report);
+  }
+  d.ages = {20, 23, 26};
+  d.now = 77;
+  d.actual = curve({72, 74, 74, 76, 76, 77, 77, 77, 77});
+  d.expected = curve({0, 0, 0, 0, 0, 0, 0, 77, 79, 79, 79, 79, 79});
+  d.training = curve({0, 0, 0, 0, 0, 0, 0, 77, 79, 79, 80, 80, 80});
+  d.training_words = text_of(lib, 3342463) + " (4\uFF05)";
+  return pes::screens::player_panel(lib, d, text_of(lib, 1638566), 8, 9, {789, 119}).draw(frame, &report);
+}
+
 // "Scouting" of that career: the list of orders with the focus on the first or the second, the first with its menu, and the page of the first and the second order.
 DrawList scouting(Library& lib, const std::string& which, uint32_t frame, SceneReport& report) {
   using List = pes::screens::ScoutListView;
@@ -1206,6 +1232,7 @@ int main(int argc, char** argv) {
     else if (a[0].starts_with("manager_")) made = manager(lib, a[0], frame, report);
     else if (a[0] == "negotiations") made = negotiations(lib, frame, report);
     else if (a[0] == "negotiation_policy" || a[0] == "negotiation_refused" || a[0] == "negotiation_role") made = negotiation_window(lib, a[0], frame, report);
+    else if (a[0].rfind("development", 0) == 0) made = development(lib, a[0], frame, report);
     else if (a[0] == "exchange_list") made = exchange_list(lib, frame, report);
     else if (a[0].rfind("scout_", 0) == 0) made = scouting(lib, a[0], frame, report);
     else if (a[0].starts_with("search_") || a[0].starts_with("request_")) made = searching(lib, a[0], frame, report);

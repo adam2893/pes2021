@@ -29,7 +29,7 @@ static_assert(sizeof(PassDeal) == 44, "PassDeal changed: save the new field and 
 static_assert(sizeof(CalendarSlot) == 8, "CalendarSlot changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(PendingEvent) == 44, "PendingEvent changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(ManagerLineupSlot) == 16, "ManagerLineupSlot changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World) == 15104, "World changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World) == 15264, "World changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Coach) == 544, "Coach changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachMove) == 16, "CoachMove changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachOfYear) == 40, "CoachOfYear changed: save the new field and raise kWorldSaveVersion");
@@ -194,7 +194,7 @@ template <class A> void f(A& a, World::SeasonManager& m) { fields(a, m.coach, m.
 template <class A> void f(A& a, World::TransferNews& n) { fields(a, n.player, n.from, n.to, n.fee, n.date, n.state_before, n.loan); }
 template <class A> void f(A& a, World::StoredPlan& p) { fields(a, p.used, p.team, p.blocks, p.players, p.named, p.takers, p.joins, p.captain, p.support); }
 template <class A> void f(A& a, Coach& c) { fields(a, c.id, c.favoured, c.tactics, c.slots, c.captain); }
-template <class A> void f(A& a, SquadMeter::Row& r) { fields(a, r.player, r.value); }
+template <class A> void f(A& a, SquadMeter::Row& r) { fields(a, r.player, r.value); since<49>(a, r.loan); }
 template <class A> void f(A& a, SquadMeter& m) { f(a, m.rows); }
 template <class A> void f(A& a, CoachMove& m) { fields(a, m.coach, m.to, m.from, m.date); }
 template <class A> void f(A& a, CoachOfYear::Prize& p) { fields(a, p.coach, p.club, p.national); }
@@ -234,7 +234,7 @@ template <class A> void f(A& a, pes::competition::VenueData& v) { fields(a, v.st
 template <class A> void f(A& a, World::ClubRankPoints& p) { fields(a, p.base, p.current, p.bonus); }
 template <class A> void f(A& a, World::LeagueKey& k) { fields(a, k.key, k.teams); }
 template <class A> void f(A& a, World::TrainingEntry& t) { fields(a, t.ref, t.kind, t.weights, t.b103, t.b104, t.appearances, t.since_phase, t.acc, t.skill, t.style, t.style_progress,
-                                                                      t.style_progress0); since<39>(a, t.top_ratings); since<46>(a, t.from_youth); }
+                                                                      t.style_progress0); since<39>(a, t.top_ratings); since<46>(a, t.from_youth); since<49>(a, t.ratings); }
 template <class A> void f(A& a, World::Message& m) {
   fields(a, m.id, m.a, m.b, m.c, m.team, m.w20, m.pad22, m.w24, m.w28, m.w2a, m.w2c, m.w30, m.pad32, m.date);
 }

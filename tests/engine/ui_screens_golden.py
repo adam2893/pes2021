@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""103 pictures of menu screens built from the game's files against captures of the original (28 to 31 December 2026).
+"""105 pictures of menu screens built from the game's files against captures of the original (28 to 31 December 2026).
 
 usage: ui_screens_golden.py <ui_screen>; needs PES_DATA and PES_PRIVATE (the captures), skipped (77) without them.
 Every visible quadrilateral of the capture has one of ours within 0.1 pixel and none is left over; the texture
@@ -126,7 +126,9 @@ for screen, capture, frame, paired, quads, drawn, may in (
         ('plan_formation', 'c30977', 84, 398, 491, 412, None), ('plan_support', 'c57705', 39, 615, 715, 636, man), ('plan_fluid', 'c681301', 63, 602, 685, 625, man),
         ('plan_presets', 'c689401', 79, 548, 624, 552, man + r'|/(positioning|containmentArea|attackingType|attackingArea)_value$'),
         ('plan_attack', 'c18294', 99, 333, 360, 338, r'/(enemy|player)_\d+/(enemy|player)Model$|/cursor_slice_4$|/selector/main/arrow_\d/'),
-        ('plan_range', 'c20480', 65, 303, 324, 303, r'/(enemy|player)_\d+/(enemy|player)Model$|/slider/main/arrow_1/')):
+        ('plan_range', 'c20480', 65, 303, 324, 303, r'/(enemy|player)_\d+/(enemy|player)Model$|/slider/main/arrow_1/'),
+        ('development', career / 'c28874', 40, 165, 418, 165, None),   # the panel alone; the ratings of the curves are the only whole numbers that give the captured lines
+        ('development_talks', 'c351707', 12, 255, 713, 262, r'/p_teamRole/(d_personality_|influence_|teamRole_value)|/p_player/|headline')):
     with tempfile.TemporaryDirectory() as tmp:
         ours = os.path.join(tmp, 'ours.jsonl')
         built = subprocess.run([sys.argv[1], screen, '--frame', str(frame), '--jsonl', ours], capture_output=True, text=True)

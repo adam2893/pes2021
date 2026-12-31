@@ -251,7 +251,7 @@ NegotiationPanel negotiation_panel(ui::Library& lib, const CareerSession& s, con
     case 1: return {t.of(kInfo), info(lib, s, c, t, list, p)};
     case 2: return {t.of(kInfo), abilities(s, c, p)};
     case 3: return {t.of(kInfo), skills(s, c, p)};
-    default: return {t.of(kInfo), std::get<screens::PlayerRole>(player_page(s, c, p, kRolePage).page)};
+    default: return {t.of(kInfo), screens::NegotiationRole{std::get<screens::PlayerRole>(player_page(s, c, p, kRolePage).page), development(s, p, 2, t.of(kTrainingEffect))}};
   }
 }
 

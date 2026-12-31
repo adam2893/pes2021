@@ -273,9 +273,14 @@ using CalendarRow = std::array<CalendarSlot, 18>;
 // EditData +0x1674D98: 40 rows of a player and a byte of 0 to 100 that a match moves (MatchSim_PostMatchDraw; event type 15 needs 100). The players of
 // the manager's club have one, and those of his youth list as far as there is room.
 struct SquadMeter {
-  struct Row { uint32_t player = 0xFFFFFFFFu; int value = 0; };
+  struct Row {
+    uint32_t player = 0xFFFFFFFFu;
+    int value = 0;
+    int loan = 0;  // 0 to 100: the affection of a player the club has on loan (after_match_loan); shown, not in the state baseline (world_state.h)
+  };
   std::array<Row, 40> rows;
-  int* find(uint32_t player);  // nullptr: no row
+  Row* row(uint32_t player);   // nullptr: none
+  int* find(uint32_t player);  // the value in his row
   const int* find(uint32_t player) const { return const_cast<SquadMeter*>(this)->find(player); }
   // MLSquadMeter_Insert (0x140F068E0): a player who has a row keeps it as it is; else the last free row, or row 0 over whoever has it when none is free.
   void insert(uint32_t player, int value);
@@ -482,6 +487,9 @@ struct World {
     std::array<int16_t, 0x6C> acc{};
     int32_t top_ratings = 0;        // +0x138: the club's matches in which he, without a role, had the best rating of those without one; role 2 wants ten
     bool from_youth = false;        // +0x13C is 3 instead of 11: he came to the squad from the youth team (0x140EF3F80); "Youth Prospect" is for these
+    // His rating at every half year from ten years of age on (1 January, 1 July): a table of its own beside this one, made and dropped with the entry.
+    // Shown by the development sheet alone (ml/rating_course.h), so not in the state fingerprint; all 0 = not made yet (a save from before version 49).
+    std::array<uint8_t, 90> ratings{};
     int32_t skill = 0x6C;           // +0x154: the skill field (60..107) the manager has him learn, 0x6C = none; one player of the squad at a time
   };
   std::vector<TrainingEntry> training;  // empty when the dump has no table

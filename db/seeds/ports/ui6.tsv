@@ -57,3 +57,9 @@
 0x140e28110	reimplemented	behavioural	src/engine/ui/text.cpp layout_text	decompile; captures of the lab game
 0x140e26690	reimplemented	behavioural	src/engine/ui/shared_parts.cpp pad_text	decompile; captures of the lab game
 0x140e94800	reimplemented	behavioural	src/engine/ui/raster.cpp rasterise	captures of the lab game; screenshot
+0x1415352e0	reimplemented	exact	src/game/ml/rating_course.cpp start_ratings	rating_course_probe: every byte of 194 new rows and 41 later ones
+0x1415336b0	reimplemented	behavioural	src/game/ml/user_growth.cpp growth_outlook	decompile; the two captured pages are of another career, so no value of the forecast was compared
+0x141532d10	reimplemented	exact	src/game/ml/rating_course.cpp by_age_curve	rating_course_probe
+0x140ccc5d0	reimplemented	behavioural	src/platform/player_screens.cpp development	capture 28874, ui_screens_golden
+0x140b58920	reimplemented	behavioural	src/platform/negotiation_screens.cpp	capture 351707, ui_screens_golden
+0x141508690	reimplemented	behavioural	src/game/ml/morale.cpp after_match_morale and after_match_loan	decompile; the part for players on loan has no capture

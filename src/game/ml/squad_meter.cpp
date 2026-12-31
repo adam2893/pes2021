@@ -77,9 +77,13 @@ int meter_value(const World& w, const MlTables& t, const std::vector<bool>& icon
   return std::min(cls == 0 ? (important ? 40 : 60) : cls == 1 ? (important ? 30 : 50) : 30, 100);
 }
 
-int* SquadMeter::find(uint32_t player) {
+SquadMeter::Row* SquadMeter::row(uint32_t player) {
   const auto it = std::find_if(rows.begin(), rows.end(), [&](const Row& r) { return r.player == player; });
-  return it == rows.end() ? nullptr : &it->value;
+  return it == rows.end() ? nullptr : &*it;
+}
+int* SquadMeter::find(uint32_t player) {
+  Row* r = row(player);
+  return r ? &r->value : nullptr;
 }
 void SquadMeter::insert(uint32_t player, int value) {
   if (find(player)) return;

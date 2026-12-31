@@ -7,6 +7,7 @@
 #include "ml/date.h"
 #include "ml/messages.h"
 #include "ml/ml_day_internal.h"
+#include "ml/rating_course.h"
 #include "ml/squad_meter.h"
 #include "ml/user_answer.h"
 #include "ml/user_offer.h"
@@ -206,6 +207,7 @@ void after_user_move(World& w, const MlTables& t, const Move& m, uint16_t contra
     if (rng) {
       std::string issue;
       training_init(w, m.player, t.development.season_dev, t.development.training, *rng, &issue);
+      start_ratings(w, t.development, m.player);
       if (auto* entry = const_cast<World::TrainingEntry*>(find_training_entry(w, m.player)); entry && state_before == 3) entry->from_youth = true;
       if (!issue.empty()) issues.push_back(issue);
     } else {

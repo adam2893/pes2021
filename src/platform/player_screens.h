@@ -24,9 +24,13 @@ std::string out_for(const CareerSession& s, int days);                 // how lo
 std::vector<std::string> squad_list_titles(const CareerSession& s);      // the seven lists of values that the triggers turn through
 screens::PlayerListView::Row squad_row(const CareerSession& s, const CareerScreens& screens, const ml::view::PlayerCard& p);
 
+inline constexpr uint32_t kTrainingEffect = 3342463;                     // "Effect of Training and Team Role"
 inline constexpr size_t kPlayerPages = 9, kRolePage = 6;                 // of the panel, from 0
 struct PlayerPanel { std::string title; screens::PlayerPage page; };
 // other: the player he is compared with, or null.
 PlayerPanel player_page(const CareerSession& s, const CareerScreens& screens, const ml::view::PlayerCard& p, size_t page, const ml::view::PlayerCard* other = nullptr);
+
+// The course of his rating, `years` back and as many ahead. The page of the negotiations shows two years, the panel beside the lists three.
+screens::Development development(const CareerSession& s, const ml::view::PlayerCard& p, int years, std::string training_words);
 
 }  // namespace pes::platform

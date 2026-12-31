@@ -188,6 +188,7 @@ add_library(pes_game STATIC
   src/game/ml/user_dev_pass.cpp
   src/game/ml/user_entries.cpp
   src/game/ml/user_finance.cpp
+  src/game/ml/rating_course.cpp
   src/game/ml/user_growth.cpp
   src/game/ml/user_incoming.cpp
   src/game/ml/user_offer.cpp

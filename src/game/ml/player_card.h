@@ -26,7 +26,7 @@ struct PlayerCard {
   int role_level = 0;                            // 1 to 3; 0: the role has none
   bool draws_salary = true;                      // the list writes "-" otherwise
   std::optional<int64_t> release_fee;            // in units of 100; none: not known
-  std::optional<int> affection;                  // 0 to 100 and more; none: a player the club has on loan
+  int affection = 0;                             // 0 to 100 and more; of a player on loan to the club it is one of its own (after_match_loan)
   Day contract_end;                              // with the new contract he has agreed to; none: "-"
   bool final_season = false;                     // it ends within a year
   std::array<int, 13> positions{};               // by Position: 0 cannot play there, 1, 2

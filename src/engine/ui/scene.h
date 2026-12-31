@@ -69,6 +69,7 @@ class Scene {
  public:
   Scene(Library& library, std::string movie);   // throws std::runtime_error if no opened package has the movie
   // The caller's say over a part, by its path of names from the movie's root. Unknown paths have no effect.
+  Library& library() const { return library_; }
   Part& part(const std::string& path) { return parts_[path]; }
   void play(const std::string& instead_of, const std::string& label, uint32_t since) { for (auto& [_, p] : parts_) if (p.label == instead_of) p.label = label, p.since = since; }
   void pictures(std::string from, std::string to) { pictures_ = {std::move(from), std::move(to)}; }   // those whose names begin with `from`: the ones with `to` instead

@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "screens/player_parts.h"
 #include "ui/focus.h"
 #include "ui/scene.h"
 
@@ -58,7 +59,38 @@ class GamePlanView {
   };
   void rows(const std::vector<Row>& rows, const ui::ListFocus& at, uint32_t now);
 
-  ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr) const { return scene_.draw(now, report); }
+  // The one with the focus, below the pitch: what he is and, where a choice would move him, what he would be.
+  struct Judged {
+    std::string name, picture;                              // "49 J. DOKU"
+    int position = 0, rating = 0;
+    std::optional<int> new_position;
+    int new_rating = 0;
+    double stamina = 1;
+    PlayerPictures::Graph graph{};
+  };
+  void judged(const Judged& left, const std::optional<Judged>& right);
+
+  // The choosing among the men: how each is framed, the parts of the pitch that are dark, and the hand at one of them.
+  enum class Frame : uint8_t { none, taken, fits };
+  enum class Hand : uint8_t { no_exchange, exchange, pitch, holding, bench };   // in the original's order (0x1434A2248)
+  struct Zone { int depth0, depth1, across0, across1; };    // of the pitch's 48 by 105 places, both ends in it
+  struct Choosing {
+    std::array<Frame, 11> pitch{};
+    std::array<Frame, kBench> bench{};
+    std::vector<Zone> dark;
+    bool keeper = false;                                    // the goalkeeper's own place stays bright
+    std::optional<Hand> hand;
+    bool on_bench = false;                                  // where the hand is
+    size_t at = 0;
+    std::string hint;                                       // beside the hand: the confirm button and what holding it does
+    size_t men = 0, first = 0;                              // of the list at the right, for its bar
+  };
+  void choosing(const Choosing& c, uint32_t now);
+
+  // The places of the men that the hand can go to, for ui::next_around: the eleven, then the rows of the list.
+  std::vector<ui::Box> choices(size_t rows) const;
+
+  ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr) const;
   // Where the point of a place of the pitch lies, inside the pitch's own picture.
   std::pair<float, float> point(size_t slot, std::array<uint8_t, 2> place) const;
 
@@ -68,9 +100,13 @@ class GamePlanView {
   void bottom(const char* movie);                           // changes what stands below; the old parts are forgotten
 
   Icons icons_ = Icons::position;
+  bool middle_ = false;                                     // where the pitch is
+  std::optional<ui::Scene> choosing_;                       // its dark parts lie below the men, the frames and the hand above everything
+  std::array<std::array<uint8_t, 2>, 11> places_{};
+  ui::Library& lib_;
   uint32_t born_ = 0;                                       // the names' own clock begins with the page
   ui::Scene scene_;
-  ui::Box pitch_, field_, keeper_;                          // of the layout: the picture, the part of it for the players, the goalkeeper's point
+  ui::Box pitch_, field_, keeper_, window_;                          // of the layout: the picture, the part of it for the players, the goalkeeper's point, the page
 };
 
 }  // namespace pes::screens

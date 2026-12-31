@@ -1026,7 +1026,7 @@ DrawList game_plan(Library& lib, const std::string& which, uint32_t frame, Scene
   std::vector<pes::ui::ButtonHint> hints{{pes::ui::kHelpButton, "Help"}, {kConfirmButton, words(0x6C0023)}, {kReturnButton, words(0x6C0029)},
                                           {pes::ui::kLeftTrigger, words(4063263), pes::ui::kRightTrigger}};
   View view(lib, {kAnderlecht, "ANDERLECHT", "GUARDIOLA"}, which == "plan_main" ? "Game Plan" : which == "plan_tactics" ? "Preset Tactics" : which == "plan_attack" ? "Attacking Instructions" : which == "plan_range" ? "Attacking Instructions"
-                                                              : which == "plan_defence" ? "Defensive Instructions" : which == "plan_advanced" ? "Advanced Instructions" : which == "plan_formation" ? "Formation Change" : "Support Settings", 0);
+                                                              : which == "plan_defence" ? "Defensive Instructions" : which == "plan_advanced" ? "Advanced Instructions" : which == "plan_formation" ? "Formation Change" : which == "plan_sheet" || which == "plan_taken" ? "Team Sheet/Edit Position" : "Support Settings", 0);
   const std::string face = pes::screens::player_picture(lib, 0);
   View::Pitch pitch{.men = {{{"VAN CROMBRUGGE", face, 0, 78}, {"V. KOMPANY", face, 1, 79}, {"M. KANA", face, 1, 71}, {"M. MURILLO", face, 3, 73}, {"E. COBBAUT", face, 2, 74}, {"A. LOKONGA", face, 4, 74},
                              {"P. ZULJ", face, 4, 71}, {"J. DOKU", face, 7, 71}, {"F. AMUZU", face, 6, 74}, {"M. VLAP", face, 8, 78}, {"D. JOVELJI\xC4\x86", face, 12, 71}}},
@@ -1046,9 +1046,30 @@ DrawList game_plan(Library& lib, const std::string& which, uint32_t frame, Scene
   if (which == "plan_attack") view.moving_picture("concept02transitionPosession", "Attacking Style : Possession Game", "Players try to retain possession when there is little space. Any available teammates will then provide the necessary support.", 0);
   if (which == "plan_range") view.moving_picture("sliders01passSupportDistance", "Support range", "The higher the level, the more players tend to spread themselves out when looking to receive passes.", 0);
   if (which == "plan_support") view.rows({{"Go to Simple Settings", ""}, {"Auto-Select Lineup", "Unedited", Kind::choice}, {"Switch Preset Tactics", "Off", Kind::choice}, {"Auto change Attack/Defense Level", "Off", Kind::choice}, {"", ""}, {"", ""}, {"", ""}}, {}, 0);
-  if (which == "plan_main" || which == "plan_support") view.bench({{"D. ROEF", "", 0, 72}, {"K. SARDELLA", "", 3, 70}, {"E. KAYEMBE", "", 4, 69}, {"S. DEWAELE", "", 4, 72}, {"S. NASRI", "", 8, 75}, {"Y. VERSCHAEREN", "", 8, 76}, {"A. EL HADJ", "", 8, 64},
-              {"Z. BAKKALI", "", 9, 74}, {"L. DIMATA", "", 12, 77}, {"F. BOECKX", "", 0, 70}, {"R. VERCAUTEREN", "", 0, 61}, {"L. LISSENS", "", 1, 64}});
+  const std::vector<View::Man> first_twelve{{"D. ROEF", "", 0, 72}, {"K. SARDELLA", "", 3, 70}, {"E. KAYEMBE", "", 4, 69}, {"S. DEWAELE", "", 4, 72}, {"S. NASRI", "", 8, 75}, {"Y. VERSCHAEREN", "", 8, 76}, {"A. EL HADJ", "", 8, 64},
+              {"Z. BAKKALI", "", 9, 74}, {"L. DIMATA", "", 12, 77}, {"F. BOECKX", "", 0, 70}, {"R. VERCAUTEREN", "", 0, 61}, {"L. LISSENS", "", 1, 64}};
+  if (which == "plan_main" || which == "plan_support") view.bench(first_twelve);
   if (which == "plan_main") view.tiles(1, "Team Sheet/Edit Position", 0);
+  if (which == "plan_sheet" || which == "plan_taken") pitch.places[9][0] = 33, view.pitch(pitch);
+  if (which == "plan_sheet") {   // the hand at the goalkeeper, nobody taken
+    view.bench(first_twelve);
+    view.judged({"30 VAN CROMBRUGGE", face, 0, 78, {}, 0, 1, {0.15, 0.2, 0.75, 0.8, 0.3, 0.2}}, {});
+    view.choosing({.hand = View::Hand::pitch, .at = 0, .men = 25}, 0);
+  }
+  if (which == "plan_taken") {   // J. Doku taken, the hand over the goalkeeper
+    const std::array<int, 11> there{40, 57, 60, 66, 62, 67, 62, 71, 72, 70, 64};
+    for (size_t i = 0; i < 11; ++i) pitch.men[i].rating = there[i];
+    view.pitch(pitch);
+    view.bench({{"A. NAJAR", "", 3, 67}, {"K. LAWRENCE", "", 2, 64}, {"T. LUTONDA", "", 2, 57}, {"A. TREBEL", "", 5, 69}, {"P. GERKENS", "", 8, 65}, {"K. ROOFE", "", 12, 70}, {"A. COLASSIN", "", 12, 56},
+                {"A. SAELEMAEKERS", "", 7, 75}, {"T. DIDILLON", "", 0, 40}, {"S. KUMS", "", 4, 64}, {"K. MUSONA", "", 9, 67}, {"B. SANNEH", "", 1, 53}});
+    using F = View::Frame;
+    View::Choosing c{.dark = {{0, 3, 0, 104}, {4, 15, 0, 20}, {4, 15, 21, 83}, {4, 15, 84, 104}, {16, 25, 21, 83}}, .hand = View::Hand::exchange, .at = 0, .men = 25, .first = 12};
+    c.pitch = {F::none, F::none, F::none, F::fits, F::none, F::fits, F::none, F::taken, F::fits, F::none, F::none};
+    c.bench = {F::fits, F::none, F::none, F::fits, F::fits, F::fits, F::none, F::fits, F::none, F::none, F::none, F::none};
+    view.judged({"49 J. DOKU", face, 7, 71, 0, 40, 1, {0.6, 0.65, 0.35, 0.2, 0.85, 0.8}}, View::Judged{"30 VAN CROMBRUGGE", face, 0, 78, 7, 40, 1, {0.15, 0.2, 0.75, 0.8, 0.3, 0.2}});
+    view.choosing(c, 0);
+  }
+  if (std::getenv("PES_CHOICES")) for (const auto& b : view.choices(12)) std::fprintf(stderr, "{%g, %g}, ", b.x0, b.y0);
   add(view.draw(frame, &report));
   add(footer(lib, hints, &report));
   return made;

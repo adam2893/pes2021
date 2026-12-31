@@ -24,6 +24,8 @@ struct PlayerPictures {
   std::array<int, 13> pitch{};                                 // by position: 0 cannot play there, 1, 2
 };
 void player_pictures(ui::Scene& s, const std::string& at, const PlayerPictures& f);
+// The graph alone, in the movie at `main`.
+void player_graph(ui::Scene& s, const std::string& main, const PlayerPictures::Graph& values, const std::optional<PlayerPictures::Graph>& other);
 
 struct Inspire { std::string what; int stars = 0; };
 void inspire(ui::Scene& s, const std::string& words, const std::string& stars, const Inspire& i);

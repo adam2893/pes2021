@@ -69,6 +69,28 @@ std::optional<size_t> next_choice(std::span<const Box> choices, size_t from, Ste
   return to && *to != from ? to : std::nullopt;
 }
 
+std::optional<size_t> next_around(std::span<const Box> choices, size_t from, Direction direction, size_t group) {   // 0x140E45610, 0x140E45C30
+  constexpr float kNear = 45.01f, kAside = 55, kAsideCost = 1000, kOtherGroupCost = 2000, kDegree = 3.14159265f / 180;
+  const auto middle = [](const Box& b) { return std::pair((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2); };
+  const auto [x, y] = middle(choices[from]);
+  std::optional<size_t> best;
+  float least = 0;
+  for (size_t i = 0; i < choices.size(); ++i) {
+    if (i == from) continue;
+    const auto [cx, cy] = middle(choices[i]);
+    const float right = cx - x, down = cy - y;
+    const float along = direction == Direction::up ? -down : direction == Direction::down ? down : direction == Direction::left ? -right : right;
+    const float across = direction == Direction::up || direction == Direction::down ? right : down;
+    const float angle = std::fabs(std::atan2(across, along)) / kDegree;
+    if (angle >= kAside) continue;
+    float score = std::hypot(right, down) * std::exp(angle * kDegree * 0.5f);
+    if (angle >= kNear) score += kAsideCost;
+    if ((i < group) != (from < group)) score += kOtherGroupCost;
+    if (!best || score < least) best = i, least = score;
+  }
+  return best;
+}
+
 void ListFocus::show(size_t places) {
   if (focus < first) first = focus;
   if (focus >= first + places) first = focus - places + 1;

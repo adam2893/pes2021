@@ -55,10 +55,14 @@ void player_pictures(ui::Scene& s, const std::string& at, const PlayerPictures& 
   s.part(pitch).label = f.pitch[0] ? "GK_on" : "GK_off";
   static constexpr std::array<const char*, 13> kPanels{"GK", "CB", "LSB", "RSB", "DMF", "CMF", "LMF", "RMF", "OMF", "LWF", "RWF", "ST", "CF"};
   for (size_t i = 0; i < kPanels.size(); ++i) s.part(pitch + "/panel_" + kPanels[i] + "/plate").label = "playLevel_" + std::to_string(f.pitch[i]);
-  const std::string drawn = at + "/loaderSwf_graph/main";
-  if (f.other) graph(s, drawn, "pentagon_1", *f.other, {253, 66, 114, 255}, false);
-  else s.part(drawn + "/pentagon_1").visible = false;
-  graph(s, drawn, "pentagon_0", f.graph, {0, 189, 201, 255}, true);
+  player_graph(s, at + "/loaderSwf_graph/main", f.graph, f.other);
+}
+
+void player_graph(ui::Scene& s, const std::string& main, const PlayerPictures::Graph& values, const std::optional<PlayerPictures::Graph>& other) {
+  s.part(main + "/pentagon_0").visible = s.part(main + "/pentagon_1").visible = true;
+  if (other) graph(s, main, "pentagon_1", *other, {253, 66, 114, 255}, false);
+  else s.part(main + "/pentagon_1").visible = false;
+  graph(s, main, "pentagon_0", values, {0, 189, 201, 255}, true);
 }
 
 void inspire(ui::Scene& s, const std::string& words, const std::string& stars, const Inspire& i) {

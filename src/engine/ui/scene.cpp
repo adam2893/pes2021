@@ -5,6 +5,7 @@
 #include <cmath>
 #include <stdexcept>
 
+#include "ui/shared_parts.h"
 #include "ui/text.h"
 
 namespace pes::ui {
@@ -364,7 +365,7 @@ class Player {
     // A text nobody sets is the one the layout names, unless that is the place for a word or a number ("%s", "%d"): then it stays empty.
     std::string words;
     if (p->text) words = *p->text;
-    else if (const uint32_t id = uint32_t(afp::number(s, "TextID", 0)); id && id != 0x670000 && id != 0x670001) words = lib_.text(id).value_or("");
+    else if (const uint32_t id = uint32_t(afp::number(s, "TextID", 0)); id && id != 0x670000 && id != 0x670001) words = pad_text(lib_.text(id).value_or(""));
     if (words.empty()) return;
     TextStyle st;
     st.font = p->font ? p->font : int(afp::number(s, "Font", 0));

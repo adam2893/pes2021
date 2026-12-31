@@ -27,6 +27,8 @@ struct ButtonPlayer {
   uint32_t now = 90;
   int drawn = 0;
 
+  // The program goes on after a fault and says so in its title; what it names as not there yet is no fault.
+  void no_fault() const { if (app.title() != "PES 2021" && app.title().find("not available in this program yet") == std::string::npos) throw std::runtime_error(app.title()); }
   void press(std::initializer_list<Key> keys) {
     for (const Key k : keys) {
       MenuInput in;
@@ -40,6 +42,7 @@ struct ButtonPlayer {
       else in.step = pes::ui::Step{k == Key::down ? Direction::down : k == Key::up ? Direction::up : k == Key::right ? Direction::right : Direction::left, true};
       const uint32_t told = explained();
       if (!app.act(in, now)) throw std::runtime_error("the program has ended");
+      no_fault();
       now += 90;
       if (explained() != told) press({Key::take}), ++letters;   // the staff's letter of a first visit lies over the page
       if (app.draw(now).empty()) throw std::runtime_error("an empty picture");

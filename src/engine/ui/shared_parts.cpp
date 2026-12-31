@@ -10,16 +10,18 @@
 
 namespace pes::ui {
 
-// The texts hold codes for buttons, which the program turns into letters of the picture font: "j", "k", "l" and "o" with a letter, by tables
+// The texts hold codes for buttons, which the program turns into letters of the picture font: "j", "k", "l", "o" and "t" with a letter, by tables
 // of the original (the pictures are those of an Xbox controller, for the settings a new user has). Other texts hold the pictures' letters themselves.
 std::string pad_text(std::string_view s) {
   static constexpr std::string_view kJ[] = {"\xEE\x80\x89", "\xEE\x80\x88", "\xEE\x80\x82", "\xEE\x80\x80", "\xEE\x80\x81", "\xEE\x80\x83",    // view, menu, Y, B, A, X
-                                            "\xEE\x80\x86", "\xEE\x80\x84", "\xEE\x80\x87", "\xEE\x80\x85"};                       // LB, RB, LT, RT
-  static constexpr std::string_view kK[] = {"\xEE\x80\x81", "\xEE\x80\x80"};                                                    // confirm = A, return = B
+                                            "\xEE\x80\x86", "\xEE\x80\x84", "\xEE\x80\x87", "\xEE\x80\x85",                       // LB, RB, LT, RT
+                                            "\xEE\x80\x8F", "\xEE\x80\x8E", "\xEE\x80\x8B", "\xEE\x80\x8A", "\xEE\x82\x92"};       // the sticks pressed, the left and the right stick, the one that moves a player
+  static constexpr std::string_view kK[] = {"\xEE\x80\x81", "\xEE\x80\x80", "\xEE\x80\x86", "\xEE\x80\x84", "\xEE\x80\x87", "\xEE\x80\x85", "\xEE\x80\x83", "\xEE\x80\x82", "\xEE\x80\x89"};   // confirm, return, LB, RB, LT, RT, X, Y, view
   static constexpr std::string_view kL[] = {"\xEE\x80\x80", "\xEE\x80\x81", "\xEE\x80\x83", "\xEE\x80\x82", "\xEE\x80\x80", "\xEE\x80\x81", "\xEE\x80\x83", "\xEE\x80\x82",   // what a button does in a match
                                             "\xEE\x80\x86", "\xEE\x80\x84", "\xEE\x80\x85", "\xEE\x80\x87", "\xEE\x80\x87", "\xEE\x80\x81"};
   static constexpr std::string_view kO[] = {"\xEE\x82\x92", "\xEE\x80\x8B", "\xEE\x81\x8B", "\xEE\x81\x8F", "\xEE\x81\x91", "\xEE\x81\x8D", "\xEE\x81\x92",        // the stick that moves a player, and its directions
                                             "\xEE\x81\x8C", "\xEE\x81\x90", "\xEE\x81\x8E", "\xEE\x82\x87", "\xEE\x82\x85", "\xEE\x82\x86", "\xEE\x82\x88"};
+  static constexpr std::string_view kT[] = {"\xEE\x82\x87", "\xEE\x82\x85", "\xEE\x82\x88", "\xEE\x82\x86"};                   // the cross: up, down, right, left
   std::string out;
   for (size_t i = 0; i < s.size(); ++i) {
     const bool layout = i + 1 < s.size() && std::string_view("ics").find(s[i + 1]) != std::string_view::npos;   // layout_text reads these: indent, colour and its end
@@ -30,6 +32,7 @@ std::string pad_text(std::string_view s) {
       case 'k': table = kK; break;
       case 'l': table = kL; break;
       case 'o': table = kO; break;
+      case 't': table = kT; break;
       default: break;
     }
     const size_t which = table.empty() ? 0 : size_t(uint8_t(s[i + 2]) - 'a');

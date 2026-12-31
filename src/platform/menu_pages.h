@@ -17,6 +17,8 @@
 
 namespace pes::platform {
 
+class Pages;
+
 class Page {
  public:
   virtual ~Page() = default;
@@ -25,6 +27,8 @@ class Page {
   virtual ui::DrawList head(uint32_t) const { return {}; }           // the badge and the name at its top left, in place of the game's name
   virtual std::vector<ui::ButtonHint> hints() const { return {}; }
   virtual const menu::HelpTopic* help() const { return nullptr; }     // what the page explains by itself; the button for it is then named first
+  virtual bool explains() const { return help() != nullptr; }        // the button for help does something here
+  virtual void explain(Pages& pages, uint32_t now);                  // opens that explanation
   virtual bool bare() const { return false; }                        // no buttons are named, not even those of a question over it
   virtual bool types() const { return false; }                       // letters are typed: keys of the menus that are letters are none here
   virtual void again(uint32_t) {}                                    // the page over it has been closed

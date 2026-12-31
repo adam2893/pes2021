@@ -1059,7 +1059,7 @@ class Program {
     static constexpr const char* kUse =
         "plan [tactics=1..3] [formation=1..3] and one of: swap <place> <place>; places <place> <place>; list <0..14>; place <place> <position> <depth> <across>; fluid on|off; style <1..9>; "
         "instruct <1..4> <code> [player]; switch <1..7> on|off; slider <1..5> <value>; captain <player>; taker <1..6> <player>; join <1..3> <player>|nobody; "
-        "choose repair|ability|form|any; support <1..5> <value>; auto off|ability|form|any; store <1..3>; load <1..3>; default";
+        "choose repair|ability|form|any; support <1..5> <value>; auto off|ability|form|any; copy <1..3>; store <1..3>; load <1..3>; default";
     const auto option = [&](const char* key) { const std::string* v = l.option(key); const int64_t n = v ? number(*v, key) : 1; if (n < 1 || n > 3) throw Refused(kUse); return size_t(n - 1); };
     const size_t b = option("tactics"), f = option("formation");
     pes::team::TacticBlock& block = p.tactics.blocks[b];
@@ -1108,7 +1108,8 @@ class Program {
       uint8_t* const fields[] = {&s.substitutions, &s.offside_trap, &s.change_preset, &s.switch_preset, &s.attack_level};
       const size_t i = size_t(num(1, 1, 5) - 1);
       *fields[i] = uint8_t(num(2, 0, i == 0 ? 3 : 1));
-    } else if (what == "store") done = store_game_plan(w, size_t(num(1, 1, 3) - 1), p);
+    } else if (what == "copy") block = p.tactics.blocks[size_t(num(1, 1, 3) - 1)];
+    else if (what == "store") done = store_game_plan(w, size_t(num(1, 1, 3) - 1), p);
     else if (what == "load") {
       const World::StoredPlan& from = w.stored_plans[size_t(num(1, 1, 3) - 1)];
       if (!from.used) throw Refused("nothing is stored there");

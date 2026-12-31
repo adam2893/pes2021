@@ -82,6 +82,8 @@ size_t Pages::lowest(const Stack& s) {
 
 bool Pages::seen(const Page& page) const { return !stack_.empty() && stack_[lowest(stack_)].get() == &page; }
 
+void Page::explain(Pages& pages, uint32_t now) { if (const menu::HelpTopic* topic = help()) open_help(pages, *topic, now); }
+
 Pages::Layers Pages::layers(const Stack& s, uint32_t now) const {
   Layers out;
   if (s.empty()) return out;
@@ -100,7 +102,7 @@ Pages::Layers Pages::layers(const Stack& s, uint32_t now) const {
     out.dialog.erase(out.dialog.begin());
   }
   auto hints = s.back()->hints();
-  if (s.back()->help()) hints.insert(hints.begin(), help_hint(*this));
+  if (s.back()->explains()) hints.insert(hints.begin(), help_hint(*this));
   if (!hints.empty() && !s[first]->bare()) out.footer = ui::footer(lib_, hints);
   return out;
 }
@@ -112,7 +114,7 @@ void Pages::act(const MenuInput& in, uint32_t now) {
   // Pressing something can change what the pages of before show, so their picture is taken first; a page that goes on by itself is looked at afterwards.
   const bool pressed = in.confirm || in.back || in.x || in.y || in.stick_pressed || in.help;
   Layers from = pressed ? layers(before, now) : Layers{};
-  if (const menu::HelpTopic* topic = in.help ? before.back()->help() : nullptr) open_help(*this, *topic, now);
+  if (in.help && before.back()->explains()) before.back()->explain(*this, now);
   else before.back()->act(in, now);   // it may close itself
   if (stack_ == before || stack_.empty()) return;
   change(pressed ? std::move(from) : layers(before, now), before, now);

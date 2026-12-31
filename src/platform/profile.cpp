@@ -1,5 +1,6 @@
 #include "profile.h"
 
+#include <cstdlib>
 #include <sstream>
 
 namespace pes::platform {
@@ -12,13 +13,15 @@ Profile read_profile(storage::Storage& files) {
   const auto bytes = files.read(kFile);
   if (!bytes) return p;
   std::istringstream in(std::string(bytes->begin(), bytes->end()));
-  for (std::string line; std::getline(in, line);)
+  for (std::string line; std::getline(in, line);) {
     if (line.rfind("language=", 0) == 0) p.language = line.substr(9);
+    if (line.rfind("plan_seen=", 0) == 0) p.plan_seen = unsigned(std::strtoul(line.c_str() + 10, nullptr, 10));
+  }
   return p;
 }
 
 void write_profile(storage::Storage& files, const Profile& p) {
-  const std::string text = "language=" + p.language + "\n";
+  const std::string text = "language=" + p.language + "\nplan_seen=" + std::to_string(p.plan_seen) + "\n";
   files.write(kFile, {text.begin(), text.end()});
 }
 

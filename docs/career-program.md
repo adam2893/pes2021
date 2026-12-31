@@ -170,7 +170,7 @@ hour pass without doing anything, `next` ends the day.
 | `status` | date, club, money, next match |
 | `squad [club]` | the players of your club or another one |
 | `tactics [club]` | the coach's three sets of three formations with their settings, and the six set-piece takers. Settings and roles are numbers here; the pages of the game plan name them |
-| `plan [change] [tactics=1..3] [formation=1..3]` | your game plan: the eleven, the bench, the support settings; with one change of it (`plan help` names them: swap, list, place, fluid, style, instruct, switch, slider, captain, taker, join, choose, support, auto, store, load, default). The same rules as the pages. The tactics do not change a match yet; the eleven and the bench do |
+| `plan [change] [tactics=1..3] [formation=1..3]` | your game plan: the eleven, the bench, the support settings; with one change of it (`plan help` names them: swap, list, place, fluid, style, instruct, switch, slider, captain, taker, join, choose, support, auto, copy, store, load, default). The same rules as the pages. The tactics do not change a match yet; the eleven and the bench do |
 | `player <player>`, `find <part of a name>` | one player with abilities, skills and training; players of every club |
 | `table [competition]`, `competitions` | a league's table; your competitions |
 | `match` | your next match: both teams with their elevens, competition, ground, kick-off, and what happens when it is level. Who is injured on the day of the match is replaced in your eleven; he does not come back into it by himself, as in the original |

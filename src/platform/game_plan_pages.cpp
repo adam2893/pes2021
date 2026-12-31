@@ -19,12 +19,16 @@ using Kind = Row::Kind;
 using ui::Direction;
 using Desk = std::shared_ptr<PlanDesk>;
 using pes::team::TacticBlock;
+namespace topic = menu::plan_help;
+using Guide = View::Guide;
 
 // Texts of the game.
-constexpr uint32_t kGamePlan = 1048613, kTeamSheet = 1048626, kPlayerSettings = 1048625, kSupport = 3276825, kData = 4128772;
+constexpr uint32_t kGamePlan = 1048613, kPresetTactics = 1048622, kTeamSheet = 1048626, kPlayerSettings = 1048625, kSupport = 3276825, kData = 4128772;
 constexpr uint32_t kFormationChange = 1245246, kAttack = 3997827, kDefence = 3997828, kAdvanced = 1245259, kFluid = 4325447;
 constexpr uint32_t kOn = 7077902, kOff = 7077903, kNoInstruction = 7077899, kDefault = 7077944;
 constexpr uint32_t kSimpleMenu = 3932169, kLineup = 1048623, kLookLineup = 1048611, kSimpleTactics = 64881207, kToNormal = 1048632;
+constexpr uint32_t kAskSimple = 13762731, kWhereSimple = 13762732, kUse = 42074126, kDontUse = 42074127;
+constexpr uint32_t kCopyPreset = 1245249, kCopyQuestion = 1245256, kCopy = 7078249, kCopied = 15466518, kOverwriteQuestion = 15728677, kOverwrite = 7078247, kStoredNow = 16318474, kLoadedNow = 16318466, kOk = 7077913;
 constexpr uint32_t kSave = 1638485, kLoad = 1638486, kCreateNew = 2621442, kResetAll = 41418824, kCancel = 7077928, kReset = 7078248;
 constexpr std::array<uint32_t, 7> kRoles{1310730, 1310731, 1310750, 1310732, 1310733, 1310734, 3932221};   // the six takers, "Players to Join Attack"
 constexpr uint32_t kCaptain = 4063256, kNamed = 3342507;   // "%s : %s"
@@ -54,6 +58,7 @@ class ListPage : public PlanPage {
   void list(std::vector<Row> rows, uint32_t now) {
     rows_ = std::move(rows);
     at_.focus = std::min(at_.focus, rows_.size() - 1);
+    if (d_->guide != Guide::none) for (size_t i = 0; i < rows_.size(); ++i) rows_[i].enabled = i == at_.focus && d_->guide == Guide::waits;
     at_.show(View::kRows);
     view_.rows(rows_, at_, now);
     confirms_ = opens_ && (rows_[at_.focus].kind == Kind::plain || rows_[at_.focus].kind == Kind::opens);
@@ -75,7 +80,7 @@ class ListPage : public PlanPage {
 
 class FormationPage : public ListPage {   // the focus only shows a formation, confirm takes it
  public:
-  FormationPage(Desk desk, uint32_t now) : ListPage(desk, desk->text(kFormationChange), now) { turns_ = false; show(now); }
+  FormationPage(Desk desk, uint32_t now) : ListPage(desk, desk->text(kFormationChange), now) { turns_ = false, topic_ = topic::formation; show(now); }
 
  private:
   void show(uint32_t now) override {
@@ -102,7 +107,7 @@ class FormationPage : public ListPage {   // the focus only shows a formation, c
 
 class WhichFormationPage : public ListPage {   // of the three of a fluid one
  public:
-  WhichFormationPage(Desk desk, uint32_t now) : ListPage(desk, desk->text(kFormationChange), now) { at_.focus = d_->formation = 0; show(now); }
+  WhichFormationPage(Desk desk, uint32_t now) : ListPage(desk, desk->text(kFormationChange), now) { at_.focus = d_->formation = 0, topic_ = topic::formation; show(now); }
 
  private:
   void show(uint32_t now) override {
@@ -122,7 +127,7 @@ class WhichFormationPage : public ListPage {   // of the three of a fluid one
 class InstructionsPage : public ListPage {
  public:
   InstructionsPage(Desk desk, bool attack, uint32_t now)
-      : ListPage(desk, desk->text(attack ? kAttack : kDefence), now), items_(attack ? kAttackItems : kDefenceItems) { pitch_ = false; show(now); }
+      : ListPage(desk, desk->text(attack ? kAttack : kDefence), now), items_(attack ? kAttackItems : kDefenceItems) { pitch_ = false, topic_ = attack ? topic::attack : topic::defence; show(now); }
 
  private:
   struct Item {
@@ -193,16 +198,18 @@ constexpr std::array<Advanced, 17> kAdvancedOnes{{{kNoInstruction, {14090320, 0}
 class InstructionListPage : public ListPage {   // the focus shows what an instruction means, confirm takes it
  public:
   InstructionListPage(Desk desk, size_t option, uint32_t now) : ListPage(desk, desk->text(kAdvanced), now), option_(option) {
-    pitch_ = false;
+    pitch_ = false, topic_ = topic::advanced;
     const auto codes = plan::instructions(option);
     at_.focus = size_t(std::find(codes.begin(), codes.end(), d_->tactic().option(option)) - codes.begin()) % codes.size();
+    at_.first = std::min(at_.focus, codes.size() - View::kRows);   // measured: it opens with the choice on top
+    looked_at();
     show(now);
   }
 
  private:
   void show(uint32_t now) override {
     std::vector<Row> rows;
-    for (const uint8_t code : plan::instructions(option_)) rows.push_back({.name = d_->text(kAdvancedOnes[code].name), .enabled = plan::instruction_names(code) != plan::Names::opponent});
+    for (const uint8_t code : plan::instructions(option_)) rows.push_back({.name = d_->text(kAdvancedOnes[code].name), .enabled = plan::instruction_names(code) != plan::Names::opponent, .fresh = code == kNewOne && d_->to_come(Profile::mark_new)});
     list(std::move(rows), now);
     const Advanced& a = kAdvancedOnes[plan::instructions(option_)[at_.focus]];
     view_.moving_picture(a.picture, d_->text(a.name), d_->text(a.words[0]) + (a.words[1] ? "\n\n" + d_->text(a.words[1]) : ""), now);
@@ -210,6 +217,7 @@ class InstructionListPage : public ListPage {   // the focus shows what an instr
   void taken(uint32_t now) override {
     if (!rows_[at_.focus].enabled) return;   // it names an opponent: only before a match
     const uint8_t code = plan::instructions(option_)[at_.focus];
+    leave();
     if (plan::instruction_names(code) == plan::Names::nobody) {
       plan::set_instruction(d_->plan, d_->block, option_, code);
       d_->pages.close(now);
@@ -218,17 +226,24 @@ class InstructionListPage : public ListPage {   // the focus shows what an instr
     const TacticBlock& b = d_->tactic();
     const auto holder = b.option(option_) == code ? d_->starter(b.option_player(option_)) : std::nullopt;
     const size_t depth = d_->pages.depth() - 1;
-    open_man_choice(d_, {.title = d_->text(kAdvancedOnes[code].name), .start = holder.value_or(10), .keeper = false, .stays = false,
+    open_man_choice(d_, {.title = d_->text(kAdvancedOnes[code].name), .topic = topic::advanced, .start = holder.value_or(10), .keeper = false, .stays = false,
                          .holders = [d = d_, o = option_, code] { return d->tactic().option(o) == code ? std::vector{d->tactic().option_player(o)} : std::vector<uint8_t>{}; },
                          .taken = [d = d_, o = option_, code](uint8_t man) { plan::set_instruction(d->plan, d->block, o, code, man); },
                          .after = [d = d_, depth](uint32_t then) { d->pages.close_to(depth, then); }}, now);
   }
+  void moved(uint32_t now) override { looked_at(); show(now); }
+  void back(uint32_t now) override { leave(); ListPage::back(now); }
+  void looked_at() { if (plan::instructions(option_)[at_.focus] == kNewOne) looked_ = true; }
+  void leave() { if (looked_ && d_->to_come(Profile::mark_new)) d_->seen(Profile::mark_new); }   // 0x14090B070: the mark goes once the focus was there
+
+  static constexpr uint8_t kNewOne = 10;                     // 0x14090B490
   size_t option_;
+  bool looked_ = false;
 };
 
 class AdvancedPage : public ListPage {
  public:
-  AdvancedPage(Desk desk, uint32_t now) : ListPage(desk, desk->text(kAdvanced), now) { plan::drop_lost_instructions(d_->plan); show(now); }
+  AdvancedPage(Desk desk, uint32_t now) : ListPage(desk, desk->text(kAdvanced), now) { topic_ = topic::advanced; plan::drop_lost_instructions(d_->plan); show(now); }
 
  private:
   void show(uint32_t now) override {
@@ -245,26 +260,58 @@ class AdvancedPage : public ListPage {
 
 // "Preset Tactics" -----------------------------------------------------------------------------------------------------------------------------------------
 
-class TacticsPage : public ListPage {
+// "Copy Preset Tactics", there while all three are used: the focus shows another one, confirm copies it to the current one (0x14090C270 on).
+class CopyPresetPage : public ListPage {
  public:
-  TacticsPage(Desk desk, uint32_t now) : ListPage(desk, desk->tactics_title(), now) { moved(now); }
+  CopyPresetPage(Desk desk, uint32_t now) : ListPage(desk, desk->text(kCopyPreset), now) { heat_ = false, topic_ = topic::copy_preset; show(now); }
 
  private:
-  enum Entry : size_t { formation, attack, defence, advanced, fluid };
-  Entry entry() const { return Entry(at_.focus + (d_->look ? attack : formation)); }   // of a plan to look at only the two pages of instructions
+  size_t from() const { return at_.focus + (at_.focus >= d_->block); }   // the two others in their order (0x1408E9B80)
   void show(uint32_t now) override {
-    std::vector<Row> rows{{d_->text(kFormationChange), ""}, {d_->text(kAttack), ""}, {d_->text(kDefence), ""}, {d_->text(kAdvanced), ""},
+    std::vector<Row> rows;
+    for (size_t i = 0; i < kPresets.size(); ++i) if (i != d_->block) rows.push_back({d_->text(kPresets[i]), ""});
+    list(std::move(rows), now);
+    const TacticBlock& shown = d_->plan.tactics.blocks[from()];
+    shows_pitch(shown);
+    view_.instructions(d_->instructions(shown));
+  }
+  void taken(uint32_t now) override {
+    const std::string question = d_->session.names.text(kCopyQuestion, {d_->text(kPresets[from()]), d_->text(kPresets[d_->block])});
+    open_plan_message(d_, question, {d_->text(kCancel), d_->text(kCopy)}, [this](size_t answer, uint32_t then) {
+      if (answer != 1) return;
+      d_->tactic() = d_->plan.tactics.blocks[from()];
+      open_plan_message(d_, d_->text(kCopied), {d_->text(kOk)}, {}, then);
+    }, now);
+  }
+};
+
+class TacticsPage : public ListPage {
+ public:
+  TacticsPage(Desk desk, uint32_t now) : ListPage(desk, desk->tactics_title(), now) {
+    topic_ = topic::preset_tactics;
+    if (!d_->explanation.empty()) at_.focus = fluid - attack;
+    moved(now);
+  }
+
+ private:
+  enum Entry : size_t { formation, attack, defence, advanced, fluid, copy };
+  Entry entry() const { return Entry(at_.focus + (d_->look || !d_->explanation.empty() ? attack : formation)); }   // of a plan to look at only the two pages of instructions, in an explanation all but the first
+  void show(uint32_t now) override {
+    std::vector<Row> rows{{d_->text(kFormationChange), ""}, {d_->text(kAttack), ""}, {d_->text(kDefence), ""}, {.name = d_->text(kAdvanced), .fresh = d_->to_come(Profile::mark_new)},
                           {.name = d_->text(kFluid), .value = d_->text(d_->tactic().fluid() ? kOn : kOff), .kind = Kind::choice}};
+    if (d_->plan.tactics.support.switch_preset) rows.push_back({d_->text(kCopyPreset), ""});   // 0x140908290
     if (d_->look) rows = {rows[attack], rows[defence]};
+    else if (!d_->explanation.empty()) rows.erase(rows.begin());
     list(std::move(rows), now);
     shows_pitch(d_->tactic());
-    view_.instructions(d_->instructions(d_->tactic()));
+    if (d_->explanation.empty()) view_.instructions(d_->instructions(d_->tactic()));
+    else view_.bench(d_->bench());
   }
   void moved(uint32_t now) override {   // the instructions with their own formation
     d_->formation = !d_->tactic().fluid() ? 0 : entry() == attack ? 1 : entry() == defence ? 2 : 0;
     show(now);
   }
-  void again(uint32_t now) override { moved(now); }
+  void again(uint32_t now) override { if (d_->explanation.empty()) moved(now); else show(now); }
   void change(int, uint32_t now) override {
     if (entry() != fluid) return;
     d_->tactic().set_fluid(!d_->tactic().fluid());
@@ -277,7 +324,8 @@ class TacticsPage : public ListPage {
         else d_->pages.open(std::make_shared<FormationPage>(d_, now));
         return;
       case attack: case defence: d_->pages.open(std::make_shared<InstructionsPage>(d_, entry() == attack, now)); return;
-      case advanced: d_->pages.open(std::make_shared<AdvancedPage>(d_, now)); return;
+      case advanced: open_explained(d_, Profile::explain_advanced, topic::tutorial_advanced, [d = d_](uint32_t then) { d->pages.open(std::make_shared<AdvancedPage>(d, then)); }, now); return;
+      case copy: d_->pages.open(std::make_shared<CopyPresetPage>(d_, now)); return;
       default: return;
     }
   }
@@ -287,7 +335,7 @@ class TacticsPage : public ListPage {
 
 class RolesPage : public ListPage {
  public:
-  RolesPage(Desk desk, uint32_t now) : ListPage(desk, desk->text(kPlayerSettings), now) { turns_ = switches_ = false, opens_ = !desk->look; show(now); }
+  RolesPage(Desk desk, uint32_t now) : ListPage(desk, desk->text(kPlayerSettings), now) { turns_ = switches_ = false, opens_ = !desk->look, topic_ = topic::player_settings; show(now); }
 
  private:
   void show(uint32_t now) override {
@@ -348,6 +396,7 @@ void set_lineup(PlanDesk& d, uint8_t mode) {   // as he left it: the men and the
 class SimpleLineupPage : public ListPage {   // the focus takes effect at once; return takes it back
  public:
   SimpleLineupPage(Desk desk, uint32_t now) : ListPage(desk, desk->text(kLineup), now), before_(desk->plan) {
+    topic_ = topic::simple_lineup;
     for (size_t i = 1; i < kLineups.size(); ++i) if (kLineups[i].mode == before_.tactics.support.lineup) at_.focus = i - 1;
     moved(now);
   }
@@ -368,7 +417,7 @@ class SimpleLineupPage : public ListPage {   // the focus takes effect at once; 
 
 class SimpleTacticsPage : public ListPage {
  public:
-  SimpleTacticsPage(Desk desk, uint32_t now) : ListPage(desk, desk->text(kSimpleTactics), now), before_(desk->plan) { moved(now); }
+  SimpleTacticsPage(Desk desk, uint32_t now) : ListPage(desk, desk->text(kSimpleTactics), now), before_(desk->plan) { topic_ = topic::simple_tactics; moved(now); }
 
  private:
   void show(uint32_t now) override {
@@ -401,7 +450,7 @@ void open_menu(Desk desk, bool simple, uint32_t now);
 
 class SimpleMenuPage : public PlanPage {
  public:
-  SimpleMenuPage(Desk desk, uint32_t now) : PlanPage(desk, desk->text(kSimpleMenu), now) { show(now); }
+  SimpleMenuPage(Desk desk, uint32_t now) : PlanPage(desk, desk->text(kSimpleMenu), now) { topic_ = topic::simple_menu; show(now); }
   void act(const MenuInput& in, uint32_t now) override {
     if (common(in, now)) return;
     if (in.step && (in.step->direction == Direction::left || in.step->direction == Direction::right)) {
@@ -428,24 +477,32 @@ class SimpleMenuPage : public PlanPage {
 
 class SupportPage : public ListPage {
  public:
-  SupportPage(Desk desk, uint32_t now) : ListPage(desk, desk->text(kSupport), now) { show(now); }
+  SupportPage(Desk desk, uint32_t now) : ListPage(desk, desk->text(kSupport), now) {
+    topic_ = topic::support;
+    if (!d_->explanation.empty()) at_.focus = switch_preset - 1;
+    show(now);
+  }
 
  private:
-  enum : size_t { simple, lineup, switch_preset, attack_level, substitutions, offside_trap, change_preset };
+  enum Entry : size_t { simple, lineup, switch_preset, attack_level, substitutions, offside_trap, change_preset };
+  // In an explanation four, without the choice of the line-up (0x140907F40).
+  Entry entry() const { return Entry(at_.focus + (!d_->explanation.empty() && at_.focus > simple)); }
   void show(uint32_t now) override {
     static constexpr std::array<uint32_t, 4> kSubstitutions{3997740, 4325416, 4325437, 4325418};   // 0x142619DA8
     const auto& s = d_->plan.tactics.support;
     const auto choice = [&](uint32_t name, uint32_t value, bool enabled = true) { return Row{.name = d_->text(name), .value = d_->text(value), .kind = Kind::choice, .enabled = enabled}; };
     const auto on = [](uint8_t v) { return v ? kOn : kOff; };
     const auto mode = std::find_if(kLineups.begin(), kLineups.end(), [&](const Lineup& l) { return l.mode == s.lineup; });
-    list({{d_->text(4325453), ""}, choice(kLineup, (mode == kLineups.end() ? kLineups.front() : *mode).name), choice(3670252, on(s.switch_preset)), choice(4325452, on(s.attack_level)),
-          choice(3932272, kSubstitutions.at(s.substitutions)), choice(1245258, on(s.offside_trap)), choice(4325446, on(s.change_preset), s.switch_preset != 0)}, now);
+    std::vector<Row> rows{{d_->text(4325453), ""}, choice(kLineup, (mode == kLineups.end() ? kLineups.front() : *mode).name), choice(3670252, on(s.switch_preset)), choice(4325452, on(s.attack_level)),
+          choice(3932272, kSubstitutions.at(s.substitutions)), choice(1245258, on(s.offside_trap)), choice(4325446, on(s.change_preset), s.switch_preset != 0)};
+    if (!d_->explanation.empty()) rows.erase(rows.begin() + lineup), rows.resize(4);
+    list(std::move(rows), now);
     shows_pitch(d_->tactic());
     view_.bench(d_->bench());
   }
   void change(int by, uint32_t now) override {
     auto& s = d_->plan.tactics.support;
-    switch (at_.focus) {
+    switch (entry()) {
       case lineup: {
         const auto mode = std::find_if(kLineups.begin(), kLineups.end(), [&](const Lineup& l) { return l.mode == s.lineup; });
         set_lineup(*d_, kLineups[size_t(turned(mode == kLineups.end() ? 0 : int(mode - kLineups.begin()), by, int(kLineups.size())))].mode);
@@ -471,28 +528,43 @@ class SupportPage : public ListPage {
 class StoredPage : public PlanPage {
  public:
   StoredPage(Desk desk, bool saving, uint32_t now) : PlanPage(desk, desk->text(saving ? kSave : kLoad), now), saving_(saving) { pitch_ = false; show(now); }
+  bool explains() const override { return false; }
   void act(const MenuInput& in, uint32_t now) override {
     if (in.step && (in.step->direction == Direction::up || in.step->direction == Direction::down)) {
       focus_ = size_t(turned(int(focus_), in.step->direction == Direction::down ? 1 : -1, 3));
       show(now);
     } else if (in.back) {
       d_->pages.close(now);
-    } else if (in.confirm && saving_) {
-      ml::store_game_plan(d_->session.career.world, focus_, d_->plan);
-      d_->session.unsaved = true;
-      d_->pages.close(now);
+    } else if (in.confirm && saving_) {   // 0x1408F3200
+      if (!d_->world().stored_plans[focus_].used) { store(now); return; }
+      open_plan_message(d_, d_->text(kOverwriteQuestion), {d_->text(kCancel), d_->text(kOverwrite)}, [this](size_t answer, uint32_t then) { if (answer == 1) store(then); }, now);
     } else if (in.confirm && d_->world().stored_plans[focus_].used) {
       plan::load(d_->world(), d_->plan, d_->world().stored_plans[focus_], d_->rating());
       d_->block = d_->formation = 0;
-      d_->pages.close(now);
+      open_plan_message(d_, d_->text(kLoadedNow), {d_->text(kOk)}, {}, now);
     }
   }
 
  private:
+  void store(uint32_t now) {
+    ml::store_game_plan(d_->session.career.world, focus_, d_->plan);
+    d_->session.unsaved = true;
+    show(now);
+    open_plan_message(d_, d_->text(kStoredNow), {d_->text(kOk)}, {}, now);
+  }
   void show(uint32_t now) override {
     std::array<View::Stored, 3> places;
-    for (size_t i = 0; i < places.size(); ++i)
-      if (const auto& s = d_->world().stored_plans[i]; s.used) places[i] = {d_->contents.club(s.team), "", true};
+    for (size_t i = 0; i < places.size(); ++i) {
+      const auto& s = d_->world().stored_plans[i];
+      if (!s.used) continue;
+      places[i] = {d_->contents.club(s.team), {}, true};
+      for (size_t preset = 0; preset < (s.support.switch_preset ? kPresets.size() : 1); ++preset) {   // 0x1408E9AC0
+        const TacticBlock& b = s.blocks[preset];
+        std::string formations = plan::formation_text(b, 0);
+        if (b.fluid()) for (size_t f = 1; f < 3; ++f) formations += "/" + plan::formation_text(b, f);
+        places[i].presets.push_back({d_->text(kPresets[preset]), formations});
+      }
+    }
     view_.stored(places, saving_ ? d_->text(kCreateNew) : "-", saving_, focus_, now);
     confirms_ = saving_ || places[focus_].used;
   }
@@ -503,9 +575,11 @@ class StoredPage : public PlanPage {
 class DefaultPage : public PlanPage {   // the question whether to take back all three
  public:
   DefaultPage(Desk desk, uint32_t now) : PlanPage(desk, desk->text(kDefault), now), seen_(desk->plan) {
+    heat_ = false;
     plan::restore_default(d_->world(), seen_, d_->stored, d_->rating());
     show(now);
   }
+  bool explains() const override { return false; }
   void act(const MenuInput& in, uint32_t now) override {
     if (common(in, now)) return;
     if (in.step && (in.step->direction == Direction::left || in.step->direction == Direction::right)) { focus_ = 1 - focus_; show(now); }
@@ -530,7 +604,7 @@ class DefaultPage : public PlanPage {   // the question whether to take back all
 
 class DataPage : public ListPage {
  public:
-  DataPage(Desk desk, uint32_t now) : ListPage(desk, desk->text(kData), now) { heat_ = false; show(now); }
+  DataPage(Desk desk, uint32_t now) : ListPage(desk, desk->text(kData), now) { heat_ = false, topic_ = topic::data; show(now); }
 
  private:
   void show(uint32_t now) override {
@@ -552,10 +626,11 @@ class DataPage : public ListPage {
 
 class MainPlanPage : public PlanPage {
  public:
-  MainPlanPage(Desk desk, uint32_t now) : PlanPage(desk, desk->text(kGamePlan), now) { show(now); }   // a plan to look at only has the first three tiles
+  explicit MainPlanPage(Desk desk, uint32_t now, View::Tile first = View::Tile::team_sheet) : PlanPage(desk, desk->text(kGamePlan), now), focus_(size_t(first)) { show(now); }   // a plan to look at only has the first three tiles
   void act(const MenuInput& in, uint32_t now) override {
     if (common(in, now)) return;
     if (in.step) {
+      numbered_ = true;
       const Direction d = in.step->direction;
       if (d == Direction::left || d == Direction::right) focus_ = size_t(turned(int(focus_), d == Direction::right ? 1 : -1, d_->look ? 3 : 5));
       else if (focus_ == 0 && d_->plan.tactics.support.switch_preset) d_->block = size_t(turned(int(d_->block), d == Direction::up ? 1 : -1, 3)), d_->formation = 0;   // 0x1408F08C0
@@ -566,7 +641,7 @@ class MainPlanPage : public PlanPage {
     } else if (in.confirm) {
       switch (focus_) {
         case 0: d_->pages.open(std::make_shared<TacticsPage>(d_, now)); return;
-        case 1: open_team_sheet(d_, now); return;
+        case 1: open_explained(d_, Profile::explain_team_sheet, topic::tutorial_team_sheet, [d = d_](uint32_t then) { d->pages.open(team_sheet_page(d, then)); }, now); return;
         case 2: d_->pages.open(std::make_shared<RolesPage>(d_, now)); return;
         case 3: d_->pages.open(std::make_shared<SupportPage>(d_, now)); return;
         default: d_->pages.open(std::make_shared<DataPage>(d_, now)); return;
@@ -574,16 +649,19 @@ class MainPlanPage : public PlanPage {
     }
   }
 
+  void again(uint32_t now) override { numbered_ = false; show(now); }
+
  private:
   void show(uint32_t now) override {
     view_.icons(d_->icons);
     view_.pitch(d_->pitch(d_->tactic()));
-    if (focus_ == 0) view_.instructions(d_->instructions(d_->tactic()));
-    else view_.bench(d_->bench());
-    const std::array<std::string, 5> words{d_->tactics_title(), d_->text(d_->look ? kLookLineup : kTeamSheet), d_->text(kPlayerSettings), d_->text(kSupport), d_->text(kData)};
-    view_.tiles(focus_, words[focus_], now, d_->plan.tactics.support.switch_preset ? std::optional(d_->block) : std::nullopt, d_->look);
+    if (focus_ == 0 && d_->explanation.empty()) view_.instructions(d_->instructions(d_->tactic()));
+    else view_.bench(d_->bench());                           // an explanation keeps the bench (0x1408E57F0, 0x1408E7AF0 ask for the instructions, 0x14090DEB0 never)
+    const std::array<std::string, 5> words{numbered_ ? d_->tactics_title() : d_->text(kPresetTactics), d_->text(d_->look ? kLookLineup : kTeamSheet), d_->text(kPlayerSettings), d_->text(kSupport), d_->text(kData)};
+    view_.tiles(focus_, words[focus_], now, d_->plan.tactics.support.switch_preset ? std::optional(d_->block) : std::nullopt, d_->look, d_->guide, d_->to_come(Profile::mark_new));
   }
-  size_t focus_ = 1;                                         // as the original opens it (0x1408EF700)
+  bool numbered_ = false;                                    // the first tile's words say which of the three it is once the focus has moved (0x1408F02A0, 0x1408EFE30)
+  size_t focus_;                                             // the original opens it at the second one (0x1408EF700)
 };
 
 // One of the two menus lies at the bottom, and the next visit begins with the same one.
@@ -597,12 +675,51 @@ void open_menu(Desk desk, bool simple, uint32_t now) {
 
 }  // namespace
 
+std::shared_ptr<PlanPage> explained_page(Desk desk, Explained which, uint32_t now) {
+  switch (which) {
+    case Explained::support_tile: return std::make_shared<MainPlanPage>(desk, now, View::Tile::support);
+    case Explained::support: return std::make_shared<SupportPage>(desk, now);
+    case Explained::tactics_tile: return std::make_shared<MainPlanPage>(desk, now, View::Tile::tactics);
+    case Explained::tactics: return std::make_shared<TacticsPage>(desk, now);
+    case Explained::advanced: break;
+  }
+  return std::make_shared<InstructionListPage>(desk, 0, now);
+}
+
+namespace {
+
+// The plan alone, below the question of the first visit (0x1408E4E20, 0x144090480).
+class FirstVisitPage : public PlanPage {
+ public:
+  FirstVisitPage(Desk desk, uint32_t now) : PlanPage(desk, desk->text(kSimpleMenu), now) { show(now); }
+  void act(const MenuInput&, uint32_t) override {}
+
+ private:
+  void show(uint32_t) override {
+    view_.icons(d_->icons);
+    view_.pitch(d_->pitch(d_->tactic()));
+    view_.bench(d_->bench());
+  }
+};
+
+void ask_first(Desk desk, uint32_t now) {
+  desk->pages.open(std::make_shared<FirstVisitPage>(desk, now));
+  open_plan_message(desk, desk->text(kAskSimple), {desk->text(kDontUse), desk->text(kUse)}, [desk](size_t answer, uint32_t then) {
+    desk->seen(Profile::ask_simple);
+    if (answer == 1) open_menu(desk, true, then);
+    else open_plan_message(desk, desk->text(kWhereSimple), {desk->text(kOk)}, [desk](size_t, uint32_t at_last) { open_menu(desk, false, at_last); }, then);
+  }, now);
+}
+
+}  // namespace
+
 void open_game_plan(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t now) {
   const uint32_t club = ml::view::manager_view(session.career.world).club;
   if (!session.career.world.team_of(club)) return;
   const auto desk = std::make_shared<PlanDesk>(pages, session, contents, club, false);
   desk->show_opponent(now);
-  open_menu(desk, session.career.world.simple_plan, now);
+  if (desk->to_come(Profile::ask_simple)) ask_first(desk, now);
+  else open_menu(desk, session.career.world.simple_plan, now);
 }
 bool open_team_plan(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t team, uint32_t now) {
   if (const ml::Team* t = session.career.world.team_of(team); !t || t->roster.empty()) return false;

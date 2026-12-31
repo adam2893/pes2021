@@ -12,11 +12,15 @@
 #include "career_screens.h"
 #include "career_session.h"
 #include "menu_pages.h"
+#include "menu/plan_help.h"
 #include "ml/game_plan.h"
 #include "ml/player_card.h"
+#include "profile.h"
 #include "screens/game_plan_view.h"
 
 namespace pes::platform {
+
+inline constexpr std::array<uint32_t, 3> kPresets{36700612, 4325428, 327728};       // names of the three "Preset Tactics" (0x142980D08)
 
 // The seven instructions of a tactic in the game's words: style, build up, zone, positioning; style, containment area, pressure.
 std::array<std::string, 7> instruction_words(const CareerNames& names, const pes::team::TacticBlock& block);
@@ -36,7 +40,11 @@ class PlanDesk {
   size_t block = 0, formation = 0;                          // of the three "Preset Tactics", and of the three formations of one that is fluid
   View::Icons icons = View::Icons::position;
   std::optional<View> opponent;                             // beside every page; to look at only
-  screens::Board board() const { return opponent ? screens::Board::left : screens::Board::alone; }
+  screens::Board side = screens::Board::alone;              // on the day of a match the home club stands at the left
+  screens::Board board() const { return side; }
+  // Of the plan an explanation is shown with: the explanation's name stands over each page.
+  std::string explanation;
+  View::Guide guide = View::Guide::none;
   const size_t below;                                       // pages of the menu it was opened from
 
   pes::team::TacticBlock& tactic() { return plan.tactics.blocks[block]; }
@@ -62,13 +70,19 @@ class PlanDesk {
   std::string tactics_title() const;                        // "Preset Tactics", or which of the three
   std::string formation_name(size_t formation) const;
 
+  void turn_icons() { icons = icons == View::Icons::position ? View::Icons::condition : View::Icons::position; }
   void turn_formation(int by);
   void show_opponent(uint32_t now);                         // on the day of a match of his club
   ui::DrawList beside(ui::DrawList page, uint32_t now) const;   // the page and, below it, the opponent's plan
+  // What is shown to a user only once: still to come, and done with.
+  bool to_come(Profile::PlanOnce what) const { return !look && !(profile_.plan_seen & what); }
+  void seen(Profile::PlanOnce what);
+
   void leave(uint32_t now);                                 // closes all its pages; what has changed becomes his club's
 
  private:
   std::vector<ml::view::PlayerCard> cards_;                 // by roster index
+  Profile profile_;
 };
 
 // A page of "Game Plan" with the frame, and what the buttons do on all of them.
@@ -78,6 +92,8 @@ class PlanPage : public Page {
   void again(uint32_t now) override { show(now); }
   Behind behind() const override { return Behind::moving; }
   std::vector<ui::ButtonHint> hints() const override;
+  bool explains() const override { return true; }
+  void explain(Pages& pages, uint32_t now) override;
 
  protected:
   PlanPage(std::shared_ptr<PlanDesk> desk, const std::string& title, uint32_t now);
@@ -87,14 +103,29 @@ class PlanPage : public Page {
 
   std::shared_ptr<PlanDesk> d_;
   PlanDesk::View view_;
+  size_t topic_ = menu::plan_help::all;                     // where the help opens
   bool pitch_ = true, turns_ = true, switches_ = true;      // the pitch is shown; its formation can be turned; the men's icons can be switched
   bool confirms_ = true, heat_ = true;
 };
 
+// The help of all these pages (game_plan_help.cpp).
+void open_plan_help(std::shared_ptr<PlanDesk> desk, size_t line, uint32_t now);
+// An explanation with the page itself; at its end so many pages are left, and `then` goes on.
+void open_explanation(const std::shared_ptr<PlanDesk>& desk, size_t line, size_t back_to, uint32_t now, std::function<void(uint32_t now)> then = {});
+// At the first time the explanation comes before the page (0x1408E6F90).
+void open_explained(const std::shared_ptr<PlanDesk>& desk, Profile::PlanOnce what, size_t line, std::function<void(uint32_t now)> open, uint32_t now);
+// The pages that the explanations are shown with, at the entry they speak about (game_plan_pages.cpp).
+enum class Explained : uint8_t { support_tile, support, tactics_tile, tactics, advanced };
+std::shared_ptr<PlanPage> explained_page(std::shared_ptr<PlanDesk> desk, Explained which, uint32_t now);
+
+// The small window over the page (game_plan_message.cpp). `taken` gets the answer once the window has closed; the first one has the focus, "return" is the first one too.
+void open_plan_message(const std::shared_ptr<PlanDesk>& desk, const std::string& text, std::vector<std::string> answers, std::function<void(size_t answer, uint32_t now)> taken, uint32_t now);
+
 // The pages that choose a man (team_sheet_page.cpp).
-void open_team_sheet(std::shared_ptr<PlanDesk> desk, uint32_t now);
+std::shared_ptr<PlanPage> team_sheet_page(std::shared_ptr<PlanDesk> desk, uint32_t now);
 struct ManChoice {
   std::string title;
+  size_t topic = menu::plan_help::player_settings;
   size_t start = 0;                                         // the slot with the focus at first
   std::optional<size_t> role;                               // his ability for it stands in place of position and rating
   bool keeper = true;                                       // whether the goalkeeper can be chosen

@@ -15,7 +15,6 @@ using View = screens::GamePlanView;
 
 constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029, kSwitchIcons = 4063263, kTurnFormation = 4063264, kHeatMap = 3932273;
 constexpr uint32_t kPresetTactics = 1048622, kPresetTacticsOne = 1048630;
-constexpr std::array<uint32_t, 3> kPresets{36700612, 4325428, 327728};              // 0x142980D08
 constexpr std::array<uint32_t, 3> kFormations{1114133, 1114134, 1114135};           // at the kick-off, with the ball, without it
 // The seven instructions, by flag: the word for 0 and for 1.
 constexpr std::array<std::array<uint32_t, 2>, 7> kInstructions{{{3997812, 3997782}, {1573022, 1573021}, {3997814, 1704070}, {3997815, 3997816}, {3997820, 3997774}, {721151, 3997814}, {3997822, 3997754}}};
@@ -23,7 +22,7 @@ constexpr std::array<std::array<uint32_t, 2>, 7> kInstructions{{{3997812, 399778
 }  // namespace
 
 PlanDesk::PlanDesk(Pages& p, CareerSession& s, const CareerScreens& c, uint32_t team, bool look_only)
-    : pages(p), session(s), contents(c), look(look_only), stored(*s.career.world.team_of(team)), plan(stored), below(p.depth()) {
+    : pages(p), session(s), contents(c), look(look_only), stored(*s.career.world.team_of(team)), plan(stored), below(p.depth()), profile_(read_profile(s.files)) {
   for (const uint32_t player : plan.roster) cards_.push_back(view::player_card(world(), s.tables, player));
 }
 
@@ -59,7 +58,7 @@ View::Pitch PlanDesk::pitch(const pes::team::TacticBlock& b) const {
   }
   p.formation = ml::plan::formation_text(b, formation);
   p.captain = starter(plan.captain);
-  if (b.fluid()) p.fluid = View::Pitch::Fluid{formation_name(formation), formation};
+  if (b.fluid()) p.fluid = View::Pitch::Fluid{explanation.empty() ? formation_name(formation) : std::string(), formation};   // measured: an explanation shows the points without the name
   return p;
 }
 
@@ -100,7 +99,9 @@ void PlanDesk::show_opponent(uint32_t now) {
   const auto match = view::calendar_view(world()).match;
   if (!match || (match->home != plan.handle && match->away != plan.handle)) return;
   const PlanDesk other(pages, session, contents, match->home == plan.handle ? match->away : match->home, true);
-  opponent.emplace(pages.lib(), other.club(), "", now, screens::Board::right);
+  const bool home = match->home == plan.handle;
+  side = home ? screens::Board::left : screens::Board::right;
+  opponent.emplace(pages.lib(), other.club(), "", now, home ? screens::Board::right : screens::Board::left);
   opponent->pitch(other.pitch(other.tactic()));
   opponent->bench(other.bench());
 }
@@ -111,19 +112,27 @@ ui::DrawList PlanDesk::beside(ui::DrawList page, uint32_t now) const {
   return out;
 }
 
+void PlanDesk::seen(Profile::PlanOnce what) {
+  profile_ = read_profile(session.files);
+  profile_.plan_seen |= what;
+  write_profile(session.files, profile_);
+}
+
 void PlanDesk::leave(uint32_t now) {
   if (!look && (plan.tactics != stored.tactics || plan.slots != stored.slots || plan.captain != stored.captain) && ml::set_game_plan(session.career.world, plan)) session.unsaved = true;
   pages.close_to(below, now);
 }
 
-PlanPage::PlanPage(std::shared_ptr<PlanDesk> desk, const std::string& title, uint32_t now) : d_(std::move(desk)), view_(d_->pages.lib(), d_->club(), title, now, d_->board()) {
+PlanPage::PlanPage(std::shared_ptr<PlanDesk> desk, const std::string& title, uint32_t now) : d_(std::move(desk)), view_(d_->pages.lib(), d_->club(), d_->explanation.empty() ? title : d_->explanation, now, d_->board()) {
   if (d_->look) switches_ = heat_ = false;
 }
+
+void PlanPage::explain(Pages&, uint32_t now) { open_plan_help(d_, topic_, now); }
 
 bool PlanPage::common(const MenuInput& in, uint32_t now) {
   if (!pitch_) return false;
   if (in.trigger && switches_) {
-    d_->icons = d_->icons == View::Icons::position ? View::Icons::condition : View::Icons::position;
+    d_->turn_icons();
     show(now);
   } else if (in.flick && turns_ && d_->tactic().fluid()) {
     d_->turn_formation(in.flick);

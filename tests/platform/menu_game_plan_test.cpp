@@ -6,8 +6,11 @@
 #include <string>
 
 #include "button_player.h"
+#include "menu/plan_help.h"
 #include "ml/career_view.h"
 #include "ml/game_plan.h"
+#include "profile.h"
+#include "file_storage.h"
 
 namespace {
 
@@ -24,6 +27,7 @@ struct Visitor : ButtonPlayer {
   void at(size_t depth, const std::string& page) { if (app.depth() != depth) wrong("not opened or not left: " + page + ", " + std::to_string(app.depth()) + " pages"); }
   void act(const MenuInput& in, uint32_t pictures = 1) {
     app.act(in, now);
+    no_fault();
     now += pictures;
     if (app.draw(now).empty()) wrong("an empty picture");
   }
@@ -42,6 +46,81 @@ struct Visitor : ButtonPlayer {
   void same_as(std::initializer_list<std::string> commands) {   // what somebody would type for the same
     for (const std::string& c : commands) typed << "plan " << c << '\n';
     check();
+  }
+
+  // What the game plan shows a user once: nothing of it changes the career.
+  std::string saves;
+  unsigned seen() const { pes::platform::FileStorage files(saves); return pes::platform::read_profile(files).plan_seen; }
+  void seen_is(unsigned bits) { if (seen() != bits) wrong("the user has seen " + std::to_string(seen()) + ", not " + std::to_string(bits)); }
+  void first_visits() {
+    press({Key::right, Key::take, Key::take});
+    at(kPage + 1, "the question about the simple settings");
+    press({Key::take});                                    // "Don't use"
+    at(kPage + 1, "where to find them later");
+    press({Key::take});
+    at(kPage, "Game Plan");
+    seen_is(1);
+    press({Key::take});
+    at(kPage + 1, "the explanation of the team sheet");
+    press({Key::back});                                    // not before its end
+    at(kPage + 1, "the explanation of the team sheet");
+    press({Key::take, Key::take, Key::back});
+    at(kPage, "Team Sheet");
+    press({Key::left, Key::take, Key::down, Key::down, Key::down, Key::take});
+    at(kPage + 2, "the explanation of the advanced instructions");
+    press(Key::take, 3);
+    at(kPage + 2, "Advanced Instructions");
+    seen_is(7);
+    press({Key::take});                                    // its list, to the instruction with the mark "New"
+    press(Key::up, 10), press({Key::down, Key::back});
+    seen_is(15);
+    leave();
+    same_as({});
+    { pes::platform::FileStorage files(saves); pes::platform::write_profile(files, {{}, 14}); }
+    press({Key::right, Key::take, Key::take, Key::right, Key::take});
+    at(kPage, "the simple settings");
+    press({Key::right, Key::take});
+    at(kPage, "Game Plan");
+    leave();
+    same_as({});
+    seen_is(15);
+  }
+  // Every line of the help, every text and every step of the explanations.
+  void help() {
+    namespace h = pes::menu::plan_help;
+    open(), press({Key::help});
+    const auto lines = h::lines_of(h::all, false, false);
+    for (size_t i = 0; i < lines.size(); ++i) {
+      const h::Line& line = h::kLines[lines[i]];
+      const size_t list = app.depth();
+      press({Key::take});
+      if (line.list()) {
+        const auto below = h::lines_of(lines[i], false, false);
+        for (size_t k = 0; k < below.size(); ++k) {
+          press({Key::take});
+          press({Key::back, Key::down});
+        }
+        press({Key::back});
+      } else if (line.text) press({Key::back});
+      else explanation(lines[i]);
+      if (app.depth() < list) press({Key::help}), press(Key::down, i);   // an explanation ends at the page it was asked at
+      at(list, "the help");
+      press({Key::down});
+    }
+    leave();
+    same_as({});
+  }
+  void explanation(size_t line) {
+    const auto steps = pes::menu::plan_help::steps_of(line);
+    const size_t depth = app.depth();
+    for (size_t s = steps.first; s <= steps.last; ++s) {
+      at(depth, "step " + std::to_string(s) + " of an explanation");
+      if (s == 4 || s == 14) press({Key::right});          // they wait for the change itself
+      else if (s == 7) press({Key::down});
+      else if (s == 17) { MenuInput turn; turn.flick = 1; act(turn, 90); }
+      else press({Key::take});
+    }
+    if (app.depth() >= depth) wrong("an explanation does not end");
   }
 
   void tactics() {
@@ -133,6 +212,16 @@ struct Visitor : ButtonPlayer {
     leave();
     same_as({std::string("tactics=2 switch 5 ") + (club().tactics.blocks[1].flag(4) ? "on" : "off")});
   }
+  void copy() {                                            // the third of the preset tactics to the first
+    open(), tile(-1, 5), press({Key::take, Key::down, Key::take});
+    at(kPage + 3, "the question before a copy");
+    press({Key::take});                                    // "Cancel"
+    at(kPage + 2, "Copy Preset Tactics");
+    press({Key::take, Key::right, Key::take, Key::take});
+    at(kPage + 2, "Copy Preset Tactics");
+    leave();
+    same_as({"copy 3"});
+  }
   void simple() {
     open(), tile(2), press({Key::take, Key::take}), press(Key::down, 4), press({Key::take});
     leave();
@@ -143,15 +232,24 @@ struct Visitor : ButtonPlayer {
     same_as({});
   }
   void stored() {
-    open(), tile(3), press({Key::take, Key::down, Key::take});
+    open(), tile(3), press({Key::take, Key::down, Key::take, Key::take});                                // the last one: "Save complete."
     leave();
     same_as({"store 2"});
     open(), tile(1), press({Key::take, Key::up, Key::take});
     leave();
     same_as({"captain #" + std::to_string(club().roster[club().captain])});
-    open(), tile(3, 1), press({Key::take, Key::down, Key::take});
+    open(), tile(3), press({Key::take, Key::down, Key::take, Key::take});                                // "Overwrite data": no
+    leave();
+    same_as({});
+    open(), tile(3, 1), press({Key::take, Key::down, Key::take, Key::take});                             // "Load complete."
     leave();
     same_as({"load 2"});
+    open(), tile(1), press({Key::take, Key::down, Key::take});
+    leave();
+    same_as({"captain #" + std::to_string(club().roster[club().captain])});
+    open(), tile(3), press({Key::take, Key::down, Key::take, Key::right, Key::take, Key::take});         // "Overwrite data": yes
+    leave();
+    same_as({"store 2"});
     open(), tile(3, 2), press({Key::take, Key::right, Key::take});
     leave();
     same_as({"default"});
@@ -168,7 +266,8 @@ int main(int argc, char** argv) try {
   p.press({Key::down, Key::right, Key::take, Key::down, Key::down, Key::take, Key::take});
   p.typed << "chance 7\nload 1\n";
   p.go_through();
-  p.tactics(), p.advanced(), p.fluid(), p.end_of_drag(), p.men(), p.support(), p.simple(), p.stored();
+  p.saves = argv[1];
+  p.first_visits(), p.help(), p.tactics(), p.advanced(), p.fluid(), p.end_of_drag(), p.men(), p.support(), p.copy(), p.simple(), p.stored();
   std::printf("%d pictures\n", p.drawn);
   return 0;
 } catch (const std::exception& e) {

@@ -52,7 +52,7 @@ Fifty captures `private-reference/ui4/cap/c13802` to `c84826`; pictures `private
 | 3 | Formation Change | complete | |
 | 4 | Attacking and Defensive Instructions | partly | the figures' kit colours (UI-P28) |
 | 5 | Advanced Instructions | partly | marking an opponent, which needs a match (UI-P29); the mark "New" (UI-P27) |
-| 6 | Explanation of the first visit | not built | assigned to UI-6 with "Help" (UI-P27) |
+| 6 | Explanation of the first visit | complete since UI-6 (1 January 2027) | (UI-P27) |
 | 7 | Team Sheet / Edit Position | complete but for row 1's gap | |
 | 8 | Player Details, four pages | complete | |
 | 9 | Player Settings | complete | |
@@ -60,7 +60,7 @@ Fifty captures `private-reference/ui4/cap/c13802` to `c84826`; pictures `private
 | 11 | Simple Settings | complete | |
 | 12 | Data Management | partly | the button of the heat map (UI-P26) |
 
-Seven complete, four partly, one not built, no placeholder. "Help" is missing on every page of the program and is not counted here again.
+Seven complete, four partly, one not built, no placeholder (at the end of UI-5). **Corrected on 1 January 2027:** the count left out the page "Copy Preset Tactics" and the windows after saving, loading and before overwriting; both were missing then and are built in UI-6. "Help" is missing on every page of the program and is not counted here again.
 
 The estimate also named a player's two pages "Offensive Tactic" and "Defensive Tactic". They stay a placeholder (PH-6, UI-P16) until the migration that brings the use of the players for the tactics (S1b-M4).
 

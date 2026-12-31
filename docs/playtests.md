@@ -21,14 +21,15 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 |---|---|---|
 | 1 | Main menu, "Master League", "New": go through all the pages; change name, nationality and some of the general settings; begin | the pages in the original's order; the career begins with its first scenes and the letter of welcome |
 | 2 | In that career: Help on the career's menu, read two topics; open "Game Plan" for the first time and Help there | lists with texts; Help in the game plan can show the explanations again |
-| 3 | "System": General Settings (change one), Auto-save on, "Next" | what is fixed is dark; a sign appears when the career saves itself |
+| 3 | "System": General Settings (change one), Auto-save on, "Next" | what is fixed is dark; when the career saves itself the menu gives way to an empty background with a folder at the edge, then comes back |
 | 4 | Leave to the main menu. "Settings", "System Settings", "Language": choose another language, look around, change back | all texts change; the program remembers it |
 | 5 | Load place 1: "Skip Match", go on | results, table, then the team of the season with a letter |
 | 6 | Go on to 30 June; look at "Database" before and after | transfer news, individual titles, both rankings, "Team Information" with national teams |
 | 7 | "Proceed To Next Season" | a page of who goes up and down, a question, the new season's calendar |
 | 8 | Load place 2 and go on | the same page for the Brazilian league, on 31 December |
 | 9 | "Team Management", "Squad List": choose a player for "Compare", leave, open another list of players | he is still the one compared with |
-| 10 | Go in and out of pages quickly, also with "Return" | movements as you know them from PES 2021; presses during a movement are lost, as there |
+| 10 | "Schedule": hold up and down, then press left and right. Then "System", "Save": save in an empty place, then again in the same one | the list runs, and jumps by month; two windows (the career, then "System Data"); the second time a question first |
+| 11 | Go in and out of pages quickly, also with "Return" | movements as you know them from PES 2021; presses during a movement are lost, as there |
 
 - **Known limits, please ignore:** no sound; no 3D figures, films, news or diary; no marks for something new; System Settings and Options hold rows that say they are not available; the national team's squad; "Save Team Data" and the myClub entries; the match is played by a stand-in.
 - **Please note:** anything that behaves differently from PES 2021, with the page it was on; a screenshot helps.

@@ -55,6 +55,7 @@ class PlayersPage : public Page {
       : pages_(pages), s_(session), contents_(contents), use_(std::move(use)), listed_(use_.players()), players_(listed_), list_(pages.lib(), use_.title ? std::vector{pages.text(use_.title)} : squad_list_titles(session), layout(), now) {
     if (use_.head != view::kNoTeam) head_.emplace(screens::team_header(pages.lib(), view::team_id(use_.head), contents.club(use_.head)));
     if (use_.exchange || use_.kind != PlayerListKind::squad) budgets_.emplace(budgets(pages.lib(), session, contents));
+    compare();
     rows(0, now);
   }
 
@@ -71,7 +72,11 @@ class PlayersPage : public Page {
     if (in.confirm && use_.opens) use_.opens(here()->player.player, [this](uint32_t then) { fresh(then); }, now);
     else if (in.confirm)
       open_list_menu(pages_, s_, contents_, use_.kind, here()->player.player,
-                     {[this](uint32_t then) { fresh(then); }, use_.day_over, [this](bool on) { compare(on ? std::optional(*here()) : std::nullopt); }}, now);
+                     {[this](uint32_t then) { fresh(then); }, use_.day_over, [this](bool on) {
+                        s_.compared = on ? std::optional(here()->player.player) : std::nullopt;
+                        compare();
+                        panel();
+                      }}, now);
   }
   ui::DrawList head(uint32_t now) const override { return head_ ? head_->draw(now) : ui::DrawList{}; }
   ui::DrawList draw(uint32_t now, bool covered) const override {
@@ -140,6 +145,7 @@ class PlayersPage : public Page {
     if (list.empty()) { left_ = Left::none; return; }
     players_ = listed_ = std::move(list);
     if (sorted_) sort_players(s_, players_, sorting_);
+    compare();
     const auto at = std::find_if(players_.begin(), players_.end(), [&](const view::PlayerCard& p) { return p.player.player == player; });
     rows(at != players_.end() ? size_t(at - players_.begin()) : place, now);
   }
@@ -167,10 +173,10 @@ class PlayersPage : public Page {
       rows(0, then);
     }, now);
   }
-  void compare(std::optional<view::PlayerCard> with) {
-    other_ = std::move(with);
+  void compare() {   // with the player the session remembers
+    if (layout() != screens::PlayerListView::Layout::comparing) return;
+    other_ = s_.compared ? std::optional(view::player_card(s_.career.world, s_.tables, *s_.compared)) : std::nullopt;
     list_.compare(other_ ? std::optional(squad_row(s_, contents_, *other_)) : std::nullopt);
-    panel();
   }
 
   Pages& pages_;

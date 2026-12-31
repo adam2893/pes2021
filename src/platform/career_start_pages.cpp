@@ -97,8 +97,11 @@ class ManagerSettingsPage : public Page {
       case View::attire: case View::rows: break;
     }
   }
-  void again(uint32_t now) override { view_.values(values(), now); }
-  ui::DrawList draw(uint32_t now, bool covered) const override { return view_.draw(now, nullptr, covered); }
+  void again(uint32_t now) override {
+    told_ = true;
+    view_.values(values(), now);
+  }
+  ui::DrawList draw(uint32_t now, bool covered) const override { return told_ ? view_.draw(now, nullptr, covered) : ui::DrawList{}; }
   std::vector<ui::ButtonHint> hints() const override {
     if (view_.focus() == View::attire) return {{ui::kReturnButton, s_->pages.text(kReturn)}};
     return both_hints(s_->pages);
@@ -110,6 +113,7 @@ class ManagerSettingsPage : public Page {
 
   Shared s_;
   View view_;
+  bool told_ = false;   // that his details are to be entered; the window about that stands alone
 };
 
 // "Choose Your Appearance": the managers of the game's files, the higher class first (0x140B4AB40).

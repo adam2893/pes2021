@@ -219,6 +219,7 @@ bool CareerMenuView::back(uint32_t now) {
 std::vector<ui::ButtonHint> CareerMenuView::buttons(bool list) const {
   std::vector<ui::ButtonHint> out{{ui::kConfirmButton, text(0x6C0023)}, {ui::kReturnButton, text(0x6C0029)}};
   if (list) return out;
+  if (menu_.panel() == menu::CareerMenu::Panel::news) out.erase(out.begin());   // "Play" and "Change News Story" stand there with a piece of news, which we have not
   out.insert(out.begin(), {ui::kHelpButton, text(0x6C0030)});
   out.push_back({ui::kYButton, text(0x330088)});
   return out;

@@ -125,7 +125,7 @@ int main() {
     expect(results.size() >= 3 && !results[0].competition, at + "results by competition");
     for (size_t i = 0; i < results[0].rows.size(); ++i) {
       const auto& all = results[0].rows[i];
-      const auto f = view::season_figures(w, t, all.player);
+      const auto f = view::season_figures(w, t, w.manager_club, all.player);
       expect(all.matches == f.matches && all.goals == f.goals && all.assists == f.assists, at + "all results of player " + std::to_string(all.player));
       int most = 0, sum = 0;
       for (size_t k = 1; k < results.size(); ++k) most = std::max(most, results[k].rows[i].matches), sum += results[k].rows[i].matches;
@@ -162,13 +162,26 @@ int main() {
     // The page of negotiations: what the squad did this season is no more than what the club's matches hold, and one player's grade is a mark of a match.
     int scored = 0, by_club = 0;
     for (const uint32_t p : w.team_of(w.manager_club)->roster) {
-      const auto f = view::season_figures(w, t, p);
+      const auto f = view::season_figures(w, t, w.manager_club, p);
       scored += f.goals;
       expect(f.matches >= 0 && f.grade >= 0 && f.grade <= 10 && (f.matches || (!f.goals && !f.assists && f.grade == 0)), at + "season of player " + std::to_string(p));
     }
     for (const Match& m : w.matches)
       if (m.home == w.manager_club || m.away == w.manager_club) for (const auto& e : m.result[m.home == w.manager_club ? 0 : 1]) by_club += e.goals;
     expect(scored > 0 && scored <= by_club, at + "goals of the squad: " + std::to_string(scored) + " of " + std::to_string(by_club));
+    {   // the same for every other club: the goals of its men come from its own matches
+      int clubs = 0;
+      for (const Team& other : w.teams) {
+        if (other.national || other.handle == w.manager_club || other.roster.empty()) continue;
+        int theirs = 0, held = 0;
+        for (const uint32_t p : other.roster) theirs += view::season_figures(w, t, other.handle, p).goals;
+        for (const Match& m : w.matches) if (m.home == other.handle || m.away == other.handle) for (const auto& e : m.result[m.home == other.handle ? 0 : 1]) held += e.goals;
+        expect(theirs <= held, at + "goals of club " + std::to_string(other.handle));
+        clubs += theirs > 0;
+        if (clubs >= 40) break;
+      }
+      expect(clubs >= 40, at + "clubs whose players have goals: " + std::to_string(clubs));
+    }
 {   // the lists of the negotiations
       using L = view::NegotiationList;
       const auto mine = view::negotiation_players(w, L::my_team);

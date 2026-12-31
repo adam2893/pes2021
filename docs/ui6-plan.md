@@ -64,7 +64,7 @@ Also assigned: UI-P12 (rest), UI-P19, UI-P21 (lost key presses), UI-P24, UI-P25,
 | Schedule | 2 | 1 | 1 | | | UI-P13 |
 | Squad List | 2 | | 2 | | | tactic pages (S1b-M4), nicknames, 3D player (UI-P16) |
 | Player Status, Team Role List | 2 | 1 | 1 | | | bans (the career has no cards) |
-| Club Performance with the competitions entered | 15 | 8 | | | 7 | |
+| Club Performance with the competitions entered | 15 | 8 | | 6 | 1 | statistics of the club and of the players: grey in the original until a match that was played gave some; ours stay grey (match engine) |
 | Club Account Balance, Budget Settings, Budget Report | 11 | 11 | | | | |
 | Management Career | 20 | 12 | | | 8 | |
 | Favorite Players, Mailbox | 2 | 1 | 1 | | | UI-P14 |
@@ -72,9 +72,9 @@ Also assigned: UI-P12 (rest), UI-P19, UI-P21 (lost key presses), UI-P24, UI-P25,
 | Team Info, Transfer Market News, Individual Titles, both rankings | 17 | 15 | | | 2 | |
 | Save, Auto-save, General Settings | 6 | 6 | | | | |
 | Save Team Data, Import a myClub Player | 2 | | | 2 | | a mode this program does not have; Konami's server |
-| **Together** | **207** | **99** | **20** | **60** | **28** | |
+| **Together** | **207** | **99** | **20** | **66** | **22** | |
 
-Of the 179 pages that can appear, 99 work fully, 20 partly, 60 are not there. Of those 60, 30 belong to the match and to settings that only matter with it, 23 to national teams, 3 are films; four are single pages.
+Of the 185 pages that can appear, 99 work fully, 20 partly, 66 are not there. Of those 66, 36 belong to the match, its statistics and settings that mostly matter with it, 23 to national teams, 3 are films; four are single pages.
 
 **The start of a career** (from the main menu, 31 December): kind of line-up with its notice, choice of the club, choice of a league, choice of the manager with his settings, General Settings, the last question: all there; the manager's figure is a 3D picture and missing (graphics milestone), so his page counts as partly.
 

@@ -179,13 +179,13 @@ screens::NegotiationPlayer info(ui::Library& lib, const CareerSession& s, const 
   out.facts = std::get<screens::PlayerFacts>(player_page(s, c, p, 0).page);
   out.role = std::get<screens::PlayerRole>(player_page(s, c, p, kRolePage).page).role;
   for (std::string* words : {&out.role, &out.facts.playing_style}) if (words->empty()) *words = kDash;
-  // The original divides by the matches he played, but never writes the number before them; another club's player has the number alone, and his
-  // figures are not kept by the career (register UI-P24).
+  // The original divides by the matches he played, but never writes the number before them; another club's player has the number alone.
   const bool own = list != NegotiationList::other_teams;
-  const auto f = own ? view::season_figures(w, s.tables, p.player.player) : view::SeasonFigures{};
+  const uint32_t club = own ? w.manager_club : p.player.team;
+  const auto f = club != view::kNoTeam ? view::season_figures(w, s.tables, club, p.player.player) : view::SeasonFigures{};
   char grade[16];
   std::snprintf(grade, sizeof grade, "%.1f", f.grade);
-  out.matches = own ? "0/" + std::to_string(f.matches) : "0";
+  out.matches = own ? "0/" + std::to_string(f.matches) : std::to_string(f.matches);
   out.grade = f.grade > 0 ? grade : "0";
   out.goals = std::to_string(f.goals);
   out.assists = std::to_string(f.assists);

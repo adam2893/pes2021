@@ -27,13 +27,13 @@ RenewalPlan renewal_plan(const World& w, uint32_t player) {
   return s == w.deals.entry_state.end() ? RenewalPlan::open : s->second == 2 ? RenewalPlan::on_hold : s->second == 3 ? RenewalPlan::none : RenewalPlan::open;
 }
 
-SeasonFigures season_figures(const World& w, const MlTables& t, uint32_t player) {
+SeasonFigures season_figures(const World& w, const MlTables& t, uint32_t club, uint32_t player) {
   SeasonFigures f;
   int graded = 0, sum = 0;
-  const Season season = club_season(w, t.competitions, w.manager_club);
+  const Season season = club_season(w, t.competitions, club);
   for (const Match& m : w.matches) {
-    if ((m.home != w.manager_club && m.away != w.manager_club) || !has_date(m.date) || date_before(m.date, season.first) || date_before(season.last, m.date) || m.reg == 58 || m.reg == 103) continue;
-    for (const Match::ResultEntry& e : m.result[m.home == w.manager_club ? 0 : 1]) {
+    if ((m.home != club && m.away != club) || !has_date(m.date) || date_before(m.date, season.first) || date_before(season.last, m.date) || m.reg == 58 || m.reg == 103) continue;
+    for (const Match::ResultEntry& e : m.result[m.home == club ? 0 : 1]) {
       if (!e.played || uint32_t(e.ref) != player) continue;
       ++f.matches;
       f.goals += e.goals;

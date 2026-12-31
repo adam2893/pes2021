@@ -9,6 +9,8 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <string>
+#include <vector>
 
 #include "ml/ml_day.h"
 
@@ -19,8 +21,18 @@ namespace pes::ml::plan {
 inline constexpr uint8_t kNoPosition = 13;
 struct Positions { uint8_t side = kNoPosition, middle = kNoPosition; };
 Positions positions_at(const pes::team::TacticBlock& block, size_t formation, size_t slot, uint8_t depth, uint8_t across);
-// Moves a slot; false for the goalkeeper's, a place off the pitch's part for field players, or a position the place does not allow.
+// Moves a slot; false for the goalkeeper's, a place off the pitch's part for field players, or a position the place does not allow. In a block that is not
+// fluid the three formations stay the same.
 bool place_slot(pes::team::TacticBlock& block, size_t formation, size_t slot, uint8_t depth, uint8_t across, uint8_t position);
+// Two slots other than the goalkeeper's change their places and positions: one is dropped upon the other.
+bool exchange_places(pes::team::TacticBlock& block, size_t formation, size_t a, size_t b);
+
+// "4-2-3-1": the lines of the defenders, holding and other midfielders and forwards, without empty ones. whole: as the list has it, "4-5-1 ( 4-2-3-1 )".
+std::string formation_text(const pes::team::TacticBlock& block, size_t formation, bool whole = false);
+
+// The parts of the pitch that stay dark while a man is taken or dragged, because he can play none of their positions (`can_play` by position, 0: not).
+struct Zone { uint8_t depth0, depth1, across0, across1; };   // both ends in it
+std::vector<Zone> dark_zones(const std::array<int, 13>& can_play, bool dragged);
 
 // "Formation Change". Row 0 is the formation he came with (`stored`). Then without the switch "Fluid Formation" the kChosenPresets formations, which all three
 // formations of the block become; with it two rows that copy another formation of the block, and the list for the shown one alone.
@@ -46,6 +58,12 @@ bool set_slider(pes::team::TacticBlock& block, size_t slider, uint8_t value);
 // Two slots change their players; captain, takers and those who join the attack follow by the original's rules. False when a player who cannot play would come
 // into the eleven.
 bool exchange(const World& w, Team& plan, size_t block, size_t a, size_t b, const pes::team::RatingTables& rating);
+
+// What the page writes at a man: his rating at a position (0 to 12) whatever his form, and how good he is for one of the six takers' roles or, kJoins, at
+// joining the attack. `player`: his number in the career.
+inline constexpr size_t kJoins = 6;
+int rating_at(const World& w, uint32_t player, int position, const pes::team::RatingTables& rating);
+int role_ability(const World& w, uint32_t player, size_t role, const pes::team::RatingTables& rating);
 
 // "Player Settings". `player`: a roster index of the eleven.
 bool set_captain(Team& plan, uint8_t player);

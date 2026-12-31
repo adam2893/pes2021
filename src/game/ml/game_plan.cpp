@@ -24,9 +24,7 @@ int starter_slot(const Team& t, uint8_t player) {  // -1: not in the eleven
 size_t formation_in_use(const TacticBlock& b) { return b.fluid() ? 1 : 0; }  // what the exchange looks at (0x1408EC600)
 
 int role_score(const World& w, const Team& t, uint8_t player, size_t role, const pes::team::RatingTables& rating) {
-  if (player >= t.roster.size()) return 0;
-  const auto& f = w.dev[t.roster[player]].f;
-  return pes::team::taker_score(int(role), [&](int field) { return f[size_t(field)]; }, rating);
+  return player < t.roster.size() ? role_ability(w, t.roster[player], role, rating) : 0;
 }
 bool can_play(const World& w, const Team& t, uint8_t player) { return player < t.roster.size() && w.players[t.roster[player]].days_out == 0; }
 
@@ -61,6 +59,15 @@ void leave_joins(Team& t, uint8_t player) {
   joins.back() = kNoTaker;
 }
 
+void copy_formation(TacticBlock& to, size_t f, const TacticBlock& from, size_t source) {   // 0x1408ECAB0
+  for (size_t s = 0; s < 11; ++s) to.set_slot(f, s, from.position(source, s), from.place(source, s)[0], from.place(source, s)[1]);
+}
+void same_formations(TacticBlock& block, size_t formation) {   // a block that is not fluid has one formation, three times
+  if (block.fluid()) return;
+  for (size_t f = 0; f < TacticBlock::kFormations; ++f)
+    if (f != formation) copy_formation(block, f, block, formation);
+}
+
 }  // namespace
 
 Positions positions_at(const TacticBlock& block, size_t formation, size_t slot, uint8_t depth, uint8_t across) {
@@ -85,7 +92,42 @@ bool place_slot(TacticBlock& block, size_t formation, size_t slot, uint8_t depth
   const Positions p = positions_at(block, formation, slot, depth, across);
   if (position == kNoPosition || (position != p.side && position != p.middle)) return false;
   block.set_slot(formation, slot, position, depth, across);
+  same_formations(block, formation);
   return true;
+}
+
+bool exchange_places(TacticBlock& block, size_t formation, size_t a, size_t b) {   // 0x1409046E0
+  if (formation >= TacticBlock::kFormations || a == 0 || b == 0 || a >= 11 || b >= 11 || a == b) return false;
+  const auto place = block.place(formation, a);
+  const uint8_t position = block.position(formation, a);
+  block.set_slot(formation, a, block.position(formation, b), block.place(formation, b)[0], block.place(formation, b)[1]);
+  block.set_slot(formation, b, position, place[0], place[1]);
+  same_formations(block, formation);
+  return true;
+}
+
+std::string formation_text(const TacticBlock& block, size_t formation, bool whole) {   // 0x14150F220, 0x1408E95B0
+  std::array<int, 4> lines{};
+  for (size_t s = 0; s < 11; ++s) {
+    const uint8_t p = block.position(formation, s);
+    if (p != kGoalkeeper && p < kNoPosition) ++lines[p < 4 ? 0 : p < 6 ? 1 : p < 9 ? 2 : 3];
+  }
+  std::string out = std::to_string(lines[0]);
+  for (size_t i = 1; i < 4; ++i) if (lines[i] || i == 3) out += "-" + std::to_string(lines[i]);
+  if (!whole) return out;
+  return std::to_string(lines[0]) + "-" + std::to_string(lines[1] + lines[2]) + "-" + std::to_string(lines[3]) + " ( " + out + " )";
+}
+
+std::vector<Zone> dark_zones(const std::array<int, 13>& can_play, bool dragged) {   // 0x140903750, 0x1408ED310
+  static constexpr Zone kZones[12] = {{0, 3, 0, 104}, {4, 15, 0, 20}, {4, 15, 21, 83}, {4, 15, 84, 104}, {16, 34, 0, 20}, {16, 25, 21, 83}, {26, 34, 21, 83}, {16, 34, 84, 104},
+                                      {35, 47, 0, 20}, {35, 40, 21, 83}, {41, 47, 21, 83}, {35, 47, 84, 104}};
+  // By position, a bit for each zone: 0x142619FB8 and, for the wider choice of one who is dragged, 0x142619F80.
+  static constexpr uint16_t kTaken[13] = {0, 4, 2, 8, 32, 96, 16, 128, 64, 256, 2048, 512, 1024}, kDragged[13] = {0, 14, 2, 8, 32, 240, 16, 128, 64, 256, 2048, 3840, 1024};
+  unsigned bright = 0;
+  for (size_t p = 0; p < can_play.size(); ++p) if (can_play[p]) bright |= dragged ? kDragged[p] : kTaken[p];
+  std::vector<Zone> out;
+  for (size_t z = 0; z < 12; ++z) if (!(bright >> z & 1)) out.push_back(kZones[z]);
+  return out;
 }
 
 size_t formation_rows(const TacticBlock& block) { return pes::team::kChosenPresets + (block.fluid() ? 3 : 1); }
@@ -93,15 +135,12 @@ size_t formation_rows(const TacticBlock& block) { return pes::team::kChosenPrese
 bool choose_formation(TacticBlock& block, const TacticBlock& stored, size_t shown, size_t row) {
   const bool fluid = block.fluid();
   if (row >= formation_rows(block) || shown >= TacticBlock::kFormations) return false;
-  const auto copy = [&](const TacticBlock& from, size_t source, size_t to) {
-    for (size_t s = 0; s < 11; ++s) block.set_slot(to, s, from.position(source, s), from.place(source, s)[0], from.place(source, s)[1]);
-  };
   for (size_t f = 0; f < TacticBlock::kFormations; ++f) {
     if (fluid && f != shown) continue;
-    if (row == 0) copy(stored, f, f);
+    if (row == 0) copy_formation(block, f, stored, f);
     else if (!fluid) pes::team::apply_formation_preset(block, row - 1, f);
     else if (row >= 3) pes::team::apply_formation_preset(block, row - 3, f);
-    else copy(TacticBlock(block), row == 1 ? (shown == 0 ? 1 : 0) : (shown == 2 ? 1 : 2), f);
+    else copy_formation(block, f, TacticBlock(block), row == 1 ? (shown == 0 ? 1 : 0) : (shown == 2 ? 1 : 2));
   }
   return true;
 }
@@ -189,6 +228,17 @@ bool exchange(const World& w, Team& plan, size_t block, size_t a, size_t b, cons
     if (starter_slot(plan, j) < 0) j = kNoTaker;
   if (takers[1] == takers[2]) give_role(w, plan, 1, takers[1], rating);
   return true;
+}
+
+int rating_at(const World& w, uint32_t player, int position, const pes::team::RatingTables& rating) {   // 0x1408E1C60
+  std::array<int32_t, pes::team::kGetters> g{};
+  std::copy_n(w.dev[player].f.begin(), g.size(), g.begin());
+  return pes::team::position_rating(g, rating, position, 2) & 0xFF;
+}
+
+int role_ability(const World& w, uint32_t player, size_t role, const pes::team::RatingTables& rating) {   // 0x1408E1CC0
+  const auto& f = w.dev[player].f;
+  return pes::team::taker_score(int(role), [&](int field) { return f[size_t(field)]; }, rating);
 }
 
 bool set_captain(Team& plan, uint8_t player) {

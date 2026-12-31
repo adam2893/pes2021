@@ -76,7 +76,7 @@ int position_rating(const std::array<int32_t, kGetters>& g, const RatingTables& 
 }
 
 int taker_score(int role, const std::function<int32_t(int field)>& value, const RatingTables& t) {
-  static constexpr int kStat[6] = {13, 20, 20, 21, 21, 22};
+  static constexpr int kStat[7] = {13, 20, 20, 21, 21, 22, 12};
   float averaged = 0, added = 0;
   int terms = 0;
   for (const StatTerm& x : t.stat_terms) {

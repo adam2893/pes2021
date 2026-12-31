@@ -94,9 +94,35 @@ static void formations() {
   CHECK(ml::plan::place_slot(b, 0, 1, 10, 10, 1) && b.position(0, 1) == 1);
   CHECK(!ml::plan::place_slot(b, 0, 1, 10, 10, 2));
   CHECK(!ml::plan::place_slot(b, 0, 0, 10, 50, 1) && !ml::plan::place_slot(b, 0, 3, 48, 50, 12));
+  CHECK(b.positions(2) == b.positions(0) && b.place(1, 1) == b.place(0, 1));   // not fluid: the same three times
+  {
+    TacticBlock x = b;
+    CHECK(ml::plan::exchange_places(x, 0, 1, 9) && x.position(0, 1) == b.position(0, 9) && x.place(2, 9) == b.place(0, 1));
+    CHECK(!ml::plan::exchange_places(x, 0, 0, 9) && !ml::plan::exchange_places(x, 0, 3, 11));
+    x.set_fluid(true);
+    CHECK(ml::plan::exchange_places(x, 1, 2, 3) && x.positions(0) != x.positions(1));
+  }
+  // The names of the list are those of the formations' own lines.
+  static constexpr const char* kNames[] = {"4-5-1 ( 4-2-3-1 )", "4-5-1 ( 4-1-4-1 )", "4-5-1 ( 4-3-2-1 )", "4-4-2 ( 4-2-2-2 )", "4-4-2 ( 4-3-1-2 )", "4-3-3 ( 4-2-1-3 )", "4-3-3 ( 4-1-2-3 )",
+                                           "3-6-1 ( 3-2-4-1 )", "3-5-2 ( 3-2-3-2 )", "3-5-2 ( 3-3-2-2 )", "3-4-3 ( 3-2-2-3 )", "5-4-1 ( 5-2-2-1 )", "5-3-2 ( 5-2-1-2 )", "5-3-2 ( 5-3-2 )"};
+  for (size_t row = 1; row < 15; ++row) {
+    TacticBlock x = own;
+    CHECK(ml::plan::choose_formation(x, own, 0, row));
+    if (ml::plan::formation_text(x, 0, true) != kNames[row - 1]) std::printf("  row %zu: %s, the list says %s\n", row, ml::plan::formation_text(x, 0, true).c_str(), kNames[row - 1]);
+    CHECK(ml::plan::formation_text(x, 0, true) == kNames[row - 1]);
+  }
+  {  // One who can play only on the right in midfield, as in the running original: the five zones that stayed dark for J. Doku are among the twelve.
+    std::array<int, 13> can{};
+    can[0] = 2;
+    CHECK(ml::plan::dark_zones(can, false).size() == 12);
+    can[7] = 2;
+    const auto dark = ml::plan::dark_zones(can, false);
+    CHECK(dark.size() == 11 && std::none_of(dark.begin(), dark.end(), [](const auto& z) { return z.depth0 == 16 && z.across0 == 84; }));
+  }
+  const auto other = b.positions(1);
   // Styles set one formation, or all three when fluid, and leave what they do not name.
   b.slider(2) = 6;
-  CHECK(ml::plan::choose_style(b, 0) && b.slider(0) == 10 && b.slider(2) == 6 && b.flag(4) == 1 && b.positions(1) == own.positions(1));
+  CHECK(ml::plan::choose_style(b, 0) && b.slider(0) == 10 && b.slider(2) == 6 && b.flag(4) == 1 && b.positions(1) == other);
   CHECK(ml::plan::choose_style(b, 8) && b.slider(1) == 1 && b.slider(2) == 3 && b.slider(4) == 3);
   b.set_fluid(true);
   CHECK(ml::plan::choose_style(b, 0) && b.positions(1) != own.positions(1));

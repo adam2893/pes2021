@@ -12,7 +12,7 @@ Roadmap: `docs/ui-study-2026-12-28.md` section 7. Draft of 31 December 2026, ses
 6. Reference careers unchanged. What needs a rule the career lacks is registered for the migration, not slipped in.
 7. The user starts a career and plays its first weeks without a typed command.
 
-## 2. The count so far
+## 2. The count before the work (superseded by section 4)
 
 What the program answers with "is not available in this program yet" on 31 December 2026 (from `src/game/menu/career_menu.cpp`, `src/platform`):
 
@@ -40,3 +40,42 @@ Also assigned: UI-P12 (rest), UI-P19, UI-P21 (lost key presses), UI-P24, UI-P25,
 5. System pages: settings, keys, languages, automatic save, the question before leaving, blur, window shapes.
 6. "Help" and first visits; the leftovers of the register.
 7. Comparison by buttons and by typing, closing as in UI-5.
+
+## 4. The strict count (1 January 2027, on `ui-6`)
+
+**How it was counted.** The original's flow files name every page and which page leads to which. Starting from the career's main menu, only the events its entries really send were followed (its own table of entries), and the other modes were left out: 207 pages. The state of each was set by hand from the code and the register; the lists are `private-reference/ui6/dev/strict.py` and `count.py`. The pages of a new career are reached from the main menu of the game and are counted below on their own.
+
+- **Fully working:** opens, shows and does what the original's page does; differences are at most those of a pixel or named as harmless in the register.
+- **Partly:** opens and works, but something named in the register is missing.
+- **Not there:** the program says that it is not available, or the way to it is missing.
+- **Never appears:** in the flow files, but skipped by a condition in the Master League, or no button or row leads there.
+
+| Entry of the menu | Pages | Full | Partly | Not there | Never | What is missing |
+|---|---|---|---|---|---|---|
+| The menu itself | 1 | | 1 | | | texts of diary and news, 3D pictures, marks of something new (UI-P11, S1D-8) |
+| Next, Skip Match, Skip One Hour, Proceed To Next Season | 21 | 7 | 2 | 3 | 9 | films before a first matchday (UI-P30), story scenes without picture (PH-7), limits of the calendar (UI-P23) |
+| To Next Match, Coach Mode, Participant Settings: match menu, sides, keys | 7 | | | 7 | | the match (match engine) |
+| System settings, reached from there and from "Options" | 25 | 1 | 1 | 23 | | camera, controls, sound, brightness, users, ports (UI-P6); four pages of languages that our installation does not show (UI-P14) |
+| Game Plan | 1 | | 1 | | | team spirit, heat map (UI-P26), marking (UI-P29) |
+| Negotiations | 27 | 19 | 7 | 1 | | comments, share of a resale (UI-P24); legends of myClub need Konami's server |
+| Training, Skill Training, Youth Team Training | 8 | 6 | | | 2 | |
+| Edit Player Number | 2 | 1 | | 1 | | "Player Info" from that page |
+| National Teams, Club Team, their numbers and records | 23 | | | 23 | | the squad of a national team has no rule and no command in the career yet (S1E-9) |
+| Schedule | 2 | 1 | 1 | | | UI-P13 |
+| Squad List | 2 | | 2 | | | tactic pages (S1b-M4), nicknames, 3D player (UI-P16) |
+| Player Status, Team Role List | 2 | 1 | 1 | | | bans (the career has no cards) |
+| Club Performance with the competitions entered | 15 | 8 | | | 7 | |
+| Club Account Balance, Budget Settings, Budget Report | 11 | 11 | | | | |
+| Management Career | 20 | 12 | | | 8 | |
+| Favorite Players, Mailbox | 2 | 1 | 1 | | | UI-P14 |
+| Competition Info | 13 | 10 | 3 | | | split rounds, groups of the Asian cup, some categories (UI-P15) |
+| Team Info, Transfer Market News, Individual Titles, both rankings | 17 | 15 | | | 2 | |
+| Save, Auto-save, General Settings | 6 | 6 | | | | |
+| Save Team Data, Import a myClub Player | 2 | | | 2 | | a mode this program does not have; Konami's server |
+| **Together** | **207** | **99** | **20** | **60** | **28** | |
+
+Of the 179 pages that can appear, 99 work fully, 20 partly, 60 are not there. Of those 60, 30 belong to the match and to settings that only matter with it, 23 to national teams, 3 are films; four are single pages.
+
+**The start of a career** (from the main menu, 31 December): kind of line-up with its notice, choice of the club, choice of a league, choice of the manager with his settings, General Settings, the last question: all there; the manager's figure is a 3D picture and missing (graphics milestone), so his page counts as partly.
+
+**The twelve entries of a competition's question:** all twelve open their page (UI-P15 for what they lack).

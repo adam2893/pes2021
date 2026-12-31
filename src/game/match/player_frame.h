@@ -74,7 +74,7 @@ struct PlayerTraits {
   int32_t free_kick_style = 0, penalty_style = 0;
   PassHelp help;
   uint8_t place_kicking = 0;    // ability
-  uint8_t usual_dribbling = 0, usual_possession = 0;  // these three: TrapView
+  uint8_t usual_dribbling = 0, usual_control = 0;  // these three: TrapView
   bool trickster = false;
   uint8_t ball_winning = 40;    // ability 30
   uint8_t aggression = 40;      // ability 31

@@ -13,24 +13,38 @@ elseif(PES_WINDOW)
   find_package(SDL3 CONFIG)
 endif()
 
+if(PES_WINDOW AND TARGET SDL3::SDL3)   # the menus' window by itself, for the program and for its tests
+  add_library(menu_drawing STATIC src/platform/sdl/menu_input.cpp src/platform/sdl/menu_renderer.cpp src/platform/sdl/menu_window.cpp)
+  target_include_directories(menu_drawing PUBLIC src/platform)
+  target_link_libraries(menu_drawing PUBLIC pes_platform SDL3::SDL3)
+endif()
+
+# The menus with the career behind them, without a window.
+add_library(menu_program STATIC src/platform/calendar_page.cpp src/platform/deadline_page.cpp src/platform/letter_page.cpp src/platform/career_pages.cpp src/platform/club_pages.cpp src/platform/money_pages.cpp src/platform/manager_pages.cpp src/platform/offers_pages.cpp src/platform/wheel_page.cpp src/platform/scouting_pages.cpp src/platform/search_pages.cpp src/platform/career_screens.cpp src/platform/career_session.cpp src/platform/competition_page.cpp src/platform/mail_page.cpp src/platform/negotiation_actions.cpp src/platform/negotiation_pages.cpp src/platform/offer_page.cpp src/platform/menu_app.cpp src/platform/menu_pages.cpp src/platform/player_screens.cpp src/platform/save_pages.cpp src/platform/round_pages.cpp src/platform/schedule_page.cpp src/platform/squad_page.cpp src/platform/game_plan_desk.cpp src/platform/game_plan_pages.cpp src/platform/team_sheet_page.cpp src/platform/training_pages.cpp src/platform/sort_page.cpp src/platform/negotiation_screens.cpp)
+target_include_directories(menu_program PUBLIC src/platform)
+target_link_libraries(menu_program PUBLIC pes_platform pes_screens)
+
 add_executable(pes_host MACOSX_BUNDLE
   src/platform/main.cpp
   src/platform/career_cli.cpp
   src/platform/construct_cli.cpp
   src/platform/group_cli.cpp
   src/platform/match_cli.cpp
+  src/platform/match_view.cpp
+  src/platform/menu_cli.cpp
   src/platform/ml_cli.cpp
   src/platform/practice.cpp
   src/platform/season_cli.cpp
   src/platform/session_log.cpp)
-target_link_libraries(pes_host PRIVATE pes_platform line_input)
+target_link_libraries(pes_host PRIVATE menu_program line_input)
 if(PES_WINDOW AND TARGET SDL3::SDL3)
   target_sources(pes_host PRIVATE src/platform/sdl/window.cpp src/platform/sdl/practice_view.cpp)
   target_compile_definitions(pes_host PRIVATE PES_WINDOW)
-  target_link_libraries(pes_host PRIVATE SDL3::SDL3)
+  target_link_libraries(pes_host PRIVATE menu_drawing)
 else()
   message(STATUS "pes_host without a window: SDL3 not found or PES_WINDOW is off")
   target_sources(pes_host PRIVATE src/platform/no_window.cpp)
+  target_link_libraries(pes_host PRIVATE pes_platform)
 endif()
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
   set_target_properties(pes_host PROPERTIES

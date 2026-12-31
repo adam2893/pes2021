@@ -16,6 +16,7 @@
 #include <map>
 #include <optional>
 #include <set>
+#include <string>
 #include <vector>
 
 #include "competition/filing.h"
@@ -28,5 +29,7 @@ pes::competition::VenueData build_venue_table(const std::vector<uint8_t>& stadiu
 
 // The seats of each ground: bits 0-19 of the row's first dword (Stadium_GetField 0x1414E08B0, field 6).
 std::map<int, uint32_t> ground_capacities(const std::vector<uint8_t>& stadium);
+// Their names in Latin letters: the row's second text, at +0xBD (seen in the file; the first, at +8, is Japanese, the third a code).
+std::map<int, std::string> ground_names(const std::vector<uint8_t>& stadium);
 
 }  // namespace pes::ml

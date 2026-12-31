@@ -1,6 +1,8 @@
 # What reads the player's own files: tables and data of an installed game, save files on a disk. Portable C++, no window.
 add_library(pes_platform STATIC
   src/platform/file_storage.cpp
+  src/platform/match_log.cpp
+  src/platform/menu_window.cpp
   src/platform/pc/career_budgets.cpp
   src/platform/pc/career_files.cpp
   src/platform/pc/career_names.cpp

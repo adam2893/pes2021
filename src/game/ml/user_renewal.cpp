@@ -164,7 +164,7 @@ int renewal_score(const World& w, const MlTables& t, const pes::scout::ClubPlan&
   } else {
     std::vector<bool> icon(w.players.size());
     for (size_t i = 0; i < icon.size() && i < w.dev.size(); ++i) icon[i] = w.dev[i].phase == 0x12;
-    meter = meter_value(w, t, icon, player, club, club.pos);
+    meter = meter_value(w, t, icon, player, club, club.tactics.positions());
   }
   int score = p.morale - meter;  // 0x140F7C240
   // 0x140F7CC70: the plan flags of the player at the club (a valid club: the plan's flags, not the invalid-team fallback).

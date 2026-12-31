@@ -84,15 +84,17 @@ inline constexpr int kFocusedTraining = 0x16, kFocusPoints = 5;
 bool set_focused_training(World& w, uint32_t player, const std::array<int, 7>& points);
 
 // The manager's choice of a skill to learn (World::TrainingEntry::skill; the menu 0x140C7AFD0 / 0x140BAD520 keeps one target in the squad): `field` 60..107,
-// or kNoSkill to stop. False without a change for a player who is not in the table or already has the skill (which skills the menu offers is not read).
+// or kNoSkill to stop. False without a change for a player who is not in the table or already has the skill; who may learn it is ml/training_view.h's skill_candidates.
 inline constexpr int kNoSkill = 0x6C;
 bool set_skill_training(World& w, uint32_t player, int field);
 // The end of MLSeason_DevelopAll (0x1412E2770, 1 July and 1 January): the target of a player who is not at the user's club any more goes.
 void drop_skill_targets(World& w);
 
+// The days a player needs for a skill (0x1415316A0 with 0x14153B020): the skill's, 10 fewer when his team role has trait 2, 5 fewer when a player of his
+// club has trait 3.
+int skill_training_days(const World& w, const DevelopmentTables& t, uint32_t player, int field);
 // Skill training in ML_UserClub_DailyStep (0x1412E0CC0 with 0x1412DCAE0): the first entry with a target whose player is not injured gains 10000 / sessions
-// for each of the step's days (the skill's sessions, 10 fewer when his team role has trait 2, 5 fewer when a player of his club has trait 3); a rest smaller than
-// one more day is given at once. At 10000 the player has the skill, kSkillLearned is posted and the target cleared.
+// for each of the step's days (sessions: skill_training_days); a rest smaller than one more day is given at once. At 10000 the player has the skill, kSkillLearned is posted and the target cleared.
 void skill_training_step(World& w, const DevelopmentTables& t, uint32_t days);
 
 // ML_UserClub_DailyPointsRoll (0x1412DF260; called by ML_UserClub_DailyStep 0x1412E3500 with its day span `days`; decompile read

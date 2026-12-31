@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <set>
 
+#include "ml/shirt_numbers.h"
 #include "team/ml_squads.h"
 
 namespace pes::ml {
@@ -59,8 +60,9 @@ void build_creation_squads(std::vector<Player>& players, const std::vector<Playe
   }
 }
 
-SquadReport return_expired_loans(std::vector<Player>& players, std::vector<Team>& teams, const std::map<uint32_t, std::vector<uint32_t>>& file_rosters,
-                                 uint32_t season_start) {
+SquadReport return_expired_loans(World& w, const std::map<uint32_t, std::vector<uint32_t>>& file_rosters, uint32_t season_start) {
+  std::vector<Player>& players = w.players;
+  std::vector<Team>& teams = w.teams;
   SquadReport rep;
   for (size_t i = 0; i < players.size(); ++i) {  // record order
     Player& p = players[i];
@@ -80,6 +82,7 @@ SquadReport return_expired_loans(std::vector<Player>& players, std::vector<Team>
     for (Team& t : teams)
       if (&t != owner && !t.non_club) t.roster.erase(std::remove(t.roster.begin(), t.roster.end(), uint32_t(i)), t.roster.end());
     owner->roster.push_back(uint32_t(i));
+    give_shirt(w, *owner, uint32_t(i));
     p.team0 = owner->handle;
     p.loan_owner = from;
     p.club164 = from != kInvalidTeam ? from : owner->handle;

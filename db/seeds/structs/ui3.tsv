@@ -1,0 +1,14 @@
+# struct	offset	size	name	type	confidence	evidence
+EditData	0x1795d3d	0x1	skip_match_explained	u8	probable	1 once "Skip Match" has explained itself in this career (0x140B85170, stage UI-3)
+EditData	0x1795d3e	0x1	participant_settings_explained	u8	probable	the same for "Participant Settings"
+EditData	0x1795d3f	0x1	coach_mode_explained	u8	probable	the same for the match in coach mode
+EditData	0x1795d26	0x1	welcome_explained	u8	probable	1 once the staff has explained this in the career: the welcome at the first career menu (0x140CD1EA0, stage UI-4)
+EditData	0x1795d28	0x1	signing_explained_by_staff	u8	probable	1 once the staff has explained this in the career: the letter about the first signing (0x140CD1EA0, stage UI-4)
+EditData	0x1795d2d	0x1	player_search_explained	u8	probable	1 once the staff has explained this in the career: the player search (0x140B40A70, stage UI-4)
+EditData	0x1795d31	0x1	team_roles_explained	u8	probable	1 once the staff has explained this in the career: the team role list (0x140B79270, stage UI-4)
+EditData	0x1795d33	0x1	player_status_explained	u8	probable	1 once the staff has explained this in the career: the player status page (0x140B37B20, stage UI-4)
+EditData	0x1795d35	0x1	training_explained	u8	probable	1 once the staff has explained this in the career: individual training (0x140C834C0, stage UI-4)
+EditData	0x1795d36	0x1	skill_training_explained	u8	probable	1 once the staff has explained this in the career: skill training (0x140BAF0C0, stage UI-4)
+EditData	0x1795d39	0x1	favourites_explained	u8	probable	1 once the staff has explained this in the career: the list of favourite players (0x140C834C0, stage UI-4)
+EditData	0x1795d3a	0x1	no_club_explained	u8	probable	1 once the staff has explained this in the career: the letter after the post is lost (0x140CD1EA0, stage UI-4)
+EditData	0x1795d3c	0x1	club_performance_explained	u8	probable	1 once the staff has explained this in the career: the club performance page (0x140B8D080, stage UI-4)

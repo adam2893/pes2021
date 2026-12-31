@@ -70,6 +70,7 @@ class Practice {
   Practice(const Practice&) = delete;
   Practice& operator=(const Practice&) = delete;
 
+  void set_player(const PlayerTraits& traits) { traits_[kPlayer] = traits; }
   void place_player(const Vec3& place, float facing);   // standing
   void place_opponent(const Vec3& place, float facing, const PlayerTraits& traits);
   void place_keeper(const Vec3& place, float facing, const PlayerTraits& traits);

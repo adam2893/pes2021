@@ -9,6 +9,15 @@
 namespace pes::ml {
 namespace {
 
+std::vector<int> tactics_values(const pes::team::Tactics& t) {  // without the bytes of an option that the game never sets
+  std::vector<int> v;
+  for (const pes::team::TacticBlock& block : t.blocks) {
+    const auto b = block.without_unset();
+    v.insert(v.end(), b.bytes.begin(), b.bytes.end());
+  }
+  return v;
+}
+
 constexpr size_t kExamples = 4;
 
 template <class T>
@@ -198,7 +207,15 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
     b.cmp("team.stadium", k, a.stadium, g.stadium);
     b.cmp("team.cpu_budget", k, a.cpu_budget, g.cpu_budget);
     b.cmp("team.roster", k, ids(ref, a.roster), ids(got, g.roster));
-    b.cmp("team.pos", k, std::vector<int>(a.pos.begin(), a.pos.end()), std::vector<int>(g.pos.begin(), g.pos.end()));
+    const auto pa = a.tactics.positions(), pg = g.tactics.positions();
+    b.cmp("team.pos", k, std::vector<int>(pa.begin(), pa.end()), std::vector<int>(pg.begin(), pg.end()));
+    b.cmp("team.tactics", k, tactics_values(a.tactics), tactics_values(g.tactics));
+    const auto settings = [](const pes::team::Tactics& x) {
+      const auto& s = x.support;
+      return std::vector<int>{x.joins[0], x.joins[1], x.joins[2], s.substitutions, s.offside_trap, s.change_preset, s.switch_preset, s.attack_level, s.lineup};
+    };
+    b.cmp("team.support", k, settings(a.tactics), settings(g.tactics));
+    b.cmp("team.takers", k, std::vector<int>(a.tactics.takers.begin(), a.tactics.takers.end()), std::vector<int>(g.tactics.takers.begin(), g.tactics.takers.end()));
     b.cmp("team.slots", k, std::vector<int>(a.slots.begin(), a.slots.end()), std::vector<int>(g.slots.begin(), g.slots.end()));
     auto captain_id = [](const World& w, const Team& t) -> int64_t {  // the captain as a player id (the roster indices may differ)
       return t.captain < t.roster.size() && t.roster[t.captain] < w.players.size() ? int64_t(w.players[t.roster[t.captain]].id30) : -1;

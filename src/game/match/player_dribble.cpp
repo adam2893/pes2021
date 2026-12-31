@@ -63,7 +63,7 @@ float DribbleRules::way_of_step(int32_t clip, bool mirrored, int32_t column, flo
 
 float DribbleView::play_speed(uint8_t ability, int32_t pace, bool wide) const {
   const float small = faster_when_small(s.around.runner.body);
-  uint8_t own = ability, first = s.abilities.dribbling, second = s.abilities.control;
+  uint8_t own = ability, first = s.abilities.dribbling, second = s.abilities.tight_possession;
   if (const int32_t energy = s.around.runner.short_energy; energy <= 20) {
     const auto lowered = [&](uint8_t v) { return static_cast<uint8_t>(v + energy - 20); };
     own = lowered(own), first = lowered(first), second = lowered(second);

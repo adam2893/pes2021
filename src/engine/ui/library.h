@@ -1,0 +1,64 @@
+// The menu resources a screen is built from, read from the player's own game files: layouts, pictures, fonts, texts.
+// Movies are found by name in the packages opened so far, as the original's menus name each other (SwfName).
+#pragma once
+#include <functional>
+#include <map>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+
+#include "formats/afp/movie.h"
+#include "formats/afp/script.h"
+#include "formats/strtab/strtab.h"
+#include "formats/wfnt/wfnt.h"
+#include "ui/draw_list.h"
+
+namespace pes::ui {
+
+struct Layout {
+  const afp::Package* package = nullptr;
+  std::string name;
+  int width = 0, height = 0;
+  afp::Timeline timeline;
+  afp::Script script;
+  std::map<uint32_t, afp::ShapeGeom> shapes;
+};
+
+// A plate = a named rectangle of a package's texture.
+struct PlateImage { std::shared_ptr<const Image> image; float width, height, u0, v0, u1, v1; };   // stage pixels, 0..1
+
+class Library {
+ public:
+  using Read = std::function<std::vector<uint8_t>(const std::string& path)>;   // throws if the file is not there
+  Library(Read read, std::string language);   // the language's folder in the game's files, "eng"
+
+  void open(const std::string& path);                 // a layout package; opening it again does nothing
+  const Layout* layout(const std::string& movie);     // nullptr if no opened package has it
+  std::optional<PlateImage> plate(const afp::Package& first, const std::string& name);   // `first`, then every package
+  const wfnt::Font* font(int number);                 // nullptr if the language has no such font
+  std::shared_ptr<const Image> glyph(int font, const wfnt::Glyph& g, int margin);   // a letter with empty pixels around it
+  std::optional<std::string_view> text(uint32_t number);
+  const std::string& language() const { return language_; }
+  // A picture that is a file of its own (club emblems, logos), by its path in the game's files; nullptr if there is none or it cannot be read.
+  std::shared_ptr<const Image> file(const std::string& path);
+
+ private:
+  struct Pack {
+    std::unique_ptr<afp::Package> package;
+    std::map<std::string, size_t> plates;
+    std::map<size_t, std::shared_ptr<const Image>> images;
+  };
+  std::shared_ptr<const Image> image(Pack& p, size_t record);
+
+  Read read_;
+  std::string language_;
+  std::map<std::string, std::vector<std::unique_ptr<Pack>>> packs_;   // by path
+  std::map<std::string, std::unique_ptr<Layout>> layouts_;
+  std::map<int, std::unique_ptr<wfnt::Font>> fonts_;
+  std::map<std::pair<const wfnt::Glyph*, int>, std::shared_ptr<const Image>> glyphs_;
+  std::map<std::string, std::shared_ptr<const Image>> files_;
+  std::optional<strtab::TextTable> texts_;
+};
+
+}  // namespace pes::ui

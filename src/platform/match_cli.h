@@ -29,7 +29,7 @@ struct Controlled {
   float opponent_facing = 270.0f;
   std::optional<Vec3> keeper;   // the goalkeeper of the goal at the end x > 0; without the line nobody keeps it
   PlayerTraits traits{.runner = {.speed = 75, .acceleration = 75, .defence = 60},
-                      .with_ball = {.dribbling = 75, .tight_possession = 75, .control = 75, .speed = 75, .acceleration = 75, .physical = 70, .weak_foot_use = 1, .weak_foot = 1},
+                      .with_ball = {.dribbling = 75, .ball_control = 75, .tight_possession = 75, .speed = 75, .acceleration = 75, .physical = 70, .weak_foot_use = 1, .weak_foot = 1},
                       .balance = 70};
   PlayerTraits keeper_traits{.runner = {.speed = 60, .acceleration = 65, .defence = 60}, .height = 190.0f, .jump = 75, .reaction = 70, .keeping = {80, 80, 80, 80, 80, false}};
   uint32_t seed = 1;

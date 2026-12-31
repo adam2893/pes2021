@@ -271,16 +271,6 @@ Figures figures_in(const World& w, uint64_t player, int reg) {
 }
 
 // 0x1415763C0 / 0x141576580: the season a club is in: from 1 July when it takes part in the summer tournaments, else the calendar year.
-struct Season {
-  uint32_t first, last;
-};
-Season season_of(const Context& c, uint32_t team) {
-  const int y = date_year(c.today);
-  if (!icc_eligible(c.w, c.t.competitions, team)) return {make_date(y, 1, 1), make_date(y, 12, 31)};
-  const int start = date_before(c.today, make_date(y, 7, 1)) ? y - 1 : y;
-  return {make_date(start, 7, 1), make_date(start + 1, 6, 30)};
-}
-
 void name_players(SceneOutcome& o, const World& w, const std::vector<uint32_t>& players) {
   for (size_t k = 0; k < players.size() && k < 3; ++k) o.record.players[k] = ref_of(w, players[k]);
 }
@@ -582,7 +572,7 @@ bool league_after_three(const Context& c, int id, SceneOutcome& o) {
 // 0x140F43B00: how often each of the players was on the pitch in his club's matches of the season (regulations 58 and 103 left out).
 std::vector<int> appearances(const Context& c, const std::vector<uint32_t>& squad) {
   std::vector<int> n(squad.size(), 0);
-  const Season season = season_of(c, c.club);
+  const Season season = club_season(c.w, c.t.competitions, c.club);
   for (const Match& m : c.w.matches) {
     if (!plays(m, c.club) || !has_date(m.date) || date_before(m.date, season.first) || date_before(season.last, m.date) || m.reg == 58 || m.reg == 103) continue;
     for (const Match::ResultEntry& e : m.result[m.home == c.club ? 0 : 1]) {

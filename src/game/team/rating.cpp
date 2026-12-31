@@ -75,6 +75,20 @@ int position_rating(const std::array<int32_t, kGetters>& g, const RatingTables& 
   return r;
 }
 
+int taker_score(int role, const std::function<int32_t(int field)>& value, const RatingTables& t) {
+  static constexpr int kStat[7] = {13, 20, 20, 21, 21, 22, 12};
+  float averaged = 0, added = 0;
+  int terms = 0;
+  for (const StatTerm& x : t.stat_terms) {
+    if (x.stat != kStat[role]) continue;
+    const float part = float(uint32_t(value(x.field))) * x.weight;
+    if (x.added) added += part;
+    else averaged += part, ++terms;
+  }
+  if (terms) averaged /= float(terms);
+  return std::clamp(int(uint8_t(int64_t(added + averaged + 0.5f))), 40, 99);
+}
+
 int team_rating(std::span<const uint8_t> ratings) {
   std::vector<int> v(ratings.begin(), ratings.end());
   if (v.size() < 40) v.resize(40, 0);

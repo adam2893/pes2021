@@ -1,10 +1,18 @@
 #include "ml/standings_world.h"
 
+#include <algorithm>
+
 #include "ml/regulation_queries.h"
 
 namespace pes::ml {
 
 using pes::competition::CompetitionSlot;
+
+bool plays_in(const World& w, const Team& t, int reg) {
+  if (competition_slot(t, reg)) return true;
+  const auto list = w.reg_teams.find(reg);
+  return list != w.reg_teams.end() && std::find(list->second.begin(), list->second.end(), t.handle) != list->second.end();
+}
 
 const CompetitionSlot* competition_slot(const Team& t, int reg) {
   for (const CompetitionSlot& s : t.competitions)

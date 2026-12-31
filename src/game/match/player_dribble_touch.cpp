@@ -146,7 +146,7 @@ void DribbleRules::kick_ahead() {
       length = length + 0.3f, rise = rise - 12.0f;
       if (static_cast<float>(d.long_touch_rest) > rate()) lifted = false;
     } else {
-      const float rest = s.abilities.tight_possession > 90 || s.abilities.lifts ? rate() : rate() * 1.5f;
+      const float rest = s.abilities.ball_control > 90 || s.abilities.lifts ? rate() : rate() * 1.5f;
       d.long_touch_rest = std::min(static_cast<uint16_t>(rest), static_cast<uint16_t>(rate() * 3.0f));
     }
   } else if (opponent_at_feet()) {

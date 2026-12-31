@@ -85,6 +85,11 @@ struct DevelopmentTables {
   pes::team::BoostPhaseTable boost;
   struct ClubIcon { int team = 0, player = 0; };
   std::vector<ClubIcon> club_icons;       // the 99 {team id, player id} pairs of FUN_14151C000 (0x1429809E0): development phase 0x12
+  // What no part of a career changes about a player, by his id: the Player_GetField numbers of kFixedFields (foot, height, weight, ways of running and
+  // kicking, celebration). The original copies them into the player's record; no rule of the career reads them, so this World's records leave them 0 and
+  // view::player_view takes them from here. The host fills them from Player.bin (platform read_fixed_fields).
+  static constexpr std::array<uint8_t, 14> kFixedFields{42, 43, 46, 47, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58};
+  std::map<uint32_t, std::array<uint8_t, kFixedFields.size()>> fixed_fields;
   bool complete() const { return rating.complete() && dev.complete() && roll.size() == 22 && boost.complete(); }
 };
 

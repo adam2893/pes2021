@@ -30,7 +30,7 @@ Font::Font(std::vector<uint8_t> blob) : blob_(std::move(blob)) {
   for (size_t i = 0; i < count; ++i) {
     const uint8_t* p = &blob_[table + 16 * i];
     Glyph& g = glyphs_[i];
-    g = {le32(p), p[4], p[5], p[6], p[7], p[8], p[9], p[10], le32(p + 12)};
+    g = {le32(p), p[4], p[5], p[6], p[7], int8_t(p[8]), int8_t(p[9]), p[10], le32(p + 12)};
     const size_t bytes = bpp_ == 4 ? size_t((g.w + 1) / 2) * g.h : size_t(g.w) * g.h * 4;
     if (g.data_offset > n || bytes > n - g.data_offset) fail("glyph data out of range");
     if (i && glyphs_[i - 1].code >= g.code) fail("glyph table not strictly ascending");
@@ -54,6 +54,18 @@ std::vector<uint8_t> Font::alpha(const Glyph& g) const {
       const uint8_t b = blob_[g.data_offset + y * stride + x / 2];
       out[y * g.w + x] = uint8_t((x & 1 ? b & 15 : b >> 4) * 17);
     }
+  return out;
+}
+
+std::vector<uint8_t> Font::rgba(const Glyph& g) const {
+  const size_t n = size_t(g.w) * g.h;
+  std::vector<uint8_t> out(n * 4, 255);
+  if (bpp_ == 4) {
+    const auto a = alpha(g);
+    for (size_t i = 0; i < n; ++i) out[i * 4 + 3] = a[i];
+    return out;
+  }
+  std::memcpy(out.data(), &blob_[g.data_offset], n * 4);   // red, green, blue, alpha; in range: checked by the constructor
   return out;
 }
 

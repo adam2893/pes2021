@@ -2,7 +2,7 @@
 add_library(pes_engine STATIC
   src/engine/anim/animation_data.cpp
   src/engine/formats/afp/afp.cpp
-  src/engine/formats/afp/movie.cpp
+  src/engine/formats/afp/movie.cpp src/engine/formats/afp/script.cpp
   src/engine/formats/anim/bends.cpp
   src/engine/formats/anim/clip.cpp
   src/engine/formats/anim/limb.cpp
@@ -14,10 +14,16 @@ add_library(pes_engine STATIC
   src/engine/formats/ftex/ftex.cpp
   src/engine/formats/geom/geom.cpp
   src/engine/formats/pesdb/pesdb.cpp
+  src/engine/formats/dds/dds.cpp
+  src/engine/formats/png/png.cpp
   src/engine/formats/strcode/strcode.cpp
   src/engine/formats/strtab/strtab.cpp
   src/engine/formats/wfnt/wfnt.cpp
-  src/engine/ui/compositor.cpp
+  src/engine/ui/focus.cpp
+  src/engine/ui/library.cpp
+  src/engine/ui/raster.cpp
+  src/engine/ui/scene.cpp
+  src/engine/ui/shared_parts.cpp
   src/engine/ui/text.cpp
   src/engine/vfs/vfs.cpp)
 target_include_directories(pes_engine PUBLIC src/engine)

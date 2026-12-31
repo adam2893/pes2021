@@ -107,7 +107,7 @@ size_t roll_retirement_flags(World& w, const MlTables& t, bool europe, Xorshift1
     int v = 2 * (2 * p.age + 20 - std::max(rating_of(w, idx, t.development), 70));
     if (v < 1) continue;
     if ((p.team0 >> 14) == 0x10A9 && p.team0 != uh) v *= 5;
-    if (tm && p.team0 == uh) v += -30 - int(team_importance(w, t.development, idx, *tm, tm->pos) * -10.0f);
+    if (tm && p.team0 == uh) v += -30 - int(team_importance(w, t.development, idx, *tm, tm->tactics.positions()) * -10.0f);
     ++draws;
     if (drawn) drawn->push_back({idx, v});
     if (v > int(rng.below(101))) retires(idx);

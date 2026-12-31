@@ -1,0 +1,217 @@
+# pc_addr	name	confidence	reviewed	evidence (stage UI-3, session of 29 December 2026; IDA decompile unless said otherwise; FINDINGS 2026-12-29 the career's main menu)
+0x140b869c0	MainMenuML_CreateObject	probable	no	makes the screen object of the career's main menu; reached from its entry in UIScreen_FactoryTable_Main
+0x140cd4110	MainMenuInfo_CreateObject	probable	no	makes the object of the menu's lower part (diary, news, matches, followers)
+0x140cd28a0	MainMenuML_FillTabs	probable	no	sets each tab's text, active / inactive label and mark of something new (choiceState_*, newIcon_*)
+0x140cd3690	MainMenuML_FillList	probable	no	fills the open tab's list (p_subDeep_3, subDeepLocate_*, loaderSwf_new); entries that cannot be taken are grey and passed over
+0x140f0f9c0	MainMenuML_CanTake	probable	no	whether an entry can be taken now, by its number; most entries of the team and office tabs need a job
+0x140f10980	MainMenuML_IsNew	probable	no	whether an entry carries the mark of something new, by its number
+0x140cd3260	MainMenuML_SetTextsRunning	probable	no	lets the ranking's long names run only while the ranking has the focus
+0x140cd5330	MainMenuML_ShowFollowers	probable	no	followers, hashtag, partners and the dyed ground of the emblem; checked against a capture
+0x140cd56d0	MainMenuML_ShowDiary	probable	no	five lines of the diary and its picture: a stored snapshot of a 3D scene, a small one, or the empty place
+0x140cd6220	MainMenuML_ShowNews	guess	no	news picture or film; decompiled, not read through
+0x140cd76a0	MainMenuML_ChooseNewsPicture	guess	no	uses the table of news picture packages 0x1434BBE80; not read through
+0x140b85170	MainMenuML_TakeEntry	probable	no	what a chosen entry of the career menu does before its page opens: explanations asked once in a career (entries 10, 11, 13), one hour of the deadline day (16), the questions before time goes on (12, 14); with event 24 or 25 of the day a dismissed manager must choose an offered club first; PS4 twin read (stage UI-3)
+0x140b871b0	MainMenuML_AskEndDeadlineDay	probable	no	question before the deadline day ends: transfers unanswered, else renewals unanswered, else plain; PS4 twin by the text numbers (stage UI-3)
+0x140b85a50	MainMenuML_AskOffersFirst	guess	no	collects sale offers that pay the full release fee and asks about them before time goes on; read in part (stage UI-3)
+0x140b87470	MainMenuML_AskBeforeNext_4	guess	no	one of the questions before time goes on; seen as such, not read through
+0x14157b300	Calendar_GetFourMatches	probable	no	from the manager's matches, starting at the first on the given date, held back so that four are given; equal to a capture
+0x14157a820	Calendar_GetFirstMatchDate	guess	no	gives the date Calendar_GetFourMatches starts at
+0x140eba4f0	ScenarioPicture_Exists	probable	no	whether a snapshot is stored in one of two lists
+0x140eba780	ScenarioPicture_GetName	probable	no	name of the first stored snapshot of a list, empty if none
+0x140eba610	ScenarioPicture_BuildName	probable	no	ScenarioPictureName_<list>_<number>
+0x140e73f70	Emblem_TeamFileName	probable	no	e_<six digits>_<r|f>[_b|_w]<size>; 21 of 21 emblems of a capture are the files so named
+0x140e73660	Emblem_CompetitionFileName	probable	no	emb_<four digits>[_w]<size>; 4 of 4 in a capture
+0x140e73c00	Emblem_CountryFileName	probable	no	flag_<three digits>; not in a capture
+0x140e72fc0	Emblem_CoachFileName	guess	no	the same for a coach; not read through
+0x140e77290	Emblem_ChooseGround	probable	no	picks the version of an emblem for a light or a dark ground
+0x140e5cda0	UIEmblem_LoadTeam	probable	no	gives a part the picture of Emblem_TeamFileName
+0x140e5cb30	UIEmblem_LoadCompetition	probable	no	gives a part the picture of Emblem_CompetitionFileName
+0x140e5d000	UIEmblem_LoadCountry	probable	no	gives a part the picture of Emblem_CountryFileName
+0x140ea2210	ClubColour_IsLight	probable	no	brightness of the club colour over one half
+0x140ea2e90	UIPart_SetClubColour	probable	no	calls setColor of a part with the three bytes of the team's record (+0x444) over 255; assembly read; three channels of a capture equal the first colour in TeamColor.bin
+0x140de2490	Partner_PictureName_1	probable	no	name of a partner's picture; three pictures of a capture
+0x140de2660	Partner_PictureName_2	guess	no	second step of the partner's picture name
+0x140ece9b0	Partner_GetNumbers	guess	no	gives the partners' numbers of a team
+0x140e27f80	UIText_AlignLine	confirmed	no	shifts a line by the whole units left over, half of them for the middle; assembly read; 60 lines of a capture
+0x140e28110	UIText_Squeeze	probable	no	narrows a line that is too long; 30 letters of a capture within 0.005 pixel
+0x140e273b0	UIText_CutWithDots	guess	no	three dots at the end of a line that is too long
+0x140e49bb0	UIText_StepRunning	probable	no	moves a running text; speed and waiting time from the layout
+0x140e2ab10	UIText_ReadCode	probable	no	codes after 0x11 in a text: c colour, s end, j and k buttons
+0x140e2b050	UIText_ReadButtonCode	probable	no	letter after j or k to a button's picture
+0x140b439e0	Mailbox_CreateObject	guess	no	creating function by its entry in the screen table; constructor 0x140B43290
+0x140b05690	Schedule_CreateObject	guess	no	creating function by its entry in the screen table; constructor 0x140B05320
+0x140af4e90	Standings_CreateObject	guess	no	creating function by its entry in the screen table
+0x140aff640	CompeInfoMenu_CreateObject	guess	no	creating function by its entry in the screen table
+0x140b0ec50	SaveIdle_CreateObject	guess	no	creating function by its entry in the screen table
+0x140af1710	LoadIdle_CreateObject	guess	no	creating function by its entry in the screen table
+0x140ac6260	SquadList_CreateObject	guess	no	creating function by its entry in the screen table
+0x140b35d60	PlayerState_CreateObject	guess	no	creating function by its entry in the screen table
+0x140e47370	CmnDialog_PlayStateLabels	probable	no	labels text_on/off, dialog_text/btnH/btnV, btnH_n by the dialog's kind; then title, text and 13 answers (stage UI-3)
+0x140e47b60	CmnDialog_SetText	probable	no	divides the text into lines, plays text_1..text_8 or text_8_more (stage UI-3)
+0x140e47870	CmnDialog_SetAnswer	probable	no	text and state of one answer; in the vertical kind also the label btnV_n (stage UI-3)
+0x140e7e660	NodeRectScroll_Create	probable	no	creates the scroll bar of a list from the layout cmnScrollV; PS4 twin by strings (stage UI-3)
+0x140e7e380	NodeRectScroll_SetRows	probable	no	takes the total and the number of visible rows (stage UI-3)
+0x140e7e4b0	NodeRectScroll_SetGripHeight	probable	no	height = max(106, bar x visible / total); six captures agree (stage UI-3)
+0x140e7e560	NodeRectScroll_SetFirst	probable	no	takes the first visible row (stage UI-3)
+0x140e7e430	NodeRectScroll_PlaceGrip	probable	no	place = (bar - height) x first / (total - visible); six captures agree (stage UI-3)
+0x140cd1a40	MainMenuML_OpenQuestion	probable	no	opens the common question with a text and two answers; -1 keeps the usual answers (stage UI-3)
+0x14152a590	Match_RoundTitle	probable	no	title of a round from regulation, round and leg: matchday, last matchday, group stage, knockout names, legs (stage UI-3)
+0x14152af20	Match_RoundTitleOfMatch	probable	no	calls Match_RoundTitle with the regulation, round and leg of a match (stage UI-3)
+0x140b06470	Schedule_FillRows	probable	no	fills date, picture, match or event of every row and the text of the focused one (stage UI-3)
+0x140cb0c80	CalendarPage_FillRows	probable	no	shared part of the pages with days: dates of the month and its neighbours, pictures (stage UI-3)
+0x140b07010	Schedule_ShowOpponent	probable	no	panel beside the days: name, emblem, strength, club ranking, place in the league (stage UI-3)
+0x140b060b0	Schedule_ShowStrength	probable	no	stars and three line values handed to the layout by setParam (stage UI-3)
+0x140cae960	CalendarPage_ListMonth	probable	no	per day of a month the match, else the event, else an expected round (stage UI-3)
+0x140cb0660	CalendarPage_IsOwnMatch	probable	no	both teams known and one of them the manager's (stage UI-3)
+0x140caff70	CalendarPage_IsMatchShown	probable	no	in the current season; rounds 46, 51, 52 of competitions 4 and 6 after events 34 to 39 (stage UI-3)
+0x141516840	Calendar_ShownEventOfDay	probable	no	event a page shows for a day index, 63 none; calls Calendar_ChooseShownEvent (stage UI-3)
+0x1415165a0	Calendar_ChooseShownEvent	probable	no	slot with the lowest rank word among those Calendar_IsEventShown accepts (stage UI-3)
+0x14151eee0	Calendar_IsEventShown	probable	no	rank word classes, current season, conditions by event type (stage UI-3)
+0x14150e360	Calendar_EventText	probable	no	text of an event by its type; numbers read from the switch (stage UI-3)
+0x140cae610	CalendarPage_EventText	probable	no	Calendar_EventText with other words for events 2, 9, 12 and 13 (stage UI-3)
+0x140caee60	CalendarPage_ListExpectedRounds	guess	no	builds the list of competitions and dates used for days without match and event; read in part (stage UI-3)
+0x140cade70	CalendarPage_ExpectedRoundText	guess	no	competition and round text for such a day; read in part (stage UI-3)
+0x141513e80	Team_LineStrength	guess	no	takes a team and a line number, result shown as 0 to 100; body not read, the numbers agree with Team_LineStrengthOf (stage UI-3)
+0x141513cc0	Team_LineStrengthOf	probable	no	ratings of a line's players at their registered positions, sorted, to Rating_LineStrength (stage UI-3)
+0x1415089e0	Rating_LineStrength	probable	no	mean of the best and the average of 3, 6 or 5; defence with keepers; stretched to 100; captured opponent agrees (stage UI-3)
+0x140ea1a10	Rating_ToStars	probable	no	eight limits, half a star each, plus one, at most five; divided by five for the layout (stage UI-3)
+0x1414da750	Mail_MonthList_Add	probable	no	puts a list of up to 16 entries of 32 bytes into the ring of 16 behind the mailbox; called by the condition of mail 92 (stage UI-3, the mailbox)
+0x1414da5e0	Mail_GrowthList_Add	probable	no	the same kind of ring for the monthly growth report (mail 91); decompiled, contents not read (stage UI-3, the mailbox)
+0x14133b0e0	Mail_Condition_IsForMode	probable	no	whether a condition belongs to the running mode (Master League or Become a Legend); read as part of the pass (stage UI-3, the mailbox)
+0x1413af330	Mail_Cond_MLStartDay_IsFirstStop	probable	no	whether this is the first stop of a career that begins in August; used by the mails 0 to 4 (stage UI-3, the mailbox)
+0x141521b10	NationalSquad_ListCalledUpOwnPlayers	probable	no	players of the manager's club whom their countries have called up; used by the mails 22 and 23 (stage UI-3, the mailbox)
+0x141516c90	NationalCallUp_CompetitionOf	probable	no	competition a call-up is for, 56 for a manager without a national team; for one with a team the rule is not modelled (stage UI-3, the mailbox)
+0x141508b40	Testimonial_IsDue	probable	no	whether a player of the manager's club retires, or 23 of the same kind of league; used by mail 42 (stage UI-3, the mailbox)
+0x1412e7110	MonthSchedule_Collect	probable	no	every day from the given one to the end of its month through 0x1412E72D0; 57 captured lists equal (stage UI-3, the mailbox)
+0x1412e72d0	MonthSchedule_CollectDay	probable	no	one day's entries: first, last, cup, derby and rival matches, friendlies of the nation, events; 57 captured lists equal (stage UI-3, the mailbox)
+0x140ebd8e0	Mail_Text_MonthEntry	probable	no	text of one entry of the month's list by its kind; read (stage UI-3, the mailbox)
+0x140ed51b0	Mail_Text_NegotiationMoved	probable	no	body of mail 27 by the kind of the negotiation event; not ported (stage UI-3, the mailbox)
+0x140ed5c90	Mail_Text_MonthlyGrowth	probable	no	body of mail 91; not ported (stage UI-3, the mailbox)
+0x140ed50d0	Mail_Text_Sender	probable	no	name of a mail's sender: row of 0x1427E5660, the club's name for kind 5 (stage UI-3, the mailbox)
+0x140b440e0	ModeMailBox_FillHeads	probable	no	headline and column heads of the mailbox (texts 3342472, 3342547, 3342486, 3342546) (stage UI-3, the mailbox)
+0x140b43ad0	ModeMailBox_OnFocus	probable	no	the focus has gone to a mail: fills the right side, then marks it as read (stage UI-3, the mailbox)
+0x140b44950	ModeMailBox_MarkRead	probable	no	clears bit 0 of +0x10 of the record in EditData; the open list is not filled again (stage UI-3, the mailbox)
+0x140ea2100	UIText_MonthDay	probable	no	month and day by text 7078093 (stage UI-3, the mailbox)
+0x140e2a220	UITextLayout_LettersRightToLeft	probable	no	handler of runs that are laid out from the right; not ported (stage UI-3, the mailbox)
+0x140e2b300	UIText_MayNotBeginLine	probable	no	closing brackets, signs at a sentence's end, small kana: list 0x1427AF030 and a few in code (stage UI-3, the mailbox)
+0x140e29130	UITextLayout_SplitAtBlanks	probable	no	cuts a text into letters, blanks, line breaks, pictures: languages with blanks between words (stage UI-3, the mailbox)
+0x140e286a0	UITextLayout_PictureWidth	probable	no	width of the letters of a line that are pictures; left out of the narrowing (stage UI-3, the mailbox)
+0x140e27db0	UITextLayout_Run	probable	no	lays a text out: room = ceilf(width / scale), 65 % of it as the later part of a line, then the handlers 0x1434C0A20 (stage UI-3, the mailbox)
+0x140e28770	UITextLayout_RunWidth	probable	no	sum of the advances of a run of letters (stage UI-3, the mailbox)
+0x140accce0	ModeCompeCategorySelect_FillList	probable	no	rows of the page of categories (stage UI-3, the competitions)
+0x140acd3f0	ModeCompeCategorySelect_FillRow	probable	no	picture and name of one category (stage UI-3, the competitions)
+0x140acd560	ModeCompeCategorySelect_FillCompetitions	probable	no	right side: emblem and name of up to 8 competitions (stage UI-3, the competitions)
+0x140ead9f0	CompetitionList_FilterCategories	probable	no	categories that have a competition, in the order of the table 0x1427D5760 (stage UI-3, the competitions)
+0x1415787c0	CompetitionList_CategoryNameText	probable	no	text number or country of a category (stage UI-3, the competitions)
+0x1415789c0	CompetitionList_CollectOfCategory	probable	no	competitions of a category (stage UI-3, the competitions)
+0x1414cf160	Competition_CategoryListsParts	probable	no	whether a category is listed part by part (stage UI-3, the competitions)
+0x1414cff20	Regulation_IsPeriod36	probable	no	period field equals 36 (stage UI-3, the competitions)
+0x1414cfeb0	Regulation_IsPeriod3	probable	no	period field equals 3 (stage UI-3, the competitions)
+0x140c6a540	CompeSelect_BuildRows	probable	no	builds the rows of the page of competitions (stage UI-3, the competitions)
+0x140eae260	CompetitionList_Sort	probable	no	sorts competitions for the pages (stage UI-3, the competitions)
+0x1415177e0	CompetitionList_Representative	probable	no	the part by which a competition is sorted (stage UI-3, the competitions)
+0x140eadca0	CompetitionList_SortRegulations	probable	no	sorts regulations by 0x140EADAE0, then parts by the chain of their parents (stage UI-3, the competitions)
+0x140eadae0	CompetitionList_Less	probable	no	category, confederation, period (stage UI-3, the competitions)
+0x140c6bb50	CompeSelectBase_Start	probable	no	start of the page (stage UI-3, the competitions)
+0x140b08b70	ModeLeagueSelect_Start	probable	no	start of the page with teams on the right (stage UI-3, the competitions)
+0x140c6bc30	CompeSelectBase_FillList	probable	no	rows of the list (stage UI-3, the competitions)
+0x140c6c590	CompeSelectBase_FillRow	probable	no	emblem and name of one row (stage UI-3, the competitions)
+0x140c6bdd0	CompeSelectBase_Taken	probable	no	a row was taken (stage UI-3, the competitions)
+0x140b08cb0	ModeLeagueSelect_Taken	probable	no	a row was taken: opens the question (stage UI-3, the competitions)
+0x140b09410	ModeLeagueSelect_FillTeams	probable	no	right side: teams, or the help text (stage UI-3, the competitions)
+0x140b08e20	ModeLeagueSelect_CollectTeams	probable	no	teams of the row with the focus (stage UI-3, the competitions)
+0x140b08d90	ModeLeagueSelect_PageBack	probable	no	page of teams before (stage UI-3, the competitions)
+0x140b08dd0	ModeLeagueSelect_PageOn	probable	no	next page of teams (stage UI-3, the competitions)
+0x14151f5f0	CompetitionMenu_EntriesOfWhole	probable	no	entries of the question for a competition with all its parts (stage UI-3, the competitions)
+0x141520040	CompetitionMenu_EntriesOfPart	probable	no	entries of the question for one regulation (stage UI-3, the competitions)
+0x140aff810	CompetitionMenu_BuildQuestion	probable	no	builds the question from the entries (stage UI-3, the competitions)
+0x14150af30	Competition_CurrentRankingPart	probable	no	part whose table is shown (stage UI-3, the competitions)
+0x14150adf0	Competition_FirstPartOfType	probable	no	first part of a type (stage UI-3, the competitions)
+0x14150c3c0	Competition_CurrentPart	probable	no	the part that is being played (stage UI-3, the competitions)
+0x1414cb830	Regulation_KickoffTitleText	probable	no	title from the kick-off table, row +0x40 (stage UI-3, the competitions)
+0x1414cfb90	Regulation_HasNoAwards	probable	no	competition without personal titles (stage UI-3, the competitions)
+0x14151bd40	Competition_HasScorerTable	probable	no	a table of scorers or assists exists (stage UI-3, the competitions)
+0x14151be10	Competition_HasGroups	probable	no	part with groups (stage UI-3, the competitions)
+0x14151c5e0	Competition_KnockoutKnown	probable	no	the ties of the knockout part are known (stage UI-3, the competitions)
+0x14151cb90	Competition_KnockoutPartKnown	probable	no	the same for one part (stage UI-3, the competitions)
+0x141590780	Awards_TitlesMade	probable	no	personal titles have been given (stage UI-3, the competitions)
+0x141590820	Awards_TeamMade	probable	no	the team of the season has been chosen (stage UI-3, the competitions)
+0x141509190	Regulation_RankingRegulation	probable	no	regulation whose table "Rankings" shows (stage UI-3, the competitions)
+0x140ac4e90	SquadList_Open	probable	no	opens the manager's player list: makes the common list object and its pages (stage UI-3, squad list)
+0x140ac6f90	SquadList_ListCount	guess	no	picks the lists that the page offers by the kind of career; seven for the squad (stage UI-3, squad list)
+0x140ac7800	SquadList_IsInGroup	guess	no	one test over the mode's kind and the list's filter; read in part (stage UI-3, squad list)
+0x140c72660	PlayerList_CreatePages	probable	no	makes the panel's pages PlayerListBasicInfo, Ability, Graph, Role and PlayPosition (stage UI-3, squad list)
+0x140c7cb00	PlayerList_Collect	probable	no	gathers the players of the list by its kind (+0x90), most kinds through Player_ListByKind; for a club by its line-up places (14 captured rows follow them); kind 11, the exchange player: one row for nobody first (decompile, lab game 2026-12-30)
+0x140c7e7b0	PlayerList_Sort	probable	no	sorts the list by the dialog's two choices through 0x140CCE740 (stage UI-3, squad list)
+0x140cce5d0	PlayerList_SortWith	probable	no	another caller of the sort, same arguments (stage UI-3, squad list)
+0x140cce740	SquadSort_Dispatch	probable	no	kind 1 to 8 and direction (1 ascending) to one of sixteen comparators; order by position equals 19 captured rows (stage UI-3, squad list)
+0x140ea48b0	SquadSort_CompareName_A	probable	no	by strcmp of the list name, one of the two directions (stage UI-3, squad list)
+0x140ea4930	SquadSort_CompareName_B	probable	no	by strcmp of the list name, the other direction (stage UI-3, squad list)
+0x140ea49b0	SquadSort_ComparePosition_B	probable	no	by registered position, then rating downwards, then record number (stage UI-3, squad list)
+0x141564b50	SquadSort_ComparePosition_A	probable	no	by registered position the other way, same ties (stage UI-3, squad list)
+0x140ea4230	SquadSort_CompareNationality_A	probable	no	by record +0x144, the nationality; same ties (stage UI-3, squad list)
+0x140ea42b0	SquadSort_CompareNationality_B	probable	no	by record +0x144 the other way; same ties (stage UI-3, squad list)
+0x140ea3ff0	SquadSort_CompareHeight_A	probable	no	by height; same ties (stage UI-3, squad list)
+0x140ea40b0	SquadSort_CompareHeight_B	probable	no	by height the other way; same ties (stage UI-3, squad list)
+0x140ea3e10	SquadSort_CompareAge_A	probable	no	by age; same ties (stage UI-3, squad list)
+0x140ea3f00	SquadSort_CompareAge_B	probable	no	by age the other way; same ties (stage UI-3, squad list)
+0x140ea4170	SquadSort_CompareValue_A	probable	no	by market value; same ties (stage UI-3, squad list)
+0x140ea41d0	SquadSort_CompareValue_B	probable	no	by market value the other way; same ties (stage UI-3, squad list)
+0x140f34570	SquadSort_CompareContractEnd_A	probable	no	by the end of the contract, an agreed new one first (0x140EE1E50); same ties (stage UI-3, squad list)
+0x140f346a0	SquadSort_CompareContractEnd_B	probable	no	by the end of the contract the other way (stage UI-3, squad list)
+0x1414c0280	Player_ListName	probable	no	the name that lists show; the names of all captured rows are the save's fourth name field (stage UI-3, squad list)
+0x140ac9150	SquadList_WriteRating	probable	no	column "Overall Rating" (stage UI-3, squad list)
+0x140ac8380	SquadList_WriteValue	probable	no	column with Finance_Player_Value written as money (stage UI-3, squad list)
+0x140ac9470	SquadList_WriteSalary	probable	no	column salary; "-" in contract states 2 and 4 (stage UI-3, squad list)
+0x140ac7eb0	SquadList_WriteReleaseFee	probable	no	column release fee, 0x140EEBDC0 written as money (stage UI-3, squad list)
+0x140ac7ff0	SquadList_WriteContractEnd	probable	no	column contract end: "-", a date, or "The final season" with less than 365 days left (stage UI-3, squad list)
+0x140ac8280	SquadList_WriteAffection	probable	no	column with ten blocks: 0x14156BEF0 divided by ten (stage UI-3, squad list)
+0x140ac9280	SquadList_WriteAbsence	probable	no	column of absence: only days injured (+328) with the first picture; text by 0x14150F630 (stage UI-3, squad list)
+0x14150f630	Player_AbsenceText	probable	no	days below 7, whole weeks below 31, else days / 31 rounded to months (stage UI-3, squad list)
+0x14156bef0	Player_AffectionValue	probable	no	the affection of a player of the club, shown by the list and the role page (stage UI-3, squad list)
+0x140acabf0	SquadList_WriteTitles	probable	no	titles and foot texts by the list's number (stage UI-3, squad list)
+0x140aca890	SquadList_WriteComparedRow	guess	no	fills the row under "Compare" (stage UI-3, squad list)
+0x140ccb180	PlayerPanel_Ability_Show	probable	no	shows one of the pages: abilities, abilities compared, skills, scouting, two tactic pages (stage UI-3, squad list)
+0x140cca6a0	PlayerPanel_Abilities_Write	probable	no	rows of the two pages of abilities (stage UI-3, squad list)
+0x140ccaa00	PlayerPanel_AbilitiesCompared_Write	probable	no	the same with a second player beside (stage UI-3, squad list)
+0x140ccba10	PlayerPanel_AbilityRow_Write	probable	no	one ability: number, its colour type, gauge only for the own players not on loan and never for slot 25; slots 25 to 28 written one higher (stage UI-3, squad list)
+0x140ccb8c0	PlayerPanel_ComparisonArrow	probable	no	up, down or none by comparing the two written values (stage UI-3, squad list)
+0x140ccb2f0	PlayerPanel_BodyRow_Write	probable	no	age, height, weight and the stronger leg; the leg never has an arrow (stage UI-3, squad list)
+0x140cc9a60	PlayerPanel_Skills_Write	probable	no	41 skills in the order of PlayerDev_SkillFieldId, dashes to ten rows, then seven styles, dashes to seventeen (stage UI-3, squad list)
+0x140cc93a0	PlayerPanel_TacticsDefence_Write	guess	no	one of the two pages with the use of the player for the club's tactics; read in part (stage UI-3, squad list)
+0x140cc8d50	PlayerPanel_TacticsAttack_Write	guess	no	the other of the two; read in part (stage UI-3, squad list)
+0x140cc9fd0	PlayerPanel_Scouting_Write	guess	no	a page not shown for the own squad; read in part (stage UI-3, squad list)
+0x140ea67f0	Player_SkillText	probable	no	skill index to its text number (stage UI-3, squad list)
+0x140ea6790	Player_ComStyleText	probable	no	style index to its text number (stage UI-3, squad list)
+0x140e5b050	AbilityNumber_SetType	probable	no	which of four rows of limits a number uses (0x1434C3320) (stage UI-3, squad list)
+0x140e5b060	AbilityNumber_SetValue	probable	no	writes a number and picks its colour: the first limit it does not exceed; "-" without a value (stage UI-3, squad list)
+0x140ea33f0	PlayerPanel_StrongerFoot	probable	no	labels favorFoot_left, favorFoot_right, favorFoot_both (stage UI-3, squad list)
+0x140ea3320	PlayerPanel_PitchPanels	probable	no	colours the pitch's panels by the thirteen position fields (stage UI-3, squad list)
+0x140ea35f0	PlayerPanel_Graph_Write	probable	no	gives the graph its six values (0x141513120) (stage UI-3, squad list)
+0x141513120	Player_GraphCorners	probable	no	six values of 0 to 100 from the abilities of a corner; equal to the graphs of four captured players (stage UI-3, squad list)
+0x141513640	Player_GraphCornerSum	probable	no	sums a corner's abilities by table 0x14297FAD0, the first twice (stage UI-3, squad list)
+0x141513a50	Player_InspireStars	probable	no	0 to 2 stars of the three things a player inspires; equal to the captured players (stage UI-3, squad list)
+0x140dd8bf0	PlayerPanel_Role_Write	probable	no	role with its level, four scales of personality, affection and impact bars (stage UI-3, squad list)
+0x140dd8ac0	PlayerPanel_ScaleValue	guess	no	turns a scale of the personality into 0 to 1 (stage UI-3, squad list)
+0x14153ad60	Player_RoleNameText	probable	no	name of a team role with its level (stage UI-3, squad list)
+0x141539ff0	Player_PersonalityPair	probable	no	the two words of a personality scale from 0x142985C10 (stage UI-3, squad list)
+0x140dd94f0	PlayerPanel_Positions_Write	probable	no	page "Position Mastery": 13 ranks, bars and colours (0x142795DA0) (stage UI-3, squad list)
+0x141508d40	Player_PositionMastery	probable	no	0 to 10000: the training accumulator of the own players, else half the field's steps (stage UI-3, squad list)
+0x140dda830	RoleEffectDialog_Fill	probable	no	dialog "Team Role Effect": basic effect and up to two lists of special effects (stage UI-3, squad list)
+0x14153a3e0	Player_RoleEffects	probable	no	collects the lists of a role's effects from the 36-byte role rows; read whole 2026-12-30 (stage UI-3, squad list)
+0x1415377a0	Player_EffectClassText	probable	no	text of one of four classes of a role's effect (stage UI-3, squad list)
+0x140ea4b60	MenuHeader_WriteMoney	probable	no	the line with transfer budget and salary budget in the header (stage UI-3, squad list)
+0x140ccc5d0	PlayerPanel_DevelopmentSheet_Write	probable	no	page "Development Sheet": growth effect in percent and thirty ratings by age, one for each half year (stage UI-3, squad list)
+0x1415336b0	MLUser_Training_ForecastRating	probable	no	rating of a player at an age and half year: a time to come from the training growth run on a copy of his record, a past one from the rating history or, without one, from 0x141532D10 (IDA decompile, 2026-12-30)
+0x140ea8b00	MenuBackground_SetTheme	probable	no	another colour theme: nothing when it is the present one, else colours and footballer by lot as at the start (IDA decompile, stage UI-3)
+0x141312c20	OnlineNews_SetBackgroundTheme	probable	no	step of the task TaskUpdateOnlineNewsAndNotifications: a theme number of the profile (0 = first theme) goes through a table of five to the theme of the menu background, with a check of a second value (IDA decompile, stage UI-3)
+0x140a98a70	TopModeSelect_Construct	probable	no	constructor of the main menu; draws lots for the background with theme 0 (IDA decompile, stage UI-3)
+0x140aa6310	OnlineNews_ThemeIsAllowed	guess	no	asked before a theme other than the first is taken; not read (stage UI-3)
+0x141312680	OnlineNews_Task_Update	probable	no	states of the task TaskUpdateOnlineNewsAndNotifications; one of them sets the theme of the menu background (IDA decompile, stage UI-3)
+0x1412de340	MLUser_TacticUse_AfterMatch	probable	no	after a match of the manager's club: moves the 14 values of use to a tactic of his available players by random draws from tables of chances; called by ML_UserClub_DailyStep; the branch for national teams has one draw and a step of ten (IDA decompile, 2026-12-30)
+0x141531880	Player_TacticUse_Get	probable	no	the 14 values of a player: from his entry of the user player table (+8 to +0x15), else four bits each from a table of all players, times ten plus nine (IDA decompile, 2026-12-30)
+0x141552190	MatchSetup_WriteTeams	probable	no	writes both teams, their tactics and players into the setup of a match; in Master League also each player's 14 values of use to a tactic; called by ML_UserMatch_Prepare (IDA decompile, 2026-12-30)
+0x1414c1f50	MatchSetup_SetTacticUse	probable	no	(setup, side, place, 14 bytes): stores a player's use to a tactic, 40 places a side (IDA decompile, 2026-12-30)
+0x140b50080	UserPlayerTable_RatingHistory	probable	no	the row of a player in the table of 82 rating histories, one byte for each half year of age from 10 on (IDA decompile, 2026-12-30)
+0x141532d10	MLUser_Training_PastRating	guess	no	rating of a player at an age he has passed, for one without a history; read in part (IDA decompile, 2026-12-30)
+0x140ac6cb0	MLSquadMeter_Find	probable	no	(container, ref): the player's row of the 40, or none (IDA decompile, 2026-12-30)

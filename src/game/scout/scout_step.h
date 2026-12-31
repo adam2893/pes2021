@@ -25,6 +25,9 @@
 
 namespace pes::scout {
 
+// The country that an area of the competitions belongs to (a competition's row, a filter row's value); -1: none.
+int16_t area_country(uint32_t area);
+
 struct ScoutStepInput {
   const ml::MlTables* tables = nullptr;
   const ScoutTables* scout = nullptr;

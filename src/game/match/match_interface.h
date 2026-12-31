@@ -4,11 +4,20 @@
 #include <array>
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <vector>
 
+#include "team/tactics.h"
 #include "competition/match_sim.h"
 
 namespace pes::match {
+
+// Which match of the career this is. The report carries it back, so that it cannot be given to another one.
+struct MatchId {
+  uint32_t record = 0xFFFF;            // number of the match record; a later season uses it again
+  uint32_t date = 0;                   // so the day belongs to it
+  bool operator==(const MatchId&) const = default;
+};
 
 // ---- the setup
 
@@ -29,14 +38,18 @@ struct SetupSide {
   std::array<uint8_t, 11> formation{}; // position code per place (0 GK to 12 CF)
   std::array<int, 40> places{};        // index in `squad` per place, -1 empty: eleven starters, then the bench
   int captain = -1;                    // index in `squad`
-  std::optional<std::array<int, 6>> takers;  // set pieces, index in `squad`; not in the career yet (register row S1E-4)
-  // The tactics (three blocks in the original) have no field: they are not in the career yet (S1E-4). A match uses a fixed plan and says so.
+  std::optional<std::array<int, 6>> takers;  // set pieces, index in `squad`, by the original's role number; -1 nobody
+  pes::team::TacticBlocks tactics{};   // the coach's, as the original holds them (team/tactics.h); block 0 holds `formation` and its places on the pitch
+  std::array<int, 3> joins{-1, -1, -1};  // who joins the attack at set pieces, index in `squad`; -1 nobody
+  pes::team::SupportSettings support;  // what the side does by itself in the match: all 0 for a computer's
 };
 
 struct Setup {
+  MatchId match;
   std::array<SetupSide, 2> sides;      // home, away
   int competition = 0, round = 0;
   pes::competition::TieRules rules;    // legs, extra time, penalties
+  bool extra_time_away_goals = false;  // a level tie goes to the away side when it has scored in extra time (0x144ADC450)
   int hour = -1, minute = -1;          // kick-off; -1: not set
   int stadium = 0;
   bool night = false;
@@ -57,6 +70,18 @@ struct Minute {
   bool operator==(const Minute&) const = default;
 };
 
+// What the match did to a player's body, for the draw the career makes after it (0x14134AA50, the manager's club only). Read on the career's side; which
+// blow sets which mark is the match engine's to say (its last writers: 0x140A23C10, 0x140A23288, 0x140A23380).
+struct Harm {
+  bool injured = false;                // slot +0x1B70: he ended the match hurt
+  int kind = 0;                        // +0x1B74: 3 the lighter kind, he may be fit again the next day
+  // Names of ours, meaning guessed; what each does to the draw is read:
+  bool left_hurt = false;              // +0x1B78
+  bool first_mark = false;             // +0x1B79
+  bool second_mark = false;            // +0x1B81
+  float strain = 0;                    // +0x1B7C: the greater, the likelier an injury without any of the marks
+};
+
 struct ReportPlayer {
   uint32_t player = 0;                 // SetupPlayer::player
   bool played = false;
@@ -66,7 +91,8 @@ struct ReportPlayer {
   int role = 0;                        // the position group the original stores with it
   std::optional<int> energy;           // what is left at the end, 0 to 100
   std::optional<Minute> came_on, went_off;
-  // Cards and injuries: where the original's match keeps them is not known yet; they get their fields when it is (S1b-M1).
+  std::optional<Harm> harm;            // empty: the match does not know, the career then draws no injury
+  // Cards: where the original's match keeps them is not known yet; they get their fields when it is (S1b-M1).
 };
 
 struct ReportGoal {
@@ -79,7 +105,11 @@ struct ReportGoal {
   std::optional<std::array<float, 2>> place;  // where the last touch was, on the pitch
 };
 
+inline constexpr int kReportVersion = 1;  // raised with every change of what a report says; a logged report of another version is refused
+
 struct Report {
+  int version = kReportVersion;
+  MatchId match;                       // Setup::match
   bool finished = true;                // false: broken off. What the original does then is not read; the career refuses such a report
   pes::competition::MatchGoals goals;  // after 90 and 120 minutes, and the penalties
   std::array<std::vector<ReportPlayer>, 2> players;  // at most 17 a side, those of the final eleven first, by place
@@ -88,5 +118,9 @@ struct Report {
   std::optional<std::vector<ReportGoal>> goal_list;
 };
 inline constexpr size_t kReportPlayers = 17;  // places the original's match record has for a side
+
+// Why the career cannot take this report of this match, in words; empty when it can. Everything the setup can tell: the match, the version, who may stand
+// on which side, goals against the score, extra time and penalties against the rules of the tie.
+std::string report_fault(const Setup& setup, const Report& report);
 
 }  // namespace pes::match

@@ -26,8 +26,10 @@ bool contains_ref(const std::vector<uint64_t>& v, uint64_t r) {
   return std::any_of(v.begin(), v.end(), [&](uint64_t x) { return ref_eq(r, x); });
 }
 
+}  // namespace
+
 // FUN_1414CDBE0: the country id a filter row's value names (0xFFFF = none), 25 {value, key} pairs read from the function's immediates.
-int16_t country_of_value(uint32_t key) {
+int16_t area_country(uint32_t key) {
   static constexpr uint32_t kPairs[25][2] = {
       {0xCC, 2},  {0xEC, 4},  {0xD7, 5},  {0xE4, 6},  {0xD0, 3},  {0xE0, 7},  {0xC5, 8},  {0xE6, 9},   {0xEE, 10},
       {0xBE, 0x1B}, {0xE8, 0xF}, {0xE2, 0xE}, {0xCB, 0xC}, {0xE3, 0xB}, {0xED, 0xD}, {0x92, 0x10}, {0x90, 0x11}, {0x93, 0x12},
@@ -36,6 +38,8 @@ int16_t country_of_value(uint32_t key) {
     if (p[1] == key) return int16_t(p[0]);
   return int16_t(0xFFFF);
 }
+
+namespace {
 
 struct Step {
   const ml::World& w;
@@ -111,7 +115,7 @@ struct Step {
         if (r[0] == key) { row = &r; break; }
     if (!row) { rep.issues.push_back("filter row for key " + std::to_string(key) + " not found (the game's lookup returns garbage)"); return false; }
     const uint32_t area = (*row)[1];
-    const int16_t country = country_of_value(area);
+    const int16_t country = area_country(area);
     const uint32_t regions[2] = {(*row)[2], (*row)[3]};
     auto in_regions = [&](uint32_t r) { return regions[0] == r || regions[1] == r; };
     if (p.team0 == kNoTeam) {
@@ -235,7 +239,7 @@ ScoutStepReport scout_step(const ml::World& w, ScoutBlock& block, size_t index, 
   for (size_t sl = 0; sl < 11; ++sl) {
     const uint32_t ri = user->slots[sl];
     const uint64_t ref = ri < user->roster.size() ? native_ref(w, user->roster[ri]) : kInvalidRef;
-    lineup.push_back({ref, user->pos[sl]});
+    lineup.push_back({ref, user->tactics.blocks[0].position(0, sl)});
   }
   std::vector<uint32_t> C;
   auto add_distinct = [&](uint32_t c) {
@@ -443,7 +447,7 @@ void scout_update_ratings(const ml::World& w, const ml::MlTables& t, ScoutBlock&
   };
   std::vector<int> seen;
   for (size_t k = 0; k < 11; ++k) {
-    const int pos = u->pos[k];  // TacticBlock_GetSlotPosition
+    const int pos = u->tactics.blocks[0].position(0, k);  // TacticBlock_GetSlotPosition
     if (pos == 13) continue;
     const int i = slots[k];
     if (i < 0 || size_t(i) >= u->roster.size() || u->roster[size_t(i)] >= w.players.size()) continue;

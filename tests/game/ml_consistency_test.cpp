@@ -15,12 +15,15 @@
 #include <optional>
 #include <set>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 #include "ml/calendar.h"
+#include "ml/match_exchange.h"
+#include "ml/played_match.h"
 #include "ml/season_build.h"
 
 using namespace pes::ml;
@@ -61,6 +64,10 @@ struct Stat { int pairs = 0, equal = 0; long total = 0; std::string first; };
 static std::map<std::string, Stat> g_stat;
 struct Pair { int probe; int a, b; bool narrow = false; };  // narrow: only the event outputs named in replay() are checked
 
+// "played" as the argument: the manager's matches go in as reports of a match (MlOptions::play_match, ml/played_match.h) instead of being marked as recorded.
+static bool g_played = false;
+static int g_reports = 0, g_no_result = 0;
+static int g_marked = 0;  // his matches marked as recorded, the other way
 static void note(const std::string& field, long mis, const std::string& ex, const Pair& p) {
   Stat& s = g_stat[field + " p" + std::to_string(p.probe)];
   ++s.pairs;
@@ -901,8 +908,8 @@ static bool replay(const MlTables& tab, const std::string& dir, const Pair& p) {
   std::map<uint32_t, const Match*> fm;
   for (const auto& m : F.matches) fm[m.record] = &m;
   for (auto& m : w.matches)
-    if (!m.recorded && (m.home == w.user_team()->handle || m.away == w.user_team()->handle))
-      if (auto it = fm.find(m.record); it != fm.end() && it->second->recorded) { m.recorded = true; m.fin_done = false; m.goals = it->second->goals; m.lineup[0] = it->second->lineup[0]; m.lineup[1] = it->second->lineup[1]; }
+    if ((!g_played || p.narrow) && !m.recorded && (m.home == w.user_team()->handle || m.away == w.user_team()->handle))
+      if (auto it = fm.find(m.record); it != fm.end() && it->second->recorded) { ++g_marked; m.recorded = true; m.fin_done = false; m.goals = it->second->goals; m.lineup[0] = it->second->lineup[0]; m.lineup[1] = it->second->lineup[1]; }
   w.finance.attendance = 35361;
   pes::competition::Xorshift128 rng;
   rng.s = {123456789u, 362436069u, 521288629u, 88675123u};
@@ -936,6 +943,19 @@ static bool replay(const MlTables& tab, const std::string& dir, const Pair& p) {
     MlOptions opt;
     opt.user_match_morale = !std::getenv("PES_NOMORALE");
     opt.world_cup_state = wc_state;
+    // Not in the narrow pair: over its hundred days the game's manager signed players the model does not have, and they stand in his reports.
+    if (const Match* today = g_played && !p.narrow ? match_of_today(w) : nullptr) {
+      const auto it = fm.find(today->record);
+      if (it == fm.end() || !it->second->recorded || it->second->date != today->date) ++g_no_result;  // erased by the season switch: skipped as in the other run
+      else
+        opt.play_match = [&fm](const pes::match::Setup& s) {
+          const Match& recorded = *fm.at(s.match.record);
+          pes::match::Report r = match_report(recorded);
+          r.goals = recorded.goals;  // a capture's record is loaded without Match::home_goals
+          ++g_reports;
+          return r;
+        };
+    }
     const int64_t nx = next_stop_day(w, tab.competitions, day_number(w.date));
     if (nx == 0 || nx > day_number(F.date)) { opt.stop_date = F.date; forced = true; }
     DayReport rep;
@@ -1087,7 +1107,8 @@ static int stop_rule(World w, const MlTables& tab, const std::string& log, std::
   return n;
 }
 
-int main() {
+int main(int argc, char** argv) {
+  g_played = argc > 1 && std::string(argv[1]) == "played";
   synthetic();
   const char* data = std::getenv("PES_DATA");
   const char* priv = std::getenv("PES_PRIVATE");
@@ -1123,6 +1144,11 @@ int main() {
   for (const Pair& p : pairs)
     if (!only || (std::string(",") + only + ",").find("," + std::to_string(p.probe) + ":" + std::to_string(p.a) + ",") != std::string::npos) done += replay(tab, dir, p);
   std::printf("%d of %zu pairs replayed\n", done, pairs.size());
+  if (!g_played) std::printf("%d matches of the manager marked as recorded\n", g_marked);
+  if (g_played) {
+    std::printf("%d matches of the manager went in as reports, %d have no result in the game's records\n", g_reports, g_no_result);
+    CHECK(only || g_reports == 29);  // every result with a captured day before and after it: probes 43 (10), 44 (4), 45 (13), 47 (2)
+  }
   // Regression floor (the model's current state; the remaining drifts are random draws or unmodelled transfers, see the
   // table PES_DRIFT=1 prints). `all` = every replayed pair equal, else at least `min` pairs.
   if (!std::getenv("PES_ONLY")) {

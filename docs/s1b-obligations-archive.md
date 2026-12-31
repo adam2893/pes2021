@@ -22,11 +22,17 @@ Checked against the code and the closing reports on 2026-12-26 (S1b, T7, S1c, S1
 | Session 133: unported routines in the August-gated part of the day | awards: S1E-8, done; the transfer-deal scan came with T7; the messages with S1d |
 | Session 130: slot lookup, session 127: no rebuild procedure for the PS4 reference databases | merged; the second is a note on tools, register section 7 |
 | Session 145: which power function the game's player value calls | register row S1-A4 |
+| UI-D1 (scale of layout positions) | done in stage UI-1 on 2026-12-28: twentieths of a pixel, proved on three screens (`docs/ui-study-2026-12-28.md` section 9) |
+| UI-P7 (lower part of the main menu cannot be reached; user, play test of 2026-12-29) | done in stage UI-2 on 2026-12-29: reached and left as in the original, 546 of 546 pieces equal to a capture (FINDINGS "below the main menu") |
+| PH-8 (a dialog in place of the staff's letter on the last day of the transfer window) | done in stage UI-4 on 2026-12-31: the original's letter with its clock, equal to a capture (FINDINGS, "the letter on the last day of the transfer window") |
+| UI-P3 (text too wide for its box) | done in stage UI-3 on 2026-12-29: broken into lines and narrowed by the original's rules, equal to captures of the mailbox, headlines and the player's pages (FINDINGS "how lines are broken", `UIText_Squeeze`). What remains, letters that are pictures and languages without blanks, is in UI-P14 |
+| UI-P2 (other colour themes of the main menu) | settled in stage UI-3 on 2026-12-29: they are set only after the online news were fetched (FINDINGS, "the original's keys in menus, and when the main menu changes its colours"); offline the first theme is the original's behaviour |
 | S1-A1 morale of the manager's squad, S1-A2 monthly settlement and the days a career stops at, S1-A3 the two exhibition sides (register rows until 2026-12-27) | done with S2 package E, approved 2026-12-27 (`docs/s2e-approval.md`, references ag9, fd10, ia2ag9, mp3). Two rests have rows of their own: S1-A7 and S1-A8 |
 | Section A: integrated verification, calendar correction, renewals, wage terms, row 33, `spec_transfersteps` | done |
 | Section A: management lifecycle | done with S1e; what stays is S1E-6 |
 | Section A: physical saves, restart, migration; load in a running program against load after a restart | done with S2 package A (2026-12-26, FINDINGS "S2 package A"): rows HOST-2 and HOST-4 closed; limits S2-L1 to S2-L3 in the register |
 | HOST-1 (creating a career in the program), HOST-3 (the message when a scene waits and nothing can be saved) | done with S2 package B (2026-12-26, FINDINGS "S2 package B"); open rests are the rows S2-B, S2-B-1 to S2-B-3 in the register |
+| S2-P3 (the finance screen's notices: prize, match bonus, a gate raised by star players) | done with stage UI-4, step 5 (2026-12-30, FINDINGS "the club's money"): the career keeps the notice, "Budget Report" shows it; the game itself only ever uses one of its two places |
 | S2-B (a career played by typed commands), S2-P1 (the scripted manager's offers), S2-P2 (gate receipts) (register rows until 2026-12-27) | done with S2: package B accepted by the project owner after the play test and the check of the corrected program (`docs/playtests.md`); the other two approved the same day (`docs/s2-gate-approval.md`, references ag10, fd11, ia2ag10, mp4). Rests with rows of their own: RV-4, RV-5, S2-P3 |
 | Section A: idle-user invariants and the D2b gates | explained in session 145; the counters of the user's matches are part of S1b-M1 |
 | Section B, items 1 to 8 | done or carried: settings S131-3 (UI) and S131-4 (ME); "decisions pending" of 2026-12-07 were taken with T7; the PS4 cross-checks T7-A8-1-V1, V5-1-V2 and A1-V2 are optional and in register section 7 |
@@ -476,3 +482,9 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
   renewal table, agents' layers) and `save_session` (everything). Every new World field: `world_state.h` (hash, size guards), the
   loader, `world_save.cpp` (field saved, `kWorldSaveVersion` raised).
 - Not in the World yet: the Agent club plans, the national-team job (+0x1798AB4), user training entry bytes +8..+0x15, the record word at +0x1676324 + 0x186A4 and the second table at +0x72B24.
+
+## UI-4 (2026-12-31)
+
+| Row | What it was | Limit while open |
+|---|---|---|
+| **UI-P20** | **What the save has no place for** (2026-12-30; **display**): "explained once" of Skip Match, and what the manager has seen (marks of something new). Next save version, **UI-4** | the explanation comes again in each opening; no marks | **Closed 2026-12-31:** the explanations are kept since save version 47; the marks of something new are in UI-P11.

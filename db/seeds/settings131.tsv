@@ -7,7 +7,7 @@
 0x141568540	Finance_WageDisplayLabelId	probable	no	dword_14298A488[+0x178948C]: the annual / weekly label message id
 0x141567760	Finance_FormatMoney	probable	no	formats a converted amount: sign, digits (0x141512540), currency symbol by +0x17893F8 (dword_143509808), index 5 special; callers UI and 0x141567C00/C50
 0x141567c00	Finance_FormatMoneyDisplay	probable	no	0x141565F50 (currency conversion) then Finance_FormatMoney(..., 1, 1, 0)
-0x141567c50	Finance_FormatMoneyDisplaySigned	guess	no	as 0x141567C00 with the last argument 1 (sign handling)
+0x141567c50	Finance_FormatMoneyDisplaySigned	probable	no	as 0x141567C00 with the last argument 1: the sign is always written, before the number; captures of the money pages (stage UI-4)
 0x141565f50	Finance_ToDisplayCurrency	probable	no	stub of the relocated ordinary body 0x144AF2120 (eligible): internal x 12500 Yen / 100 Euro / 110 Dollars / 90 Pounds / 430 Real by +0x17893F8, 0 stays 0, negative unclamped, cap 999,999,900,000, minimum the rate (XOR-encoded constants in .impdata, decoded statically); PS4 0x1B44420 same rates, no minimum
 # pc_addr	name	confidence	reviewed	evidence (session 131: ML_DayDriver's tracker step and August-start gate; Windows decompile + asm)
 0x140f04c60	UserClubTracker_AcceptRenewals_Thunk	confirmed	no	thunk: jmp UserClubTracker_AcceptRenewals 0x140F04540; called only from MLDay_TrackerComponentsStep after UserClubTracker_SweepWakeDate

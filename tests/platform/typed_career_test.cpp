@@ -8,12 +8,15 @@
 #include <string>
 
 #include "audit_script.h"
+#include "match/stand_in.h"
 #include "ml/career.h"
 #include "ml/career_view.h"
 #include "ml/date.h"
+#include "ml/going_on.h"
 #include "ml/manager_offers.h"
 #include "ml/manager_posts.h"
 #include "ml/scenes.h"
+#include "ml/training_view.h"
 #include "ml/user_commands.h"
 #include "ml/user_offer.h"
 #include "ml/user_precheck.h"
@@ -57,6 +60,7 @@ struct Manager {
     const ValidatedCommand v = run_validated_command(c.world, t, u, nullptr, &c.rng);
     const bool done = v.kind == ValidatedCommand::Kind::Validated && v.report.result == CommandResult::Done;
     note(text, done);
+    if (done && settles(u.id)) take_budget_change(c.world);   // the program tells it
     if (done) ran(u.id);
     return done;
   }
@@ -202,8 +206,9 @@ struct Manager {
       u.player_id = w.players[u.player].id30;
       std::string text = "renew " + std::to_string(u.player);
       if (k == 1) {
-        u.renewal = UserCommand::RenewalTerms{w.players[u.player].wage * 2, {10, 20, 0, 0}};
-        text += " salary=" + std::to_string(int64_t(u.renewal->wage) * 100) + " appearance=1000 win=2000";
+        u.wage = w.players[u.player].wage * 2;
+        u.options = {{10, 20, 0, 0}};
+        text += " salary=" + std::to_string(int64_t(*u.wage) * 100) + " appearance=1000 win=2000";
       }
       command(text, u);
     }
@@ -217,9 +222,15 @@ struct Manager {
     std::string text = "list " + std::to_string(listed) + " " + kLists[months % 4];
     typed.type(w, text);
     note(text, set_player_listing(w, listed, b).result == CommandResult::Done);
-    text = "skill " + std::to_string(listed) + " " + (months % 5 == 4 ? "off" : std::to_string(60 + months));
+    // The first skill from the month's on that somebody of the club can learn, and he who can.
+    const auto& skills = t.development.dev.skill_ids;
+    uint32_t pupil = listed;
+    int learnt = kNoSkill;
+    for (size_t i = 0; i < skills.size() && learnt == kNoSkill && months % 5 != 4; ++i)
+      if (const auto able = view::skill_candidates(w, t.development, (size_t(months) + i) % skills.size()); !able.empty()) pupil = able.front(), learnt = skills[(size_t(months) + i) % skills.size()];
+    text = "skill " + std::to_string(pupil) + " " + (learnt == kNoSkill ? "off" : std::to_string(learnt));
     typed.type(w, text);
-    note(text, set_skill_training(w, listed, months % 5 == 4 ? kNoSkill : 60 + months));
+    note(text, set_skill_training(w, pupil, learnt));
     int kind = months % 22;
     while (!training_kind_allowed(w, listed, kind, t.development.training)) kind = (kind + 1) % 22;
     text = "train " + std::to_string(listed) + " " + std::to_string(kind);
@@ -288,6 +299,7 @@ int main(int argc, char** argv) {
   one.c.world = built.world;
   one.c.rng.s = built.rng.s;
   one.c.alt = pes::competition::XorshiftAlt::from_seed(kSecondSeed);
+  one.c.play_match = [&](const pes::match::Setup& x) { return pes::match::stand_in_match(x, one.t.development.rating); };  // as the program has it
   career_loaded(one.c.world, one.t, played_options(one.c));
 
   ia2::ScriptState st;
@@ -304,8 +316,13 @@ int main(int argc, char** argv) {
     one.posts();
     one.typed.check(one.c.world, one.c.rng, one.c.alt);
     ++stops;
+    if (before_going_on(one.c.world, one.t, GoingOn::hour)) {   // only sales that nobody can refuse; the command answers the other questions itself
+      one.note("forced", accept_forced_sales(one.c.world, one.t, one.c.rng));
+      one.typed.accepts_sales();
+    }
     if (career_next(one.c, one.t, kFar).steps == 0) { std::printf("the career stands still\n"); return 1; }
     one.look();
+    if (!stops_for_manager(one.c.world, one.c.world.date)) { std::printf("the career stops on %08x, a day that is not his\n", one.c.world.date); return 1; }
   }
   std::printf("typed career: %d stops to %02u.%02u.%u\n", stops, one.c.world.date >> 24, one.c.world.date >> 16 & 0xFF, one.c.world.date & 0xFFFF);
   for (const auto& [word, n] : one.count) std::printf("  %-10s %4d done %4d refused\n", word.c_str(), n.first, n.second);

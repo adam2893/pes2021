@@ -48,6 +48,10 @@ void clear_finance(World::Finance& f, uint32_t date) {  // 0x140EF6AF0; the last
   f.expense = 0;
   f.entries.assign(300, {});
   f.ledger.clear();
+  f.clear_severances();
+  f.merchandise.clear();
+  f.settled.items = {};
+  f.settled.expense = 0;
   for (auto& p : f.pending) p = {};
   f.season_date = date;
   f.attendance = 0, f.step_add = 0, f.month_settled = false, f.month_income = f.month_wages = 0;  // the port's own notes on the last step
@@ -120,7 +124,7 @@ void set_up_club(World& w, const MlTables& t, Team& club, uint32_t date, Xorshif
   create_setup_entries(w, t, status_dates, issues);
   std::vector<bool> icon;
   for (const auto& d : w.dev) icon.push_back(d.phase == 0x12);
-  w.squad_meter = creation_squad_meter(w, t, icon, club.pos);
+  w.squad_meter = creation_squad_meter(w, t, icon, club.tactics.positions());
 
   if (w.scout) {  // no scout is at work until he sends one
     *w.scout = {};

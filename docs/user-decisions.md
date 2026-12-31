@@ -2,6 +2,81 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 149, **UI-5 merged and closed, UI-6 begins** (2026-12-31, user; a pasted text beginning "The UI-5 manual playtest is complete"):
+  - All ten tasks of the play test passed, nothing unexpected. Merge into master, push to the private GitHub repository, public status page and formal closing approved, **on condition that the full pass is green**.
+  - The explanation of the first visit and "Help" go to UI-6 (UI-P27).
+  - The remaining fidelity gaps stay registered by name: team spirit (UI-P26), a player's tactic pages (UI-P16, S1b-M4), club colours of the moving figures (UI-P28), marking an opponent (UI-P29).
+  - UI-6 begins at once, without another word.
+- Session 149, **local storage, and one relocated function** (2026-12-31, user; a pasted text beginning "All three requested actions are approved"):
+  - Large files of `private-reference/` share disk blocks with their LFS objects as independent APFS clones, never as links; repeated after each complete daily backup with safeguards. `me/port-c/`, `me/tools/` and files in use are left out. Three old build folders and the PS4 Ghidra copy deleted after a check for unique content.
+  - `lfs.pruneremotetocheck` is `gitea`. **No pruning and no remote-only storage** until the backup of the Gitea server is reliable (`docs/storage-plan.md`).
+  - Reading the relocated function 0x144ADE780 (contents of the 22 formation presets) is approved; the approval covers that function only.
+- Session 149, **UI-4 merged and closed, UI-5 begins** (2026-12-31, user; a pasted text beginning "The UI-4 playtest is complete"):
+  - Tasks 1 to 9 of the play test passed; task 10 (the question before a sale nobody can refuse) was not met and **stays registered as unverified by hand** (UI-P25).
+  - The four leftovers go to UI-6: UI-P14, UI-P17, UI-P19 and the rest of UI-P12.
+  - **S1b-M4, S1b-M6 and S1b-M7 join S1b-M2 and S1b-M3 in the next planned migration of the reference careers.** Their results still need the user's approval.
+  - Merge, push to the private GitHub repository, public status page and formal closing approved, subject to the usual checks after a merge. All open fidelity obligations and unverified behaviour stay in the register.
+  - UI-5 begins at once; work goes on through the approved roadmap under the existing standards.
+- Session 149, **UI-3 merged, UI-4 begins with the calendar** (2026-12-30, user; "yes" to the assistant's question after the play test):
+  - Merge of `ui-3` into master, push to the private GitHub repository and update of the public status page approved. The missing calendar (UI-P23) is the first item of UI-4 and did not hold up the merge.
+  - Not decided: whether S1b-M4 joins the next migration of the references; the review of the pace and the place of the audio milestone.
+- Session 149, **values missing in UI-3 are registered and classified while the play test is pending** (2026-12-30, user; "ok" to the assistant's comment on a draft text):
+  - Each missing value has a row of its own and is marked as display or mechanic by static reading. A value the career does not have is looked up in the original, never invented for display. A mechanic that changes the reference careers goes through the usual migration and approval.
+  - The lost key presses stay unresolved (UI-P21); the unread rule about tables of scorers stays closed (UI-P22). No change of the code or of the play test build meanwhile; **no merge of `ui-3` before the user's play test and word.**
+- Session 149, **UI-2 merged and closed, UI-3 started** (2026-12-29, user; a pasted text beginning "Approved. Merge ui-2 into master"):
+  - Merge of `ui-2` into master, push, public status page and formal closing approved. After the merge the inputs are compared; the full pass is repeated if they differ.
+  - Passed: play tests with the keyboard, with an emulated controller, "Featured Players", the background, the tactics view of S1E-4. **A real controller stays open and is kept apart from the emulated one** (UI-P8).
+  - **Presentation means timing and sound too, not only still pictures** (second pasted text of the same day, beginning "Please explicitly register original audio reproduction"): transition animations are resolved in UI-6 (UI-P10); sound becomes a milestone of its own, AU: menu sounds, music, commentary, crowd and sounds of play from the user's own files (UI-P9). Neither begins now, and neither delays UI-3.
+  - The steady button (R2) in a dribble stays with the match-engine session.
+  - UI-3 goes on under the approved roadmap: fidelity to the original, independence from the renderer, the same careers, all verification rules. Heavy runs are agreed with the match-engine session. A report follows at the next meaningful checkpoint: progress, remaining work, dependencies found.
+- Session 149, **SDL3 GPU is the renderer (UI-R1 decided)** (2026-12-29, user; a pasted text beginning "I approve SDL3 GPU as the primary renderer", then "Approved, with your correction and three clarifications"):
+  - Behind a narrow interface of our own that names no library. Metal on macOS; Vulkan is the *initial preferred* backend on Windows (tested on one graphics card only).
+  - (1) No SDL GPU types, handles, shader formats or backend assumptions in the career, the match, the interface or the general scene description; **a test checks it**. (2) Resources, materials, shader preparation, geometry and passes are described so that a renderer written directly for Metal, Vulkan or Direct3D 12 could be added without rewriting the game. (3) Not limited to what SDL offers; its missing access to the graphics device is recorded as a significant limit of the architecture. (4) Own backends or a kept-up extension of SDL stay possible; none is built now and SDL is not forked. (5) The original's look first; modern extras are separate and optional. (6) Open graphics matters are obligations, **each with a stage that must resolve it**; confirmed hardware differences and likely explanations stay apart. (7) The bgfx programs, measurements and findings are kept, so that the choice can be looked at again. (8) No elaborate framework for things that may come.
+  - Clarified: UI-2 builds only what menus need (triangles, textures, masks, targets, loading shaders); materials, geometry and passes are a rule for the design until 3D work starts.
+  - Correction accepted: the cause of the shader differences on the M1 is **open** (UI-R3). An earlier wording of the paper named the graphics card as the cause; the test does not show that.
+  - The menus' use of memory is looked into during UI-2. Exact versions, build instructions and comparison programs are kept (`src/tools/ui_trial/README.md`); large outputs need not be, when they can be made again.
+  - UI-2 goes on: real window, the original main menu, keyboard and controller, scaling, acceptance tests. The software drawer stays the independent reference. No graphics work beyond UI-2. The play tests of UI-1 and S1E-4 are still outstanding.
+- Session 149, **UI-1 and S1E-4 merged, comparison of the renderers extended** (2026-12-29, user; two pasted texts beginning "I approve merging s1e4" and "I approve all four changes"):
+  - Merge of `s1e4` into master, push and public dashboard approved. **The user's play tests of UI-1 and S1E-4 are outstanding and are not recorded as passed before the user has done them.**
+  - Saves from before version 40: the set-piece takers cannot be restored; registered as a limit of the migration (S1E-4b). No larger attempt without approval.
+  - Bytes the original never sets are kept apart from tactics data in every statement about equal bytes. The unknown byte of the season, cut texts and the missing blur are obligations of their own with a stage each (S1E-4a, UI-P3, UI-P4).
+  - **UI-R1 stays open.** The existing comparison is extended, not repeated: time and memory on the machines at hand, several of the original's shaders really drawing, compressed textures, stencil, drawing into textures, effects over the whole picture; and whether HDR, upscaling, ray tracing and frame generation could be added through the graphics system below the library. None of these is built now. Measured, documented, untested and assumed stay apart; machines that are not here need no test. No renderer without the user's approval.
+  - All fidelity obligations stay, S1b-M2 and S1b-M3 tied to the next migration of the references.
+- Session 149, **interface roadmap and S1E-4 plan approved** (2026-12-28, user; a pasted text beginning "I approve the seven-stage interface roadmap", with the assistant's four clarifications, then "yes"):
+  - Order: UI-1, S1E-4, UI-2, UI-3, review, UI-4 to UI-7. Merge of `ui-study` into master, push and public dashboard approved; UI-1 starts after it. No scope beyond the roadmap.
+  - **UI-1:** screens are built from the original files; no captured pictures and no positions by hand. Pixel differences are measured, the captures stay as independent references. Clarified: positions within 1 pixel; the picture need not be identical (edge smoothing, pulsing, blur), every difference is reported with its cause or as unknown. The user's test is a short look side by side.
+  - **UI-2:** bounded comparison of bgfx and SDL3 GPU on evidence for Windows, Linux, macOS, iOS, Android and Steam Deck; what was tested and what is only documented stay apart. No renderer without the user's approval.
+  - **S1E-4:** all 160 bytes of each tactics block are kept, unread options without an invented meaning. Deterministic step from save version 39 to 40, reconstructed values documented and labelled, save and reload verified. Career results of the references stay unchanged (the save files themselves change with the version); a difference stops the integration until the user approves.
+  - **After UI-3:** the remaining hours are estimated again from the measured pace. Screens are counted as fully working, partly supported, placeholder or unsupported; a documented omission is not finished functionality.
+  - Interface, renderer, career and match engine stay apart; no rule twice, no platform assumption in the interface. All fidelity obligations stay, S1b-M2 and S1b-M3 included.
+  - Every stage hands over evidence, automated results, a play test, open limits and a proposal for the merge.
+- Session 149, **interface and graphics study started, S1E-4 brought forward** (2026-12-28, user; a pasted text beginning "Proceed with the approved three-hour interface and graphics format study."):
+  - Three hours at most. Interface, drawing and simulation stay logically apart; no early commitment to a renderer or platform.
+  - S1E-4 (tactics and set-piece takers) is planned beside the interface work, without touching the match engine's use of the emulator.
+  - The two faults of simulated careers (S1b-M2, S1b-M3) stay tied to the next migration of the references.
+  - No wider scope and no major interface work before the user has reviewed the study and its roadmap.
+- Session 149, **MD1 merged and closed** (2026-12-28, user; a pasted text beginning "I approve merging md1-view"): merge of `md1-view` into master, push, public status page and formal closing approved.
+  - The closing accepts the interface between career and match and its present integration, **not** a complete or faithful simulation of a match.
+  - Stay explicitly tracked: the stand-in must be replaced by the match engine (PH-1); training progress and injured starters in simulated careers are fidelity defects with mandatory repair at the next migration of the references (S1b-M2, S1b-M3); runtime-confirmed and static findings stay apart (RV-6, RV-7); how true single players feel is unassessed until animations and the play around them exist (ME-P1).
+  - No unplanned scope after it.
+- Session 149, **test of the match view accepted** (2026-12-28, user: "i accept"): after the repair of the missing height. Whether players feel like those of PES 2021 waits for a view with animations. The full verification, the merges and the formal closing of MD1 stay open.
+- Match-engine session, **slice B merged with open points** (2026-12-28, user; a pasted text beginning "I approve merging Slice B", with the assistant's five adjustments, then "ok"): integration and further work are approved, not every fidelity criterion. Open: planted faults, five-second target, right stick, the foot at the ball (required in slice C), the user's own test. Decisions 63 to 68 in `docs/me/README.md`. MD1 and md1-view each need an approval of their own.
+- Session 149, **injured starter in simulated careers put off, content of the next migration of the references fixed** (2026-12-27, user; a pasted text beginning "Approved. Defer the simulated-career injured-starter repair"):
+  - S1b-M3 waits for the next migration of the references, together with the training counters (S1b-M2). **Both stay tracked fidelity defects, not accepted approximations.** That migration must contain both and verify what follows from them (list in `docs/s1b-obligations.md`, end of section 4).
+  - Two kinds of evidence stay apart: that no injured player starts (agrees with captures), and who replaces him (not confirmed by captures; RV-6).
+  - Go on with `md1-view`: merge, documents, full verification of the joined branch. The user then plays the 15-minute test of the view on the joined build.
+  - MD1's formal closing and every merge to master wait for those results and the user's final approval.
+- Session 149, **play test of MD1 passed** (2026-12-27, user; a pasted text beginning "MD1 manual playtesting is complete."):
+  - All seven tasks passed at the level of integration; the part of MD1's acceptance played by hand is approved. The other technical gates are not waived.
+  - The observations are compared with the original and classed (fault, as in the original, presentation). Exact numbers of finance, morale, stamina and growth are not shown by the test: the checks against recordings and references stay as they are.
+  - The gaps put off earlier stay put off (training after simulated matches, the eleven by hand). MD1 gets no wider scope.
+  - Next: the match engine's test view and the full verification, then the request for the formal closing of MD1.
+- Session 149, **three decisions on MD1, closing conditions** (2026-12-27, user; a pasted text beginning "I approve all three decisions."):
+  - **References mp5:** `every` and `every7` from the full pass s153a, `dism` and `dism3` unchanged from mp4. mp4 stays. The repair of the national team's default line-up and its evidence are documented (FINDINGS "His national team had eleven goalkeepers", `REFERENCE_PROVENANCE.md`).
+  - **Training counters after simulated matches** wait for the next change of the references that is due anyway. They stay in the register as a known fidelity gap (S1b-M2); the training system is not called complete.
+  - **Choosing the eleven by hand** waits until the original's match-plan screen is investigated in the UI stage (UI-L1).
+  - The 29 matches verified against recordings and the rules known from the code only are kept apart in every document.
+  - The user now does the play test. **MD1 is closed only when** the user has accepted the play test, the match engine's test view (part 6) is complete, and all agreed gates of integration and verification have passed.
 - Session 149, **gate receipts approved, S2 to be closed when green, then MD1** (2026-12-27, user; a pasted text beginning "Approved."):
   - The results of pass s151a become the references ag10, fd11, ia2ag10 and mp4, with `dism3` in place of `dism7`. All earlier references and the evidence of the dismissals stay.
   - Gate receipts of a full ground (confirmed at runtime) and of a ground that is not full (static) are kept apart in the documents (register RV-5).

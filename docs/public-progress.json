@@ -1,16 +1,16 @@
 {
   "schema": 3,
-  "reviewed_at": "2026-12-27",
-  "focus": "First match day end to end (MD1). The architecture stage (S2) is closed since 27 December 2026: a career is created and played by typed commands, saved and carried on; the project owner has played seven months of one and checked the corrected program; the approximations of that stage follow the original's rules, home matches bring money, and the structure for menus and match engine stands. Next, a career hands both teams to a match on a match day and takes the result back into table, news, fitness and finances. The match itself is a clearly marked stand-in at first.",
+  "reviewed_at": "2026-12-31",
+  "focus": "The manager's game plan is now made on the original's own screens on the Mac: the eleven by exchanging or dragging, a formation for each phase, instructions, captain and set-piece takers, automatic choices and stored plans. All of it is built from the player's own game files. Next are the remaining screens, dialogs and movements. Beside it the match engine goes on with an opponent on the pitch.",
   "areas": [
     {
       "name": "Standard career creation",
       "status": "exact",
       "text": "Constructed from original files without captured-state dependencies, including the Master League general settings the simulation reads (with the game's defaults); verification is scoped to tested careers.",
       "why": "The constructor reads original game data and creation settings rather than loading a captured career as its starting state. Reference comparisons establish that the tested initial careers reproduce the expected state. The label applies to those constructor paths, not every possible modded database or rare creation branch.",
-      "implemented": "A new career is built from the original game files and creation settings, without loading a captured career.",
+      "implemented": "A new career is built from the original game files and creation settings, without loading a captured career. Since 28 December 2026 this includes every coach's tactics (positions, places and all settings, whose meaning is still unread) and the six set-piece takers of each team.",
       "static": "The constructor follows the game's creation code and default settings, read from the executable.",
-      "runtime": "Tested reference careers reproduce the game's initial state; fresh-career audits with save and resume run on every integration.",
+      "runtime": "Tested reference careers reproduce the game's initial state; fresh-career audits with save and resume run on every integration. Tactics equal a recorded new career for all 659 teams, set-piece takers for all 555 clubs and 102 nations.",
       "uncertainties": "Rare creation branches and modded databases outside the tested careers.",
       "blocked": "",
       "next": "None scheduled; open branches are tracked as obligations.",
@@ -19,7 +19,7 @@
         "regression",
         "resume"
       ],
-      "reviewed_at": "2026-12-20"
+      "reviewed_at": "2026-12-28"
     },
     {
       "name": "Original Lineup career creation",
@@ -79,9 +79,9 @@
     {
       "name": "National squads and captains",
       "status": "exact",
-      "text": "National squads and their captains match recorded careers, both at the start of a career and on the call-up days during it.",
+      "text": "National squads, their captains and set-piece takers match recorded careers at the start of a career; squads and captains also on the call-up days during it.",
       "why": "The squads of a new career match tested reference careers. On ten recorded call-up days every national squad, line-up and captain agrees with the game. The exact label covers these; the rules for the special years of big tournaments follow the game's code only.",
-      "implemented": "Squad and captain selection at the start and on the six call-up days of a year, the manager's own national team, and its yearly friendlies.",
+      "implemented": "Squad and captain selection at the start and on the six call-up days of a year, the manager's own national team, and its yearly friendlies. Repaired on 27 December 2026: a national team the manager took in a career of our own fielded eleven goalkeepers, because he brought an empty line-up along; he now brings the one the original gives him.",
       "static": "Selection, call-up days and the special rules of tournament years follow the game's code.",
       "runtime": "Tested reference careers and ten recorded call-up days match, among them six with a manager who has a national team.",
       "uncertainties": "Call-ups in the special years; the manager's own changes to his national squad need the original menus.",
@@ -90,23 +90,24 @@
       "verification": [
         "runtime"
       ],
-      "reviewed_at": "2026-12-26"
+      "reviewed_at": "2026-12-28"
     },
     {
       "name": "Original menu runtime",
       "status": "mixed",
-      "text": "Menu animation and font formats are decoded and a first background renders from original resources; menu layout at rest, text binding and navigation are not implemented.",
-      "why": "Original animation and font resources can be decoded and an initial background rendered. This demonstrates resource handling, not a complete menu engine. Layout, dynamic text binding, input and navigation remain unfinished.",
-      "implemented": "Menu animation and font formats are decoded; a first background renders from the user's original resources.",
-      "static": "Menu animation and font formats are decoded from the original files.",
-      "runtime": "Not applicable yet: resource decoding is checked against the original files; no menu behaviour is compared with the running game.",
-      "uncertainties": "Menu layout at rest, text binding, input and navigation.",
+      "text": "Original menu screens are built from the player's own files, drawn by the graphics card and operated with keyboard or controller. The career's screens from loading to saving work, and so do 26 screens for running the club.",
+      "why": "The rules for placing the parts of a screen, for text and for moving between choices are reconstructed and compared with 94 pictures of the running original. Counted strictly, 10 of the 26 club screens are complete and 16 lack something. The game plan, some dialogs, the movements between pages and all sound are still missing.",
+      "implemented": "Layouts, plates, pictures, fonts, texts, masks and movements; the main menu; a career's menu with mail, schedule, tables, squad and results; negotiations, search, scouting, training, money, the manager's record and offers, player status, team roles, shirt numbers and club performance; the staff's explanations and the questions before time goes on.",
+      "static": "Formats and rules read from the original files and program.",
+      "runtime": "The parts of 94 recorded pictures have their counterparts in ours within one pixel, apart from named exceptions. A transfer window played by buttons gave exactly the same career as the same steps typed as commands, at 58 of 58 points.",
+      "uncertainties": "Pages nobody recorded, such as the offers of national teams; Japanese and Chinese line breaks; blur and outlines; windows of another shape than 16:9; a real controller.",
       "blocked": "",
-      "next": "Scheduled after the simulation stages (UI stage).",
+      "next": "The game plan: formations, tactics and the choice of the eleven.",
       "verification": [
+        "runtime",
         "static"
       ],
-      "reviewed_at": "2026-12-26"
+      "reviewed_at": "2026-12-30"
     },
     {
       "name": "Match results for computer teams",
@@ -130,7 +131,7 @@
       "status": "mixed",
       "text": "Core condition rules match recorded checks, and the squad's morale now follows the original's rules after matches and at the end of a month.",
       "why": "Stamina, form, injury countdowns and fatigue-related injury rolls have strong reference agreement, including 20,329 of 20,329 condition levels in the recorded off-season checks. The squad's morale is right within one point in 99 of 99 compared pairs of recorded days. The order of its random draws after the manager's own match belongs to the match engine and is still ours, so the combined subsystem stays mixed.",
-      "implemented": "Stamina, form, injury countdowns, fatigue injuries and the squad's morale.",
+      "implemented": "Stamina, form, injury countdowns, fatigue injuries and the squad's morale. After a match through the match interface stamina is lost by the minutes played, and injuries follow the original's draw when the match reports a blow (the stand-in reports none).",
       "static": "Stamina, form, injury countdown, fatigue injury and morale rules are read from the executable.",
       "runtime": "20,329 of 20,329 condition levels matched in the recorded off-season checks.",
       "uncertainties": "The order of the morale draws after the manager's own match is ours until the match engine brings its own.",
@@ -140,7 +141,7 @@
         "runtime",
         "regression"
       ],
-      "reviewed_at": "2026-12-26"
+      "reviewed_at": "2026-12-27"
     },
     {
       "name": "Competition calendar",
@@ -169,14 +170,14 @@
       "implemented": "Loan returns, renewals, youth intake, development at the season switch and on 1 January, retirement replacement.",
       "static": "Loan returns, renewals and their processing order, youth intake, development and retirement replacement follow the game's code.",
       "runtime": "16,646 of 16,668 players fit the January development rule; 775 of 775 retirements identified at a recorded season switch. With the original transfer search on, 17,165 of 17,719 contract renewal decisions at four recorded season switches equal the game's.",
-      "uncertainties": "Which players choose to retire is still an approximation in general.",
+      "uncertainties": "Which players choose to retire is still an approximation in general. Training is not complete: after a match that is only simulated the original gives players some training progress, the career does not yet. What a player does in a match does not raise his abilities yet either.",
       "blocked": "",
-      "next": "The choice of retiring players, in a later stage.",
+      "next": "Training progress after simulated matches, with the next change of the reference careers; the choice of retiring players, in a later stage.",
       "verification": [
         "runtime",
         "regression"
       ],
-      "reviewed_at": "2026-12-25"
+      "reviewed_at": "2026-12-27"
     },
     {
       "name": "Computer-club transfers",
@@ -250,7 +251,7 @@
     {
       "name": "User transfer negotiations",
       "status": "mixed",
-      "text": "Offers, club and player responses, counteroffers, later rounds, permanent transfers and loans with a purchase clause work for tested paths. Incoming offers from computer clubs are generated, received, refused, accepted or countered by the user; an accepted sale completes as the game does, also after the manager asked for a higher fee. The manager can offer own players in exchange when buying, and the last day of a transfer window runs through its twelve hours. A player can be in one set of talks at a time, as in the original's menus, and players without a club can be signed. All of it can be used by typing commands; a refusal is given in the game's own words.",
+      "text": "Offers, club and player responses, counteroffers, later rounds, permanent transfers and loans with a purchase clause work for tested paths. Incoming offers from computer clubs are generated, received, refused, accepted or countered by the user; an accepted sale completes as the game does, also after the manager asked for a higher fee. The manager can offer own players in exchange when buying, and the last day of a transfer window runs through its twelve hours. A player can be in one set of talks at a time, as in the original's menus, and players without a club can be signed. All of it can be used on the original's screens or by typing commands; a refusal is given in the game's own words.",
       "why": "Every user-side step is implemented for tested paths and regression-tested, and several match recorded game runs. The subsystem stays mixed because some rare combinations stop with a report, the user's editing screens are taken as input, and regression tests do not prove exact negotiation probabilities or random-draw sequences.",
       "implemented": "Offer submission with optional terms, club and player responses, counteroffers and later rounds, loans with a purchase clause, the 'End negotiations' command, the eligibility check the menus run before each command; incoming offers: generation from player events (on by default), the computer agent's offer list and contract release, the user's refusal, acceptance and counter-offers, completing an accepted sale (also after counter-offers), exchange players when buying, long renewal talks, and the transfer deadline day.",
       "static": "Each step is reconstructed from the Windows executable and cross-checked against the PS4 build where useful, including the player's answer given when an incoming offer is made.",
@@ -265,24 +266,24 @@
         "regression",
         "resume"
       ],
-      "reviewed_at": "2026-12-26"
+      "reviewed_at": "2026-12-30"
     },
     {
       "name": "Career persistence",
       "status": "mixed",
-      "text": "Careers are kept in numbered save files and carried on after a restart, including pending negotiations and the hours of a transfer deadline day. Ten test careers were saved at every stop and continued in another process without a difference. The menus are outstanding.",
-      "why": "The save files are the project's own format, tested on macOS only. Original save files cannot be read, and the original's menus are not rebuilt.",
+      "text": "Careers are kept in numbered save files and carried on after a restart, including pending negotiations and the hours of a transfer deadline day. Ten test careers were saved at every stop and continued in another process without a difference. The original's screens for loading and saving work with them.",
+      "why": "The save files are the project's own format, tested on macOS only. Original save files cannot be read.",
       "implemented": "Numbered save files with the save before the last one, a check against damage, writes that never leave half a file, and a rule that later versions must read older saves. A career loaded while the program runs keeps what the original keeps.",
       "static": "What the original keeps when a second career is loaded without a restart was read in its code; it is not yet compared with the running game.",
       "runtime": "Ten test careers of up to five seasons, saved at every stop and continued in a new process: every state equal (comparison of the port with itself).",
       "uncertainties": "Original save files; a power cut during saving; Windows, where writing files is not built yet.",
       "blocked": "",
-      "next": "Save and load as commands of the playable career, later as menus.",
+      "next": "Reading the original's own save files is not planned yet.",
       "verification": [
         "resume",
         "regression"
       ],
-      "reviewed_at": "2026-12-26"
+      "reviewed_at": "2026-12-30"
     },
     {
       "name": "Cross-platform research",
@@ -433,13 +434,12 @@
   ],
   "left": [
     {
-      "group": "In work: first match day end to end (MD1)",
+      "group": "Known gaps after the first match day (MD1)",
       "items": [
-        "A match day through the interface: both teams out, a report back, with a stand-in for the match (about 3 working hours).",
-        "What the original does after a played match and the career does not do yet: injuries, and training progress of those who played.",
-        "Checks that refuse a wrong report before anything in the career changes.",
-        "Then a test by the project owner, about 20 minutes.",
-        "Later: a build on Windows and Linux; a recorded match on a ground that is not full."
+        "Known faults: when a match is only simulated, the players do not get the training progress the original gives them, and an injured player can still start for the manager. Both must be repaired with the next change of the reference careers.",
+        "Later: serious injuries and cards from the match, a build on Windows and Linux, a recorded match on a ground that is not full.",
+        "The plan made on the original's Game Plan screens is handed to the match, but the stand-in that decides matches does not use its instructions.",
+        "In careers saved before version 40 the set-piece takers can differ from the original's: such saves do not hold them."
       ]
     },
     {
@@ -938,7 +938,68 @@
       "date": "2026-12-27",
       "title": "The first player that can be played",
       "text": "One player now moves on the rebuilt engine by controller or keyboard: running, turning, dribbling, taking the ball, passing, shooting, feints and skill moves. His movements come from the installed game's own files, so edited files change them without a new build. A scripted player in the real game was recorded for four minutes, and the new code repeated his movements from the same commands: exactly at first, then drifting apart after about two seconds in the middle case. Nobody else is on the pitch yet; opponents, goalkeepers and team mates are the next parts."
-    }
+    },
+    {
+      "date": "2026-12-27",
+      "title": "A match day from both teams to the day after",
+      "text": "On a match day a career now shows both elevens, the ground and what happens when it is level, hands the teams to a match and carries on with the report: table, money, stamina by minutes, morale, training and news in the original's order. A stand-in decides the match until the match engine can, and the program says so. Twenty-nine recorded matches of the original went in as reports, and the day after agrees with the recordings as well as before or better. Twelve kinds of wrong report are refused with the career unchanged. Looking at the new display showed a national team with eleven goalkeepers; the cause is repaired, and two of ten reference careers were replaced because of it. The recordings cover results and the day after; the rules for injuries, training progress and the order of the day are read from the game's code only."
+    },
+    {
+      "date": "2026-12-27",
+      "title": "The project owner's test of the match day is passed",
+      "text": "A cup tie decided on penalties, a cup final after extra time, an international and five match days of a new career: all seven tasks passed. The test found one fault: an injured player started. The original replaces whoever cannot play when the day of the manager's match begins, and in 652 recorded states of the original's careers no injured player of the manager stands in the eleven. The program does the same now for matches that are played; simulated careers follow later. Results after extra time and penalties are easier to read. A letter about a cup won was missed, but as far as the original's code shows it has none."
+    },
+    {
+      "date": "2026-12-28",
+      "title": "One steered player joined to the main program",
+      "text": "The second part of the match engine is integrated: one player who moves, dribbles, takes the ball, kicks and does skill moves. All 218 tests pass and ten careers are unchanged. Fidelity work remains, and the project owner's own test is open."
+    },
+    {
+      "date": "2026-12-28",
+      "title": "The players of a career in the match engine's window",
+      "text": "From a career the owner can open his next match in the match engine's test view and steer each of his eleven, alone with a ball. The first try found a fault: the career gave the match no height for its players, so nobody could play the ball. Height, weight, stronger foot and ways of running and kicking now come from the game's player file, equal for all 17,289 players of a recorded career. The second try is accepted. How true the players feel waits for a view with animations."
+    },
+    {
+      "date": "2026-12-28",
+      "title": "Stage MD1 is closed",
+      "text": "Career and match are joined, and the owner has accepted that connection. All 224 tests pass, and ten reference careers are unchanged. It is not a claim that matches are simulated faithfully: the match engine still has to replace the stand-in, and two known faults of simulated careers stay on the list."
+    },
+    {
+      "date": "2026-12-28",
+      "title": "How the original menus work",
+      "text": "A three-hour study looked at the original interface. Its screens consist of files with named rectangles, a plan of which screen follows which, texts, fonts and pictures, and program code that fills them in. Three original menu pictures were redrawn from recorded drawing data and looked the same beside the screenshots, except for a blur effect and one brighter tile. A scale fault in the project's own layout reader was found and will be repaired in the first stage. Nothing can be operated yet."
+    },
+    {
+      "date": "2026-12-28",
+      "title": "Three original menu screens, built from the game files",
+      "text": "The main menu, its Master League page and the choice of the line-up type are now put together by the project's own code from the player's game files. Measured against pictures of the running original, every piece sits at most 0.08 pixel from its place. On the way four mistakes in the project's own file readers were found and repaired. The screens can be looked at, not used; blur, thin outlines and some text rules are still missing."
+    },
+    {
+      "date": "2026-12-28",
+      "title": "Coaches' tactics and set-piece takers",
+      "text": "A career now holds what the original keeps for every coach: two sets of three formations with their settings, and who takes the set pieces, in six roles. Compared with recorded careers, all 659 teams and all takers agree. A coach who changes clubs takes his tactics along. Saves of earlier versions get them when loaded. What the settings and the roles are called, and what they do on the pitch, has not been read, and matches do not use them yet."
+    },
+    {
+      "date": "2026-12-28",
+      "title": "First menu screens and coaches' tactics joined the main program",
+      "text": "All 225 checks passed and ten long comparison careers stayed exactly the same. The project owner's own tests are still to come. Known limit: a career saved by an older version gets its tactics back, but who takes the set pieces is chosen anew, because old saves do not hold it."
+    },
+    {
+      "date": "2026-12-28",
+      "title": "The original's main menu comes to life",
+      "text": "The main menu now runs in a window of its own on the Mac, with keyboard, controller and any window size, at 60 pictures a second. Two drawing libraries were compared on a Mac and a Windows machine before one was chosen, SDL3 GPU. The menu needs a little more than half the memory of the first try, because pictures stay compressed as in the game's files. The project owner has tried it with the keyboard and with a phone acting as a controller; a real controller is still to be tried. The modes behind the choices are not there yet."
+    },
+    {
+      "date": "2026-12-29",
+      "title": "A month of a career on the original's screens",
+      "text": "Ten screens of the career are built from the player's own game files and joined to the reconstructed career. Played by buttons, 82 days came out exactly like the same days by typed commands. The project owner's test found that it works, and that the calendar between two days was missing from our lists."
+    },
+    {
+      "date": "2026-12-30",
+      "title": "Running the club on the original's screens",
+      "text": "Transfers, loans, contracts, scouts, training, money, the manager's record, shirt numbers and the last day of the transfer window now have their original screens, joined to the reconstructed career. Played by buttons, a transfer window came out exactly like the same steps typed as commands. Offers that cannot be refused are now asked about before time goes on, as in the original; the project owner's test found nothing unexpected but never met such an offer."
+    },
+    {"date": "2026-12-31", "title": "The game plan on the original's screens", "text": "Formations, tactics and the choice of the team now work as in the original, including dragging a player over the pitch and the rules for where he may stand. An unexplained switch in the original's career data turned out to be Fluid Formation: three formations for kick-off, possession and defence. Played by buttons, every change came out exactly like the same change typed as a command."}
   ],
   "roadmap": [
     {
@@ -1000,25 +1061,33 @@
     {
       "id": "MD1",
       "name": "First match day end to end",
-      "status": "active",
-      "reviewed_at": "2026-12-27",
+      "status": "complete",
+      "reviewed_at": "2026-12-28",
       "track": "reconstruction",
-      "summary": "In work since 27 December 2026: a career hands both teams to the match engine on a match day and takes the result back into table, news, fitness and finances. The match itself is a clearly marked placeholder at first and is replaced step by step. From then on every larger step brings something the project owner can play or watch, and faithfulness to the original stays the first standard."
+      "summary": "Accepted on 28 December 2026: the connection between career and match and its present integration, not a complete or faithful simulation of a match. On a match day a career hands both teams to the match and takes the result back into table, news, fitness, training and finances; the owner can steer his own players in a test view. Still open and tracked: a stand-in decides the match until the match engine replaces it; in simulated careers players miss the training progress of a match and an injured player can start, both to be repaired with the next change of the reference careers; some rules are known from the code only, not from recordings; how true single players feel cannot be judged before there are animations."
     },
     {
       "id": "UI",
       "name": "Original interface",
-      "status": "partial",
-      "summary": "Original menu resources decode and a first background renders; layout, text and navigation are not implemented.",
-      "reviewed_at": "2026-12-14",
+      "status": "active",
+      "summary": "Five of seven stages are built: the club can be run and its game plan made through the original's menus with keyboard or controller. Of the game plan's twelve sub-pages seven are complete, four lack something, such as the display of Team Spirit, and the explanation at the first visit is not built. Still missing: the help pages, movements when career pages open, the news on the career's main page, filmed scenes, and all sounds. Matches are still decided by a stand-in, which does not use tactics yet. The project owner has tried the game plan and found nothing unexpected. A real controller has not been tried.",
+      "reviewed_at": "2026-12-31",
       "track": "reconstruction"
     },
     {
       "id": "ME",
       "name": "Match engine",
       "status": "active",
-      "summary": "The ball, every kind of kick and now one complete player are rebuilt. With a controller or keyboard he runs, sprints, turns, dribbles, takes the ball, passes, shoots, feints and does skill moves in a simple test view; all of it is computed from the animation and tuning files of the installed game. The rules equal the original where they were compared; followed in the running game, he makes the same movements for about two seconds in the middle case before small differences lead to another step. The second part is finished and waits for the project owner's own test. Next: a goalkeeper and an opponent. The computer's decisions, team play and the referee come after that.",
-      "reviewed_at": "2026-12-27",
+      "summary": "The ball, every kind of kick and one complete player are rebuilt and joined to the main program. With a controller or keyboard he runs, sprints, turns, dribbles, takes the ball, passes, shoots, feints and does skill moves in a simple test view, computed from the animation and tuning files of the installed game. This part is built and integrated, but verified only in part, and it is not a complete copy of the original yet. The rules equal the original in the situations compared. Still open: followed in the running game he makes the same movements for about two seconds in the middle case, where the aim is five; the foot does not meet the ball exactly as in the original; skill moves of the right stick were not compared in the running game; fewer than half of the faults planted on purpose were noticed by the checks; and the project owner's own test is still to come. Next: opponents, defending and goalkeepers. The computer's decisions, team play and the referee come after that.",
+      "reviewed_at": "2026-12-28",
+      "track": "reconstruction"
+    },
+    {
+      "id": "AU",
+      "name": "Original audio",
+      "status": "pending",
+      "summary": "Registered on 29 December 2026, not begun: menu sounds, music, commentary, crowd and the sounds of play, from the player's own game files and with the original's timing. The formats are only located so far.",
+      "reviewed_at": "2026-12-29",
       "track": "reconstruction"
     },
     {

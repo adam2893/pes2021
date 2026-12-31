@@ -1,6 +1,7 @@
 // Private helpers shared by the Master League implementation files (src/game/ml/*.cpp). Not part of the public API (ml_day.h);
 // a helper used by one file only stays in that file.
 #pragma once
+#include <algorithm>
 #include <set>
 #include <cstddef>
 #include <cstdint>
@@ -61,6 +62,11 @@ inline const Team* manager_team(const World& w) {
   if (const Team* t = w.manager_club != 0xFFFFFFFFu ? w.team_of(w.manager_club) : nullptr) return t;
   return w.user_team();
 }
+// UserClub_SquadHoldsPlayer(ref, 0, 0): the manager's club (kind 3) squad holds the player.
+inline bool squad_holds(const World& w, uint32_t p) {
+  const Team* u = manager_team(w);
+  return u && std::find(u->roster.begin(), u->roster.end(), p) != u->roster.end();
+}
 // EditData_FindTeamByKind(kind 0, manager 0) (0x1414BB650): the manager's club job (World::club_job), else the same scan as kind 3.
 inline const Team* club_job_team(const World& w) {
   if (const Team* t = w.team_of(w.club_job)) return t;
@@ -101,6 +107,8 @@ std::function<void(uint32_t)> emergency_hook(World& w, const MlTables& t, pes::c
 // leg, one group child's table (complete when every record is played), dropping regulations' records (before_year: only records dated
 // earlier), a season-table day's date, adding a record at the lowest free index, and a record's leg rules from its regulation.
 uint32_t tie_winner(const Match& m);
+bool extra_time_away_goals(const World& w, const Match& m);  // 0x144ADC450: a goal of the away side in extra time decides a level tie
+inline void add_cap(Player& p, int n = 1) { p.f149 = (p.f149 + n) & 0xFF; }  // record byte +0x149: international appearances
 std::vector<uint32_t> group_order(const World& w, int id, bool& complete);
 void drop_regs(World& w, const std::vector<int>& regs, int before_year = 0);
 uint32_t table_date(const World& w, int day);

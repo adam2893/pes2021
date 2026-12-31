@@ -54,6 +54,33 @@ std::vector<pes::competition::RivalPair> read_rival_pairs(const std::string& exe
   return p;
 }
 
+std::map<uint32_t, std::array<uint8_t, 4>> read_tactic_options(const std::string& exe) {
+  constexpr size_t kRows = 459;
+  static constexpr struct { uint64_t va; size_t stores; } kRuns[] = {{0x1414F89DC, 890}, {0x1414FABCF, 2}, {0x1414FABE8, 26}};  // between them: other code
+  std::vector<uint32_t> values;
+  for (const auto& run : kRuns) {
+    const std::string code = pe_read(exe, run.va, run.stores * 10);  // the longest form
+    size_t at = 0;
+    for (size_t i = 0; i < run.stores && at + 10 <= code.size(); ++i) {
+      if (uint8_t(code[at]) != 0xC7) return {};
+      size_t length = 0;  // mov dword [rsp + disp8], [rbp + disp8] or [rbp + disp32], imm32
+      switch (uint8_t(code[at + 1])) {
+        case 0x44: length = 8; break;
+        case 0x45: length = 7; break;
+        case 0x85: length = 10; break;
+        default: return {};
+      }
+      values.push_back(pe_u32(code, at + length - 4));
+      at += length;
+    }
+  }
+  if (values.size() != 2 * kRows) return {};
+  std::map<uint32_t, std::array<uint8_t, 4>> out;
+  for (size_t i = 0; i < values.size(); i += 2)
+    out[values[i]] = {uint8_t(values[i + 1]), uint8_t(values[i + 1] >> 8), uint8_t(values[i + 1] >> 16), uint8_t(values[i + 1] >> 24)};
+  return out;
+}
+
 pes::team::RatingTables read_rating_tables(const std::string& exe) {
   auto ints = [&](uint64_t va, size_t n) {
     std::vector<int32_t> v;
@@ -71,6 +98,8 @@ pes::team::RatingTables read_rating_tables(const std::string& exe) {
   t.bonus_nopos = ints(0x142B48058, 13);
   t.slots22 = ints(0x142B480D0, 22);
   t.table = ints(0x142B48130, 100);
+  const auto stats = ints(0x14297FB80, 59 * 4);
+  for (size_t i = 0; i + 4 <= stats.size(); i += 4) t.stat_terms.push_back({stats[i], stats[i + 1], (stats[i + 2] & 0xFF) == 1, std::bit_cast<float>(stats[i + 3])});
   return t;
 }
 
@@ -240,6 +269,9 @@ pes::team::TrainingTables read_training_tables(const std::string& exe) {
   const std::string skills = pe_read(exe, 0x1428C2EB0, 48 * 8);
   for (size_t i = 0; i < skills.size() / 8; ++i)
     if (const uint32_t id = pe_u32(skills, i * 8); id >= 60 && id < 108) t.skill_sessions[id - 60] = int32_t(pe_u32(skills, i * 8 + 4));
+  const std::string needs = pe_read(exe, 0x1429843F0, 88 * 12), before = pe_read(exe, 0x142984810, 6 * 8);
+  for (size_t i = 0; i < needs.size() / 12; ++i) t.skill_needs.push_back({int32_t(pe_u32(needs, i * 12)), int32_t(pe_u32(needs, i * 12 + 4)), int32_t(pe_u32(needs, i * 12 + 8))});
+  for (size_t i = 0; i < before.size() / 8; ++i) t.skill_before.push_back({int32_t(pe_u32(before, i * 8)), int32_t(pe_u32(before, i * 8 + 4))});
   const std::string kinds = pe_read(exe, 0x142983D90, 156 * 8);  // the rows of the 21 styles; the others are answered without the table
   for (size_t i = 0; i < kinds.size() / 8; ++i)
     if (const uint32_t kind = pe_u32(kinds, i * 8); kind >= 1 && kind <= 21) t.kind_positions.push_back({int32_t(kind), int32_t(pe_u32(kinds, i * 8 + 4))});
@@ -334,6 +366,7 @@ pes::competition::KickoffTable read_kickoff_table(const std::string& exe) {
     row.awards = tab[o + 0x29] != 0;
     row.promoted = int(pe_u32(tab, o + 0x30));
     row.relegated = int(pe_u32(tab, o + 0x34));
+    row.title = pe_u32(tab, o + 0x40);
     for (int off : {0x70, 0x80, 0x90, 0xA0, 0xB0, 0xC0, 0xD0, 0xE0, 0xF0}) row.lists[off] = ints(u64(o + off), pe_u32(tab, o + off + 8));
     row.prizes = ints(u64(o + 0x18), pe_u32(tab, o + 0x20));
     if (const uint32_t n = pe_u32(tab, o + 0x10); n && n < 400) {
@@ -553,6 +586,8 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
   if (const std::string rows = pe_read(exe, 0x1427E3400, 100 * 88), from = pe_read(exe, 0x1427E2F50, 100 * 12); rows.size() == 100 * 88 && from.size() == 100 * 12)
     for (size_t i = 0; i < 100; ++i)
       t.texts.mails.push_back({line(rows, i * 88 + 4), {line(rows, i * 88 + 24), line(rows, i * 88 + 44), line(rows, i * 88 + 64)}, int(pe_u32(from, i * 12 + 8))});
+  if (const std::string rows = pe_read(exe, 0x1427E5660, 9 * 24); rows.size() == 9 * 24)
+    for (size_t i = 0; i < 9; ++i) t.texts.senders.push_back(line(rows, i * 24 + 4));
   for (auto [va, n, dst] : {std::tuple<uint64_t, size_t, std::vector<pes::ml::TextTables::Name>*>{0x1427D3770, 7, &t.texts.injuries}, {0x1427D37A8, 4, &t.texts.statuses}})
     if (const std::string raw = pe_read(exe, va, n * 8); raw.size() == n * 8)
       for (size_t i = 0; i < n; ++i) dst->push_back({int(pe_u32(raw, i * 8)), pe_u32(raw, i * 8 + 4)});

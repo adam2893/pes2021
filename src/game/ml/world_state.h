@@ -28,18 +28,26 @@ namespace world_state {
 // the sizes below include them. B7a step 6 (C8): the full objective records and
 // World::objective_latch (process state) form the "objectives" component; World::club_job (+0x1798AB0) and World::scene_active
 // (EditData +0x178947C), saved management fields, form "management"; B7a streaks: World::streaks (manager record +0x2B0/+0x2B4) joins it.
-static_assert(sizeof(pes::ml::Player) == 104, "Player changed: serialise the new field in put(Player) and update this size");
-static_assert(sizeof(pes::ml::Team) == 520, "Team changed: serialise the new field in put(Team) and update this size");
+// UI-4: Player::shirt and shirt_wanted are in no component: no rule but their own reads them (ml/shirt_numbers.h). shirt_numbers_test compares them with the game's.
+static_assert(sizeof(pes::ml::Player) == 108, "Player changed: serialise the new field in put(Player) and update this size");
+// S1E-4: of Team::tactics and Coach::tactics only the positions are written here, as before, so that the reference careers stay comparable; places, settings and
+// set-piece takers belong in a component of their own at the next migration of the references. A save holds them, and career_formations_test compares them.
+static_assert(sizeof(pes::ml::Team) == 1008, "Team changed: serialise the new field in put(Team) and update this size");
 // S1d D: Match::result / has_result (the lineup entries' goals, assists and ratings) form "match_results"; World::awards, monthly_eleven and players_of_year form "awards".
 static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new field in put(Match) and update this size");
 // S1d E/F: World::scenes, followers and job form "scenes", Player::joined "player_joined".  S1e E: the rows of his posts join "scenes" once he has changed a post; World::manager_offers and national_job form "manager_offers".
 // T7 (session 88): World::agents (layers and the player-search index) forms the "agents" component, written only once the index is built
 // (agents on), so agents-off hashes are unchanged.
+// UI-3, UI-4: World::mailbox, signing_explained and explained are in no component: no rule reads them and an automatic career sends no mail (ml/mailbox.h).
+// UI-5: of the game plan's new parts only the setting for the eleven is written, with the team, and only when he has set it; World::stored_plans and simple_plan are read by no rule.
+// UI-4: World::history is in no component: no rule reads it. manager_history_test compares it with the game's own.
 // B10: World::training (the user player table) and training_hold_key form "training" (the D2b pass reads and writes them).
-// A7 path E: World::Finance last_fee, wage_commit and ledger form the "user_ledger" component (present only once set).
+// A7 path E: World::Finance last_fee, wage_commit and ledger form the "user_ledger" component (present only once set); UI-4: the severances follow in it once there is one.
+// UI-4: Finance fan_income, merchandise, notice, settled and first_month_told are in no component: only the pages about the club's money read them, and
+// so the reference careers stay comparable. A save holds them; ml_finance_test compares them with the game's own.
 // A7 path U2a: UserDeals::agent_lists and first_unsupported form "user_agent_lists" (present only once set).
-static_assert(sizeof(pes::ml::World) == 12648, "World changed: serialise the new field in snapshot() and update this size");
-static_assert(sizeof(pes::ml::World::Finance) == 224, "Finance changed: serialise the new field in put(Finance) and update this size");
+static_assert(sizeof(pes::ml::World) == 15040, "World changed: serialise the new field in snapshot() and update this size");
+static_assert(sizeof(pes::ml::World::Finance) == 368, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");
 static_assert(sizeof(pes::ml::World::RegWords) == 44, "RegWords changed: serialise the new field and update this size");
@@ -83,7 +91,8 @@ inline void put_dev_bytes(Writer& w, const pes::team::DevSamplePlayer& d) { w.ar
 // the competition slots in put_competitions (competition_slots). team_squad is the squad refs formed from the roster (squad_ref, the compact form the loader used to keep).
 inline void put(Writer& w, const pes::ml::Team& t) {
   w.i(t.handle); w.i(t.kind); w.i(t.user); w.i(t.roll_skipped); w.i(t.national); w.i(t.non_club); w.i(t.country); w.i(t.parent); w.i(t.tier);
-  w.i(t.stadium); w.i(t.cpu_budget); w.vec_i(t.roster); w.arr_i(t.pos); w.arr_i(t.slots);
+  w.i(t.stadium); w.i(t.cpu_budget); w.vec_i(t.roster); w.arr_i(t.tactics.positions()); w.arr_i(t.slots);
+  if (t.tactics.support.lineup) w.i(t.tactics.support.lineup);  // UI-5: a rule reads it; 0 in every automatic career
 }
 inline void put_captain(Writer& w, const pes::ml::Team& t) { w.i(t.captain); }
 inline void put_competitions(Writer& w, const pes::ml::Team& t) {
@@ -142,6 +151,7 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
     for (const auto& t : W.training) {
       w.i(int64_t(t.ref)); w.i(t.kind); w.arr_i(t.weights); w.i(t.b103); w.i(t.b104); w.i(t.appearances); w.i(t.since_phase); w.arr_i(t.acc);
       w.i(t.style); w.i(t.style_progress); w.i(t.style_progress0); w.i(t.skill);
+      if (t.top_ratings) w.i(t.top_ratings);  // only a career whose matches are played has them
     }
     w.i(int64_t(W.training_hold_key));
   }
@@ -236,7 +246,7 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
   if (!W.coaches.empty()) {
     Writer& w = comp("coaches");
     for (const auto& t : W.teams) w.i(t.coach);
-    for (const auto& x : W.coaches) { w.i(x.id); w.i(x.favoured); w.arr_i(x.pos); w.arr_i(x.slots); w.i(x.captain); }
+    for (const auto& x : W.coaches) { w.i(x.id); w.i(x.favoured); w.arr_i(x.tactics.positions()); w.arr_i(x.slots); w.i(x.captain); }
     w.vec_i(W.recent_coaches);
     for (const auto& m : W.coach_moves) { w.i(m.coach); w.i(m.to); w.i(m.from); w.i(m.date); }
     const auto& y = W.coach_of_year;
@@ -425,11 +435,15 @@ inline std::vector<std::pair<std::string, std::string>> snapshot(const pes::ml::
   }
   // A7 path E: the finance display fields and the ledger. Present only once any is set (no gate run makes a user deal, and they are not
   // loaded from the dump yet), so the existing components and the "all" hash of a run without user deals are unchanged.
-  if (const auto& f = W.finance; f.last_fee || f.wage_commit || !f.ledger.empty()) {
+  if (const auto& f = W.finance; f.last_fee || f.wage_commit || !f.ledger.empty() || f.severance_total) {
     Writer& w = comp("user_ledger");
     w.i(f.last_fee); w.i(f.wage_commit);
     w.i(int64_t(f.ledger.size()));
     for (const auto& e : f.ledger) { w.i(e.ref); w.i(e.amount); w.i(e.kind); }
+    if (f.severance_total) {
+      w.i(f.last_severance); w.i(f.severance_total); w.i(f.severance_rest);
+      for (const auto& e : f.severances) { w.i(e.ref); w.i(e.amount); }
+    }
   }
   std::vector<std::pair<std::string, std::string>> out;
   std::string all;

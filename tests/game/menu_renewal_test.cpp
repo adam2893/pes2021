@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "ml/messages.h"
+#include "ml/offer_sheet.h"
 #include "ml/career_values.h"
 #include "ml/accept_chance.h"
 #include "ml/date.h"
@@ -104,7 +105,7 @@ static CommandReport offer(World& w, const MlTables& t, uint32_t player, int32_t
   UserCommand cmd;
   cmd.id = kCmdRenewalOffer;
   cmd.player = player;
-  cmd.renewal = UserCommand::RenewalTerms{wage, {}};
+  cmd.wage = wage;
   return run_user_command(w, t, cmd, r, &rng);
 }
 static size_t slot_of(const World& w, uint16_t id) {
@@ -173,6 +174,22 @@ int main() {
     }
     add_entry(w, kVanDijk.player, kVanDijk.entry);
     add_entry(w, kGomez.player, kGomez.entry);
+    {  // the offer screen as it opens stands for the offer without any terms
+      World x = w, y = w;
+      UserCommand c;
+      c.id = kCmdRenewalOffer;
+      c.player = kVanDijk.player;
+      Xorshift128 rx = rng, ry = rng;
+      const CommandReport plain = run_user_command(x, t, c, nullptr, &rx);
+      std::string why;
+      const std::optional<OfferSheet> s = open_offer(y, t, c, why);
+      CHECK(s && s->rows.size() == 6 && s->mode == OfferSheet::Mode::renew && !s->draft.club && s->row(OfferItem::clean_sheet) && !s->row(OfferItem::goal));
+      if (s) static_cast<OfferTerms&>(c) = offer_terms(y, t, *s);
+      const CommandReport sent = run_user_command(y, t, c, nullptr, &ry);
+      CHECK(plain.result == CommandResult::Done && sent.result == CommandResult::Done && plain.contracts.size() == 1 && sent.contracts.size() == 1);
+      const Contract *a = find_contract(x.deals.station, plain.contracts.at(0)), *b = find_contract(y.deals.station, sent.contracts.at(0));
+      CHECK(a && b && a->wage == b->wage && a->end == b->end && a->offer_value == b->offer_value && a->options == b->options);
+    }
     const CommandReport a = offer(w, t, kVanDijk.player, kVanDijk.wage, rng);
     CHECK(a.result == CommandResult::Done && a.contracts.size() == 1);
     const uint16_t dj = a.contracts.empty() ? kNoContract : a.contracts[0];
@@ -197,6 +214,26 @@ int main() {
     n = renewal_of(w, dj);
     if (cd && cd->status == 3) {   // agreed: a kind-2 round to the next contract window end, then the accept
       CHECK(n && n->rounds.size() == 2 && n->rounds[1].kind == 2 && n->rounds[1].date_b == make_date(2022, 8, 31));
+      {  // Another offer although he agreed, on a copy: a third round; the terms he agreed to are the previous ones, so the base is 100.
+        World w2 = w;
+        Xorshift128 rng2 = rng;
+        ReOffer less;
+        less.list = 2;
+        less.slot = slot_of(w2, dj);
+        less.wage = kVanDijk.wage + 100;
+        const OfferReport rr = run_user_reoffer(w2, t, less, nullptr, &rng2);
+        CHECK(rr.result == OfferReport::Result::Done && rr.contracts.size() == 1);
+        const uint16_t rid = rr.contracts.empty() ? kNoContract : rr.contracts[0];
+        const Negotiation* n2 = renewal_of(w2, rid);
+        const Contract* rc = find_contract(w2.deals.station, rid);
+        CHECK(n2 && n2->rounds.size() == 3 && n2->rounds[1].contract == dj && n2->rounds[2].kind == 1 && rc && rc->status == 1 && rc->wage == less.wage);
+        CHECK(run_user_reoffer(w2, t, less, nullptr, &rng2).result == OfferReport::Result::Unsupported);   // while it waits, no further one
+        w2.date = n2 ? n2->rounds[2].date_b : w2.date;
+        DealsReport r2;
+        std::vector<std::string> is2;
+        send_due_negotiations(w2, t, w2.date, rng2, &r2, &is2);
+        CHECK(is2.empty() && r2.answers.size() == 1 && r2.answers[0].drew);
+      }
       UserCommand acc;
       acc.id = kCmdAcceptRenewal;
       acc.contract_a = dj;

@@ -1,7 +1,7 @@
 // The coaches: who coaches which team, the coach market of the computer clubs and the coach of the year.
 //
 // A coach record holds the line-up of the team he coaches (EditData +0xC4CA0C, 600 bytes each: positions, 40 slots, captain and tactics), so a coach who
-// changes clubs brings his positions along. The World keeps the line-up with the team (Team::pos, slots, captain) and in the coach only while he is free.
+// changes clubs brings his tactics along. The World keeps the line-up with the team (Team::tactics, slots, captain) and in the coach only while he is free.
 // Records: one per team in team order, then the manager at his club, then the manager as national coach. The first coach of the manager's club stays free.
 //
 // The market (CoachAgent_OnCalendarEvent 0x140FD2630): on 1 July (not in 2020) and on 1 January one club of the last three of each country's first league is
@@ -9,7 +9,7 @@
 // The coach of the year (EditData +0x182D388) is decided on calendar event 41 and published on event 42, after the players of the year.
 // Read 2026-12-25 (IDA; FINDINGS "S1e package B"); the draw equals probe 48's logged one and the original's in the emulator, the moves nine
 // captured rings.
-// Not held: the tactics of a record, the coaches' faces and names (Coach.bin), the news of a move (S1d's mail store).
+// Not held: the coaches' faces and names (Coach.bin), the news of a move (S1d's mail store).
 #pragma once
 
 #include <array>
@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "competition/league_order.h"
+#include "team/tactics.h"
 
 namespace pes::ml {
 
@@ -34,8 +35,8 @@ inline constexpr int kFirstCareerYear = 2020;  // the game's constant, not a set
 struct Coach {
   uint32_t id = 0;        // Coach.bin id
   bool favoured = false;  // +0x38 bit 14 = Team.bin bit 672: ten places better in the first year's award; guess: a coach with his real name
-  // The line-up of a coach without a team; meaningless while a team has him.
-  std::array<uint8_t, 11> pos{};
+  // The line-up of a coach without a team; meaningless while a team has him. Empty: the first line-up of a record no file fills (seat_coach).
+  pes::team::Tactics tactics;
   std::array<uint8_t, 40> slots{};
   uint8_t captain = 0xFF;
   bool operator==(const Coach&) const = default;

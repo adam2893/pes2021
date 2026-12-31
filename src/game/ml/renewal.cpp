@@ -58,7 +58,7 @@ std::vector<uint8_t> club_plan_tiers(const World& w, const MlTables& t, size_t t
     e.rating = rating_at(w, t.development, e.idx, 0xD);
     e.age = (w.players[e.idx].age + age_step) & 0xFF;
     if (e.slot < 11) {
-      e.pos = tm.pos[size_t(e.slot)];
+      e.pos = tm.tactics.blocks[0].position(0, size_t(e.slot));
       if (e.pos < 13) {
         const int r = rating_at(w, t.development, e.idx, e.pos);
         low[size_t(e.pos)] = std::min(low[size_t(e.pos)], r);

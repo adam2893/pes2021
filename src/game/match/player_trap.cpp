@@ -47,7 +47,7 @@ int32_t TrapClip::first_way_out() const {
   const int32_t latest = frames(static_cast<float>(c.latest)) + last;
   if (out >= latest) return out;
   int32_t later = frames(static_cast<float>(c.later));
-  later -= static_cast<int32_t>(math::ramp_up(static_cast<float>(view.tight_possession), static_cast<float>(c.from), static_cast<float>(c.to)) * static_cast<float>(later));
+  later -= static_cast<int32_t>(math::ramp_up(static_cast<float>(view.ball_control), static_cast<float>(c.from), static_cast<float>(c.to)) * static_cast<float>(later));
   return std::min(out + later, latest);
 }
 

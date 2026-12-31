@@ -142,7 +142,12 @@ int main() {
   // 1. Item 1's accrual: one step's gain from the squad as it stands, with the fan count stored by the step before, equals the next dump's rise,
   // wherever the month did not turn between the dumps. Probe 51's step of 1 January 2023 tells the two counts apart (229,873 and 231,703 fans); its later dumps lie several steps apart.
   {
-    int ok = 0, n = 0;
+    int ok = 0, n = 0, sales = 0, sales_ok = 0;
+    const auto sales_of = [](const pes::ml::World& w, uint32_t player) {
+      const auto& all = w.finance.merchandise;
+      const auto s = std::ranges::find_if(all, [&](const auto& x) { return uint32_t(x.ref & 0xFFFF) == player; });
+      return s == all.end() ? 0 : s->amount;
+    };
     for (auto [pr, last] : {std::pair{44, 14}, {43, 40}, {42, 39}, {51, 3}}) {
       for (int k = 1; k < last; ++k) {
         const auto A = load("probe" + std::to_string(pr) + "/edit" + std::to_string(pr) + "_" + std::to_string(k) + ".bin");
@@ -152,6 +157,12 @@ int main() {
         if ((w.date >> 16 & 0xFF) != (f.date >> 16 & 0xFF)) continue;
         int64_t tot = 0;
         for (uint32_t i : f.user_team()->roster) tot += pes::ml::player_step_income(w.finance.fans, f.players[i].f13c, f.finance.level);
+        // What the account's page lists: the sales of each player (a new one's row begins with the step), and the fans the step was counted with.
+        for (uint32_t i : f.user_team()->roster) {
+          const auto had = sales_of(w, i), has = sales_of(f, i);
+          ++sales; sales_ok += has - had == pes::ml::player_step_income(w.finance.fans, f.players[i].f13c, f.finance.level);
+        }
+        ++sales; sales_ok += uint32_t(f.finance.fan_income) == w.finance.fans;
         const int got = pes::ml::step_income_to_item(int32_t(tot)), want = f.finance.items[1] - w.finance.items[1];
         ++n; ok += got == want;
         if (got != want) std::printf("  accrual probe %d %d->%d: model %d, game %d\n", pr, k, k + 1, got, want);
@@ -159,6 +170,8 @@ int main() {
     }
     std::printf("item 1 accrual per step: %d of %d equal\n", ok, n);
     CHECK(n >= 80 && ok == n);
+    std::printf("sales per player and the step's fans: %d of %d equal\n", sales_ok, sales);
+    CHECK(sales >= 80 * 20 && sales_ok == sales);
   }
 
   // 2. Replayed spans: the user's results are preset from the next dump (the day driver skips user matches), run_day
@@ -181,7 +194,7 @@ int main() {
       {"gate: unranked friendly 318", "probe40/edit40_16.bin", "probe40/edit40_17.bin", 0, 318, true, 0},
       {"gate: unranked friendly 318 (2)", "probe40/edit40_18.bin", "probe40/edit40_19.bin", 0, 318, true, 0},
   };
-  int ok = 0, n = 0, sum_equal = 0, sum_spans = 0;
+  int ok = 0, n = 0, sum_equal = 0, sum_spans = 0, kept_ok = 0;
   for (const Case& c : cases) {
     const auto A = load(c.a), B = load(c.b);
     if (A.empty() || B.empty()) continue;
@@ -249,6 +262,15 @@ int main() {
     std::printf("finance %s: wage %d (game %d), transfer %d (game %d), item1 %d (game %d), item0 %d (game %d), rating host %d->%d game %d, fans %u (game %u)%s\n",
                 c.tag, w.finance.wage, F.finance.wage, w.finance.transfer, F.finance.transfer, w.finance.items[1], F.finance.items[1],
                 w.finance.items[0], F.finance.items[0], host_rating, rating_of_world(w), rating_of_world(F), w.finance.fans, F.finance.fans, good ? "" : " DIFFERENT");
+    // The kept month and the notices, as the budget report shows them.
+    const auto &mine = w.finance, &its = F.finance;
+    const bool kept = mine.settled == its.settled && mine.notice == its.notice && mine.first_month_told == its.first_month_told;
+    if (!kept)
+      std::printf("  kept month: notice %d/%d (game %d/%d), settled notice %d/%d (game %d/%d), item1 %d (game %d), expense %d (game %d)\n", int(mine.notice.kind), mine.notice.value,
+                  int(its.notice.kind), its.notice.value, int(mine.settled.notice.kind), mine.settled.notice.value, int(its.settled.notice.kind), its.settled.notice.value, mine.settled.items[1],
+                  its.settled.items[1], mine.settled.expense, its.settled.expense);
+    if (!kept) for (size_t i = 0; i < 6; ++i) std::printf("    item %zu: %d to budget %d (game %d to %d)\n", i, mine.settled.items[i], mine.settled.dest[i], its.settled.items[i], its.settled.dest[i]);
+    kept_ok += kept;
     ++n; ok += good;
     CHECK(c.want_item0 < 0 || w.finance.attendance == 35361);  // counted by the day step from Stadium.bin and the two squads
     // The season's sums of gates and match bonuses, one record for each competition.
@@ -261,6 +283,8 @@ int main() {
   }
   std::printf("season sums of gates and bonuses: %d of %d spans equal\n", sum_equal, sum_spans);
   CHECK(sum_equal == sum_spans);
+  std::printf("settled month and notices: %d of %d spans equal\n", kept_ok, n);
+  CHECK(kept_ok == n);
   CHECK(n == int(sizeof cases / sizeof cases[0]) && ok == n);
 
   // 3. The popularity counter from the squad's +0x13C factors equals the dump's in every dump of probes 38 to 44.

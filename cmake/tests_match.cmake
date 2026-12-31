@@ -15,6 +15,8 @@ pes_test(body_push tests/game/body_push_test.cpp)
 pes_test(player_command tests/game/player_command_test.cpp)
 # The steered player of the test view: snapshot, other moves, put back, the same bits.
 pes_test(practice tests/platform/practice_test.cpp src/platform/match_cli.cpp src/platform/practice.cpp DATA)
+pes_test(match_view tests/platform/match_view_test.cpp src/platform/match_view.cpp src/platform/practice.cpp)
+pes_test(match_view_career tests/platform/match_view_career_test.cpp src/platform/match_view.cpp src/platform/practice.cpp DATA)
 # The animation data against the original's own readers, and a changed table in a later archive.
 pes_test(motion_data tests/game/motion_data_test.cpp DATA)
 pes_test(ball_motion_replay tests/game/ball_motion_replay_test.cpp DATA)
@@ -27,3 +29,7 @@ pes_test(ball_parts tests/game/ball_parts_test.cpp)
 pes_test(save_body tests/game/save_body_test.cpp)
 # 480 throws at players of the original: the contacts of its physics against the port's.
 pes_command_test(ball_on_bodies DATA COMMAND ${PYTHON} ${CMAKE_SOURCE_DIR}/src/tools/me/body_ball_check.py $<TARGET_FILE:match_port>)
+# What a career takes from a match: wrong reports, the text of a report in a session's log, the injury draw; then in a built career.
+pes_test(match_report tests/game/match_report_test.cpp)
+pes_test(played_match tests/game/played_match_test.cpp DATA)
+pes_test(match_day_career tests/game/match_day_career_test.cpp DATA)

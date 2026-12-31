@@ -19,7 +19,7 @@ struct Glyph {
   uint32_t code = 0;                    // UTF-8 bytes packed big-endian
   uint8_t cell_w = 0, cell_h = 0;       // padded cell (guess)
   uint8_t w = 0, h = 0;                 // pixels
-  uint8_t bearing_x = 0, bearing_y = 0;
+  int8_t bearing_x = 0, bearing_y = 0;  // from the pen on the baseline to the left edge and up to the top; "_" lies below the baseline
   uint8_t advance = 0;
   uint32_t data_offset = 0;             // inside the WFNT blob
 };
@@ -32,6 +32,8 @@ class Font {
   const Glyph* find(char32_t code_point) const;  // nullptr if absent
   // w*h alpha bytes (row-major). Throws Error for bpp != 4.
   std::vector<uint8_t> alpha(const Glyph& g) const;
+  // w*h straight-alpha RGBA: white letters for 4-bit fonts, the stored colours for 32-bit ones (button pictures).
+  std::vector<uint8_t> rgba(const Glyph& g) const;
  private:
   std::vector<uint8_t> blob_;
   unsigned bpp_ = 0;

@@ -28,7 +28,7 @@ bool special_phase_excluded(const World& w, const pes::team::DevTables& t, uint3
   const int apps = e ? e->appearances : 0, age = w.players[idx].age, mark = w.dev[idx].phase_mark;
   switch (ph) {
     case 1: return apps == 0;                                   // wants +0x10C != 0 (and +0x13C == 3)
-    case 2: return apps < 10;                                   // +0x138 == 10: the user matches in which he had the top rating
+    case 2: return !e || e->top_ratings != 10;                  // +0x138 == 10: the club's matches in which he had the best rating
     case 18: case 19:                                           // the phase-change stamp wants a category-6 phase, no stamp the mark and age 30
       return phase_category(t, w.dev[idx].phase) != 6 && (mark != ph || age < 30);
     case 20: return apps < 50 || age > 21;
@@ -119,6 +119,7 @@ UserDevPassReport user_dev_pass(World& w, const MlTables& t) {
     if (n >= 1 && n <= 0x16) {
       d.phase = n;
       d.bucket = phase_bucket_flag(t.development.dev, n) ? 1 : 0;
+      history_role_changed(w, idx, n);
       if (e) {
         e->since_phase = 0;
         World::Message m = player_message(w, msg::kRoleChanged, idx);

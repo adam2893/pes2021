@@ -85,14 +85,14 @@ ClubPlan build_club_plan(const ml::World& w, const ml::MlTables& t, size_t team,
     const auto g = getters_of(w, idx);
     e.rating = uint8_t(pes::team::position_rating(g, t.development.rating, 0xD, 2));
     e.reg_pos = g[0];
-    if (e.slot < 11) e.slot_pos = tm.pos[e.slot];
+    if (e.slot < 11) e.slot_pos = tm.tactics.blocks[0].position(0, e.slot);
     e.age = (w.players[idx].age + age_step) & 0xFF;
     p.squad.push_back(e);
   }
   if (p.squad.empty()) return p;
   p.tier = uint8_t(ranking_byte(w, tm.handle));
   // ComAgent_ClubPlan_CountFormationPositions: the formation's 11 positions.
-  for (uint8_t pos : tm.pos) if (pos < 13) ++p.starters_at[pos];
+  for (uint8_t pos : tm.tactics.positions()) if (pos < 13) ++p.starters_at[pos];
   // ComAgent_ClubPlan_CollectStarters: the starters are the entries with a slot < 11 (for the user's club, of the mode 2 lineup above).
   // ComAgent_ClubPlan_BuildRatings: the lowest starter rating per slot position and the starters' average.
   uint32_t sum = 0, count = 0;

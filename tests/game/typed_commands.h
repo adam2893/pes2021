@@ -15,6 +15,8 @@ class TypedCommands {
   void type(const pes::ml::World& w, const std::string& command);
   // The day ended by itself after the last command (no hours left on the deadline day): no "next" for it.
   void day_ended(const pes::ml::World& w) { stop_ = w.date; }
+  // He took the sales nobody can refuse before going on (ml/going_on.h): the coming "next" says so.
+  void accepts_sales() { accepts_ = true; }
   // What he chose among the posts offered, from the state before and after.
   void posts(const pes::ml::ManagerOffers& before, const pes::ml::World& w);
   // The last line of a stop.
@@ -23,4 +25,5 @@ class TypedCommands {
  private:
   std::ofstream out_;
   uint32_t stop_ = 0;
+  bool accepts_ = false;
 };

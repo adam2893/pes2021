@@ -1,0 +1,47 @@
+// An open career and what it takes to carry it on: the game's data, the names, the saves and what is left to chance. The typed commands (career_cli) and
+// the original's screens (menu_cli) play through it; the order of things at a stop is ml/career.h's. Nothing is printed or shown here.
+#pragma once
+#include <cstdint>
+#include <random>
+#include <string>
+#include <vector>
+
+#include "file_storage.h"
+#include "ml/career.h"
+#include "ml/player_search.h"
+#include "ml/save_slots.h"
+#include "pc/career_names.h"
+#include "vfs/vfs.h"
+
+namespace pes::platform {
+
+struct CareerSession {
+  // data_dir: the game's Data folder, with PES2021.exe beside it. language: folder of the game's texts. Throws std::runtime_error when they cannot be used.
+  CareerSession(const std::string& data_dir, const std::string& saves_dir, const std::string& language);
+  CareerSession(const CareerSession&) = delete;
+  CareerSession& operator=(const CareerSession&) = delete;
+
+  std::string data, exe;           // the Data folder, the program file
+  FileStorage files;
+  pes::vfs::Vfs vfs;
+  pes::ml::MlTables tables;
+  CareerNames names;
+  pes::ml::Career career;          // his matches are played by the stand-in unless the owner sets another play_match
+  std::string manager;             // his name
+  pes::ml::view::SearchMemory search;   // of this career, never saved
+  bool open = false, unsaved = false;
+  int slot = 1;                    // of the last save or load
+
+  // Everything of this session that is left to chance comes from one number: the start of the program's two generators (the game's start at the clock)
+  // and the seed of a new career that names none. The constructor takes a random one.
+  void chance(uint32_t number);
+  uint32_t chance_number = 0;
+  std::mt19937 lots;
+
+  // Reads a slot and opens it. Returns what had to be completed in an older save. Throws std::runtime_error as load_slot; the open career then stands.
+  std::vector<std::string> load(int slot, pes::ml::SlotFile which = pes::ml::SlotFile::Current, pes::ml::SaveInfo* info = nullptr);
+  void save(int slot);
+  void opened();                   // the world has just been loaded or built
+};
+
+}  // namespace pes::platform

@@ -17,6 +17,9 @@
 #include "ml/messages.h"
 #include "ml/career_values.h"
 #include "ml/calendar.h"
+#include "ml/explained.h"
+#include "ml/going_on.h"
+#include "ml/manager_offers.h"
 #include "ml/user_answer.h"
 #include "ml/user_commands.h"
 #include "ml/user_incoming.h"
@@ -410,6 +413,78 @@ int main() {
     CHECK(snap(v, rng0) == snap(w, rng0) && !C(v, rep.player));
     World u = load_world(save_career(w)).world;  // after it
     CHECK(snap(u, rng0) == snap(w, rng0) && u.deals.agent_posted.empty());
+  }
+  {  // What is asked before time goes on: bids that cannot be refused (0x140B85A50), then the days of the manager's offers (0x140B85170)
+    using Kind = GoingOnQuestion::Kind;
+    const auto asks = [&](const World& w, GoingOn how) { const auto q = before_going_on(w, t, how); return q ? q->text.text : 0u; };
+    const auto with_bid = [&](int32_t release_fee, uint8_t entry, const pes::scout::PassDeal& deal) {
+      World w = make_world(jul4);
+      Contract own;
+      own.kind = kContractPlayer;
+      own.buyer = kUser;
+      own.subject = own.player = kTarget;
+      own.end = make_date(2027, 6, 30);
+      own.offer_value = release_fee;
+      const uint16_t id = register_contract(w.deals.station, own, 5);
+      w.deals.entries.push_back(reference(*find_contract(w.deals.station, id)));
+      w.deals.entries_known = true;
+      if (entry) w.deals.entry_state[kTarget] = entry;
+      post_fixture(w, t, deal, jul4, nullptr);
+      return w;
+    };
+    CHECK(asks(with_bid(kFee + 1, 0, transfer_deal()), GoingOn::day) == 0);   // below the release fee
+    CHECK(asks(with_bid(0, 0, transfer_deal()), GoingOn::day) == 0);          // none agreed
+    CHECK(asks(with_bid(1, 0, loan_deal()), GoingOn::day) == 0);              // a loan has none
+    World w = with_bid(kFee, 0, transfer_deal());
+    for (const GoingOn how : {GoingOn::day, GoingOn::match, GoingOn::hour}) CHECK(asks(w, how) == 14877174);
+    CHECK(before_going_on(w, t, GoingOn::day)->kind == Kind::sales && (before_going_on(w, t, GoingOn::day)->players == std::vector<uint32_t>{kTarget}));
+    Xorshift128 rng = rng0;
+    CHECK(accept_forced_sales(w, t, rng) && talks_state(w, 1, kTarget) == TalksState::agreed && w.finance.last_fee == kFee);
+    CHECK(asks(w, GoingOn::day) == 0 && w.deals.entry_state.empty());
+
+    pes::scout::PassDeal free = transfer_deal();
+    free.fee = 0;
+    CHECK(asks(with_bid(kFee, 0, free), GoingOn::day) == 0);
+    CHECK(asks(with_bid(kFee, 1, free), GoingOn::day) == 0);   // he only asks for a new contract
+    for (const uint8_t entry : {uint8_t(2), uint8_t(3)}) CHECK(asks(with_bid(kFee, entry, free), GoingOn::day) == 14877198);
+
+    // 30 June: the club he manages next. A nation: 4 August, not in the career's first year.
+    World m = make_world(make_date(2024, 6, 30));
+    calendar_add(m, 26, m.date);
+    CHECK(asks(m, GoingOn::day) == 17694847 && asks(m, GoingOn::match) == 0 && asks(m, GoingOn::hour) == 0);
+    m.manager_offers.chosen_club = kUser;
+    CHECK(asks(m, GoingOn::day) == 17694847);
+    m.manager_offers.chosen_club = kBuyer;
+    CHECK(asks(m, GoingOn::day) == 17694848 && (before_going_on(m, t, GoingOn::day)->text.values == std::vector<TextValue>{{TextValue::Kind::Team, kBuyer}}));
+    World n = make_world(make_date(2023, 8, 4));
+    calendar_add(n, 12, n.date);
+    n.season_start = make_date(2022, 8, 1);
+    CHECK(asks(n, GoingOn::day) == 17694852);
+    n.manager_offers.chosen_nation = kBuyer;
+    CHECK(asks(n, GoingOn::day) == 17694851);
+    n.season_start = make_date(2023, 8, 1);
+    CHECK(asks(n, GoingOn::day) == 0);
+    // Without a club, on the last day of the offers.
+    World d = make_world(make_date(2024, 6, 30));
+    calendar_add(d, 25, d.date);
+    d.job.dismissed = true;
+    CHECK(asks(d, GoingOn::day) == 18219646 && before_going_on(d, t, GoingOn::day)->kind == Kind::choose_club);
+    d.manager_offers.chosen_club = kBuyer;
+    CHECK(asks(d, GoingOn::day) == 0);
+  }
+  {  // What the staff explains, once in a career
+    World w = make_world(jul4);
+    CHECK(menu_explanation(w) == Explained::welcome);
+    set_explained(w, Explained::welcome);
+    CHECK(!menu_explanation(w) && !was_explained(w, Explained::search));
+    w.messages.assign(2, new_message(msg::kPlayerJoined));
+    for (auto& m : w.messages) m.w28 = 0, m.w2a = 3;   // from the youth team
+    CHECK(!menu_explanation(w));
+    w.messages[1].w2a = 0;
+    CHECK(menu_explanation(w) == Explained::signing);
+    CHECK(was_explained(load_world(save_career(w)).world, Explained::welcome));
+    w.job.dismissed = true;
+    CHECK(menu_explanation(w) == Explained::no_club);
   }
   if (fails == 0) std::printf("user_incoming: all checks passed\n");
   return fails == 0 ? 0 : 1;

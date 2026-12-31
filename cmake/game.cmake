@@ -58,6 +58,7 @@ add_library(pes_game STATIC
   src/game/match/kick_spin.cpp
   src/game/match/lofted_pass.cpp
   src/game/match/match_day.cpp
+  src/game/match/match_interface.cpp
   src/game/match/match_frame.cpp
   src/game/match/match_random.cpp
   src/game/match/match_state.cpp
@@ -169,6 +170,7 @@ add_library(pes_game STATIC
   src/game/match/save_dive.cpp
   src/game/match/save_judge.cpp
   src/game/match/set_piece.cpp
+  src/game/match/setup_traits.cpp
   src/game/match/shot.cpp
   src/game/match/skill_choice.cpp
   src/game/match/skill_fit.cpp
@@ -192,6 +194,7 @@ add_library(pes_game STATIC
   src/game/match/limb_lead.cpp
   src/game/match/running_form.cpp
   src/game/match/tackle_touch.cpp
+  src/game/match/stand_in.cpp
   src/game/match/through_pass.cpp
   src/game/match/trap.cpp
   src/game/match/trap_again.cpp
@@ -204,6 +207,8 @@ add_library(pes_game STATIC
   src/game/match/trap_touch.cpp
   src/game/math/angle.cpp
   src/game/math/crt_math.cpp
+  src/game/menu/career_menu.cpp
+  src/game/menu/main_menu.cpp
   src/game/ml/accept_chance.cpp
   src/game/ml/agent_queue.cpp
   src/game/ml/awards.cpp
@@ -219,8 +224,13 @@ add_library(pes_game STATIC
   src/game/ml/career_squads.cpp
   src/game/ml/career_teams.cpp
   src/game/ml/career_texts.cpp
+  src/game/ml/mailbox.cpp
+  src/game/ml/game_plan.cpp
   src/game/ml/career_values.cpp
   src/game/ml/career_view.cpp
+  src/game/ml/career_view_schedule.cpp
+  src/game/ml/club_view.cpp src/game/ml/player_card.cpp src/game/ml/negotiation_view.cpp src/game/ml/player_actions.cpp src/game/ml/player_search.cpp src/game/ml/training_view.cpp src/game/ml/money_view.cpp src/game/ml/manager_view.cpp src/game/ml/offer_sheet.cpp
+  src/game/ml/competition_view.cpp
   src/game/ml/club_rank_day.cpp
   src/game/ml/coaches.cpp
   src/game/ml/competition_rules.cpp
@@ -237,9 +247,12 @@ add_library(pes_game STATIC
   src/game/ml/entry_table.cpp
   src/game/ml/exhibition_sides.cpp
   src/game/ml/finance.cpp
+  src/game/ml/explained.cpp
   src/game/ml/fixture_records.cpp
+  src/game/ml/going_on.cpp
   src/game/ml/initial_budgets.cpp
   src/game/ml/manager_automation.cpp
+  src/game/ml/manager_history.cpp
   src/game/ml/manager_offers.cpp
   src/game/ml/manager_posts.cpp
   src/game/ml/match_exchange.cpp
@@ -249,6 +262,7 @@ add_library(pes_game STATIC
   src/game/ml/national_squads.cpp
   src/game/ml/objectives_cycle.cpp
   src/game/ml/objectives_season.cpp
+  src/game/ml/played_match.cpp
   src/game/ml/player_event.cpp
   src/game/ml/player_event_career.cpp
   src/game/ml/player_event_pick.cpp
@@ -270,6 +284,7 @@ add_library(pes_game STATIC
   src/game/ml/season_refile.cpp
   src/game/ml/season_run.cpp
   src/game/ml/season_switch.cpp
+  src/game/ml/shirt_numbers.cpp
   src/game/ml/squad_meter.cpp
   src/game/ml/morale.cpp
   src/game/ml/standings_world.cpp
@@ -308,6 +323,7 @@ add_library(pes_game STATIC
   src/game/team/development.cpp
   src/game/team/ml_squads.cpp
   src/game/team/rating.cpp
+  src/game/team/tactics.cpp
   src/game/team/regen.cpp
   src/game/team/weekly_roll.cpp
   src/game/team/youth_intake.cpp
@@ -315,3 +331,8 @@ add_library(pes_game STATIC
   src/game/transfer/transfer_model.cpp)
 target_include_directories(pes_game PUBLIC src/game src/engine)
 target_link_libraries(pes_game PUBLIC ZLIB::ZLIB)  # the save files (ml/save_slots.cpp)
+
+# The original's screens: the interface's drawing (pes_engine) joined to what a menu means (pes_game). No renderer, no window.
+add_library(pes_screens STATIC src/screens/calendar_view.cpp src/screens/career_menu_view.cpp src/screens/club_pages_view.cpp src/screens/dialog_view.cpp src/screens/list_dialog_view.cpp src/screens/emblems.cpp src/screens/game_plan_view.cpp src/screens/offer_view.cpp src/screens/policy_view.cpp src/screens/role_view.cpp src/screens/staff_report_view.cpp src/screens/mail_view.cpp src/screens/negotiation_view.cpp src/screens/tiles_view.cpp src/screens/training_view.cpp src/screens/main_menu_view.cpp src/screens/save_list_view.cpp src/screens/settings_view.cpp src/screens/money_view.cpp src/screens/management_view.cpp src/screens/offers_view.cpp src/screens/scouting_view.cpp src/screens/search_dialogs.cpp src/screens/team_wheel_view.cpp src/screens/schedule_view.cpp src/screens/competition_lists.cpp src/screens/competition_pages.cpp src/screens/player_list_view.cpp src/screens/player_panel_view.cpp src/screens/player_parts.cpp src/screens/player_search_view.cpp src/screens/sort_dialog_view.cpp)
+target_include_directories(pes_screens PUBLIC src)
+target_link_libraries(pes_screens PUBLIC pes_game pes_engine)

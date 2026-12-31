@@ -285,6 +285,20 @@ void contract_expires(World& w, uint32_t player, size_t team, const pes::team::R
   if (team < w.teams.size()) user_club_move(w, {4, player, w.teams[team].handle, kNoTeamSlot});
 }
 
+void player_released(World& w, uint32_t player, size_t team, const pes::team::RatingTables& rating) {
+  Player& p = w.players.at(player);
+  const uint32_t from = w.teams.at(team).handle;
+  user_player_gone(w, player);
+  roster_remove(w, w.teams[team], player, rating);
+  p.loan_owner = from;
+  p.f14a &= ~6u;
+  p.w13c = (p.w13c & 0xFFFFFFF2u) | 2u;
+  w.dev[player].state = 2;
+  p.contract_year = 0;
+  p.contract_month = 0;
+  user_club_move(w, {6, player, from, kNoTeamSlot});
+}
+
 namespace {
 void add_issue(std::vector<std::string>& issues, const std::string& s) {
   if (std::find(issues.begin(), issues.end(), s) == issues.end()) issues.push_back(s);
@@ -311,6 +325,7 @@ void execute_moves(World& w, const pes::team::RatingTables& rating, const std::v
     if (m.from == kNoTeamSlot && (pl.w13c & 0xF) == 3 && m.to == w.manager_club) pl.loan_owner = m.to;
     if (Team* b = w.team_of(m.to)) {
       add_and_rebuild(w, *b, m.player, rating);  // Team_Squad_AddPlayer: appended, then the lineup
+      give_shirt(w, *b, m.player);
       pl.w13c &= ~0xFu;
       w.dev[m.player].state = 0;
       if (!m.loan) {

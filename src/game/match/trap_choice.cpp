@@ -218,7 +218,7 @@ bool TrapRules::may_juggle(float since_touch) const {
   if (!limits || since_touch < 0.0f) return true;
   const bool high = ball_peaks_above(kBodyHeights[1] * body());
   const TrapConstants::Limit &best = high ? limits->high_best : limits->low_best, &worst = high ? limits->high_worst : limits->low_worst;
-  const float share = math::ramp_up(view.tight_possession, 40.0f, 99.0f);
+  const float share = math::ramp_up(view.ball_control, 40.0f, 99.0f);
   if (square(((best.kmh - worst.kmh) * share + worst.kmh) * 0.27777779f) > squared(s.match.ball_velocity)) return true;
   return since_touch > (best.seconds - worst.seconds) * share + worst.seconds;
 }

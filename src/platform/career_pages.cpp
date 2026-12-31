@@ -1,0 +1,231 @@
+#include "career_pages.h"
+
+#include <functional>
+#include <optional>
+#include <utility>
+
+#include "calendar_page.h"
+#include "career_screens.h"
+#include "club_pages.h"
+#include "competition_page.h"
+#include "deadline_page.h"
+#include "game_plan_pages.h"
+#include "mail_page.h"
+#include "ml/career_texts.h"
+#include "ml/career_view.h"
+#include "ml/deadline_day.h"
+#include "ml/explained.h"
+#include "ml/going_on.h"
+#include "ml/money_view.h"
+#include "ml/scenes.h"
+#include "ml/season_run.h"
+#include "letter_page.h"
+#include "manager_pages.h"
+#include "money_pages.h"
+#include "negotiation_pages.h"
+#include "round_pages.h"
+#include "save_pages.h"
+#include "schedule_page.h"
+#include "squad_page.h"
+#include "training_pages.h"
+
+namespace pes::platform {
+namespace {
+
+using menu::CareerEntry;
+constexpr uint32_t kFar = 1u << 24 | 1u << 16 | 9999u;   // 1 January 9999
+// Texts of the game.
+constexpr uint32_t kReturn = 0x6C0029, kNo = 0x6C0007, kYes = 0x6C0006, kConfirm = 0x6C0023, kSkipMatch = 0x1900FC, kLeaveQuestion = 0x12B0082, kAcceptOffers = 0xE301F7;
+constexpr uint32_t kEndDay = 0x1110122, kTransfersLeft = 0x11602A1, kRenewalsLeft = 0x11602A2;
+
+class CareerPage : public Page {
+ public:
+  CareerPage(Pages& pages, CareerSession& session, uint32_t now) : pages_(pages), s_(session), contents_(session) { build(now); }
+
+  void act(const MenuInput& in, uint32_t now) override {
+    if (in.step && view_->move(*in.step, now)) return;
+    if (in.y) { open_mailbox(pages_, s_, contents_, now); return; }
+    if (in.back && !view_->back(now)) { leave(now); return; }
+    if (!in.confirm) return;
+    if (const auto taken = view_->confirm(now)) take(*taken, now);
+  }
+  ui::DrawList draw(uint32_t now, bool covered) const override { return view_->draw(now, nullptr, covered); }
+  std::vector<ui::ButtonHint> hints() const override { return view_->hints(); }
+  Behind behind() const override { return Behind::moving; }
+
+  // Shows the scenes of this stop one by one. A plain question in the place of the original's film and conversation (placeholder PH-7).
+  void scenes(uint32_t now) {
+    const int id = ml::career_scene(s_.career, s_.tables);
+    if (id < 0) { build(now); explain(now); return; }
+    const ml::World& w = s_.career.world;
+    const auto lines = ml::scene_lines(w, s_.tables, id, w.scenes[size_t(id)]);
+    const auto said = [&](std::initializer_list<int> which) {
+      std::string out;
+      for (const int n : which)
+        for (const auto& l : lines)
+          if (l.line == n)
+            if (const std::string t = s_.names.line(w, l.text, s_.manager); !t.empty()) out += (out.empty() ? "" : "\n") + t;
+      return out;
+    };
+    screens::Question q;
+    q.text = said({14, 15, 0});
+    const bool asks = ml::scene_asks(s_.tables.scenes, id);
+    std::vector<std::string> replies;
+    if (asks) for (int a = 0; a < 3; ++a) { q.answers.push_back({said({2 + 2 * a})}); replies.push_back(said({3 + 2 * a})); }
+    else q.answers.push_back({pages_.text(kConfirm)});
+    pages_.ask(std::move(q), [this, asks, replies](size_t answer, uint32_t then) {
+      ml::close_scene(s_.career.world, s_.tables, asks ? std::optional<int>(int(answer)) : std::nullopt, s_.career.rng);
+      s_.unsaved = true;
+      if (asks && !replies[answer].empty()) pages_.ask({"", replies[answer], {{pages_.text(kConfirm)}}}, [this](size_t, uint32_t after) { scenes(after); }, 0, then);
+      else scenes(then);
+    }, asks ? std::nullopt : std::optional<size_t>(0), now);
+  }
+
+  // What the career's menu has to explain, one letter after the other.
+  void explain(uint32_t now) {
+    if (const auto what = ml::menu_explanation(s_.career.world)) explain_once(pages_, s_, *what, now, [this](uint32_t then) { explain(then); });
+  }
+
+ private:
+  void build(uint32_t now) {
+    // The marks of what is new are left out: the career does not know yet what its manager has seen (UI-P11).
+    menu_.emplace(contents_.day(), [this](uint8_t entry) { return available(entry); }, [](uint8_t) { return false; });
+    view_.emplace(pages_.lib(), *menu_, contents_.menu(), now);
+  }
+
+  // Of the conditions the original has for its entries (0x140F0F9C0) those of the club's money; the other pages say themselves when there is nothing to do.
+  bool available(uint8_t entry) const {
+    const ml::World& w = s_.career.world;
+    switch (entry) {
+      case CareerEntry::account: case CareerEntry::budget_settings: return w.user_team() != nullptr;
+      case CareerEntry::budget_report: return w.user_team() && ml::view::budget_report_available(w);
+      default: return true;
+    }
+  }
+
+  void take(const menu::CareerMenu::Taken& t, uint32_t now) {
+    depth_ = pages_.depth();
+    if (t.panel) { pages_.missing("this page"); return; }
+    switch (t.entry) {
+      case CareerEntry::next:
+        ask_first(ml::GoingOn::day, [this](uint32_t then) { if (s_.career.world.deadline_hours) end_deadline_day(then); else go_on(then); }, now);
+        return;
+      case CareerEntry::skip_hour:
+        ask_first(ml::GoingOn::hour, [this](uint32_t then) { if (s_.career.world.deadline_hours > 1) hour_passes(then); else end_deadline_day(then); }, now);
+        return;
+      case CareerEntry::skip_match:
+        if (ml::was_explained(s_.career.world, ml::Explained::skip_match)) { skip_match(now); return; }
+        ml::set_explained(s_.career.world, ml::Explained::skip_match);
+        s_.unsaved = true;
+        pages_.ask({"", pages_.text(ml::explanation_text(ml::Explained::skip_match)), {{pages_.text(kReturn)}, {pages_.text(kSkipMatch)}}}, [this](size_t answer, uint32_t then) { if (answer == 1) skip_match(then); }, 0, now);
+        return;
+      case CareerEntry::messages: open_mailbox(pages_, s_, contents_, now); return;
+      case CareerEntry::negotiations: open_negotiations(pages_, s_, contents_, [this, here = pages_.depth()](uint32_t then) { pages_.close_to(here, then); go_on(then); }, now); return;
+      case CareerEntry::schedule: open_schedule(pages_, s_, contents_); return;
+      case CareerEntry::game_plan: open_game_plan(pages_, s_, contents_, now); return;
+      case CareerEntry::squad_list: open_squad_list(pages_, s_, contents_, now); return;
+      case CareerEntry::training: open_training_list(pages_, s_, contents_, false, now); explain_page(ml::Explained::training, now); return;
+      case CareerEntry::youth_training: open_training_list(pages_, s_, contents_, true, now); return;
+      case CareerEntry::skill_training: open_skill_training(pages_, s_, contents_, now); explain_page(ml::Explained::skill_training, now); return;
+      case CareerEntry::player_status: open_player_status(pages_, s_, contents_); explain_page(ml::Explained::player_status, now); return;
+      case CareerEntry::team_roles: open_team_roles(pages_, s_, now); explain_page(ml::Explained::team_roles, now); return;
+      case CareerEntry::club_performance: open_club_performance(pages_, s_, contents_, now); explain_page(ml::Explained::performance, now); return;
+      case CareerEntry::shirt_numbers: open_shirt_numbers(pages_, s_, contents_, now); return;
+      case CareerEntry::account: open_account(pages_, s_, now); return;
+      case CareerEntry::budget_report: open_budget_report(pages_, s_); return;
+      case CareerEntry::budget_settings: open_budget_settings(pages_, s_, now); return;
+      case CareerEntry::management_career: open_management(pages_, s_, contents_, now); return;
+      case CareerEntry::favourite_players: open_favourites_list(pages_, s_, contents_, now); explain_page(ml::Explained::favourites, now); return;
+      case CareerEntry::competition_info: open_competitions(pages_, s_, contents_, now); return;
+      case CareerEntry::save: open_save_page(pages_, s_, now); return;
+      default: break;
+    }
+    for (const auto& tab : menu_->tabs())
+      for (const auto& e : tab.entries) if (e.id == t.entry) { pages_.missing(pages_.text(e.text)); return; }
+  }
+
+  void skip_match(uint32_t now) { ask_first(ml::GoingOn::match, [this](uint32_t then) { go_on(then); }, now); }
+
+  // What the original asks before time goes on, one question after the other; `then` once nothing is left to ask.
+  void ask_first(ml::GoingOn how, std::function<void(uint32_t)> then, uint32_t now) {
+    using Kind = ml::GoingOnQuestion::Kind;
+    const auto q = ml::before_going_on(s_.career.world, s_.tables, how);
+    if (!q) { then(now); return; }
+    const std::string text = s_.names.line(s_.career.world, q->text, s_.manager);
+    switch (q->kind) {
+      case Kind::sales:
+        pages_.ask({"", text, {{pages_.text(kReturn)}, {pages_.text(kAcceptOffers)}}}, [this, how, then](size_t answer, uint32_t after) {
+          if (answer != 1) return;
+          ml::accept_forced_sales(s_.career.world, s_.tables, s_.career.rng);
+          s_.unsaved = true;
+          ask_first(how, then, after);
+        }, 0, now);
+        return;
+      case Kind::choose_club: pages_.ask({"", text, {{pages_.text(kConfirm)}}}, [](size_t, uint32_t) {}, 0, now); return;
+      case Kind::confirm: pages_.ask({"", text, {{pages_.text(kNo)}, {pages_.text(kYes)}}}, [this](size_t answer, uint32_t after) { if (answer == 1) go_on(after); }, 0, now); return;
+    }
+  }
+
+  // The staff's words at the first visit of the page just opened; none when it did not open.
+  void explain_page(ml::Explained what, uint32_t now) { if (pages_.depth() > depth_) explain_once(pages_, s_, what, now); }
+
+  void end_deadline_day(uint32_t now) {
+    const auto left = ml::view::unanswered_talks(s_.career.world);
+    const uint32_t text = left == ml::view::Unanswered::transfers ? kTransfersLeft : left == ml::view::Unanswered::renewals ? kRenewalsLeft : kEndDay;
+    pages_.ask({"", pages_.text(text), {{pages_.text(kNo)}, {pages_.text(kYes)}}}, [this](size_t answer, uint32_t then) { if (answer == 1) go_on(then); }, 0, now);
+  }
+
+  void hour_passes(uint32_t now) {
+    const auto left = ml::career_command_ran(s_.career, s_.tables, ml::kCmdHourPasses);
+    s_.unsaved = true;
+    build(now);
+    open_hours_left(pages_, s_, left.value_or(0), [](uint32_t) {}, now);
+  }
+
+  void go_on(uint32_t now) {
+    // The round of his match is looked at as the day's step ends: the same call may go on into the next season, where its matches are gone.
+    const auto match = ml::view::calendar_view(s_.career.world).match;
+    std::optional<ml::view::RoundView> round;
+    const uint32_t from = s_.career.world.date;
+    const ml::RunReport r = ml::career_next(s_.career, s_.tables, kFar, [&](const ml::RunEvent& e, const ml::World& w, const auto&) {
+      if (match && !round && e.stage == ml::RunStage::AfterDay) round = ml::view::round_view(w, match->match);
+    });
+    if (r.steps) s_.unsaved = true;
+    if (round && round->matches.front().over) {
+      build(now);
+      open_round(pages_, s_, contents_, *round, [this, r, from](uint32_t then) { arrive(r, from, then); }, now);
+      return;
+    }
+    arrive(r, from, now);
+  }
+
+  // `from`: the day of the stop before. A stop on the same day comes without the calendar, and so does the season's first day (0x1412F3230).
+  void arrive(const ml::RunReport& r, uint32_t from, uint32_t now) {
+    const ml::World& w = s_.career.world;
+    if (w.date == from) { scenes(now); return; }
+    build(now);
+    if (w.date == w.season_start) { scenes(now); return; }
+    open_calendar(pages_, contents_.calendar(from, w.date), [this](uint32_t then) { scenes(then); }, now);
+  }
+
+  void leave(uint32_t now) {
+    pages_.ask({"", pages_.text(kLeaveQuestion), {{pages_.text(kNo)}, {pages_.text(kYes)}}}, [this](size_t answer, uint32_t then) { if (answer == 1) pages_.close(then); }, 0, now);
+  }
+
+  Pages& pages_;
+  CareerSession& s_;
+  CareerScreens contents_;
+  size_t depth_ = 0;   // of this page, when an entry was taken
+  std::optional<menu::CareerMenu> menu_;
+  std::optional<screens::CareerMenuView> view_;
+};
+
+}  // namespace
+
+void open_career(Pages& pages, CareerSession& session, uint32_t now) {
+  const auto page = std::make_shared<CareerPage>(pages, session, now);
+  pages.open(page);
+  page->scenes(now);
+}
+
+}  // namespace pes::platform

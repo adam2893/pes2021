@@ -41,8 +41,8 @@ TrapFrame::TrapFrame(MatchState& state, const PlayerTraits& traits, const MoveSi
       motion_(state.motion[static_cast<size_t>(around.player)]), body_(state.bodies[static_cast<size_t>(around.player)]), action_(state.actions[static_cast<size_t>(around.player)]),
       random_(state.random[static_cast<size_t>(around.player)]), view_{.around = around, .constants = setting.trapping} {
   const DribbleAbilities& a = traits.with_ball;
-  view_.tight_possession = a.tight_possession, view_.weak_foot_use = a.weak_foot_use, view_.left_footed = a.left_footed;
-  view_.usual_dribbling = traits.usual_dribbling, view_.usual_possession = traits.usual_possession, view_.trickster = traits.trickster;
+  view_.ball_control = a.ball_control, view_.weak_foot_use = a.weak_foot_use, view_.left_footed = a.left_footed;
+  view_.usual_dribbling = traits.usual_dribbling, view_.usual_control = traits.usual_control, view_.trickster = traits.trickster;
   view_.skills = traits.kicking.skills, view_.number = traits.number, view_.steered = traits.help.by_user;
   view_.facing_before = action_.kick.facing_before, view_.gait = static_cast<uint8_t>(s_.players[static_cast<size_t>(s_.player)].gait), view_.touch = action_.touch;
   view_.clip_seconds = seconds_played(body_, motion_.clip, performer_);

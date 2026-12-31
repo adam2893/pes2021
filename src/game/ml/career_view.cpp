@@ -2,12 +2,15 @@
 
 #include <algorithm>
 #include <map>
+#include <utility>
 
 #include "ml/calendar.h"
 #include "ml/career_values.h"
 #include "ml/date.h"
 #include "ml/ml_day_internal.h"
 #include "ml/objectives_cycle.h"
+#include "ml/standings_world.h"
+#include "ml/user_commands.h"
 #include "ml/user_offer.h"
 #include "ml/user_tracker.h"
 #include "scout/day_calendar.h"
@@ -19,12 +22,14 @@ Position position_of(int code) { return code >= 0 && code <= int(Position::CF) ?
 bool over(const Match& m) { return m.played || m.recorded; }
 
 // The last round of each negotiation of a talk, with its contract.
-struct Term { const Contract* contract; const Round* round; };
+struct Term { const Contract* contract; const Round* round; const Contract* before; };
 std::vector<Term> last_terms(const World& w, const TrackerSlot& s) {
   std::vector<Term> out;
-  for (const Negotiation& n : s.negotiations)
-    if (!n.rounds.empty())
-      if (const Contract* c = find_contract(w.deals.station, n.rounds.back().contract)) out.push_back({c, &n.rounds.back()});
+  for (const Negotiation& n : s.negotiations) {
+    if (n.rounds.empty()) continue;
+    const Contract* before = n.rounds.size() > 1 ? find_contract(w.deals.station, n.rounds[n.rounds.size() - 2].contract) : nullptr;
+    if (const Contract* c = find_contract(w.deals.station, n.rounds.back().contract)) out.push_back({c, &n.rounds.back(), before});
+  }
   return out;
 }
 
@@ -62,6 +67,8 @@ PlayerView player_view(const World& w, const DevelopmentTables& t, uint32_t play
   v.on_loan_list = loan_listed(p);
   v.ends_career = ml::ends_career(p);
   std::copy_n(w.dev[player].f.begin(), v.fields.size(), v.fields.begin());
+  if (const auto fixed = t.fixed_fields.find(v.id); fixed != t.fixed_fields.end())
+    for (size_t k = 0; k < t.kFixedFields.size(); ++k) v.fields[t.kFixedFields[k]] = fixed->second[k];
   return v;
 }
 
@@ -76,7 +83,7 @@ TeamView team_view(const World& w, uint32_t team) {
   v.country = t->country;
   v.stadium = t->stadium;
   v.squad = t->roster;
-  for (size_t k = 0; k < v.formation.size(); ++k) v.formation[k] = position_of(t->pos[k]);
+  for (size_t k = 0; k < v.formation.size(); ++k) v.formation[k] = position_of(t->tactics.blocks[0].position(0, k));
   for (size_t k = 0; k < v.places.size(); ++k) v.places[k] = t->slots[k] < t->roster.size() ? t->slots[k] : -1;
   v.captain = t->captain < t->roster.size() ? t->captain : -1;
   return v;
@@ -104,6 +111,7 @@ MatchView match_view(const Match& m) {
     v.goals->home = m.home_goals;
     v.goals->away = m.away_goals;
   }
+  v.extra_time = m.rules.extra_time;
   v.stadium = m.venue;
   v.night = m.night;
   return v;
@@ -130,6 +138,46 @@ std::vector<int> club_competitions(const World& w) {
   return out;
 }
 
+TableView table_view(const World& w, int competition) {
+  TableView v;
+  const auto rows = held_standings_table(w, competition);
+  const bool begun = std::any_of(rows.begin(), rows.end(), [](const auto& r) { return r.stats.played != 0; });
+  for (const auto& r : rows) {
+    const auto& s = r.stats;
+    v.rows.push_back({r.team, begun ? std::max(r.position, 0) : 0, int(s.played), int(s.wins), int(s.draws), int(s.losses), int(s.goals_for), int(s.goals_against), int(s.points)});
+  }
+  return v;
+}
+
+RoundView round_view(const World& w, uint32_t match) {
+  const auto own = std::find_if(w.matches.begin(), w.matches.end(), [&](const Match& m) { return m.record == match; });
+  if (own == w.matches.end()) throw std::invalid_argument("round_view: no such match");
+  using pes::competition::CompetitionSlot;
+  World then = w, since = w;   // as that evening left it, and what later results have added to the clubs' sums
+  for (Team& t : since.teams)
+    if (CompetitionSlot* sum = competition_slot(t, own->reg)) *sum = {.reg = sum->reg};
+  for (Match& m : then.matches) {
+    if (m.reg != own->reg || !over(m) || day_number(m.date) <= day_number(own->date)) continue;
+    update_competition_slots(since, m, SlotUpdateSource::Record);
+    m.played = m.recorded = false;
+    m.home_goals = m.away_goals = -1;
+  }
+  for (size_t i = 0; i < w.teams.size(); ++i) {
+    CompetitionSlot* sum = competition_slot(then.teams[i], own->reg);
+    const CompetitionSlot* more = competition_slot(std::as_const(since.teams[i]), own->reg);
+    if (!sum || !more) continue;
+    for (uint8_t CompetitionSlot::* n : {&CompetitionSlot::points, &CompetitionSlot::played, &CompetitionSlot::wins, &CompetitionSlot::draws, &CompetitionSlot::losses, &CompetitionSlot::away_wins})
+      sum->*n = uint8_t(sum->*n - more->*n);
+    for (int32_t CompetitionSlot::* n : {&CompetitionSlot::goals_for, &CompetitionSlot::goals_against, &CompetitionSlot::away_goals}) sum->*n -= more->*n;
+  }
+  RoundView v{own->reg, round_text(w, *own), {match_view(*own)}, {}};
+  for (const Match& m : then.matches)
+    if (m.reg == own->reg && m.round == own->round && m.rules.leg == own->rules.leg && m.record != match) v.matches.push_back(match_view(m));
+  const auto words = w.reg_words.find(own->reg);
+  if (words != w.reg_words.end() && words->second.type != 3) v.table = table_view(then, own->reg);
+  return v;
+}
+
 CalendarView calendar_view(const World& w) {
   CalendarView v;
   v.today = day_of(w.date);
@@ -152,7 +200,7 @@ TalkView talk_view(const World& w, TalkKind kind, size_t slot) {
   const auto all = last_terms(w, talk);
   bool refused = false, agreed = true, settled = true, own = false, theirs = false;
   v.can_accept = !all.empty();
-  for (const auto& [c, round] : all) {
+  for (const auto& [c, round, before] : all) {
     settled = settled && c->status >= 4;
     if (!is_invalid_date(c->status_date)) v.from = day_of(c->status_date);
     refused = refused || c->status == 2;
@@ -164,6 +212,7 @@ TalkView talk_view(const World& w, TalkKind kind, size_t slot) {
     x.says = c->status == 2 ? Says::Refuses : c->status >= 3 ? Says::Agrees : round->kind == own_round ? Says::Own : Says::Offers;
     x.contract = c->id;
     x.mark = uint64_t(c->serial) << 32 | uint32_t(c->id) << 8 | c->status;
+    x.in_force = c->status == 5;
     x.personal = c->kind != kContractTeam;
     x.other = kind == TalkKind::Sale ? c->buyer : x.personal ? kNoTeam : uint32_t(c->subject);
     if (x.personal) {
@@ -176,8 +225,9 @@ TalkView talk_view(const World& w, TalkKind kind, size_t slot) {
       x.loan_until = day_of(c->loan_date);
       for (const uint64_t m : c->members) x.exchange.push_back(uint32_t(m & 0xFFFF));
       if (c->buyout) x.option_to_buy = c->buyout->value;
-      if (c->resell) x.resale_share = c->resell->value;
+      if (c->resell) x.resale_share = c->resell->byte_c;
     }
+    if (before) x.before = x.personal ? before->wage : before->fee;
     v.terms.push_back(std::move(x));
   }
   v.state = all.empty() ? TalkState::Over : settled ? TalkState::Settled : refused ? TalkState::Refused : agreed ? TalkState::Agreed
@@ -189,6 +239,17 @@ std::vector<TalkView> talks(const World& w, TalkKind kind) {
   std::vector<TalkView> out;
   for (size_t slot = 0; slot < w.deals.lists[size_t(kind)].size(); ++slot) out.push_back(talk_view(w, kind, slot));
   return out;
+}
+
+Unanswered unanswered_talks(const World& w) {
+  Unanswered left = Unanswered::nothing;
+  for (const TalkKind kind : {TalkKind::Purchase, TalkKind::Sale, TalkKind::Renewal})
+    for (const TalkView& t : talks(w, kind)) {
+      if (t.state != TalkState::Agreed && t.state != TalkState::WaitsForManager) continue;
+      if (kind != TalkKind::Renewal) return Unanswered::transfers;
+      if (t.player && !player_not_loan_bound(w, *t.player)) left = Unanswered::renewals;
+    }
+  return left;
 }
 
 ManagerView manager_view(const World& w) {
@@ -230,8 +291,14 @@ std::vector<ScoutView> scouts_view(const World& w) {
   std::vector<ScoutView> out;
   if (w.scout)
     for (const pes::scout::ScoutRecord& r : w.scout->records) {
-      ScoutView v{uint8_t(r.w1c) != 0, (r.flags & 0x300) != 0, r.kind, r.position, r.flags & 0xFF, r.mode, {}};
-      for (const auto& e : r.slots) if (const auto p = player_of(e.ref)) v.found.push_back({*p, day_of(e.date)});
+      ScoutView v{.active = uint8_t(r.w1c) != 0, .keeps_limits = (r.flags & 0x300) != 0, .group = r.kind, .position = r.position, .region = r.flags & 0xFF, .mode = r.mode, .found = {}};
+      v.nobody = r.flags & 0x400;
+      v.news = r.flags & 0x800;
+      for (const auto& e : r.slots)
+        if (const auto p = player_of(e.ref)) {
+          v.found.push_back({*p, day_of(e.date)});
+          v.news = v.news || e.flag == 1;
+        }
       out.push_back(std::move(v));
     }
   return out;
@@ -240,7 +307,7 @@ std::vector<ScoutView> scouts_view(const World& w) {
 std::vector<LentView> lent_view(const World& w) {
   std::vector<LentView> out;
   for (const ContractRef& r : w.deals.loaned_out)
-    if (const Contract* c = find_contract(w.deals.station, r.id); c && c->serial == r.serial) out.push_back({c->player, c->buyer, day_of(c->loan_date)});
+    if (const Contract* c = find_contract(w.deals.station, r.id); c && c->serial == r.serial) out.push_back({c->player, c->buyer, day_of(c->loan_date), c->buyout ? std::optional<int64_t>(c->buyout->value) : std::nullopt});
   return out;
 }
 

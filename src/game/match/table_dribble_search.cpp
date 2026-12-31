@@ -470,7 +470,7 @@ void TableRules::judge_rows(Search& k) const {
   const bool action = in_action();
   const float own_kmh = k.kmh;
   k.play_speed = play_speed(s.abilities.acceleration, w.kind > 1 ? w.kind - 2 : 0);
-  k.control = ability_share(static_cast<float>(s.abilities.control));
+  k.control = ability_share(static_cast<float>(s.abilities.tight_possession));
   k.turns_back = k.to == 7 || k.to == 12;
   k.telling = one_of(m.asked_to, {6, 7, 11, 12}) ? 4 : 3;
   k.clip_ends = clip_over() && !(in_other(4) && std::fabs(turn_angle(p.clip, false)) <= 5.0f);

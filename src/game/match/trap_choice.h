@@ -85,9 +85,9 @@ TrapConstants decode_trap_constants(std::span<const uint8_t> section);
 struct TrapView {
   const MoveSituation& around;
   const TrapConstants& constants;
-  uint8_t tight_possession = 0;        // ability 24
+  uint8_t ball_control = 0;            // ability 24
   uint8_t weak_foot_use = 0;           // 53, 0 to 3
-  uint8_t usual_dribbling = 0, usual_possession = 0;  // abilities 23 and 24 as the player's data have them, without his form on the day
+  uint8_t usual_dribbling = 0, usual_control = 0;  // abilities 23 and 24 as the player's data have them, without his form on the day
   bool trickster = false;              // a playing style of his data (name probable)
   bool left_footed = false;            // 52
   uint64_t skills = 0;                 // a bit for each Skill

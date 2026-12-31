@@ -15,12 +15,14 @@ using pes::team::RatingTables;
 
 namespace {
 // Lineup_ScoreCandidates' criteria list by context mode (0x141503854): modes 1 and 3 use 0x14297E460 then 6, 4; mode 2 uses 0x14297E480
-// then 4. The other modes' lists (4-6) are not ported.
+// then 4; mode 4 uses 0x14297E490 then 0, 6. The lists of modes 5 and 6 are not ported.
 constexpr int kCrits13[6] = {1, 7, 5, 0, 6, 4};
 constexpr int kCrits2[5] = {1, 3, 0, 2, 4};
+constexpr int kCrits4[6] = {1, 5, 7, 4, 0, 6};
 struct CritList { const int* c; int n; };
 CritList crits_of(int mode) {
-  if (mode == 2) return {kCrits2, 5};
+  if (mode == kLineupByAbility) return {kCrits2, 5};
+  if (mode == kLineupByForm) return {kCrits4, 6};
   if (mode == kLineupRepair || mode == kLineupRebuild) return {kCrits13, 6};
   throw std::invalid_argument("Team_AutoSelectLineup: context mode " + std::to_string(mode) + " not ported");
 }
@@ -104,8 +106,15 @@ struct Cand {
 };
 
 // Lineup_CandidateLess (0x1414FFE80): available first, score descending, then the entry's criteria list with its tolerances. The
-// list is kCrits as Lineup_BuildCandidates writes it; 0x141505410 replaces it before the bench (kBenchCrits, mode 3).
-constexpr int kBenchCrits[6] = {7, 6, 5, 1, 0, 4};  // 0x14297E470 (7, 6, 5, 1), then 0 and 4 (0x141505410, mode 3)
+// list is crits_of as Lineup_BuildCandidates writes it; 0x141505410 replaces it before the bench (bench_crits_of).
+constexpr int kBenchCrits[6] = {7, 6, 5, 1, 0, 4};   // 0x14297E470 (7, 6, 5, 1), then 0 and 4 (0x141505410, modes 1 and 3)
+constexpr int kBenchCrits2[5] = {3, 2, 4, 1, 0};     // 0x1425C5640, then 0
+constexpr int kBenchCrits4[6] = {5, 7, 4, 6, 1, 0};  // 0x14297E4D0, then 1 and 0
+CritList bench_crits_of(int mode) {
+  if (mode == kLineupByAbility) return {kBenchCrits2, 5};
+  if (mode == kLineupByForm) return {kBenchCrits4, 6};
+  return {kBenchCrits, 6};
+}
 bool cand_less(const Cand& a, const Cand& b, const int* crits, int n = 6) {
   if (a.avail != b.avail) return a.avail;
   if (a.score != b.score) return a.score > b.score;
@@ -156,7 +165,7 @@ std::vector<Cand> candidates(const SimTeam& team, int pos, const RatingTables& t
 using Totals = detail::VariantTotals;
 
 // Lineup_VariantBetter (0x1415041A0): a higher flag count loses, then the mode's weighted sum, then reg; modes 2 and 3 break a remaining
-// tie on S (0x1415042B4 / 0x1415042BE), mode 1 keeps the earlier variant (returns false).
+// tie on S (0x1415042B4 / 0x1415042BE), mode 4 on the players' form, mode 1 keeps the earlier variant (returns false).
 bool better_variant(const Totals& a, const Totals& b, int mode) {
   const int* w = kVariantWeights[mode];
   const int A = a.F * w[4] + a.reg * w[0] + a.flag * w[1] + a.cond * w[3] + a.S * w[2];
@@ -164,7 +173,8 @@ bool better_variant(const Totals& a, const Totals& b, int mode) {
   if (a.flag > b.flag) return false;
   if (A != B) return A < B;
   if (a.reg != b.reg) return a.reg < b.reg;
-  return (mode == 2 || mode == kLineupRebuild) && a.S < b.S;
+  if (mode == kLineupByForm) return a.cond < b.cond;
+  return (mode == kLineupByAbility || mode == kLineupRebuild) && a.S < b.S;
 }
 
 float f32(double x) { return float(x); }
@@ -301,8 +311,8 @@ std::array<int, 11> auto_lineup(const SimTeam& team, const RatingTables& t, cons
   return best;
 }
 
-// Team_AutoSelectLineup mode 3 in full: the XI above, then the bench of Lineup_AssignB (0x141500EF0), read on the path with both of its
-// flag arguments clear (oracle runs, probe 56). `cap` is the lineup context's byte +8 (7 in MLSetup_RebuildLineupsByKind, 0x17 from
+// Team_AutoSelectLineup mode 3 in full: the XI above, then the bench of Lineup_AssignB (0x141500EF0): its first flag argument is
+// SimTeam::user_match, the second is clear in the career (oracle runs with both clear, probe 56). `cap` is the lineup context's byte +8 (7 in MLSetup_RebuildLineupsByKind, 0x17 from
 // Lineup_Context_Init otherwise). Lineup_RetagCandidates (0x1415051C0) and Lineup_SetEntryCriteria (0x141505410) re-tag the entries without
 // reordering, so the lists keep the
 // Lineup_BuildCandidates order. In rounds over formation slots 0-10, each slot takes the first unused entry of its position list
@@ -327,6 +337,7 @@ std::array<int, 40> assign_bench(const SimTeam& team, const RatingTables& t, int
   }
   std::map<int, std::vector<Cand>> C;
   for (uint8_t p : team.pos) if (!C.count(p)) C[p] = candidates(team, p, t, mode);
+  const CritList bench_list = bench_crits_of(mode);
   auto first_unused = [&](int p) -> int {  // index into C[p], -1 when none
     const auto it = C.find(p);
     if (it == C.end()) return -1;
@@ -346,7 +357,29 @@ std::array<int, 40> assign_bench(const SimTeam& team, const RatingTables& t, int
     quota[0] = int(uint32_t(int64_t(float(int(q0)))));
     quota[1] = int(uint32_t(int64_t(float(int(q1)))));
     quota[2] = int(uint32_t(int64_t((f - float(uint32_t(quota[0]))) - float(uint32_t(quota[1])))));
+    // With the user-match flag (the manager's match of the day, and the page of his game plan): two defenders at least, and one forward more at the cost of the
+    // larger of the other groups when there is none, only one for two or more forwards of the formation, or less than 18 of 100.
+    if (team.user_match) {
+      for (; quota[0] < 2; ++quota[0]) --quota[quota[1] <= quota[2] ? 2 : 1];
+      if (quota[2] == 0 || (gc[2] > 1 && quota[2] <= 1) || float(quota[2]) / f < 0.18f) {
+        --quota[quota[1] <= quota[0] ? 0 : 1];
+        ++quota[2];
+      }
+    }
   }
+  // With the flag, too: how well he plays the position counts as good for everybody who can play it, except a forward in midfield and a midfielder in attack.
+  if (team.user_match)
+    for (auto& [p, list] : C) {
+      for (Cand& e : list) {
+        const int at = group(p), own = group(reg_pos(team.roster[size_t(e.i)]));
+        if ((at == 1 && own == 2) || (at == 2 && own == 1)) continue;
+        for (const int c : {0, 1}) if (e.vals[c] > 0) e.vals[c] = 2;
+        int score = 0;
+        for (int k = 0; k < bench_list.n; ++k) if (const int c = bench_list.c[k]; e.vals[c] >= 0) score += kScoreWeights[mode][c] * e.vals[c];
+        e.score = int16_t(score);
+      }
+      pes::competition::msvc_sort(list, [&](const Cand& a, const Cand& b) { return cand_less(a, b, bench_list.c, bench_list.n); });
+    }
   std::array<int, 13> picks{};
   int grp[3] = {0, 0, 0};
   size_t count = 11;
@@ -379,7 +412,7 @@ std::array<int, 40> assign_bench(const SimTeam& team, const RatingTables& t, int
         if (alt < 13 && C.count(alt) && !C[alt].empty() && picks[size_t(p)] <= picks[size_t(alt)]) {
           const int ai = first_unused(alt);
           const int acand = ai < 0 ? -1 : C[alt][size_t(ai)].i;
-          if (acand != cand && ai >= 0 && ci >= 0 && cand_less(C[alt][size_t(ai)], C[p][size_t(ci)], kBenchCrits)) { p = alt; cand = acand; }
+          if (acand != cand && ai >= 0 && ci >= 0 && cand_less(C[alt][size_t(ai)], C[p][size_t(ci)], bench_list.c, bench_list.n)) { p = alt; cand = acand; }
         }
       }
       int g = group(p);
@@ -427,6 +460,23 @@ int lineup_captain(const SimTeam& team, const std::array<int, 40>& slots, int ca
   for (size_t k = 0; k < 11; ++k)
     if (ok(slots[k]) && team.roster[size_t(slots[k])].captain_score > top) { best = slots[k]; top = team.roster[size_t(slots[k])].captain_score; }
   return best < 0 || size_t(best) >= team.roster.size() ? -1 : best;
+}
+
+std::array<int, 6> lineup_takers(const SimTeam& team, const std::array<int, 40>& slots, std::array<int, 6> takers, const std::function<int(int, int)>& score) {
+  for (int role = 0; role < 6; ++role) {
+    int& taker = takers[size_t(role)];
+    const bool starts = taker >= 0 && std::find(slots.begin(), slots.begin() + 11, taker) != slots.begin() + 11;
+    if (starts && (role != 2 || taker != takers[1])) continue;
+    int best = slots[0], top = 0;
+    for (size_t k = 0; k < 11; ++k) {
+      const int x = slots[k];
+      if (x < 0 || size_t(x) >= team.roster.size() || !team.roster[size_t(x)].available || (role == 2 && x == takers[1])) continue;
+      const int value = team.pos[k] == 0 && role != 0 ? 1 : score(role, x);
+      if (value > top) best = x, top = value;
+    }
+    taker = best;
+  }
+  return takers;
 }
 
 std::array<int, 40> auto_lineup_slots(const SimTeam& team, const RatingTables& t, int cap, int mode) {

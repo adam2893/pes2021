@@ -170,6 +170,13 @@ bool icc_eligible(const World& w, const CompetitionTables& t, uint32_t team) {
   return league >= 0 && icc_zone(w, t, league);
 }
 
+Season club_season(const World& w, const CompetitionTables& t, uint32_t team) {
+  const int y = date_year(w.date);
+  if (!icc_eligible(w, t, team)) return {make_date(y, 1, 1), make_date(y, 12, 31)};
+  const int start = date_before(w.date, make_date(y, 7, 1)) ? y - 1 : y;
+  return {make_date(start, 7, 1), make_date(start + 1, 6, 30)};
+}
+
 bool league_regulation_19_or_80(const World& w, uint32_t team) {
   if (team == 0xFFFFFFFFu) return false;
   const int r = first_league_regulation(w, team);

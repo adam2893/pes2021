@@ -13,7 +13,7 @@
 | Players: id, abilities **before** the form of the day, form, positions, age, body, playing style | V | the match works out the changed abilities itself; a few player ids have movements of their own (R) |
 | Stronger foot, weak foot use and accuracy; all 64 skill bits; computer playing styles; own motions (dribbling, free kick, penalty) | R, the kick and movement rules that use them V | the career holds them, no view gives them yet |
 | Eleven, bench, 40 formation slots, captain | V | 0x141500A60 |
-| Six set-piece takers; tactics (three blocks) | R | **not in the port yet** (S1E-4) |
+| Six set-piece takers; tactics (three blocks of 160 bytes) | V | `SetupSide::takers` (index in the squad per role number, chosen for this match's eleven) and `SetupSide::tactics` (`src/game/team/tactics.h`; sliders, switches and options as numbers, meanings unread), since 28 December 2026 (S1E-4) |
 | Fitness at kick-off, apart from the stamina ability | V | manager's side: the player's own value. Computer opponent: stamina ability - 10 + 3 x days since his last match, 0 to 100 (0x141330140; 35 of 35 players of one opponent). The energy store is ability x fitness (R) |
 | Rules of the tie; kick-off time, stadium | V | `Match::rules` |
 | Weather, pitch wet or dry | R | weather roll 0x14154F670; wet or dry changes turns and dribbling |
@@ -33,11 +33,20 @@ One record per match, the same for a played and a simulated one; the original ke
 | Final energy of each player | R | loss of stamina, manager's club only |
 | Substitutions with minutes | R | appearances, growth, morale (the career knows starters of 90 minutes today) |
 | Cards | ? where they lie at the end | suspensions: 15 entries per player at +0xF0, one per competition (R) |
-| Injuries | ? | the engine has injury code of its own (R); the career draws more after the match, manager's club only (R). Which of the two counts when is open |
+| Injuries | R on the career's side; which blow sets which mark **?** | the match leaves marks on a player, the career draws after the match from them, manager's club only (0x14134AA50). A player the match marks as injured is out by that draw too |
 | Whether the match was finished or broken off | our design; the original's rule for a broken-off match **?** | the career refuses a broken-off match until that rule is read |
 | Match statistics for reports and development phases 1, 2, 20, 21 | ? | S1b-M1, S1D-M |
 
-**In the code since 27 December 2026** (`src/game/match/match_interface.h`, checked by the match-engine session by reading: the shape serves a whole match; none has been played through it). Without a field, because the career does not have them or nobody has read them: tactics (S1E-4), cards, injuries, statistics. With an optional field the career leaves empty: set-piece takers, weather, wet pitch, officials, length, level, substitutions and bench allowed.
+**In the code since 27 December 2026** (`src/game/match/match_interface.h`, checked by the match-engine session by reading: the shape serves a whole match). Without a field, because the career does not have them or nobody has read them: cards, statistics. With an optional field the career leaves empty: weather, wet pitch, officials, length, level, substitutions and bench allowed. The manager's eleven holds nobody who is injured (the original repairs it on the day of the match). How many players a side names is known to the career (`lineup_cap`, 18 in most competitions, else 23) but has no field yet; `places` always fills all it can.
+
+**Used since MD1** (`src/game/ml/played_match.h`, tests `match_report`, `played_match`, `match_day_career`, `ml_consistency_played`). `Career::play_match` receives the setup and returns the report; a stand-in fills it today (placeholder PH-1).
+
+- **Identity and version.** Setup and report carry the record's number and the day. A report has the version of its form (`kReportVersion`, 1); every change of what a report says raises it.
+- **Checked before anything changes** (`report_fault`): version, match, finished; extra time and penalties only where the tie is open and its rules have them, and then a winner; every player in the squad of his side, once, at most 17 a side and at least 7 who played (the original gives a walkover below that, 0x14152C730); goals of the players against the score, own goals explain a difference; the list of goals against both. A refused report or a match that fails leaves the career as it was before the day.
+- **What the match did to a player** (`ReportPlayer::harm`): six values the original's injury draw reads (0x14134AA50, R). The names of the three marks are ours and their meaning is guessed. Empty: the career draws no injury. An injury that is not of the lighter kind (3) is refused until the bell curve of its length is built (S1b-M1).
+- **Ground.** The one filed with the match, or the home team's own (0x14154ED60, R).
+- **A goal in extra time** decides a level second leg for the visitors when the competition says so (`extra_time_away_goals`, V in the simulation).
+- **Order after the match** as in the original (section 2 of `docs/md1-plan.md`, FINDINGS "MD1: what a played match does to a career").
 
 ## 3. Who owns the random numbers
 

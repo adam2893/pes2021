@@ -8,6 +8,7 @@
 #pragma once
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <vector>
 
 #include "competition/league_order.h"
@@ -46,15 +47,18 @@ struct SimTeam {
   std::array<uint8_t, 11> slots{}; // formation +0x220: roster index per starting slot (used when not CPU)
   bool cpu = true;                 // team +0x41D == 0xFF: lineup picked by Team_AutoSelectLineup
   size_t post_count = 0;           // team +0x424 bits 16..22 (roster count the post-match loop walks)
-  bool user_match = false;         // the CPU side of today's user-club match (FUN_1415042F0): Lineup_SearchVariants builds all 16 variants
+  bool user_match = false;         // today's user-club match (FUN_1415042F0) or the page of his game plan: Lineup_SearchVariants builds all 16 variants, the bench has rules of its own
 };
 
 // Team_AutoSelectLineup's context mode (+4): 3, the full rebuild (CPU matches, the setup's rebuilds, Team_Squad_AddPlayer); 1, the repair
 // Team_Squad_RemovePlayer asks for. The mode selects the candidate score weight (0x14297E3E0), the stamina scaling (mode 3 only) and the
 // variant weights and tie rule (0x14297E438, Lineup_VariantBetter).
 inline constexpr int kLineupRepair = 1;
-inline constexpr int kLineupRebuild = 3;
+inline constexpr int kLineupByAbility = 2;
+inline constexpr int kLineupRebuild = 3;  // the game plan calls it "No Preference"
+inline constexpr int kLineupByForm = 4;
 
+// Modes 2, 3 and 4 are also what the manager may set for his club ("Auto-Select Lineup" of the game plan).
 // Team_AutoSelectLineup, mode 3: roster index per starting slot (-1 = empty).
 std::array<int, 11> auto_lineup(const SimTeam& team, const pes::team::RatingTables& t);
 // All 40 slots of a mode 3 rebuild (roster index per slot, -1 = empty): the XI, then the bench Lineup_AssignB builds (see the .cpp).
@@ -77,6 +81,11 @@ std::array<int, 40> repair_lineup_slots(const SimTeam& team, const pes::team::Ra
 // player with the highest captain_score takes it (the first maximum in slot order), and with no available XI player the first XI entry.
 // Returns the roster index, or -1 when that first entry is empty.
 int lineup_captain(const SimTeam& team, const std::array<int, 40>& slots, int captain);
+
+// Lineup_FinaliseB (0x141500D30), the step after it: a set-piece taker in the XI stays, also when he is not available, but role 2 is chosen anew when it
+// has the player of role 1. Otherwise the available XI player with the highest score takes the role (the first maximum; for roles 1 to 5 a goalkeeper's
+// slot counts 1), and with no available one the first XI entry. Roster indices, -1 = none. `score(role, roster index)`: team::taker_score.
+std::array<int, 6> lineup_takers(const SimTeam& team, const std::array<int, 40>& slots, std::array<int, 6> takers, const std::function<int(int, int)>& score);
 
 // The two mode-dependent steps of the lineup search, for unit tests: the candidate list order of one position (Lineup_ScoreCandidates
 // and its sort) and Lineup_VariantBetter (true when `b` replaces the best so far, `a`).

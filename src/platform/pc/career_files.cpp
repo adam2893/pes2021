@@ -54,25 +54,37 @@ std::map<uint32_t, pes::ml::CareerClub> career_clubs(const pes::vfs::Vfs& vfs, c
   return clubs;
 }
 
-std::map<uint32_t, std::pair<std::vector<uint32_t>, uint32_t>> career_assignments(const pes::vfs::Vfs& vfs) {
+std::map<uint32_t, FileSquad> career_assignments(const pes::vfs::Vfs& vfs) {
   const auto ab = vfs.read("common/etc/pesdb/PlayerAssignment.bin");
   auto rows = pesdb::parse_assignments(ab.data(), ab.size());
   std::stable_sort(rows.begin(), rows.end(), [](const auto& a, const auto& b) { return a.order < b.order; });  // squad order within a team
-  std::map<uint32_t, std::pair<std::vector<uint32_t>, uint32_t>> out;
+  std::map<uint32_t, FileSquad> out;
   for (const auto& r : rows) {
-    auto& t = out[r.team_id];
-    t.first.push_back(r.player_id);
-    if (r.captain && t.second == 0) t.second = r.player_id;
+    FileSquad& t = out[r.team_id];
+    const uint8_t index = uint8_t(std::min<size_t>(t.roster.size(), 0xFF));
+    t.roster.push_back(r.player_id);
+    t.shirts.push_back(uint16_t(r.shirt + 1));   // the file counts from 0
+    if (r.captain && t.captain == 0xFF) t.captain = index;
+    for (size_t role = 0; role < t.takers.size(); ++role)
+      if ((r.takes >> role & 1) != 0 && t.takers[role] == 0xFF) t.takers[role] = index;
   }
   return out;
 }
 
-std::map<uint32_t, std::array<uint8_t, 11>> career_formation_positions(const pes::vfs::Vfs& vfs) {
+std::map<uint32_t, uint32_t> teams_of_coaches(const pes::vfs::Vfs& vfs) {
+  const auto tb = vfs.read("common/etc/pesdb/Team.bin");
+  std::map<uint32_t, uint32_t> out;
+  for (const auto& t : pesdb::parse_teams(tb.data(), tb.size()))
+    if (t.coach != 0) out.emplace(t.coach, t.id);
+  return out;
+}
+
+std::map<uint32_t, pes::team::TacticBlocks> career_tactics(const pes::vfs::Vfs& vfs, const std::string& exe) {
   const char* kTactics = "common/etc/pesdb/Tactics.bin";
   const char* kSlots = "common/etc/pesdb/TacticsFormation.bin";
   if (!vfs.exists(kTactics) || !vfs.exists(kSlots)) return {};
   const auto tb = vfs.read(kTactics), sb = vfs.read(kSlots);
-  return pes::ml::formation_positions(pesdb::parse_tactics(tb.data(), tb.size()), pesdb::parse_tactic_slots(sb.data(), sb.size()));
+  return pes::ml::load_tactics(pesdb::parse_tactics(tb.data(), tb.size()), pesdb::parse_tactic_slots(sb.data(), sb.size()), read_tactic_options(exe));
 }
 
 std::vector<pes::ml::PlayerFile> career_player_files(const pes::vfs::Vfs& vfs, const std::string& exe, const std::map<uint32_t, pes::ml::CareerClub>& clubs,
@@ -198,6 +210,20 @@ void read_scout_countries(const pes::vfs::Vfs& vfs, pes::scout::ScoutTables& out
   out.country_region.clear();
   for (const auto& c : pesdb::parse_countries(cb.data(), cb.size())) out.country_region.emplace(c.id, c.region);
   if (!out.country_region.empty()) out.first_country_region = out.country_region.begin()->second;  // EditData's table is in id order
+}
+
+void read_fixed_fields(const pes::vfs::Vfs& vfs, pes::ml::DevelopmentTables& out) {
+  // First bit, width and lowest value of each of kFixedFields in a record. Each is the only place equal to the captured records of the probe 52 creation,
+  // for 17,289 of 17,289 players (2026-12-28); Pesdb_LoadPlayerRecord was not read for them.
+  struct Place { size_t bit; unsigned width; uint8_t lowest; };
+  static constexpr std::array<Place, pes::ml::DevelopmentTables::kFixedFields.size()> kPlaces{{
+      {514, 1, 0}, {509, 1, 0}, {216, 7, 100}, {256, 7, 30}, {382, 2, 0}, {480, 2, 0}, {441, 3, 0}, {426, 4, 0}, {448, 3, 0}, {430, 4, 0}, {123, 5, 0}, {444, 3, 0}, {422, 4, 0}, {242, 8, 0}}};
+  const auto pb = vfs.read("common/etc/pesdb/Player.bin");
+  out.fixed_fields.clear();
+  for (const auto& p : pesdb::parse_players(pb.data(), pb.size())) {
+    auto& fields = out.fixed_fields[p.id];
+    for (size_t k = 0; k < kPlaces.size(); ++k) fields[k] = uint8_t(pesdb::bit_field(p.raw.data(), pesdb::kPlayerSize, kPlaces[k].bit, kPlaces[k].width) + kPlaces[k].lowest);
+  }
 }
 
 std::vector<pes::ml::Regulation> career_load_regulations(const pes::vfs::Vfs& vfs, const std::string& exe) {

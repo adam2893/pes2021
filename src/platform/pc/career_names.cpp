@@ -7,6 +7,7 @@
 #include "formats/pesdb/pesdb.h"
 #include "ml/date.h"
 #include "ml/ml_day.h"
+#include "ml/venue_table.h"
 
 namespace pes::platform {
 
@@ -33,12 +34,17 @@ std::string fill_places(std::string_view text, const std::vector<std::string>& v
     if (text[i] != '%' || i + 1 == text.size()) { out += text[i]; continue; }
     if (text[i + 1] == '%') { out += '%'; ++i; continue; }
     size_t k = i + 1, n = 0;
-    while (k < text.size() && text[k] >= '0' && text[k] <= '9') n = n * 10 + size_t(text[k++] - '0');
+    const auto digits = [&] { size_t v = 0; while (k < text.size() && text[k] >= '0' && text[k] <= '9') v = v * 10 + size_t(text[k++] - '0'); return v; };
+    n = digits();
     const bool numbered = k < text.size() && text[k] == '$' && n > 0;
-    if (numbered) ++k;
-    if (k >= text.size() || (text[k] != 's' && text[k] != 'd')) { out += text[i]; continue; }
+    const size_t width_at = numbered ? ++k : i + 1;
+    const size_t width = numbered ? digits() : n;
+    if (k >= text.size() || (text[k] != 's' && text[k] != 'd') || width > 20) { out += text[i]; continue; }
     const size_t which = numbered ? n - 1 : next++;
-    if (which < values.size()) out += values[which];
+    if (which < values.size()) {
+      if (values[which].size() < width) out.append(width - values[which].size(), text[width_at] == '0' ? '0' : ' ');
+      out += values[which];
+    }
     if (numbered && k + 1 < text.size() && text[k + 1] == '|') ++k;
     i = k;
   }
@@ -64,7 +70,10 @@ CareerNames::CareerNames(const pes::vfs::Vfs& vfs, const std::string& language) 
   const auto file = [&](const char* name) { return vfs.read(std::string("common/etc/pesdb/") + name); };
   {
     const auto b = file("Player.bin");
-    for (auto& p : pes::pesdb::parse_players(b.data(), b.size())) players_.emplace(p.id, std::move(p.names[2].empty() ? p.names[0] : p.names[2]));
+    for (auto& p : pes::pesdb::parse_players(b.data(), b.size())) {
+      listed_players_.emplace(p.id, std::move(p.names[3]));
+      players_.emplace(p.id, std::move(p.names[2].empty() ? p.names[0] : p.names[2]));
+    }
   }
   {
     const auto b = file("Team.bin");
@@ -76,7 +85,26 @@ CareerNames::CareerNames(const pes::vfs::Vfs& vfs, const std::string& language) 
   }
   {
     const auto b = file("CompetitionRegulation.bin");
-    for (auto& r : pes::pesdb::parse_regulations(b.data(), b.size())) competitions_.emplace(r.id, r.name_en.empty() ? r.code : r.name_en);
+    for (auto& r : pes::pesdb::parse_regulations(b.data(), b.size())) {
+      std::string name = pes::pesdb::regulation_name(r, language);
+      if (name.empty()) name = r.name_en;
+      competitions_.emplace(r.id, name.empty() ? r.code : name);
+      competition_pictures_.emplace(r.id, r.comp_id);
+    }
+  }
+  {
+    const auto b = file("Country.bin");
+    auto countries = pes::pesdb::parse_countries(b.data(), b.size());
+    std::sort(countries.begin(), countries.end(), [](const auto& a, const auto& c) { return std::pair(a.place, a.id) < std::pair(c.place, c.id); });   // 0x140C9DEE0
+    for (auto& c : countries) {
+      country_list_.push_back({c.id, c.confederation});
+      std::string& name = c.names[language];
+      countries_.emplace(c.id, std::move(name.empty() ? c.names["eng"] : name));
+    }
+  }
+  {
+    const auto raw = file("Stadium.bin");
+    stadiums_ = pes::ml::ground_names(pes::pesdb::unwrap(raw.data(), raw.size()));
   }
   const auto b = vfs.read(language + "/string/all.str");
   texts_.add(b.data(), b.size());
@@ -91,15 +119,48 @@ std::string CareerNames::player(const pes::ml::World& w, uint32_t index) const {
   return index < w.players.size() ? player_by_id(w.players[index].id30) : "-";
 }
 
+std::string CareerNames::listed_player(const pes::ml::World& w, uint32_t index) const {
+  const auto it = index < w.players.size() ? listed_players_.find(w.players[index].id30) : listed_players_.end();
+  return it == listed_players_.end() || it->second.empty() ? player(w, index) : it->second;
+}
+
 std::string CareerNames::team(uint32_t handle) const {
   if (handle == 0xFFFFFFFFu) return "-";
   const auto it = teams_.find(pes::ml::view::team_id(handle));
   return it == teams_.end() || it->second.empty() ? "team " + std::to_string(pes::ml::view::team_id(handle)) : it->second;
 }
 
+std::string CareerNames::text(uint32_t number, const std::vector<std::string>& values) const {
+  const auto t = texts_.find(number);
+  return t ? fill_places(*t, values) : std::string();
+}
+
+uint32_t CareerNames::competition_picture(int reg) const {
+  const auto it = competition_pictures_.find(uint32_t(reg));
+  return it == competition_pictures_.end() ? 0 : it->second;
+}
+
+std::string CareerNames::whole_competition(int reg) const {
+  const uint32_t of = competition_picture(reg);
+  uint32_t first = uint32_t(reg);
+  for (const auto& [id, picture] : competition_pictures_)
+    if (of && picture == of) first = std::min(first, id);
+  return competition(int(first));
+}
+
 std::string CareerNames::competition(int reg) const {
   const auto it = competitions_.find(uint32_t(reg));
   return it == competitions_.end() || it->second.empty() ? "competition " + std::to_string(reg) : it->second;
+}
+
+std::string CareerNames::country(int id) const {
+  const auto it = countries_.find(uint32_t(id));
+  return it == countries_.end() || it->second.empty() ? "country " + std::to_string(id) : it->second;
+}
+
+std::string CareerNames::stadium(int id) const {
+  const auto it = stadiums_.find(id);
+  return it == stadiums_.end() || it->second.empty() ? "stadium " + std::to_string(id) : it->second;
 }
 
 std::vector<std::pair<uint32_t, std::string>> CareerNames::find_clubs(const std::string& part) const {
@@ -114,7 +175,7 @@ std::vector<std::pair<uint32_t, std::string>> CareerNames::find_clubs(const std:
 }
 
 std::string CareerNames::value(const pes::ml::World& w, const TextValue& v, const std::string& manager, const std::vector<uint64_t>& players) const {
-  static constexpr const char* kMonths[] = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"};
+  constexpr uint32_t kJanuary = 1638812, kDate = 7078092;
   switch (v.kind) {
     case TextValue::Kind::Coach: return manager;
     case TextValue::Kind::Player: {
@@ -127,8 +188,11 @@ std::string CareerNames::value(const pes::ml::World& w, const TextValue& v, cons
     case TextValue::Kind::Competition: return competition(int(v.value));
     case TextValue::Kind::Number: return std::to_string(int64_t(v.value));
     case TextValue::Kind::Money: return money_text(int64_t(v.value));
-    case TextValue::Kind::Month: return kMonths[std::clamp(pes::ml::date_month(uint32_t(v.value)), 1, 12) - 1];
-    case TextValue::Kind::Date: return date_text(uint32_t(v.value));
+    case TextValue::Kind::Month: return text(kJanuary + uint32_t(std::clamp(pes::ml::date_month(uint32_t(v.value)), 1, 12) - 1));
+    case TextValue::Kind::Date: {
+      const pes::ml::view::Day d = pes::ml::view::day_of(uint32_t(v.value));
+      return d ? text(kDate, {std::to_string(d.year), std::to_string(d.month), std::to_string(d.day)}) : date_text(d);
+    }
     case TextValue::Kind::Text: return line(w, {uint32_t(v.value), {{TextValue::Kind::Number, v.value >> 32}}}, manager);
     case TextValue::Kind::None: break;
   }
@@ -136,10 +200,11 @@ std::string CareerNames::value(const pes::ml::World& w, const TextValue& v, cons
 }
 
 std::string CareerNames::line(const pes::ml::World& w, const pes::ml::TextLine& l, const std::string& manager, const std::vector<uint64_t>& players) const {
-  const auto text = texts_.find(l.text);
-  if (!text) return "[text " + std::to_string(l.text) + "]";
   std::vector<std::string> values;
   for (const TextValue& v : l.values) values.push_back(value(w, v, manager, players));
+  if (l.text == 0 && values.size() == 1) return values.front();  // a name by itself
+  const auto text = texts_.find(l.text);
+  if (!text) return "[text " + std::to_string(l.text) + "]";
   return fill_places(*text, values);
 }
 

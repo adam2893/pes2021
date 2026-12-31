@@ -16,7 +16,7 @@ SkillFrame::SkillFrame(MatchState& state, const PlayerTraits& traits, const Move
       motion_(state.motion[static_cast<size_t>(around.player)]), body_(state.bodies[static_cast<size_t>(around.player)]), action_(state.actions[static_cast<size_t>(around.player)]),
       random_(state.random[static_cast<size_t>(around.player)]), view_{.around = around, .constants = setting.skills} {
   const DribbleAbilities& a = traits.with_ball;
-  view_.dribbling = a.dribbling, view_.tight_possession = a.tight_possession, view_.weak_foot_use = a.weak_foot_use, view_.left_footed = a.left_footed;
+  view_.dribbling = a.dribbling, view_.ball_control = a.ball_control, view_.weak_foot_use = a.weak_foot_use, view_.left_footed = a.left_footed;
   view_.trickster = traits.trickster, view_.skills = traits.kicking.skills, view_.number = traits.number, view_.controls = traits.skill_controls;
   view_.to_goal = std::sqrt(s_.kept.goal_squared(s_.player, s_.attack_side));
   view_.column = action_.dribble.turn_class;

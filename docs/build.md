@@ -14,6 +14,12 @@ cmake --build build -j2
 ctest --test-dir build -j2
 ```
 
+The window was tried with SDL 3.4.22. It draws with Metal on macOS and with Vulkan elsewhere. Its shader has one source, `src/platform/sdl/shaders/`; `build.py` there makes the
+form that is compiled in, and is needed only when the source changes.
+
+`pes_host --data <Data folder> --menu` shows the original's main menu (arrow keys or controller; Enter confirms, Escape goes back). `--language <folder>` chooses the texts, `--frames <n>`
+closes it after so many pictures and prints the times, `--snapshot <file.bmp>` keeps the last one.
+
 ## Tests with the game
 
 Two variables say where the game and the recordings are. Without them the tests that need them are reported as **Skipped**, never as passed; a test that can

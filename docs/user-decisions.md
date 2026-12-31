@@ -2,6 +2,9 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 149, **cleaning of the reference archive's git folder, and no waiting day** (2027-01-01, user; a pasted text beginning "Approved, subject to the following safeguards", then "yes"):
+  - Removing unused git objects and a broken pack from `private-reference/.git` on this Mac approved for the files named on that day, with safeguards: nobody else at work there, nothing needed by a branch, worktree, log, stash or recoverable work, all evidence, LFS objects, history and remote copies kept, no broad collection or repack, integrity checked and the space reported. It is no general approval of pruning: the ban of 31 December stays.
+  - Newly backed-up captures should share their blocks at once where that is safe; done with a check of open files at the exchange instead of an age of 24 hours (`docs/storage-plan.md`).
 - Session 149, **UI-5 merged and closed, UI-6 begins** (2026-12-31, user; a pasted text beginning "The UI-5 manual playtest is complete"):
   - All ten tasks of the play test passed, nothing unexpected. Merge into master, push to the private GitHub repository, public status page and formal closing approved, **on condition that the full pass is green**.
   - The explanation of the first visit and "Help" go to UI-6 (UI-P27).

@@ -37,7 +37,7 @@ subprocess.run([host, '--data', os.environ['PES_DATA'], '--career', '--saves', s
                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, check=True, timeout=300)
 
 down3, both = 'down,down,down', 'trigger,turn'   # `both`: the next list and the next page of the player
-career = 'down,right,take,down,down,take,take,take'   # the first slot, and the staff's welcome; a page's first visit has its letter too
+career = 'down,right,take,down,down,take,take,wait,wait,wait,take'   # the first slot, its window, and the staff's welcome; a page's first visit has its letter too
 steps = [   # keys, name, capture, quadrilaterals paired, and in the capture
     (career + ',right,right,take,down,take', 'first', 32221, 516, 521),
     ('x', 'sort', 35456, 572, 577), (f'back,{down3},{down3},{down3}', 'info', 21633, 512, 517),
@@ -122,7 +122,7 @@ print(f'trainings chosen in the menu: {"ok" if ok else "FAILED"}')
 (work / 'august.txt').write_text('load 1\n' + 'go 2020-08-16\nanswer 1\n' * 2 + 'go 2020-08-16\nsave 2\nquit\n')
 subprocess.run([host, '--data', os.environ['PES_DATA'], '--career', '--saves', str(work / 'saves'), '--script', str(work / 'august.txt')],
                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, timeout=300)
-found = f'down,right,take,down,down,take,down,take,take,right,take,down,take,down,take,take,take,={work / "found"},take,={work / "found_menu"},down,take,={work / "loan"}'
+found = f'down,right,take,down,down,take,down,take,wait,wait,wait,take,right,take,down,take,down,take,take,take,={work / "found"},take,={work / "found_menu"},down,take,={work / "loan"}'
 subprocess.run([screen, 'walk', str(work / 'saves'), found, '--frame', '1000'], check=True, timeout=300, stdout=subprocess.DEVNULL)
 menu, loan = (work / 'found_menu').read_text(), (work / 'loan').read_text()
 ok = 'p_list/choice_0/' in (work / 'found').read_text() and 'c_btnV_5/btnV_str' in menu and 'pGroup_contractL_0' in loan

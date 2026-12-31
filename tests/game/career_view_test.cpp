@@ -29,7 +29,7 @@
 
 using namespace pes::ml;
 
-static int bad = 0;
+static int bad = 0, placed = 0;   // placed: careers in which the manager's league has ended
 static void expect(bool ok, const std::string& what) {
   if (!ok && ++bad < 20) std::printf("FAIL %s\n", what.c_str());
 }
@@ -117,6 +117,11 @@ int main() {
       }
     }
     const int league = *view::manager_view(w).league;
+    if (const auto place = view::manager_view(w).place) {
+      const auto rows = view::table_view(w, league).rows;
+      expect(std::any_of(rows.begin(), rows.end(), [&](const auto& r) { return r.team == w.manager_club && r.place == *place; }), at + "the manager's place in his league");
+      ++placed;
+    }
     // The club's pages: its competitions, and what its players did in them; a match counts once in all and once in the part it belongs to.
     const auto own = view::own_competitions(w);
     expect(std::find(own.begin(), own.end(), view::ListedCompetition{league, false}) != own.end(), at + "the league is among the club's competitions");
@@ -456,6 +461,7 @@ int main() {
   expect(legend.basic.size() == 4 && legend.basic[0].strength == 18154278 && legend.basic[1].text == 18154276 && legend.special.size() == 3 &&
              rookie.basic.empty() && rookie.special.size() == 2 && view::role_effects(0).special.empty() && view::role_effects(23).basic.empty(),
          "the effects of a role");
+  std::printf("%d careers with a final place in the league\n", placed);
   std::printf(bad ? "%d failures\n" : "ok\n", bad);
   return bad != 0;
 }

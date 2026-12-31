@@ -103,7 +103,9 @@ struct Player {
 
 void check_page(Player& p) {
   using enum Key;
-  p.press({down, right, take, down, down, take, take, take});   // the career in the first slot, and the staff's welcome
+  p.press({down, right, take, down, down, take, take});   // the career in the first slot
+  for (int i = 0; i < 3; ++i) p.give({});                    // its window goes, then the list
+  p.press({take});                                          // the staff's welcome
   const CareerSession& s = *p.app.career();
   const auto print = [&] { pes::ml::World w = s.career.world; w.explained = 0; return session_fingerprint(w, s.career.rng, s.career.alt); };
   const uint64_t before = print();

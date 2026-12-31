@@ -51,9 +51,12 @@ struct ButtonPlayer {
     }
   }
   void press(Key key, size_t times) { while (times--) press({key}); }
+  static constexpr size_t kLoading = 120;   // pictures until the window of "Load" and the list have gone and the career's menu is there
   void wait(size_t pictures) {   // for what goes on by itself
+    const uint32_t told = explained();
     while (pictures--) if (!app.act({}, now++)) throw std::runtime_error("the program has ended");
     no_fault();
+    if (explained() != told) press({Key::take}), ++letters;
   }
   void type(const std::string& text) {   // into a page that takes letters
     MenuInput in;

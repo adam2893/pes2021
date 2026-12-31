@@ -31,6 +31,9 @@ Result: free space 11.7 -> 58 GiB. 2,833 working files (41.1 GiB) became indepen
   the exchange, when no program can newly open the old file by name, whether one still has it open or mapped, and whether it was
   written; if so, the old file goes back to its place. New captures share their blocks right after the backup that stored them.
   Limit: only programs of the same user are seen (the backup runs as that user). `me/port-c/` and `me/tools/` stay left out.
+- **Also removed, approved separately:** a pack of 123 unused objects of 29 December (6.7 GiB), of the same origin. 106 were LFS
+  objects of the saved history (hashes computed anew); the other 17 (1.8 MB, texts, two scripts and a small program) existed only
+  there and are kept as files in `backup-meta/unused-objects-20270101/`. Checked with the pack set aside before it was deleted.
 - To store a capture at all, the disk still needs room for it twice for the length of one backup.
 
 The rest of this document is the audit as it was written before the change.

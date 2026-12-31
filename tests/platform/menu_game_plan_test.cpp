@@ -264,6 +264,7 @@ int main(int argc, char** argv) try {
   if (argc != 4) return 2;
   Visitor p{{MenuApp({data, argv[1], "use", {}, 7}), std::ofstream(argv[2])}};
   p.press({Key::down, Key::right, Key::take, Key::down, Key::down, Key::take, Key::take});
+  p.wait(p.kLoading);
   p.typed << "chance 7\nload 1\n";
   p.go_through();
   p.saves = argv[1];

@@ -11092,14 +11092,15 @@ Track B and C, stage UI-6. Closer to running in the host: yes, the schedule of a
 
 ## 2027-01-01: a career is saved (stage UI-6, Tracks B and C; UI-P11, UI-P24, UI-P30)
 
-Track B and C, stage UI-6. Closer to running in the host: yes, saving by hand and by itself now looks and lasts as in the original. Windows executable 1.01.00, five films of the lab copy, one English career.
+Track B and C, stage UI-6. Closer to running in the host: yes, saving by hand and by itself now looks and lasts as in the original. Windows executable 1.01.00, six films of the lab copy, one English career.
 
 - **By hand (confirmed on film):** the list of places leaves to the left. A window names the file ("Master League 08") and says "Saving. Please do not turn off your system." for about 61 pictures. After about 23 empty pictures a second window does the same for "System Data". Then the career's menu is back with its list closed. An empty place is saved without a question, a used one asks "Do you want to overwrite this data?".
 - **By itself (confirmed on film):** the menu gives way to the moving background with a folder icon at the edge for about 55 pictures, then the menu comes in.
+- **Loading by "Load" (confirmed on film):** the same window over the list, "Master League 08" and "Loading...", for the same 61 pictures with the folder beside it; then the list leaves to the left. After that the original shows its empty background for about 140 pictures more while it loads; ours goes on at once. "Continue" shows no window, only the empty background with the loading circle (seen in two pictures).
 - **The folder (0x140E84300, 0x140E84390; confirmed on film):** it stays 8 pictures longer than the writing and leaves with its closing film.
-- **Limit, how long the windows stay:** the original's time is that of the machine that writes. Ours writes at once and shows the times filmed on the test machine. The windows by hand agree with the film within one or two pictures; the automatic save was built from the film's numbers and not compared picture by picture.
+- **Limit, how long the windows stay:** the original's time is that of the machine that writes. Ours writes at once and shows the times filmed on the test machine. The windows by hand agree with the film within one or two pictures; of the automatic save the folder stays 55 pictures (film about 56) and the menu begins 2 pictures after it (film about 5). Between the calendar and the folder the original shows its empty background about 70 pictures longer, probably while it loads; not imitated.
 - **Team of the season (seen in the lab, closes a part of UI-P30):** the results of the day, the table, the staff's words "The English League Best Eleven has been announced.", the page with "Confirm" as its only hint; then promotion and the window about the new season. The places of the eleven in the layout are those of 0x1434ADDB0 (read by 0x140B1B8A0); ours had some players of one line exchanged, corrected.
 - **"Player Info" from Edit Player Number:** the common player list in kind 45 (0x140AC5FC0), built and compared with a capture.
-- **Ours:** `src/platform/save_pages.cpp` (`WritesWindow`), `src/platform/career_pages.cpp` (`SavesItselfPage`), `src/platform/menu_pages.cpp` (`writes`), `src/screens/award_pages.cpp`, `src/platform/squad_page.cpp`; test `menu_career`.
+- **Ours:** `src/platform/save_pages.cpp` (`FileWindow`), `src/platform/career_pages.cpp` (`SavesItselfPage`), `src/platform/menu_pages.cpp` (`writes`), `src/screens/award_pages.cpp`, `src/platform/squad_page.cpp`; test `menu_career`.
 
 **Cross-platform coverage of both parts.** Windows only: what counts is what the films show; the layouts are the same data on every platform. No PS4 pass.

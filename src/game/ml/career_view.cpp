@@ -312,7 +312,7 @@ ManagerView manager_view(const World& w) {
   ManagerView v{w.manager_club, w.national_job, w.job.dismissed != 0, {}, {}};
   if (const auto own = club_competitions(w); !own.empty()) {
     v.league = own[0];
-    if (const int place = competition_place(w, own[0], w.manager_club); place >= 1 && place < kNoPlace) v.place = place;
+    if (const int place = competition_place(w, own[0], w.manager_club) - 12; place >= 1 && place <= 0x1C) v.place = place;  // 12 + position in a league
   }
   return v;
 }

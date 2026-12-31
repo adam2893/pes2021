@@ -1,7 +1,7 @@
 {
   "schema": 3,
-  "reviewed_at": "2026-12-31",
-  "focus": "The manager's game plan is now made on the original's own screens on the Mac: the eleven by exchanging or dragging, a formation for each phase, instructions, captain and set-piece takers, automatic choices and stored plans. All of it is built from the player's own game files. Next are the remaining screens, dialogs and movements. Beside it the match engine goes on with an opponent on the pitch.",
+  "reviewed_at": "2027-01-01",
+  "focus": "A whole career can now be played by buttons on the original's own screens on the Mac, from its start to the turn of a season, with the original's movements between pages, its help texts and its languages. All of it is built from the player's own game files. The interface stage UI-6 is being closed; beside it the match engine goes on with an opponent on the pitch.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -95,19 +95,19 @@
     {
       "name": "Original menu runtime",
       "status": "mixed",
-      "text": "Original menu screens are built from the player's own files, drawn by the graphics card and operated with keyboard or controller. The career's screens from loading to saving work, and so do 26 screens for running the club.",
-      "why": "The rules for placing the parts of a screen, for text and for moving between choices are reconstructed and compared with 94 pictures of the running original. Counted strictly, 10 of the 26 club screens are complete and 16 lack something. The game plan, some dialogs, the movements between pages and all sound are still missing.",
-      "implemented": "Layouts, plates, pictures, fonts, texts, masks and movements; the main menu; a career's menu with mail, schedule, tables, squad and results; negotiations, search, scouting, training, money, the manager's record and offers, player status, team roles, shirt numbers and club performance; the staff's explanations and the questions before time goes on.",
+      "text": "Original menu screens are built from the player's own files, drawn by the graphics card and operated with keyboard or controller. A whole career can be played with them: its start, the running of the club, the game plan, results, and the turn of a season.",
+      "why": "The rules for placing the parts of a screen, for text and for moving between choices are reconstructed and compared with recorded pictures of the running original. Counted strictly, 100 of the 185 pages a career's menu can lead to are complete, 20 lack something and 65 are missing. Of the missing ones 36 belong to the match and its statistics and 23 to national teams. Sound, films and 3D figures are missing everywhere.",
+      "implemented": "Layouts, plates, pictures, fonts, texts, masks, blur and movements; the main menu and its language settings; a new career from the first page; the career's menu with mail, schedule, tables, squad and results; negotiations, search, scouting, training and money; the game plan; the database pages; help; saving by hand and by itself; promotion, relegation and the team of the season.",
       "static": "Formats and rules read from the original files and program.",
-      "runtime": "The parts of 94 recorded pictures have their counterparts in ours within one pixel, apart from named exceptions. A transfer window played by buttons gave exactly the same career as the same steps typed as commands, at 58 of 58 points.",
-      "uncertainties": "Pages nobody recorded, such as the offers of national teams; Japanese and Chinese line breaks; blur and outlines; windows of another shape than 16:9; a real controller.",
+      "runtime": "The parts of more than 100 recorded pictures have their counterparts in ours within one pixel, apart from named exceptions. A transfer window played by buttons gave exactly the same career as the same steps typed as commands, at 58 of 58 points.",
+      "uncertainties": "Pages nobody recorded, such as the offers of national teams; Japanese and Chinese line breaks; windows of another shape than 16:9; a real controller.",
       "blocked": "",
-      "next": "The game plan: formations, tactics and the choice of the eleven.",
+      "next": "The project owner's play test of a whole career, then interface changes made by the community (UI-7).",
       "verification": [
         "runtime",
         "static"
       ],
-      "reviewed_at": "2026-12-30"
+      "reviewed_at": "2027-01-01"
     },
     {
       "name": "Match results for computer teams",
@@ -999,7 +999,16 @@
       "title": "Running the club on the original's screens",
       "text": "Transfers, loans, contracts, scouts, training, money, the manager's record, shirt numbers and the last day of the transfer window now have their original screens, joined to the reconstructed career. Played by buttons, a transfer window came out exactly like the same steps typed as commands. Offers that cannot be refused are now asked about before time goes on, as in the original; the project owner's test found nothing unexpected but never met such an offer."
     },
-    {"date": "2026-12-31", "title": "The game plan on the original's screens", "text": "Formations, tactics and the choice of the team now work as in the original, including dragging a player over the pitch and the rules for where he may stand. An unexplained switch in the original's career data turned out to be Fluid Formation: three formations for kick-off, possession and defence. Played by buttons, every change came out exactly like the same change typed as a command."}
+    {
+      "date": "2026-12-31",
+      "title": "The game plan on the original's screens",
+      "text": "Formations, tactics and the choice of the team now work as in the original, including dragging a player over the pitch and the rules for where he may stand. An unexplained switch in the original's career data turned out to be Fluid Formation: three formations for kick-off, possession and defence. Played by buttons, every change came out exactly like the same change typed as a command."
+    },
+    {
+      "date": "2027-01-01",
+      "title": "A whole career on the original's screens",
+      "text": "From the first page of a new career to the turn of a season everything can now be done by buttons, without typed commands. Pages, windows and lists move as filmed in the original, help and languages work, and clubs that go up or down are shown at the end of the season, in December for leagues such as the Brazilian one. In an automatic run of three seasons, at 40 turns of leagues, every club went on where the page had said."
+    }
   ],
   "roadmap": [
     {
@@ -1070,8 +1079,8 @@
       "id": "UI",
       "name": "Original interface",
       "status": "active",
-      "summary": "Five of seven stages are built: the club can be run and its game plan made through the original's menus with keyboard or controller. Of the game plan's twelve sub-pages seven are complete, four lack something, such as the display of Team Spirit, and the explanation at the first visit is not built. Still missing: the help pages, movements when career pages open, the news on the career's main page, filmed scenes, and all sounds. Matches are still decided by a stand-in, which does not use tactics yet. The project owner has tried the game plan and found nothing unexpected. A real controller has not been tried.",
-      "reviewed_at": "2026-12-31",
+      "summary": "Six of seven stages are built: a whole career can be played through the original's menus with keyboard or controller, with the original's movements between pages, its help and its languages. Of 185 pages that can appear 100 are complete and 20 lack something; most of the missing ones wait for the match engine or for the management of national teams. Still missing: filmed scenes, 3D figures, the news on the career's main page, and all sounds. Matches are still decided by a stand-in, which does not use tactics yet. A real controller has not been tried.",
+      "reviewed_at": "2027-01-01",
       "track": "reconstruction"
     },
     {

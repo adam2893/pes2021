@@ -19,15 +19,15 @@ constexpr int kPlaces = 20;   // of the original; a slot of ours beyond them mak
 // Texts of the game.
 constexpr uint32_t kLoad = 0x6D0004, kSave = 0x6D0005, kNothing = 0xF90022, kDamaged = 0xF70041, kFresh = 0x280002, kOverwrite = 0xF00025, kNo = 0x6C0007, kYes = 0x6C0006;
 
-constexpr uint32_t kCareerFile = 0x780025, kSystemFile = 0x3500C9, kWrites = 0xF90029;
-// Pictures. The original names each file it writes for a second; ours is written at once. As filmed on 1 January 2027 (FINDINGS "a career is saved").
+constexpr uint32_t kCareerFile = 0x780025, kSystemFile = 0x3500C9, kWrites = 0xF90029, kReads = 0xF90001;
+// Pictures. The original names each file it writes or reads for a second; ours takes no time. As filmed on 1 January 2027 (FINDINGS "a career is saved").
 constexpr uint32_t kNamed = 61, kFolder = 68, kEmpty = 23;
 
 // A window that nobody answers; it closes itself.
-class WritesWindow : public Page {
+class FileWindow : public Page {
  public:
-  WritesWindow(Pages& pages, const std::string& file, uint32_t until, std::function<void(uint32_t)> then, uint32_t now)
-      : pages_(pages), view_(pages.lib(), {"", file + "\n" + pages.text(kWrites), {}}, now), until_(until), then_(std::move(then)) {}
+  FileWindow(Pages& pages, const std::string& text, uint32_t until, std::function<void(uint32_t)> then, uint32_t now)
+      : pages_(pages), view_(pages.lib(), {"", text, {}}, now), until_(until), then_(std::move(then)) {}
   void act(const MenuInput&, uint32_t now) override {
     if (now < until_) return;
     pages_.close(now);
@@ -51,7 +51,11 @@ class SavesPage : public Page {
 
   void act(const MenuInput& in, uint32_t now) override {
     if (leaves_) {
-      if (now >= *leaves_ + kEmpty) names(pages_.text(kSystemFile), now, now, [this](uint32_t then) { pages_.close(then); });
+      if (loaded_ && gone(now)) {
+        const auto loaded = loaded_;   // closing ends this page
+        pages_.close(now);
+        loaded(now);
+      } else if (!loaded_ && now >= *leaves_ + kEmpty) names(pages_.text(kSystemFile), now, now, [this](uint32_t then) { pages_.close(then); });
       return;
     }
     if (in.step && view_->move(*in.step, now)) return;
@@ -62,9 +66,7 @@ class SavesPage : public Page {
     if (loaded_) {
       if (picture != SaveRow::Picture::career) return;
       for (const std::string& note : s_.load(int(row) + 1)) std::printf("%s\n", note.c_str());
-      const auto loaded = loaded_;   // closing ends this page
-      pages_.close(now);
-      loaded(now);
+      over_the_list(row, now, now);
     } else if (picture == SaveRow::Picture::fresh) {
       save(row, now, now);
     } else {
@@ -91,13 +93,18 @@ class SavesPage : public Page {
   // `opens`: when the window begins to come, after the question before it.
   void names(const std::string& file, uint32_t opens, uint32_t now, std::function<void(uint32_t)> then) {
     pages_.writes(opens, opens + kFolder);
-    pages_.open(std::make_shared<WritesWindow>(pages_, file, opens + kNamed, std::move(then), now));
+    pages_.open(std::make_shared<FileWindow>(pages_, file + "\n" + pages_.text(loaded_ ? kReads : kWrites), opens + kNamed, std::move(then), now));
   }
 
-  // The career's file is named over the list, then the list goes, and the file of the program's settings is named. That one is written elsewhere here.
   void save(size_t row, uint32_t opens, uint32_t now) {
     if (automatic_) ml::set_auto_save(s_.career.world, true);
     s_.save(int(row) + 1);
+    over_the_list(row, opens, now);
+  }
+
+  // The career's file is named over the list, then the list goes. After saving the file of the program's settings is named too; that one is written
+  // elsewhere here.
+  void over_the_list(size_t row, uint32_t opens, uint32_t now) {
     char number[16];
     std::snprintf(number, sizeof number, " %02d", int(row) + 1);
     names(pages_.text(kCareerFile) + number, opens, now, [this](uint32_t then) { leaves_ = then + ui::movement_length(pages_.lib(), ui::Movement::back_out, true); });
@@ -135,7 +142,7 @@ class SavesPage : public Page {
   bool automatic_;
   std::vector<SaveRow> rows_;
   std::optional<screens::SaveListView> view_;
-  std::optional<uint32_t> leaves_;   // when the list goes: the career is saved
+  std::optional<uint32_t> leaves_;   // when the list goes: the career is saved or loaded
 };
 
 }  // namespace

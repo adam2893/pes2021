@@ -366,6 +366,7 @@ int main(int argc, char** argv) {
   p.saves = argv[1];
   p.typed << "chance 7\nload 1\n";
   p.press({down, right, take, down, down, take, take});   // Master League, Load, the first place
+  p.wait(p.kLoading);
   if (p.app.depth() < kCareer) { std::printf("the career was not opened\n"); return 1; }
   if (!as_captured(*p.app.career())) { std::printf("the schedule or the strength of a club is not the captured one\n"); return 1; }
   if (!competitions_as_captured(*p.app.career())) { std::printf("the competitions are not the captured ones\n"); return 1; }
@@ -382,6 +383,7 @@ int main(int argc, char** argv) {
       p.typed << "save 2\n";
       if (p.app.depth() != 1) { std::printf("the career was not left\n"); return 1; }
       p.press({take, down, down, take, take});   // Master League has the focus still; the list stands on the place last used
+      p.wait(p.kLoading);
       p.typed << "load 2\n";
       if (p.app.career()->slot != 2) { std::printf("the second place was not loaded\n"); return 1; }
       p.go_through();

@@ -392,6 +392,7 @@ int play(int argc, char** argv) {
   Player p{{MenuApp({data, argv[1], "use", {}, 7}), std::ofstream(argv[2])}};
   p.typed << "chance 7\nload 1\n";
   p.press({down, right, take, down, down, take, take});   // Master League, Load, the first place
+  p.wait(p.kLoading);
   if (p.app.depth() < kCareer) { std::printf("the career was not opened\n"); return 1; }
   p.go_through();
   const int64_t last = day_number(make_date(y, m, d));

@@ -38,6 +38,7 @@
 #include "screens/club_pages_view.h"
 #include "screens/dialog_view.h"
 #include "screens/emblems.h"
+#include "screens/lineup_type_view.h"
 #include "screens/list_dialog_view.h"
 #include "screens/policy_view.h"
 #include "screens/player_search_view.h"
@@ -89,27 +90,13 @@ constexpr uint32_t kAtRest = 1000;   // a frame at which every movement in has e
 constexpr uint32_t kAnderlecht = 174, kGent = 1196, kCharleroi = 2010, kLeague = 111, kCup = 112, kCupClub = 5193;   // clubs, and the emblem numbers of the competitions
 constexpr uint32_t kTopGlow = 6 + 12 * 84, kSubGlow = 12 * 90;
 
-void lineup(Library& lib, Layers& out, uint32_t frame) {
-  out.push_back({moving_background(lib), 0});
-  lib.open("common/menu/general/modeStartType.bin");
-  Scene s(lib, "modeStartType");
-  s.part("main/window/headline/title").text = text_of(lib, 1704253);   // the layout's own m_mainTextID
-  s.part("main/window/helpBox/help_text").text = text_of(lib, 0xE1005F);
-  const uint32_t item[2] = {0x1A013E, 0x1A013C}, description[2] = {0x11701B2, 0x11701B3};
-  for (int i = 0; i < 2; ++i) {
-    const std::string c = "main/window/page/choice_" + std::to_string(i);
-    lib.open("common/menu/general/modeStartType_tex/modeStartTypeMl_" + std::to_string(i) + ".bin");
-    s.part(c + "/item").text = text_of(lib, item[i]);
-    s.part(c + "/descriptionMultiline0/description_0").text = text_of(lib, description[i]);
-    s.part(c + "/image").picture = "modeStartTypeMl-" + std::to_string(i);
-  }
-  choice_plates(s, "main/window/page", 2, 2);
-  focus_choice(s, "main/window/page/choice_0", {"item", "descriptionMultiline0/description_0"});
-  out.push_back({std::move(s), frame});
-  out.push_back({header(lib), kAtRest});
-  Scene foot(lib, "cmnFooter");
-  footer_hints(foot, lib, {{kConfirmButton, text_of(lib, 0x6C0023)}, {kReturnButton, text_of(lib, 0x6C0029)}});
-  out.push_back({std::move(foot), kAtRest});
+DrawList lineup(Library& lib, uint32_t frame, SceneReport& report) {
+  DrawList made = moving_background(lib).draw(0, &report);
+  const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
+  add(pes::screens::LineupTypeView(lib, 0).draw(frame, &report));
+  add(header(lib).draw(kAtRest, &report));
+  add(footer(lib, {{kConfirmButton, text_of(lib, 0x6C0023)}, {kReturnButton, text_of(lib, 0x6C0029)}}, &report));
+  return made;
 }
 
 // The main menu as the captures show it: at rest, the glow of the focus running for `glow` pictures (0 = the glow's first).
@@ -955,11 +942,18 @@ void write_draws(std::ofstream& f, const DrawList& list, size_t layer);
 
 DrawList walk(const char* data, const std::string& saves, const std::string& keys, uint32_t frame) {
   pes::platform::MenuApp app({data, saves, "use", {}, 1});
-  uint32_t now = 60;
+  constexpr uint32_t kKey = 90;   // pictures from key to key: the longest movement of the pages is over by then
+  uint32_t now = kKey;
   std::stringstream all(keys);
   bool held = false;   // "hold" presses the confirm button and keeps it down, "let" lets it go
-  for (std::string k; std::getline(all, k, ','); now += 60) {
-    if (k[0] == '=') { std::ofstream out(k.substr(1)); write_draws(out, app.draw(now - 60 + frame), 0); now -= 60; continue; }
+  for (std::string k; std::getline(all, k, ','); now += kKey) {
+    if (k[0] == '=') {   // "=file" or "=file@frame"
+      const size_t at = k.rfind('@');
+      std::ofstream out(k.substr(1, at == k.npos ? at : at - 1));
+      write_draws(out, app.draw(now - kKey + (at == k.npos ? frame : uint32_t(std::stoul(k.substr(at + 1))))), 0);
+      now -= kKey;
+      continue;
+    }
     pes::platform::MenuInput in;
     if (k == "take") in.confirm = true;
     else if (k == "hold") in.confirm = held = true;
@@ -979,7 +973,7 @@ DrawList walk(const char* data, const std::string& saves, const std::string& key
     if (!app.act(in, now)) throw std::runtime_error("the program has ended at: " + k);
   }
   std::printf("%s\n", app.title().c_str());
-  return app.draw(now - 60 + frame);
+  return app.draw(now - kKey + frame);
 }
 
 void write_png(const std::string& path, const Canvas& c) {
@@ -1195,7 +1189,7 @@ int main(int argc, char** argv) {
       for (std::string p; std::getline(paths, p, ',');) lib.open(p);
       if (tree) { const Layout* l = lib.layout(a.at(2)); if (!l) throw std::runtime_error("no layout " + a.at(2)); write_tree(*l, l->timeline.root_clip, 0, ""); }
       layers.push_back({Scene(lib, a.at(2)), frame}); }
-    else if (a[0] == "lineup") lineup(lib, layers, frame);
+    else if (a[0] == "lineup") made = lineup(lib, frame, report);
     else if (a[0] == "main" || a[0] == "ml" || a[0] == "kickoff" || a[0] == "below") made = main_menu(lib, a[0], frame, report);
     else if (a[0].rfind("career", 0) == 0) career_menu(lib, frame, a[0], made.emplace(), report);
     else if (a[0] == "load" || a[0] == "save" || a[0] == "save_again") made = saves(lib, a[0], frame, report);

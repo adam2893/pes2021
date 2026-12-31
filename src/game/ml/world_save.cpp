@@ -189,6 +189,7 @@ template <class A> void f(A& a, World::Award& e) { fields(a, e.kind, e.player, e
 template <class A> void f(A& a, World::PlayerOfYear::Place& e) { fields(a, e.player, e.team, e.votes); }
 template <class A> void f(A& a, World::PlayerOfYear::Candidate& e) { fields(a, e.player, e.points, e.reg); }
 template <class A> void f(A& a, World::PlayerOfYear& e) { fields(a, e.year, e.published, e.decided, e.noted); }
+template <class A> void f(A& a, World::Preferences& p) { fields(a, p.currency, p.weekly_salaries, p.match_level, p.match_minutes, p.attire); }
 template <class A> void f(A& a, World::StoredPlan& p) { fields(a, p.used, p.team, p.blocks, p.players, p.named, p.takers, p.joins, p.captain, p.support); }
 template <class A> void f(A& a, Coach& c) { fields(a, c.id, c.favoured, c.tactics, c.slots, c.captain); }
 template <class A> void f(A& a, SquadMeter::Row& r) { fields(a, r.player, r.value); }
@@ -323,6 +324,7 @@ template <class A> void f(A& a, World& w) {
   since<47>(a, w.explained);
   since<48>(a, w.stored_plans);
   since<48>(a, w.simple_plan);
+  since<49>(a, w.preferences);
   if (a.session) fields(a, w.objective_latch, w.renew_thr, w.renew_thr_set, w.agents.index, w.agents.plans);
 }
 template <class A> void f(A& a, WorldSave& s) {

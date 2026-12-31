@@ -24,6 +24,8 @@ class Page {
   virtual std::vector<ui::ButtonHint> hints() const { return {}; }
   virtual bool types() const { return false; }                       // letters are typed: keys of the menus that are letters are none here
   virtual void again(uint32_t) {}                                    // the page over it has been closed
+  virtual void arrives(uint32_t) {}                                  // when it begins to come in, after the page before it has gone
+  virtual bool moves_itself() const { return false; }                // its own picture has the page's movements in it
   // What the original has behind it: a picture of its own, the moving background, that and the game's name, or the page below.
   enum class Behind : uint8_t { own, moving, named, page };
   virtual Behind behind() const { return Behind::named; }
@@ -58,13 +60,31 @@ class Pages {
   void quit() { over_ = true; }
   bool over() const { return over_; }
 
+  // While pages or dialogs come and go, nothing is taken: what is pressed then is lost, as in the original.
   void act(const MenuInput& in, uint32_t now);
   ui::DrawList draw(uint32_t now) const;
 
  private:
+  using Stack = std::vector<std::shared_ptr<Page>>;
+  // A picture in the layers that move by themselves, from back to front. `veil` and `dialog`: of the topmost page, if it lies over another one.
+  struct Layers { Page::Behind behind = Page::Behind::own; ui::DrawList header, page, veil, dialog, footer; };
+  // From one picture at rest to the next. Times are pictures; what does not happen has its time at `begin`.
+  struct Change {
+    Layers from;
+    bool pages = false, back = false;          // the page changes, not only what lies over it; back: to one that was open already
+    bool dialog_goes = false, veil_stays = false, dialog_comes = false, own_way = false;
+    uint32_t begin = 0, page_goes = 0, page_gone = 0, page_comes = 0, dialog_at = 0, footer_at = 0, taken_from = 0, end = 0;
+  };
+
+  static size_t lowest(const Stack& s);        // the page that the topmost one lies over, or itself
+  Layers layers(const Stack& s, uint32_t now) const;
+  void change(Layers from, const Stack& before, uint32_t now);
+  ui::DrawList background(uint32_t now) const;
+
   ui::Library& lib_;
   ui::Scene background_, header_;
-  std::vector<std::shared_ptr<Page>> stack_;
+  Stack stack_;
+  std::optional<Change> change_;
   std::string notice_;
   bool over_ = false;
 };

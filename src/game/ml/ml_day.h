@@ -518,6 +518,19 @@ struct World {
     bool operator==(const StoredPlan&) const = default;
   };
   std::array<StoredPlan, 3> stored_plans;
+  // What "General Settings" and "Manager Settings" keep and no rule of a career reads: how amounts are shown, what his own matches are played with
+  // (ml/general_settings.h) and what he wears.
+  struct Preferences {
+    enum class Currency : uint8_t { yen, euro, dollar, pound, real };
+    enum class Attire : uint8_t { suit, shirt, sportswear };
+    static constexpr uint8_t kHighestLevel = 6;                    // 0 Beginner to 6 Legend
+    static constexpr std::array<uint8_t, 14> kMatchMinutes{5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 20, 25, 30};
+    Currency currency = Currency::yen;
+    bool weekly_salaries = false;
+    uint8_t match_level = 2, match_minutes = 10;
+    Attire attire = Attire::suit;
+    bool operator==(const Preferences&) const = default;
+  } preferences;
   bool simple_plan = false;       // beside them (+0x56): "Game Plan" opens with the simple settings
   uint32_t explained = 0;         // what the staff has explained (ml/explained.h), a bit each; set where a person looks at the pages, read by no rule
   bool signing_explained = false;  // EditData +0x1824470: mail 5 has been sent, once in a career

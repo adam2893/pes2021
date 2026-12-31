@@ -26,7 +26,7 @@ static int failures = 0;
 namespace {
 
 size_t count(const CareerSession& s, const SearchConditions& c) {
-  return search_players(s.career.world, s.tables, c, 12500, [&](uint32_t p) { return s.names.listed_player(s.career.world, p); }).size();
+  return search_players(s.career.world, s.tables, c, [&](uint32_t p) { return s.names.listed_player(s.career.world, p); }).size();
 }
 
 // Conditions about what a career does not change from the first of July to the original's day in August.
@@ -78,11 +78,11 @@ enum class Key { up, down, left, right, take, back, x, y, erase };
 
 struct Player {
   MenuApp app;
-  uint32_t now = 60;
+  uint32_t now = 90;
 
   void give(const MenuInput& in) {
     if (!app.act(in, now)) throw std::runtime_error("the program has ended");
-    now += 60;
+    now += 90;
     if (app.draw(now).empty()) throw std::runtime_error("an empty picture");
   }
   void press(std::initializer_list<Key> keys, int times = 1) {

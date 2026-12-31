@@ -19,6 +19,7 @@ class SettingsView {
     enum class Kind : uint8_t { typed, page, choice };   // a text to type, a page or dialog of its own, a word to change with left and right
     std::string name, value;
     Kind kind = Kind::page;
+    bool locked = false;     // shown, but it cannot be changed now: dimmed
   };
   struct Words {
     std::string title;
@@ -29,7 +30,9 @@ class SettingsView {
   SettingsView(ui::Library& lib, const Words& words, std::vector<Row> rows, uint32_t now);
 
   void rows(std::vector<Row> rows, uint32_t now);   // as many as before
+  void help(std::string text);                      // another text in the box over the rows
   bool move(ui::Step step, uint32_t now);           // up and down; left and right are the caller's
+  void focus(size_t row, uint32_t now) { focus_ = row; show(now); }
   size_t focus() const { return focus_; }           // the number of rows: the button
   ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr, bool covered = false) const { return covered ? ui::draw_covered(scene_, now, report) : scene_.draw(now, report); }
 

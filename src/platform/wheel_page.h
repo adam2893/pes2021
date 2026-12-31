@@ -17,7 +17,8 @@ struct Wheel {
   uint32_t title;
   std::string above;
   std::vector<screens::TeamWheelView::Card> cards;
-  std::function<std::vector<uint32_t>(size_t card)> players;   // may be missing
+  std::function<std::vector<uint32_t>(size_t card)> players;   // these two may be missing: whom the page lists beside the wheel,
+  std::function<void(screens::TeamWheelView& view, size_t card)> beside;   // or what else it shows there
   std::function<void(size_t card, uint32_t now)> taken;        // not called for a card that is unavailable
 };
 void open_wheel(Pages& pages, const CareerSession& session, Wheel wheel, uint32_t now);
@@ -25,9 +26,20 @@ void open_wheel(Pages& pages, const CareerSession& session, Wheel wheel, uint32_
 // "Select Team": the leagues, then the clubs of one of them. The pages stay open; `taken` closes them.
 struct ClubWheel {
   bool leagues_only = false;                          // without the clubs that play in no league of the game
+  bool new_career = false;                            // the leagues are explained: a new manager chooses
   std::function<bool(uint32_t club)> unavailable;     // may be missing
   std::function<void(uint32_t club, uint32_t now)> taken;
 };
 void open_club_wheel(Pages& pages, const CareerSession& session, const CareerScreens& contents, ClubWheel wheel, uint32_t now);
+
+// What the pages a league is chosen on tell about it.
+screens::LeagueInfo league_info(const CareerSession& session, int league);
+
+// "Nationality/Region": the parts of the world, then the countries of one of them. The pages stay open as well.
+struct CountryWheel {
+  bool players = true;                                // the best of a country beside it
+  std::function<void(int country, uint32_t now)> taken;
+};
+void open_country_wheel(Pages& pages, const CareerSession& session, CountryWheel wheel, uint32_t now);
 
 }  // namespace pes::platform

@@ -30,7 +30,7 @@ using Line = screens::OfferLine;
 // Texts of the game.
 constexpr uint32_t kNo = 0x6C0007, kYes = 0x6C0006, kOk = 0x6C0019, kConfirm = 0x6C0023, kReturn = 0x6C0029, kUndo = 2621630;
 constexpr uint32_t kTeam = 7077976, kPlayer = 1901357, kWithClub = 1901349, kWithPlayer = 1901359, kNoClub = 1901155;
-constexpr uint32_t kFee = 1900798, kSalary = 3342504, kResale = 1901312, kTraded = 1901159, kOneYear = 1901266, kHalfYear = 1901267, kOption = 1901158, kOptionFee = 1901308,
+constexpr uint32_t kFee = 1900798, kResale = 1901312, kTraded = 1901159, kOneYear = 1901266, kHalfYear = 1901267, kOption = 1901158, kOptionFee = 1901308,
                    kOptionSalary = 1901309, kYears = 1900719, kNumberOfYears = 1900846, kRelease = 1901294, kAppearance = 1901152, kGoal = 1901153, kWin = 1901197, kCleanSheet = 1901310;
 constexpr uint32_t kEnds = 1704607, kPercent = 1901162, kOn = 7077898, kOff = 7077899;
 constexpr uint32_t kEnter = 17957596, kPlaces = 1900827, kNumber = 1901188, kShort = 17891518, kUnderWay = 17957718, kWaiting = 2031683, kWaitingAgain = 17629327;
@@ -89,8 +89,8 @@ class OfferPage : public Page {
       case OfferItem::loan_length: return text(ml::date_before(sheet_.draft.club->loan_date, sheet_.loan_end_changed) ? kOneYear : kHalfYear);
       case OfferItem::buyout: return text(kOption);
       case OfferItem::buyout_fee: return text(kOptionFee);
-      case OfferItem::buyout_wage: return text(kOptionSalary, {text(kSalary)});
-      case OfferItem::wage: return text(kSalary);
+      case OfferItem::buyout_wage: return text(kOptionSalary, {salary_word(s_)});
+      case OfferItem::wage: return salary_word(s_);
       case OfferItem::years: return text(kYears);
       case OfferItem::release_fee: return text(kRelease);
       case OfferItem::appearance: return text(kAppearance);
@@ -129,7 +129,7 @@ class OfferPage : public Page {
         const bool on = *terms.buyout;
         p.details.push_back({text(kOption), text(on ? kOn : kOff)});
         p.details.push_back({text(kOptionFee), on ? sum(*terms.buyout_value) : text(kOff)});
-        p.details.push_back({text(kOptionSalary, {text(kSalary)}), on ? sum(*terms.buyout_wage) : text(kOff)});
+        p.details.push_back({text(kOptionSalary, {salary_word(s_)}), on ? salary_amount(s_, *terms.buyout_wage) : text(kOff)});
       }
       return p;
     }
@@ -138,7 +138,7 @@ class OfferPage : public Page {
     return p;
   }
   screens::OfferPanel player_panel(const ml::OfferTerms& terms) const {
-    screens::OfferPanel p{text(kWithPlayer, {s_.names.listed_player(world(), sheet_.player)}), text(kSalary), sum(*terms.wage), {}, ""};
+    screens::OfferPanel p{text(kWithPlayer, {s_.names.listed_player(world(), sheet_.player)}), salary_word(s_), salary_amount(s_, *terms.wage), {}, ""};
     const auto amount = [&](int32_t value) { return value > 0 ? sum(value) : text(kOff); };
     p.details.push_back({text(kEnds), contents_.date(view::day_of(*terms.end))});
     p.details.push_back({text(kRelease), amount(*terms.offer_value)});

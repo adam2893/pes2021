@@ -14,11 +14,11 @@
 
 namespace pes::platform {
 
-inline constexpr int64_t kYenPerUnit = 12500;   // the currency the game starts with
-std::string grouped(int64_t number);    // "184,075,000"
-std::string yen(int64_t hundreds);      // an amount of the game (units of 100) in the currency the game starts with, without its sign: "184,075,000"
-std::string amount(const CareerSession& s, int64_t hundreds);          // the same with the currency: "¥ 184,075,000"
-std::string signed_amount(const CareerSession& s, int64_t hundreds);   // what comes in or goes out: "¥ +925,000", "¥ -925,000", "¥ +0" (0x141567C50)
+std::string amount(const CareerSession& s, int64_t hundreds);          // CareerNames::amount in his career
+std::string signed_amount(const CareerSession& s, int64_t hundreds);
+std::string signed_salary(const CareerSession& s, int32_t salary);
+std::string salary_amount(const CareerSession& s, int32_t salary);     // a yearly one, as the career's settings show it
+std::string salary_word(const CareerSession& s);                       // "Annual salary", "Weekly salary"
 
 std::string out_for(const CareerSession& s, int days);                 // how long a player is out: "5 day(s)", "2 week(s)"; nothing for 0
 std::vector<std::string> squad_list_titles(const CareerSession& s);      // the seven lists of values that the triggers turn through

@@ -16,6 +16,7 @@ constexpr uint32_t kRankings = 0x1A0005, kNext = 0x1B0000, kFollowers = 0x3300BF
 const std::string kTab = "main/window/p_menu/c_menu_", kPanel = "main/window/p_newsMenu/c_newsChoice_", kListPage = "main/window/pGroup_deepSub/p_subDeep_3",
                   kEntry = kListPage + "/c_sub_";
 constexpr size_t kListPlaces = 7;
+constexpr float kListFade = 6;            // pictures in which the open list comes or goes, filmed
 
 ui::Library& with_packages(ui::Library& lib) {
   for (const char* p : {"general/modeMainMenuFl", "parts/cmnIconNew"}) lib.open("common/menu/" + std::string(p) + ".bin");
@@ -158,7 +159,7 @@ void CareerMenuView::show_focus(uint32_t now) {
 
 void CareerMenuView::show_list(uint32_t now, bool open) {
   list_.part("main/window").label = open ? "frameInProceed" : "frameOutReturn";
-  list_.part("main/window").since = now;
+  list_.part("main/window").since = list_since_ = now;
   if (!open) return;
   list_seen_ = true;
   list_.part("main/window/pGroup_deepSub").label = at("subDeepLocate_", menu_.tab());
@@ -228,7 +229,8 @@ ui::DrawList CareerMenuView::draw(uint32_t now, ui::SceneReport* report, bool co
   ui::DrawList out = shown(info_);
   const auto add = [&](ui::DrawList d) { out.insert(out.end(), std::make_move_iterator(d.begin()), std::make_move_iterator(d.end())); };
   add(shown(bar_));
-  if (menu_.entry() && !covered) out.push_back(ui::veil());
+  const float age = std::min(1.0f, float(now - std::min(now, list_since_)) / kListFade);   // the veil comes and goes with the list
+  if (const float strength = menu_.entry() ? age : list_seen_ ? 1 - age : 0; strength > 0 && !covered) out.push_back(std::move(ui::put({ui::veil()}, {0, 0, strength}).front()));
   if (list_seen_) add(shown(list_));
   return out;
 }

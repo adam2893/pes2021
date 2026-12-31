@@ -19,6 +19,7 @@
 #include "screens/settings_view.h"
 #include "screens/search_dialogs.h"
 #include "squad_page.h"
+#include "text_page.h"
 #include "ui/shared_parts.h"
 #include "wheel_page.h"
 
@@ -43,7 +44,6 @@ constexpr uint32_t kEnterName = 2162773, kStrongerFoot = 2293790, kStrongerFootH
 constexpr uint32_t kLoad = 7143428, kLoadOne = 1901319, kSave = 7143429, kSaveOne = 1901320, kPresetName = 1901318, kNamed = 1901321;
 constexpr uint32_t kSaveTo = 17891751, kChangeName = 1901345, kSaveNow = 1901344, kCancel = 7077928, kLoaded = 1901327, kSaved = 1901322;
 
-const std::string kYenSign = "\xC2\xA5";
 
 // The rows of the page (0x1426A0310).
 enum Row : size_t { name, club, country, positions, height, age, value, salary, rating, abilities, style, inspires, skills, roles, special };
@@ -69,40 +69,15 @@ std::string between(const SearchRange& r, int shown_from = 0) { return grouped(r
 // How many there are and what may still be spent, over the pages of the search. The number is that of the page's last look at the career.
 ui::Scene results_bar(Pages& pages, const CareerSession& s, size_t found) {
   const auto m = view::finance_view(s.career.world);
-  return ui::information_bar(pages.lib(), "", {{pages.text(kResults), std::to_string(found)}, {pages.text(kTransferBudget), kYenSign + " " + yen(m.transfer_budget)}, {pages.text(kSalaryBudget), kYenSign + " " + yen(m.salary_free)}});
+  return ui::information_bar(pages.lib(), "", {{pages.text(kResults), std::to_string(found)}, {pages.text(kTransferBudget), amount(s, m.transfer_budget)}, {pages.text(kSalaryBudget), salary_amount(s, int32_t(m.salary_free))}});
 }
 
 // ---- the dialogs ----
 
-class TextPage : public Page {
- public:
-  TextPage(Pages& pages, std::string title, std::string text, std::function<void(std::string, uint32_t)> taken, uint32_t now)
-      : pages_(pages), taken_(std::move(taken)), view_(pages.lib(), std::move(title), std::move(text), now) {}
-
-  void act(const MenuInput& in, uint32_t now) override {
-    if (!in.typed.empty()) view_.add(in.typed, now);
-    if (in.erase) view_.back(now);
-    if (in.back) { pages_.close(now); return; }
-    if (!in.confirm) return;
-    const auto taken = std::move(taken_);   // closing ends this page
-    const std::string text = view_.text();
-    pages_.close(now);
-    taken(text, now);
-  }
-  ui::DrawList draw(uint32_t now, bool) const override { return view_.draw(now); }
-  bool types() const override { return true; }
-  Behind behind() const override { return Behind::page; }
-
- private:
-  Pages& pages_;
-  std::function<void(std::string, uint32_t)> taken_;
-  screens::TextDialogView view_;
-};
-
 class AmountPage : public Page {
  public:
-  AmountPage(Pages& pages, std::string title, int64_t amount, std::function<void(int64_t)> taken, uint32_t now)
-      : pages_(pages), taken_(std::move(taken)), view_(pages.lib(), std::move(title), kYenSign, amount, now) {}
+  AmountPage(Pages& pages, std::string title, std::string sign, int64_t amount, std::function<void(int64_t)> taken, uint32_t now)
+      : pages_(pages), taken_(std::move(taken)), view_(pages.lib(), std::move(title), std::move(sign), amount, now) {}
 
   void act(const MenuInput& in, uint32_t now) override {
     if (in.step) { view_.move(*in.step, now); return; }
@@ -122,14 +97,14 @@ class AmountPage : public Page {
 // From which to which value. `range` is one of the session's conditions and changes at once.
 class RangePage : public Page {
  public:
-  RangePage(Pages& pages, std::string title, RangeDialogView::Kind kind, SearchRange& range, SearchRange bounds, int shown_from, uint32_t now)
-      : pages_(pages), title_(title), kind_(kind), range_(range), bounds_(bounds), shown_from_(shown_from), view_(pages.lib(), kind, std::move(title), ends(), now) {}
+  RangePage(Pages& pages, std::string title, std::string sign, RangeDialogView::Kind kind, SearchRange& range, SearchRange bounds, int shown_from, uint32_t now)
+      : pages_(pages), title_(title), sign_(std::move(sign)), kind_(kind), range_(range), bounds_(bounds), shown_from_(shown_from), view_(pages.lib(), kind, std::move(title), ends(), now) {}
 
   void act(const MenuInput& in, uint32_t now) override {
     if (in.back) { pages_.close(now); return; }
     const bool most = view_.focus() == 1;
     if (in.confirm && kind_ == RangeDialogView::Kind::amounts) {
-      pages_.open(std::make_shared<AmountPage>(pages_, title_, most ? range_.high : range_.low, [this, most](int64_t amount) { view::set_end(range_, most, amount, bounds_); }, now));
+      pages_.open(std::make_shared<AmountPage>(pages_, title_, sign_, most ? range_.high : range_.low, [this, most](int64_t amount) { view::set_end(range_, most, amount, bounds_); }, now));
       return;
     }
     if (!in.step || view_.move(*in.step, now) || kind_ == RangeDialogView::Kind::amounts) return;
@@ -149,14 +124,14 @@ class RangePage : public Page {
  private:
   RangeDialogView::Ends ends() const {
     const auto end = [&](int64_t v) {
-      if (kind_ == RangeDialogView::Kind::amounts) return RangeDialogView::End{kYenSign + " " + grouped(v)};
+      if (kind_ == RangeDialogView::Kind::amounts) return RangeDialogView::End{sign_ + " " + grouped(v)};
       return RangeDialogView::End{std::to_string(v + shown_from_), double(v - bounds_.low), double(bounds_.high - bounds_.low)};
     };
     return {end(range_.low), end(range_.high)};
   }
 
   Pages& pages_;
-  std::string title_;
+  std::string title_, sign_;   // that of the currency
   RangeDialogView::Kind kind_;
   SearchRange& range_;
   SearchRange bounds_;
@@ -274,7 +249,7 @@ class SearchPage : public Page {
   const SearchConditions& c() const { return s_.search.now; }
 
   static std::vector<uint32_t> found(const CareerSession& s) {
-    return view::search_players(s.career.world, s.tables, s.search.now, kYenPerUnit, [&s](uint32_t p) { return s.names.listed_player(s.career.world, p); });
+    return view::search_players(s.career.world, s.tables, s.search.now, [&s](uint32_t p) { return s.names.listed_player(s.career.world, p); });
   }
 
   // One condition as it was before anything was asked for.
@@ -299,6 +274,7 @@ class SearchPage : public Page {
       case special: n.special = fresh.special; break;
     }
   }
+  std::string title_of(size_t row) const { return row == salary ? salary_word(s_) : pages_.text(kRowTexts[row]); }
   bool is_set(size_t row) const { return !value_of(row).empty(); }
   // What the row says; "" when nothing is asked for.
   std::string value_of(size_t row) const {
@@ -337,7 +313,7 @@ class SearchPage : public Page {
     for (size_t i = 0; i < kRowTexts.size(); ++i) {
       using Kind = SettingsView::Row::Kind;
       const std::string v = value_of(i);
-      out.push_back({pages_.text(kRowTexts[i]), v.empty() ? pages_.text(kNotSet) : v, i == name ? Kind::typed : i == style || i == special ? Kind::choice : Kind::page});
+      out.push_back({title_of(i), v.empty() ? pages_.text(kNotSet) : v, i == name ? Kind::typed : i == style || i == special ? Kind::choice : Kind::page});
     }
     return out;
   }
@@ -348,7 +324,7 @@ class SearchPage : public Page {
     const auto range = [&](std::optional<SearchRange>& r, SearchRange bounds, RangeDialogView::Kind kind) {
       if (!r) r = bounds;
       view_.rows(rows(), now);
-      pages_.open(std::make_shared<RangePage>(pages_, pages_.text(kRowTexts[row]), kind, *r, bounds, 0, now));
+      pages_.open(std::make_shared<RangePage>(pages_, title_of(row), s_.names.money_sign(s_.career.world), kind, *r, bounds, 0, now));
     };
     const auto list = [&](Condition condition) { pages_.open(std::make_shared<ConditionPage>(pages_, s_, found_, std::move(condition), now)); };
     const uint32_t title = row < kRowTexts.size() ? kRowTexts[row] : 0;
@@ -359,7 +335,7 @@ class SearchPage : public Page {
     }
     switch (Row(row)) {
       case name:
-        pages_.open(std::make_shared<TextPage>(pages_, pages_.text(kEnterName), n.name, [this](std::string text, uint32_t then) { c().name = std::move(text); again(then); }, now));
+        open_text(pages_, pages_.text(kEnterName), n.name, [this](std::string text, uint32_t then) { c().name = std::move(text); again(then); }, now);
         return;
       case club: clubs(now); return;
       case country: countries(now); return;
@@ -432,7 +408,7 @@ class SearchPage : public Page {
       const view::AbilityBounds bounds = view::ability_bounds(field(i));
       auto& asked = c().abilities[size_t(field(i))];
       if (!asked) asked = bounds.range;
-      pages_.open(std::make_shared<RangePage>(pages_, pages_.text(ml::player_field_text(int(field(i)))), RangeDialogView::Kind::bars, *asked, bounds.range, bounds.shown_from, now));
+      pages_.open(std::make_shared<RangePage>(pages_, pages_.text(ml::player_field_text(int(field(i)))), "", RangeDialogView::Kind::bars, *asked, bounds.range, bounds.shown_from, now));
     };
     out.turned = [this, field](size_t i, int by) {   // "not asked for", then the values
       auto& asked = c().abilities[size_t(field(i))];
@@ -450,20 +426,8 @@ class SearchPage : public Page {
   }
 
   void countries(uint32_t now) {
-    using Card = TeamWheelView::Card;
-    Wheel w{.title = kRowTexts[country]};
-    for (size_t part = 0; part < view::kWorldParts; ++part) w.cards.push_back({Card::Kind::countries, uint32_t(part), pages_.text(view::world_part_text(part)), {}, {}});
-    w.taken = [this](size_t part, uint32_t then) {
-      Wheel in{.title = kRowTexts[country], .above = pages_.text(view::world_part_text(part))};
-      std::vector<int> ids;
-      for (const auto& k : s_.names.countries())
-        if (view::world_part(k.confederation) == part) ids.push_back(k.id), in.cards.push_back({Card::Kind::country, uint32_t(k.id), s_.names.country(k.id), {}, {}});
-      in.players = [this, ids](size_t card) { return view::best_of_country(s_.career.world, s_.tables, ids[card], TeamWheelView::kPlayers); };
-      in.taken = [this, ids](size_t card, uint32_t at) { c().country = ids[card]; pages_.close_to(depth_, at); };
-      open_wheel(pages_, s_, std::move(in), then);
-    };
     depth_ = pages_.depth();
-    open_wheel(pages_, s_, std::move(w), now);
+    open_country_wheel(pages_, s_, {.taken = [this](int country, uint32_t at) { c().country = country; pages_.close_to(depth_, at); }}, now);
   }
 
   std::string preset_name(size_t i) const {
@@ -483,10 +447,10 @@ class SearchPage : public Page {
       pages_.ask({"", s_.names.text(kSaveTo, {preset_name(i)}), {{pages_.text(kChangeName)}, {pages_.text(kSaveNow)}, {pages_.text(kCancel)}}}, [this, i](size_t answer, uint32_t at) {
         if (answer == 1) save(i, at);
         if (answer == 0)
-          pages_.open(std::make_shared<TextPage>(pages_, s_.names.text(kNamed, {preset_name(i)}), preset_name(i), [this, i](std::string text, uint32_t when) {
+          open_text(pages_, s_.names.text(kNamed, {preset_name(i)}), preset_name(i), [this, i](std::string text, uint32_t when) {
             if (text.find_first_not_of(' ') != text.npos) s_.search.presets[i].name = std::move(text);   // 0x140CC0220: of blanks alone it is no name
             save(i, when);
-          }, at));
+          }, at);
       }, 2, then);
     }, now);
   }

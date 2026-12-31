@@ -26,6 +26,7 @@
 #include "round_pages.h"
 #include "save_pages.h"
 #include "schedule_page.h"
+#include "settings_page.h"
 #include "squad_page.h"
 #include "training_pages.h"
 
@@ -36,7 +37,16 @@ using menu::CareerEntry;
 constexpr uint32_t kFar = 1u << 24 | 1u << 16 | 9999u;   // 1 January 9999
 // Texts of the game.
 constexpr uint32_t kReturn = 0x6C0029, kNo = 0x6C0007, kYes = 0x6C0006, kConfirm = 0x6C0023, kSkipMatch = 0x1900FC, kLeaveQuestion = 0x12B0082, kAcceptOffers = 0xE301F7;
+constexpr uint32_t kImportNeedsServer = 0x104004F, kOk = 0x6C0019;
 constexpr uint32_t kEndDay = 0x1110122, kTransfersLeft = 0x11602A1, kRenewalsLeft = 0x11602A2;
+
+// Nothing but the background, for a window without a page of its own.
+class EmptyPage : public Page {
+ public:
+  void act(const MenuInput&, uint32_t) override {}
+  ui::DrawList draw(uint32_t, bool) const override { return {}; }
+  Behind behind() const override { return Behind::moving; }
+};
 
 class CareerPage : public Page {
  public:
@@ -105,7 +115,11 @@ class CareerPage : public Page {
 
   void take(const menu::CareerMenu::Taken& t, uint32_t now) {
     depth_ = pages_.depth();
-    if (t.panel) { pages_.missing("this page"); return; }
+    if (t.panel) {
+      const auto league = ml::view::manager_view(s_.career.world).league;
+      if (t.panel != menu::CareerMenu::Panel::ranking || !league || !open_table(pages_, s_, contents_, *league)) pages_.missing("this page");
+      return;
+    }
     switch (t.entry) {
       case CareerEntry::next:
         ask_first(ml::GoingOn::day, [this](uint32_t then) { if (s_.career.world.deadline_hours) end_deadline_day(then); else go_on(then); }, now);
@@ -137,6 +151,16 @@ class CareerPage : public Page {
       case CareerEntry::management_career: open_management(pages_, s_, contents_, now); return;
       case CareerEntry::favourite_players: open_favourites_list(pages_, s_, contents_, now); explain_page(ml::Explained::favourites, now); return;
       case CareerEntry::competition_info: open_competitions(pages_, s_, contents_, now); return;
+      case CareerEntry::general_settings:
+        open_general_settings(pages_, ml::general_settings(s_.career.world), {[this](const ml::GeneralSettings& changed) {
+          ml::change_settings(s_.career.world, changed);
+          s_.unsaved = true;
+        }, nullptr}, now);
+        return;
+      case CareerEntry::import_player:   // what the original says without its server
+        pages_.open(std::make_shared<EmptyPage>());
+        pages_.ask({"", pages_.text(kImportNeedsServer), {{pages_.text(kOk)}}}, [this](size_t, uint32_t then) { pages_.close_to(depth_, then); }, std::nullopt, now);
+        return;
       case CareerEntry::save: open_save_page(pages_, s_, now); return;
       default: break;
     }

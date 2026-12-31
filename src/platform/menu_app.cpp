@@ -4,6 +4,7 @@
 #include <exception>
 
 #include "career_pages.h"
+#include "career_start_pages.h"
 #include "save_pages.h"
 
 namespace pes::platform {
@@ -27,9 +28,14 @@ class MenuApp::MainPage : public Page {
     const MainChoice* taken = view_->confirm(now);
     if (!taken) return;
     if (taken->kind == MainChoice::Kind::quit) { app_.pages_.quit(); return; }
-    if (taken->mode == menu::kModeMasterLeague && taken->from != MainChoice::From::beginning) {
+    if (taken->mode == menu::kModeMasterLeague) {
       CareerSession& s = app_.session();
-      if (taken->from == MainChoice::From::save) {
+      if (taken->from == MainChoice::From::beginning) {
+        open_career_start(app_.pages_, s, [this, &s, depth = app_.pages_.depth()](uint32_t then) {
+          app_.pages_.close_to(depth, then);
+          open_career(app_.pages_, s, then);
+        }, now);
+      } else if (taken->from == MainChoice::From::save) {
         open_load_page(app_.pages_, s, [this, &s](uint32_t then) { open_career(app_.pages_, s, then); }, now);
       } else if (const auto slot = app_.last_saved()) {
         for (const std::string& note : s.load(*slot)) std::printf("%s\n", note.c_str());

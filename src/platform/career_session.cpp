@@ -62,6 +62,17 @@ void CareerSession::save(int number) {
   unsaved = false;
 }
 
+void CareerSession::begin(uint32_t club, const CareerSettings& settings, std::string manager_name, uint32_t seed, std::optional<uint32_t> second_seed) {
+  auto c = construct_world(vfs, exe, club, seed, pes::ml::World{}, settings);
+  if (!c.ok() || !c.s0) throw std::runtime_error("the career cannot be created: " + (c.issues.empty() ? std::string("unknown reason") : c.issues.front()));
+  career.world = std::move(c.world);
+  career.rng.s = c.rng.s;
+  if (second_seed) career.alt = pes::competition::XorshiftAlt::from_seed(*second_seed);
+  manager = std::move(manager_name);
+  pes::ml::career_begins(career, tables);
+  opened();
+}
+
 void CareerSession::opened() {
   open = true;
   unsaved = false;

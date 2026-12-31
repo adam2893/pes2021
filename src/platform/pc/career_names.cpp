@@ -1,10 +1,12 @@
 #include "pc/career_names.h"
 
 #include <algorithm>
+#include <array>
 #include <cstdio>
 #include <stdexcept>
 
 #include "formats/pesdb/pesdb.h"
+#include "ml/general_settings.h"
 #include "ml/date.h"
 #include "ml/ml_day.h"
 #include "ml/venue_table.h"
@@ -20,6 +22,12 @@ std::string date_text(pes::ml::view::Day day) {
   return b;
 }
 std::string date_text(uint32_t date) { return date_text(pes::ml::view::day_of(date)); }
+
+std::string grouped(int64_t number) {
+  std::string out = std::to_string(number);
+  for (size_t i = out.size(); i > (number < 0 ? 4u : 3u); i -= 3) out.insert(i - 3, ",");
+  return out;
+}
 
 std::string money_text(int64_t hundreds) {
   std::string s = std::to_string(std::abs(hundreds * 100));
@@ -120,8 +128,13 @@ std::string CareerNames::player(const pes::ml::World& w, uint32_t index) const {
 }
 
 std::string CareerNames::listed_player(const pes::ml::World& w, uint32_t index) const {
-  const auto it = index < w.players.size() ? listed_players_.find(w.players[index].id30) : listed_players_.end();
-  return it == listed_players_.end() || it->second.empty() ? player(w, index) : it->second;
+  const std::string listed = index < w.players.size() ? listed_player_by_id(w.players[index].id30) : "";
+  return listed.empty() ? player(w, index) : listed;
+}
+
+std::string CareerNames::listed_player_by_id(uint32_t id) const {
+  const auto it = listed_players_.find(id);
+  return it == listed_players_.end() ? "" : it->second;
 }
 
 std::string CareerNames::team(uint32_t handle) const {
@@ -174,6 +187,23 @@ std::vector<std::pair<uint32_t, std::string>> CareerNames::find_clubs(const std:
   return out;
 }
 
+namespace {
+// 0x141567760: the currency's text has the sign and the number in its first place; the second one no amount of the game fills.
+std::string money_of(const CareerNames& names, const pes::ml::World& w, int64_t hundreds, bool with_plus) {
+  constexpr std::array<uint32_t, 5> kSigns{1639057, 1639059, 1639058, 1639060, 1639061};
+  constexpr uint32_t kPlus = 1573145, kMinus = 7077986;
+  const int64_t n = pes::ml::shown_money(w, hundreds);
+  const std::string sign = n < 0 ? names.text(kMinus) : with_plus ? names.text(kPlus) : "";
+  std::string out = names.text(kSigns.at(size_t(w.preferences.currency)), {sign + grouped(n < 0 ? -n : n), ""});
+  while (out.ends_with(' ')) out.pop_back();
+  return out;
+}
+}  // namespace
+
+std::string CareerNames::amount(const pes::ml::World& w, int64_t hundreds) const { return money_of(*this, w, hundreds, false); }
+std::string CareerNames::signed_amount(const pes::ml::World& w, int64_t hundreds) const { return money_of(*this, w, hundreds, true); }
+std::string CareerNames::money_sign(const pes::ml::World& w) const { return amount(w, 0).substr(0, amount(w, 0).find(' ')); }
+
 std::string CareerNames::value(const pes::ml::World& w, const TextValue& v, const std::string& manager, const std::vector<uint64_t>& players) const {
   constexpr uint32_t kJanuary = 1638812, kDate = 7078092;
   switch (v.kind) {
@@ -187,7 +217,7 @@ std::string CareerNames::value(const pes::ml::World& w, const TextValue& v, cons
     case TextValue::Kind::Team: return team(uint32_t(v.value));
     case TextValue::Kind::Competition: return competition(int(v.value));
     case TextValue::Kind::Number: return std::to_string(int64_t(v.value));
-    case TextValue::Kind::Money: return money_text(int64_t(v.value));
+    case TextValue::Kind::Money: return amount(w, int64_t(v.value));
     case TextValue::Kind::Month: return text(kJanuary + uint32_t(std::clamp(pes::ml::date_month(uint32_t(v.value)), 1, 12) - 1));
     case TextValue::Kind::Date: {
       const pes::ml::view::Day d = pes::ml::view::day_of(uint32_t(v.value));

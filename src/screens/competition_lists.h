@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "screens/league_info.h"
 #include "ui/focus.h"
 #include "ui/scene.h"
 #include "ui/shared_parts.h"
@@ -42,6 +43,7 @@ class CompetitionListView {
   bool move(ui::Step step, uint32_t now);                                 // whether another row has the focus: `teams` has to be called then
   bool turn(int by);                                                      // the pages of the teams; whether there was another one
   size_t focus() const { return at_.focus; }
+  void league(const LeagueInfo& info);                                    // in place of the teams, where a league is chosen to play in
   void teams(std::vector<Team> list);                                     // of the competition with the focus; none: they are not known yet
   // `covered`: a question lies over it.
   ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr, bool covered = false) const { return covered ? ui::draw_covered(scene_, now, report) : scene_.draw(now, report); }

@@ -19,6 +19,8 @@ std::string competition_emblem(ui::Library& lib, uint32_t competition, float wid
 // A player's portrait by his number; a player the career has made shows the one of the player he is made from, one without a portrait the original's
 // picture for that (0x140E6C600).
 std::string player_picture(ui::Library& lib, uint32_t player);
+// The same of one of the managers a new career offers.
+std::string manager_picture(uint32_t manager);
 
 // Whether a club's colour is so light that what stands on it has to be black.
 struct ClubColour { uint8_t r = 0, g = 0, b = 0; };

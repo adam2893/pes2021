@@ -24,7 +24,7 @@ enum class Key { down, up, right, left, take, back, messages, sort, list, page }
 struct ButtonPlayer {
   MenuApp app;
   std::ofstream typed;
-  uint32_t now = 60;
+  uint32_t now = 90;
   int drawn = 0;
 
   void press(std::initializer_list<Key> keys) {
@@ -39,7 +39,7 @@ struct ButtonPlayer {
       else in.step = pes::ui::Step{k == Key::down ? Direction::down : k == Key::up ? Direction::up : k == Key::right ? Direction::right : Direction::left, true};
       const uint32_t told = explained();
       if (!app.act(in, now)) throw std::runtime_error("the program has ended");
-      now += 60;
+      now += 90;
       if (explained() != told) press({Key::take}), ++letters;   // the staff's letter of a first visit lies over the page
       if (app.draw(now).empty()) throw std::runtime_error("an empty picture");
       ++drawn;
@@ -50,7 +50,7 @@ struct ButtonPlayer {
     MenuInput in;
     in.typed = text;
     if (!app.act(in, now)) throw std::runtime_error("the program has ended");
-    now += 60;
+    now += 90;
   }
   const pes::ml::Career& career() const { return app.career()->career; }
   // "Skip Match" explains itself in a question with an answer of its own.

@@ -41,10 +41,10 @@ std::string pad_text(std::string_view s) {
 
 namespace {
 
-const afp::Clip& movement_clip(Library& lib, Movement m) {
+const afp::Clip& movement_clip(Library& lib, Movement m, bool dialog) {
   static constexpr const char* kNames[] = {"frameIn", "frameOut", "returnIn", "returnOut"};
   lib.open("common/menu/system/cmnPartsComposite.bin");
-  if (const Layout* l = lib.layout("cmnFrameAnime"))
+  if (const Layout* l = lib.layout(dialog ? "cmnFrameAnimeDialog" : "cmnFrameAnime"))
     for (const auto& [_, o] : afp::display_list(l->timeline.root_clip, 0))
       if (l->timeline.name_at(o.state.name_off) == kNames[size_t(m)])
         if (const auto c = l->timeline.clips.find(o.state.char_id); c != l->timeline.clips.end() && c->second.frame_count) return c->second;
@@ -53,14 +53,27 @@ const afp::Clip& movement_clip(Library& lib, Movement m) {
 
 }  // namespace
 
-uint32_t movement_length(Library& lib, Movement m) { return movement_clip(lib, m).frame_count; }
+uint32_t movement_length(Library& lib, Movement m, bool dialog) { return movement_clip(lib, m, dialog).frame_count; }
+
+Place movement_place(Library& lib, Movement m, uint32_t age, bool dialog) {
+  const auto at = afp::display_list(movement_clip(lib, m, dialog), age);
+  if (at.empty()) return {};
+  const afp::Command& c = at.begin()->second.state;
+  return {float(c.x), float(c.y), float(c.mul[3]) / 255};
+}
 
 void move_page(Library& lib, Part& page, Movement m, uint32_t age) {
-  const auto at = afp::display_list(movement_clip(lib, m), age);
-  if (at.empty()) return;
-  const afp::Command& c = at.begin()->second.state;
-  page.move = {float(c.x), float(c.y)};
-  page.alpha = float(c.mul[3]) / 255;
+  const Place at = movement_place(lib, m, age);
+  page.move = {at.x, at.y};
+  page.alpha = at.strength;
+}
+
+DrawList put(DrawList what, const Place& at) {
+  for (Draw& d : what) {
+    for (Vertex& v : d.vertices) v.x += at.x, v.y += at.y;
+    d.mul[3] *= at.strength;
+  }
+  return what;
 }
 
 void footer_hints(Scene& s, Library& lib, const std::vector<ButtonHint>& hints) {
@@ -216,6 +229,15 @@ void jump_room(Scene& s, const std::string& part, float width) {
   s.part(part + "/main/jump/jump").movie = "cmnJump";
   s.part(part + "/main/text").widen = (width - (kWide - kWord)) / kWord;
   s.part(part + "/main/jump").move.first = width - kWide;
+}
+
+void typed_room(Scene& s, const std::string& part, float width) {
+  constexpr float kWide = 400, kWord = 328;
+  width = std::floor(width);
+  s.part(part).movie = "cmnTextInput";
+  for (const char* piece : {"/main/word/mask_start", "/main/word/textWord"}) s.part(part + piece).widen = (width - (kWide - kWord)) / kWord;
+  s.part(part + "/main/word/iconTextInput").move.first = width - kWide;
+  s.part(part + "/main/sentence").visible = false;
 }
 
 void look(Scene& s, const std::string& part, bool here, uint32_t now) {

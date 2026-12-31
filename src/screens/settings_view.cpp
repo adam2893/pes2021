@@ -1,8 +1,7 @@
 #include "screens/settings_view.h"
 
-#include <cmath>
+#include <optional>
 #include <utility>
-
 
 namespace pes::screens {
 namespace {
@@ -39,6 +38,10 @@ SettingsView::SettingsView(ui::Library& lib, const Words& words, std::vector<Row
     help.move.second = 22;
     scene_.part(kRowsPart).move.second = height;
   }
+  if (button_) {   // the button follows the last row
+    const float place = scene_.boxes(0).at(kOk).y0, rows_at = boxes.at(kRowsPart + "/c_menu_0").y0 + kLine * float(words.help_lines);
+    scene_.part("main/window/p_ok").move.second += rows_at + kLine * float(rows.size()) - place;
+  }
   for (size_t i = rows.size(); i < kPlaces; ++i) scene_.part(kRowsPart + "/c_menu_" + std::to_string(i)).visible = false;
   for (size_t i = 0; i < rows.size(); ++i) {
     const std::string c = kRowsPart + "/c_menu_" + std::to_string(i);
@@ -46,14 +49,7 @@ SettingsView::SettingsView(ui::Library& lib, const Words& words, std::vector<Row
     if (const auto at = boxes.find(c + "/selector"); at != boxes.end()) ui::selector_room(scene_, c + "/selector", at->second.x1 - at->second.x0);
     scene_.part(c + "/jump/jumpArrow").movie = "cmnJump";
     const std::string typed = c + "/textInput_0";
-    scene_.part(typed).movie = "cmnTextInput";
-    if (const auto at = boxes.find(typed); at != boxes.end()) {   // cmnTextInput: the word between two margins, the sign of a keyboard at the right end
-      constexpr float kWide = 400, kWord = 328;
-      const float width = std::floor(at->second.x1 - at->second.x0);
-      for (const char* piece : {"/main/word/mask_start", "/main/word/textWord"}) scene_.part(typed + piece).widen = (width - (kWide - kWord)) / kWord;
-      scene_.part(typed + "/main/word/iconTextInput").move.first = width - kWide;
-    }
-    scene_.part(typed + "/main/sentence").visible = false;
+    if (const auto at = boxes.find(typed); at != boxes.end()) ui::typed_room(scene_, typed, at->second.x1 - at->second.x0);
   }
   this->rows(std::move(rows), now);
 }
@@ -63,10 +59,14 @@ void SettingsView::rows(std::vector<Row> rows, uint32_t now) {
   show(now);
 }
 
+void SettingsView::help(std::string text) { scene_.part(kHelp + "/helpBox/main/text").text = std::move(text); }
+
 bool SettingsView::move(ui::Step step, uint32_t now) {
   const size_t all = rows_.size() + (button_ ? 1 : 0);
   ui::ListFocus at{.focus = focus_};
-  if (!at.move(step, all, all)) return false;
+  do {
+    if (!at.move(step, all, all)) return false;
+  } while (at.focus < rows_.size() && rows_[at.focus].locked);   // passed over
   focus_ = at.focus;
   show(now);
   return true;
@@ -79,6 +79,7 @@ void SettingsView::show(uint32_t now) {
     const Row& r = rows_[i];
     const bool here = i == focus_;
     scene_.part(c).label = kKinds[size_t(r.kind)];
+    scene_.part(c).alpha = r.locked ? std::optional(ui::kUnavailable) : std::nullopt;
     ui::look(scene_, c + "/plate_0", here, now);
     ui::Part& name = scene_.part(c + "/setName");
     name.text = r.name;
@@ -91,7 +92,7 @@ void SettingsView::show(uint32_t now) {
     ui::look(scene_, c + "/textInput_0/main/word/iconTextInput", here, now);
     ui::look(scene_, c + "/jump", here, now);
     ui::look(scene_, c + "/jump/jumpArrow/flip/state/arrow", here, now);
-    ui::look_arrows(scene_, c + "/selector", here, now);
+    ui::look_arrows(scene_, c + "/selector", here && !r.locked, now);
   }
   ui::look(scene_, kOk + "/plate", focus_ == rows_.size(), now);
   scene_.part(kOk + "/text").text_colour = ui::look_colour(focus_ == rows_.size());

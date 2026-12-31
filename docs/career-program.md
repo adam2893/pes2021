@@ -133,6 +133,11 @@ save                              any time no scene waits
 | `budget` | 0 to 4, small to large | 2 |
 | `transfers` | how often other clubs trade, 0 to 4 | 2 |
 | `negotiation` | how hard talks are, 0 (easy) to 4 | 2 |
+| `salaries` | `annual` or `weekly`: how salaries are shown on the pages | `annual` |
+| `currency` | `yen`, `euro`, `dollar`, `pound` or `real`: what the pages show amounts in; fixed for the career | `yen` |
+| `level` | how strong the other side plays in your matches, 0 (Beginner) to 6 (Legend); the matches here are decided by a stand-in, which does not use it yet | 2 |
+| `minutes` | the length of a match, 5 to 15, 20, 25 or 30; not used yet either | 10 |
+| `attire` | `suit`, `shirt` or `sportswear`; kept, not shown | `suit` |
 | `window` | `on` or `off`: transfers in the first window | on |
 | `stops` | during a transfer window: `progress`, `every` (day), `5days`, `never` | progress |
 | `lineup` | `club`: the club's own players; `original`: the Master League's made-up players | club |

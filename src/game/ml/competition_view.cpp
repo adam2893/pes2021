@@ -232,6 +232,55 @@ std::vector<uint32_t> competition_teams(const World& w, const ListedCompetition&
   return out;
 }
 
+LeagueInfo league_info(const World& w, int league) {   // 0x140C6CCB0
+  constexpr int kInternational = 1, kEveryContinent = 7, kPeriodOfSuperCups = 3;
+  LeagueInfo out;
+  const Words* own = reg_of(w, league);
+  if (!own) return out;
+  std::vector<int> codes;
+  for (const auto& [id, _] : w.regs) {
+    const Words* r = reg_of(w, id);
+    if (!r) continue;
+    const bool there = r->area() == own->area() ? is_cup_period(r->period()) || r->period() == kPeriodOfSuperCups
+                                                : r->area() == kInternational && (r->conf() == kEveryContinent || r->conf() == own->conf());
+    if (!there || codes.size() == kLeagueCups || std::find(codes.begin(), codes.end(), r->kind) != codes.end()) continue;
+    codes.push_back(r->kind);
+    out.cups.push_back(id);
+  }
+  const auto above = std::find_if(w.regs.begin(), w.regs.end(), [&](const auto& x) { const Words* r = reg_of(w, x.first); return r && r->below == league; });
+  if (above != w.regs.end()) out.upper = above->first, out.lower = league;
+  else if (reg_of(w, own->below)) out.upper = league, out.lower = own->below;
+  return out;
+}
+
+std::vector<int> leagues_to_join(const World& w, uint32_t club) {
+  constexpr int kAllParts = -1, kShownFirst = 33;   // a competition's number that goes before the others
+  const Team* c = w.team_of(club);
+  if (!c) return {};
+  int part = kAllParts;
+  switch (c->kind) {   // the clubs without a league by the part of the world
+    case 69: part = 1; break;
+    case 30: case 70: part = 2; break;
+    case 26: case 27: case 73: part = 5; break;
+    case 75: break;
+    default: return {};
+  }
+  std::vector<ListedCompetition> found;
+  std::vector<int> areas;
+  for (const auto& [id, _] : w.regs) {   // 0x141544F50: a country's first league stands for it
+    const Words* r = reg_of(w, id);
+    if (!r || !is_league_type(r->period()) || r->area() == 0 || std::find(areas.begin(), areas.end(), r->area()) != areas.end()) continue;
+    areas.push_back(r->area());
+    const int league = leading_part(w, r->kind);
+    if (part == kAllParts || reg_of(w, league)->conf() == part) found.push_back({league, true});
+  }
+  sort_competitions(w, found);
+  std::stable_partition(found.begin(), found.end(), [&](const ListedCompetition& l) { return reg_of(w, l.competition)->kind == kShownFirst; });
+  std::vector<int> out;
+  for (const ListedCompetition& l : found) out.push_back(l.competition);
+  return out;
+}
+
 int ranking_of(const World& w, const ListedCompetition& c) {
   const Words* words = reg_of(w, c.competition);
   if (!words) return -1;

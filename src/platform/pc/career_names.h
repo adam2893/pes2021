@@ -18,6 +18,7 @@ namespace pes::platform {
 
 std::string date_text(pes::ml::view::Day day);  // "2021-08-31", "-" for none
 std::string date_text(uint32_t date);
+std::string grouped(int64_t number);       // "184,075,000"
 std::string money_text(int64_t hundreds);  // the game's money counts in units of 100: "1,234,500"
 
 class CareerNames {
@@ -28,6 +29,7 @@ class CareerNames {
   std::string player(const pes::ml::World& w, uint32_t index) const;
   std::string player_by_id(uint32_t id) const;  // Player.bin id; a manager is one too
   std::string listed_player(const pes::ml::World& w, uint32_t index) const;  // as the original's menus and lists write him: "M. VLAP"
+  std::string listed_player_by_id(uint32_t id) const;
   std::string team(uint32_t handle) const;
   std::string competition(int reg) const;
   std::string country(int id) const;
@@ -39,6 +41,11 @@ class CareerNames {
   std::string whole_competition(int reg) const;
   // A text of the game by its number with its places filled; "" for a number it does not have.
   std::string text(uint32_t number, const std::vector<std::string>& values = {}) const;
+  // An amount of the game (units of 100) as its pages and letters write it, in the career's currency: "¥ 184,075,000"; with a sign what comes in or goes out:
+  // "¥ +925,000", "¥ +0".
+  std::string amount(const pes::ml::World& w, int64_t hundreds) const;
+  std::string signed_amount(const pes::ml::World& w, int64_t hundreds) const;
+  std::string money_sign(const pes::ml::World& w) const;   // "¥"
   // The clubs whose number is `part` or whose name contains it, by name; one that is called exactly so stands alone.
   std::vector<std::pair<uint32_t, std::string>> find_clubs(const std::string& part) const;
 

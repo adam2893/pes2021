@@ -16,12 +16,6 @@ constexpr uint32_t kJanuary = 1638812, kRank = 1638552;
 constexpr uint32_t kTransferWindow = 1638977;
 constexpr uint32_t kDate = 7078092, kMonthDay = 7078093, kMonthList = 17694856, kTime = 7078117, kHashtag = 3342528;
 
-std::string grouped(uint64_t n) {   // 385,479
-  std::string s = std::to_string(n);
-  for (size_t i = s.size(); i > 3; i -= 3) s.insert(i - 3, ",");
-  return s;
-}
-
 uint32_t number_of(uint32_t team) { return team == kNoTeam ? 0 : view::team_id(team); }
 
 }  // namespace

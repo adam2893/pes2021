@@ -167,7 +167,7 @@ struct Player : ButtonPlayer {
     type(name(*player));
     press({Key::take, Key::up, Key::take});
     at(kTiles + 2, "the players found");
-    const auto found = view::search_players(w(), t(), app.career()->search.now, pes::platform::kYenPerUnit, name);
+    const auto found = view::search_players(w(), t(), app.career()->search.now, name);
     const auto it = std::find(found.begin(), found.end(), *player);
     if (it == found.end()) wrong("the search does not find " + name(*player));
     press(Key::down, size_t(it - found.begin()));

@@ -789,6 +789,52 @@ class Program {
         if ((pool.legends.count(c.id) != 0) == legend) std::printf("  %-8u %s%s\n", c.id, names_->player_by_id(c.id).c_str(), legend ? "  (legend)" : "");
   }
 
+  template <class T> static T one_of(const std::string& word, const char* key, const std::vector<std::string>& words) {
+    const auto it = std::find(words.begin(), words.end(), word);
+    if (it != words.end()) return T(it - words.begin());
+    std::string all;
+    for (const std::string& w : words) all += (all.empty() ? "" : &w == &words.back() ? " or " : ", ") + w;
+    throw Refused(std::string(key) + ": " + all);
+  }
+
+  inline static const std::vector<std::string> kStopWords{"progress", "never", "every", "5days"}, kCurrencies{"yen", "euro", "dollar", "pound", "real"};
+  static constexpr std::array<uint32_t, 4> kStops{0, 31, 1, 5};   // by those words
+
+  // "General Settings", what the line names of it.
+  static void read_settings(const Line& l, GeneralSettings& s) {
+    const auto level = [&](const char* key, auto& to, int most) {
+      if (const std::string* v = l.option(key)) {
+        const int64_t n = number(*v, key);
+        if (n < 0 || n > most) throw Refused(std::string(key) + ": 0 to " + std::to_string(most));
+        to = std::remove_reference_t<decltype(to)>(n);
+      }
+    };
+    level("budget", s.budget, 4);
+    level("transfers", s.transfers, 4);
+    level("negotiation", s.negotiation, 4);
+    level("level", s.preferences.match_level, World::Preferences::kHighestLevel);
+    level("minutes", s.preferences.match_minutes, 30);
+    if (const std::string* v = l.option("window")) s.first_window = one_of<int>(*v, "window", {"off", "on"}) == 1;
+    if (const std::string* v = l.option("salaries")) s.preferences.weekly_salaries = one_of<int>(*v, "salaries", {"annual", "weekly"}) == 1;
+    if (const std::string* v = l.option("currency")) s.preferences.currency = one_of<World::Preferences::Currency>(*v, "currency", kCurrencies);
+    if (const std::string* v = l.option("stops")) s.stops = kStops[one_of<size_t>(*v, "stops", kStopWords)];
+    if (const char* fault = settings_fault(s)) throw Refused(fault);
+  }
+
+  void settings(const Line& l) {
+    GeneralSettings s = general_settings(world());
+    if (!l.options.empty()) {
+      if (l.option("window") || l.option("currency")) throw Refused("the first window and the currency are fixed when a career has begun");
+      read_settings(l, s);
+      change_settings(world(), s);
+      unsaved_ = true;
+    }
+    const auto& p = s.preferences;
+    std::printf("  transfers=%d negotiation=%d budget=%d window=%s salaries=%s level=%d minutes=%d currency=%s stops=%s\n", s.transfers, s.negotiation, s.budget, s.first_window ? "on" : "off",
+                p.weekly_salaries ? "weekly" : "annual", p.match_level, p.match_minutes, kCurrencies[size_t(p.currency)].c_str(),
+                kStopWords[size_t(std::find(kStops.begin(), kStops.end(), s.stops) - kStops.begin()) % kStops.size()].c_str());
+  }
+
   void begin(const Line& l) {
     may_lose_career(l);
     const auto found = l.words.empty() ? std::vector<std::pair<uint32_t, std::string>>{} : names_->find_clubs(l.text());
@@ -799,30 +845,11 @@ class Program {
       throw Refused("more than one club is called so; take the number:" + list);
     }
     CareerSettings s;
-    const auto level = [&](const char* key, int otherwise) {
-      const std::string* v = l.option(key);
-      if (!v) return otherwise;
-      const int64_t n = number(*v, key);
-      if (n < 0 || n > 4) throw Refused(std::string(key) + ": 0 to 4");
-      return int(n);
-    };
-    const auto choice = [&](const char* key, const char* a, const char* b, bool otherwise) {
-      const std::string* v = l.option(key);
-      if (!v) return otherwise;
-      if (*v != a && *v != b) throw Refused(std::string(key) + ": " + a + " or " + b);
-      return *v == a;
-    };
-    s.budget_level = level("budget", 2);
-    s.transfer_frequency = level("transfers", 2);
-    s.negotiation = level("negotiation", 2);
-    s.first_window = choice("window", "on", "off", true);
-    s.club_team_lineup = choice("lineup", "club", "original", true);
-    if (const std::string* v = l.option("stops")) {
-      static const std::map<std::string, uint32_t> kStops = {{"progress", 0}, {"never", 31}, {"every", 1}, {"5days", 5}};
-      const auto it = kStops.find(*v);
-      if (it == kStops.end()) throw Refused("stops: progress, never, every or 5days");
-      s.stops = it->second;
-    }
+    GeneralSettings general;
+    read_settings(l, general);
+    if (const std::string* v = l.option("attire")) general.preferences.attire = one_of<World::Preferences::Attire>(*v, "attire", {"suit", "shirt", "sportswear"});
+    s.use(general);
+    if (const std::string* v = l.option("lineup")) s.club_team_lineup = one_of<int>(*v, "lineup", {"original", "club"}) == 1;
     if (const std::string* v = l.option("league")) s.user_league = int(number(*v, "league"));
     if (const std::string* v = l.option("country")) s.nationality = uint16_t(number(*v, "country"));
     const auto pool = career_coach_pool(vfs_);
@@ -834,17 +861,12 @@ class Program {
 
     std::printf("Building the career of %s ...\n", found[0].second.c_str());
     std::fflush(stdout);
-    const auto c = construct_world(vfs_, session_.exe, found[0].first, seed, World{}, s);
-    if (!c.ok() || !c.s0) throw Refused("the career cannot be created: " + (c.issues.empty() ? std::string("unknown reason") : c.issues.front()));
-    career_.world = c.world;
-    career_.rng.s = c.rng.s;
-    if (const std::string* v = l.option("seed2")) career_.alt = pes::competition::XorshiftAlt::from_seed(uint32_t(number(*v, "seed2")));
-    manager_ = l.option("name") ? *l.option("name") : names_->player_by_id(s.coach);
+    std::optional<uint32_t> second;
+    if (const std::string* v = l.option("seed2")) second = uint32_t(number(*v, "seed2"));
+    session_.begin(found[0].first, s, l.option("name") ? *l.option("name") : names_->player_by_id(s.coach), seed, second);
     log_.event("career", {{"club", found[0].first}, {"seed", seed}, {"seed2", l.option("seed2") ? *l.option("seed2") : "chance"}, {"manager", s.coach}, {"budget", s.budget_level},
                           {"transfers", s.transfer_frequency}, {"negotiation", s.negotiation}, {"window", s.first_window}, {"stops", s.stops}, {"club_lineup", s.club_team_lineup},
                           {"league", s.user_league}, {"country", uint32_t(s.nationality)}, {"date", date_text(world().date)}});
-    career_begins(career_, tables_);
-    session_.opened();
     opened();
   }
 
@@ -1625,7 +1647,8 @@ const std::vector<Program::Command>& Program::commands() {
       {"help", "help [command]", "the commands", &P::help, false},
       {"clubs", "clubs <part of a name>", "clubs to manage, with their numbers", &P::clubs, false, false, Names::Clubs},
       {"managers", "managers", "managers to play as", &P::managers, false},
-      {"new", "new <club> [setting=value ...]", "begin a career; settings: docs/career-program.md", &P::begin, false, false, Names::Clubs, "manager= name= budget= transfers= negotiation= window= stops= lineup= league= country= seed= seed2= sure=yes"},
+      {"new", "new <club> [setting=value ...]", "begin a career; settings: docs/career-program.md", &P::begin, false, false, Names::Clubs, "manager= name= budget= transfers= negotiation= window= stops= salaries= level= minutes= currency= attire= lineup= league= country= seed= seed2= sure=yes"},
+      {"settings", "settings [setting=value ...]", "the general settings of the career, and changes of them", &P::settings, true, false, Names::None, "transfers= negotiation= budget= salaries= level= minutes= stops="},
       {"save", "save [slot]", "keep the career", &P::save},
       {"load", "load [slot] [previous]", "carry on a kept career, or the save before it", &P::load, false, false, Names::None, "previous sure=yes"},
       {"saves", "saves", "the kept careers", &P::saves, false},

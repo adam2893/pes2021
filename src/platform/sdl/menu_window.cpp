@@ -62,7 +62,7 @@ int run_menu_window(const MenuWindow& w) {
   const SDL_DisplayMode* mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(screen.window));
   const uint64_t period = uint64_t(1e9 / (mode && mode->refresh_rate > 0 ? double(mode->refresh_rate) : 60.0));
   const uint64_t begun = SDL_GetTicksNS();
-  uint64_t before = begun;
+  uint64_t before = begun, stood = 0;   // stood: the time of long work, in which the menus wait
   for (bool runs = true; runs && (w.frames < 0 || shown < w.frames);) {
     SDL_GPUCommandBuffer* commands = SDL_AcquireGPUCommandBuffer(screen.device);
     SDL_GPUTexture* target = nullptr;
@@ -73,8 +73,9 @@ int run_menu_window(const MenuWindow& w) {
       if (e.type == SDL_EVENT_QUIT) runs = false;
       buttons.take(e);
     }
-    const uint32_t now = clock.at(double(start - begun) / 1e9);
+    const uint32_t now = clock.at(double(start - begun - stood) / 1e9);
     runs = w.act(buttons.next(start / 1000000), now) && runs;
+    if (const uint64_t took = SDL_GetTicksNS() - start; took > 3 * period) stood += took;   // else a movement that begins now would be over before it is seen
     if (const bool types = w.types && w.types(); types != SDL_TextInputActive(screen.window)) {
       if (types) SDL_StartTextInput(screen.window);
       else SDL_StopTextInput(screen.window);

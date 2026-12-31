@@ -122,9 +122,9 @@ int main() {
     const auto throws = [](auto&& f) { try { f(); } catch (const std::logic_error&) { return true; } return false; };
     const ml::World dump = played;
     ml::SceneReport seen;
-    CHECK(ml::next_scene(played, t, seen) == 4 && ml::next_scene(played, t, seen) == 4 && (seen.shown == std::vector<int>{4, 11}));
+    CHECK(ml::next_scene(played, t, seen) == 11 && ml::next_scene(played, t, seen) == 11 && (seen.shown == std::vector<int>{4, 11}));
     CHECK(ml::scenes_waiting(played) && played.followers == dump.followers && same_objectives(played, dump));
-    CHECK(played.scenes[4].answer == ml::SceneRecord::kNoAnswer);
+    CHECK(played.scenes[11].answer == ml::SceneRecord::kNoAnswer);
     const ml::World open = played;
     CHECK(ml::scene_asks(t.scenes, 4) && ml::scene_asks(t.scenes, 11));
     for (std::optional<int> wrong : {std::optional<int>{}, std::optional<int>{-1}, std::optional<int>{3}}) CHECK(!ml::close_scene(played, t, wrong, rng));
@@ -132,9 +132,9 @@ int main() {
     const auto drawn = rng.s;
     CHECK(throws([&] { ml::run_day(played, t, rng, nullptr, ml::career_options(played)); }));  // a played career has no policy: the day does not pass
     CHECK(played.date == open.date && played.scenes == open.scenes && played.scene_wait == open.scene_wait && played.followers == open.followers && rng.s == drawn);
-    CHECK(ml::close_scene(played, t, 0, rng) && ml::next_scene(played, t, seen) == 11 && same_objectives(played, dump));
-    CHECK(played.followers.point_factor == next.followers.point_factor);
-    CHECK(ml::close_scene(played, t, 0, rng) && ml::next_scene(played, t, seen) == -1 && !ml::scenes_waiting(played) && !ml::close_scene(played, t, 0, rng));
+    CHECK(ml::close_scene(played, t, 0, rng) && ml::next_scene(played, t, seen) == 4 && same_objectives(played, before) && played.followers == dump.followers);
+    CHECK(ml::close_scene(played, t, 0, rng) && played.followers.point_factor == next.followers.point_factor);
+    CHECK(ml::next_scene(played, t, seen) == -1 && !ml::scenes_waiting(played) && !ml::close_scene(played, t, 0, rng));
     CHECK(played.scenes == before.scenes && played.followers == before.followers && same_objectives(played, before) && played.messages == before.messages);
     CHECK(!ml::save_career(played).empty());
   }

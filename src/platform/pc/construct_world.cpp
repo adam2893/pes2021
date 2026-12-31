@@ -72,6 +72,67 @@ const std::map<std::string, std::string>& replaced_by() {
 
 }  // namespace
 
+namespace {
+
+// 1. pesdb load: the club ranking, the team and player files, the entry table (inside career_team_files), the load-time regulation
+//    table and the venue tables
+struct Load {
+  std::map<uint32_t, pes::ml::CareerClub> clubs;
+  CareerTeamFiles teams;
+  decltype(stadium_list(std::declval<const pes::vfs::Vfs&>())) stadiums;
+  std::vector<pes::ml::Regulation> regulations;
+  pes::ml::UserRegion region;
+  std::vector<pes::ml::PlayerFile> players;
+  std::map<uint32_t, std::vector<uint32_t>> rosters() const {
+    std::map<uint32_t, std::vector<uint32_t>> out;
+    for (const auto& [id, club] : clubs) out[id] = club.roster;
+    return out;
+  }
+};
+Load load_files(const pes::vfs::Vfs& vfs, const std::string& exe, uint32_t club, const CareerSettings& settings, pes::ml::World& w) {
+  auto clubs = career_clubs(vfs, exe, club);
+  auto tf = career_team_files(vfs, exe, clubs, club);
+  w.entry_keys = tf.key_teams;
+  auto stadiums = stadium_list(vfs);
+  auto rd = [&](const char* n) { return vfs.read(std::string("common/etc/pesdb/") + n); };
+  const auto rb = rd("CompetitionRegulation.bin"), cb = rd("Competition.bin"), kb = rd("CompetitionKind.bin"), eb = rd("CompetitionEntry.bin");
+  auto regulations = pes::ml::build_regulation_table(pesdb::parse_regulations(rb.data(), rb.size()), pesdb::parse_competitions(cb.data(), cb.size()),
+                                                     pesdb::parse_kinds(kb.data(), kb.size()), pesdb::parse_entries(eb.data(), eb.size()),
+                                                     read_regulation_rules(exe, vfs));
+  const auto sb = rd("Stadium.bin"), wb = rd("StadiumWeight.bin");
+  w.venue = pes::ml::build_venue_table(pesdb::unwrap(sb.data(), sb.size()), pesdb::unwrap(wb.data(), wb.size()), stadiums);
+  // The user club's league regulation and region (ml::user_region, on the load-time table the user club is set against), then the
+  // career's players with the region-dependent states.
+  const auto ur = pes::ml::user_region(regulations, club, settings.user_league);
+  CareerUser user;
+  user.league_region = ur.league_region;
+  user.newface_region = ur.newface_region;
+  user.own_fake_slots = settings.own_fake_slots;
+  auto files = career_player_files(vfs, exe, clubs, tf, user);
+  return {std::move(clubs), std::move(tf), std::move(stadiums), std::move(regulations), ur, std::move(files)};
+}
+
+}  // namespace
+
+pes::ml::World world_before_career(const pes::vfs::Vfs& vfs, const std::string& exe) {
+  pes::ml::World w;
+  const CareerSettings settings;
+  Load load = load_files(vfs, exe, 0, settings, w);
+  const auto rosters = load.rosters();
+  const auto bt = pes::ml::build_teams(load.teams.clubs, load.teams.others, load.teams.league_keys, 0, settings.own_fake_slots, load.stadiums ? &*load.stadiums : nullptr);
+  w.teams = bt.teams;
+  w.club_ranking = bt.club_ranking;
+  const auto bp = pes::ml::build_players(load.players, load.clubs);
+  w.players = bp.players;
+  w.dev = bp.dev;
+  pes::ml::build_creation_squads(w.players, load.players, w.teams, rosters, 0);
+  for (pes::ml::Team& t : w.teams) for (size_t k = 0; k < t.slots.size(); ++k) t.slots[k] = uint8_t(k);   // the load's line-up: every slot its own number
+  std::map<uint32_t, uint32_t> handle;
+  for (const auto& t : w.teams) handle.emplace(view::team_id(t.handle), t.handle);
+  pes::ml::set_regulation_state(w, pes::ml::build_creation_regulations(load.regulations, read_kickoff_table(exe), load.teams.key_teams, handle, read_regulation_rules(exe, vfs)));
+  return w;
+}
+
 ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& exe, uint32_t club, uint64_t seed, const pes::ml::World& base,
                                  const CareerSettings& settings) {
   const uint32_t coach = settings.coach;
@@ -79,29 +140,9 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   ConstructedWorld c;
   pes::ml::World& w = c.world;
 
-  // 1. pesdb load: the club ranking, the team and player files, the entry table (inside career_team_files), the load-time regulation
-  //    table and the venue tables
-  auto clubs = career_clubs(vfs, exe, club);
-  auto tf = career_team_files(vfs, exe, clubs, club);
-  w.entry_keys = tf.key_teams;
-  const auto stadiums = stadium_list(vfs);
-  auto rd = [&](const char* n) { return vfs.read(std::string("common/etc/pesdb/") + n); };
-  {
-    const auto rb = rd("CompetitionRegulation.bin"), cb = rd("Competition.bin"), kb = rd("CompetitionKind.bin"), eb = rd("CompetitionEntry.bin");
-    c.load_regulations = pes::ml::build_regulation_table(pesdb::parse_regulations(rb.data(), rb.size()), pesdb::parse_competitions(cb.data(), cb.size()),
-                                                         pesdb::parse_kinds(kb.data(), kb.size()), pesdb::parse_entries(eb.data(), eb.size()),
-                                                         read_regulation_rules(exe, vfs));
-    const auto sb = rd("Stadium.bin"), wb = rd("StadiumWeight.bin");
-    w.venue = pes::ml::build_venue_table(pesdb::unwrap(sb.data(), sb.size()), pesdb::unwrap(wb.data(), wb.size()), stadiums);
-  }
-  // The user club's league regulation and region (ml::user_region, on the load-time table the user club is set against), then the
-  // career's players with the region-dependent states.
-  const auto ur = pes::ml::user_region(c.load_regulations, club, settings.user_league);
-  CareerUser user;
-  user.league_region = ur.league_region;
-  user.newface_region = ur.newface_region;
-  user.own_fake_slots = settings.own_fake_slots;
-  auto files = career_player_files(vfs, exe, clubs, tf, user);
+  Load load = load_files(vfs, exe, club, settings, w);
+  auto& [clubs, tf, stadiums, load_regulations, ur, files] = load;
+  c.load_regulations = std::move(load_regulations);
   const bool original_lineup = !settings.club_team_lineup;
   w.club_team_lineup = settings.club_team_lineup;
   c.notes.push_back("user league regulation " + std::to_string(ur.user_league) + ", league region " + std::to_string(ur.league_region) +
@@ -113,8 +154,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   // Competition_RegulationTable_RebuildFromList's start-type step (ml::rebuild_user_squad): the state-10 records (the region's special
   // club) become the user's squad (Original Lineup) or free agents (Club Team Lineup), before the player records are built (SetFame and
   // the wage read the state and the club then).
-  std::map<uint32_t, std::vector<uint32_t>> rosters;
-  for (const auto& [id, cc] : clubs) rosters[id] = cc.roster;
+  std::map<uint32_t, std::vector<uint32_t>> rosters = load.rosters();
   if (pes::ml::rebuild_user_squad(files, rosters, club, original_lineup) == 0 && original_lineup)
     c.issues.push_back("Original Lineup: no state-10 record (the region's special club is empty): the user squad is empty");
   // MLSetup_CapState3Players (0x14126B340): more than 40 state-3 records -> those past the 40th of its exchange sort become free agents
@@ -447,6 +487,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   if (settings.stops != 0 && settings.stops != 1 && settings.stops != 5 && settings.stops != 31)
     c.issues.push_back("ML settings: stops during the transfer window " + std::to_string(settings.stops) + " is not a menu value (0, 1, 5, 31)");
   w.transfer_stops = settings.stops;
+  w.preferences = settings.preferences;
   for (const char* f : {"settings.transfer_frequency", "settings.negotiation", "settings.first_window", "settings.stops"}) c.provenance[f] = Source::Derived;
   if (c.s0) {
     pes::ml::reset_club_finance(w.finance, c.creation_job, w.date);

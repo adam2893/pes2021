@@ -48,6 +48,8 @@ std::string player_picture(ui::Library& lib, uint32_t player) {
   return kFolder + "blank/player-dummy.png";
 }
 
+std::string manager_picture(uint32_t manager) { return kFolder + "coachML/" + std::to_string(manager) + ".png"; }
+
 Ground ground_of(ClubColour c) { return c.r / 255.0f * 0.299f + c.g / 255.0f * 0.587f + c.b / 255.0f * 0.114f > 0.5f ? Ground::light : Ground::dark; }
 
 }  // namespace pes::screens

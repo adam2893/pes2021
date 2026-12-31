@@ -31,7 +31,7 @@ struct SearchConditions {
   std::array<bool, 13> positions{};                                                   // by Position: he can play there
   SearchMethod positions_by = SearchMethod::all;
   std::optional<SearchRange> height, age, rating;
-  std::optional<SearchRange> value, salary;                                           // in the currency the menus show
+  std::optional<SearchRange> value, salary;                                           // as the career's settings show them
   std::array<std::optional<SearchRange>, size_t(Field::Count)> abilities;             // the values as the career keeps them
   size_t style = 0;                                                                   // of kPlayingStyles (style_key_text); 0: any
   std::array<int, 3> inspires{};                                                      // by Inspires: 1 or 2 stars, 0 any
@@ -57,8 +57,8 @@ AbilityBounds ability_bounds(Field f);
 // One end of a range goes to `value`, within `bounds`; it takes the other one along when it passes it (0x140CDBDA0, 0x140DE18E0, 0x140CBD230).
 void set_end(SearchRange& r, bool most, int64_t value, SearchRange bounds);
 
-// In the order of the career's own numbers. name_of: what the lists call a player; asked for only when the name counts. currency: what an amount of 1 is there.
-std::vector<uint32_t> search_players(const World& w, const MlTables& t, const SearchConditions& c, int64_t currency,
+// In the order of the career's own numbers. name_of: what the lists call a player; asked for only when the name counts.
+std::vector<uint32_t> search_players(const World& w, const MlTables& t, const SearchConditions& c,
                                      const std::function<std::string(uint32_t player)>& name_of);
 
 // "Select Team": the clubs in the groups the original gives them, its leagues and then the clubs of a part of the world without one of their own.

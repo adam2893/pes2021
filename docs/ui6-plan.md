@@ -7,7 +7,7 @@ Roadmap: `docs/ui-study-2026-12-28.md` section 7. Draft of 31 December 2026, ses
 1. A new career can be started by the original's pages with every setting the career rules read, and equals the same career started by a command (fingerprint).
 2. Every entry of the career menu and of a competition's question is counted strictly as fully working, partly supported, placeholder or unsupported; a listed omission is not a finished page.
 3. Pages open, close and turn with the original's movements in the original's time: of each kind of movement several pictures are captured and compared piece by piece (UI-P10).
-4. Blur (UI-P4), windows of other shapes (UI-P5), the question before leaving and the settings of keys (UI-P6), languages (UI-P14) and "Help" with the explanations of a first visit (UI-P27, if the owner agrees) are built, or named with their reason.
+4. Blur (UI-P4), windows of other shapes (UI-P5), the question before leaving and the settings of keys (UI-P6), languages (UI-P14) and "Help" with the explanations of a first visit (UI-P27, assigned 31 December) are built, or named with their reason.
 5. Pages with a capture are within one pixel of it, or their differences are named.
 6. Reference careers unchanged. What needs a rule the career lacks is registered for the migration, not slipped in.
 7. The user starts a career and plays its first weeks without a typed command.

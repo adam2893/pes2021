@@ -36,6 +36,18 @@ struct CompetitionEntry {
   bool available = false;  // the original shows it grey otherwise
 };
 std::vector<CompetitionEntry> competition_entries(const World& w, const MlTables& t, const ListedCompetition& c);
+// What the page a league is chosen on tells about it (0x140C6CCB0): the cups its clubs can play in, by one of their regulations, in the order of the table, and
+// the two divisions it is one of (-1, -1: there is only one).
+struct LeagueInfo {
+  std::vector<int> cups;
+  int upper = -1, lower = -1;
+  bool operator==(const LeagueInfo&) const = default;
+};
+inline constexpr size_t kLeagueCups = 6;   // more are not told
+LeagueInfo league_info(const World& w, int league);
+// The leagues a new manager may take a club to that plays in none (0x140C6A540 before a career): of each country of its part of the world the league of the
+// clubs' first division. Empty for a club that has a league.
+std::vector<int> leagues_to_join(const World& w, uint32_t club);
 int ranking_of(const World& w, const ListedCompetition& c);   // the regulation whose table "Rankings" shows; -1: none
 
 }  // namespace pes::ml::view

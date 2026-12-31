@@ -63,6 +63,7 @@ class CareerMenuView {
   menu::CareerMenu& menu_;
   CareerMenuContent content_;
   ui::Scene info_, bar_, list_;
+  uint32_t list_since_ = 0;                // when it was opened or closed last
   bool list_seen_ = false;                 // the list has been open: it may still be going out
 };
 

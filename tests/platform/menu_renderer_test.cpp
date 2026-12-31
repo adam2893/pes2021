@@ -3,6 +3,7 @@
 #include <SDL3/SDL.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -20,24 +21,26 @@ static int failures = 0;
 static void compare(SDL_GPUDevice* device, const char* what, const ui::DrawList& list, uint32_t w, uint32_t h) {
   const auto got = platform::menu_picture(device, list, w, h);
   const platform::StagePlace at = platform::stage_place(w, h);
-  ui::Canvas stage(int(at.width + 0.999f), int(at.height + 0.999f));
-  for (size_t k = 3; k < stage.rgba.size(); k += 4) stage.rgba[k] = 1;
-  ui::rasterise(list, stage, at.width / 1920);
-  const auto want = stage.rgba8();
+  ui::Canvas window{int(w), int(h)};
+  window.left = at.x, window.top = at.y;
+  for (size_t k = 3; k < window.rgba.size(); k += 4) window.rgba[k] = 1;
+  ui::rasterise(list, window, at.width / 1920);
+  const auto want = window.rgba8();
   size_t over = 0, beside = 0;
   int worst = 0;
   for (uint32_t y = 0; y < h; ++y)
     for (uint32_t x = 0; x < w; ++x) {
-      const int sx = int(x) - int(at.x), sy = int(y) - int(at.y);
-      const uint8_t* p = &got[(size_t(y) * w + x) * 4];
-      if (sx < 0 || sy < 0 || sx >= stage.width || sy >= stage.height) { beside += p[0] || p[1] || p[2]; continue; }
-      const uint8_t* q = &want[(size_t(sy) * size_t(stage.width) + size_t(sx)) * 4];
+      const size_t i = (size_t(y) * w + x) * 4;
+      if (x < uint32_t(at.x) || y < uint32_t(at.y) || float(x) >= at.x + std::ceil(at.width) || float(y) >= at.y + std::ceil(at.height)) {
+        beside += got[i] || got[i + 1] || got[i + 2];
+        continue;
+      }
       int d = 0;
-      for (int k = 0; k < 3; ++k) d = std::max(d, std::abs(int(p[k]) - int(q[k])));
+      for (size_t k = i; k < i + 3; ++k) d = std::max(d, std::abs(int(got[k]) - int(want[k])));
       over += d > 2;
       worst = std::max(worst, d);
     }
-  const double part = 100.0 * double(over) / (double(stage.width) * stage.height);
+  const double part = 100.0 * double(over) / (double(at.width) * double(at.height));
   const bool ok = part < 0.01 && beside == 0;
   std::printf("%s, %u x %u: %.4f %% of the pixels differ by more than 2 of 255 (largest %d), %zu drawn beside the stage%s\n", what, w, h, part, worst, beside, ok ? "" : "  FAIL");
   failures += !ok;

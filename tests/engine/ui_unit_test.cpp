@@ -191,7 +191,7 @@ int main() {
   px = blurred.rgba8();
   const auto grey = [&](int x, int y) { return int(px[size_t(y * 480 + x) * 4]); };
   CHECK(grey(239, 100) == 255 && grey(240, 100) == 0);
-  CHECK(grey(230, 200) == 255 && grey(239, 200) < 250 && grey(239, 200) > 128 && grey(240, 200) < 127 && grey(240, 200) > 5 && grey(249, 200) == 0);
+  CHECK(grey(225, 200) == 255 && grey(239, 200) < 250 && grey(239, 200) > 128 && grey(240, 200) < 127 && grey(240, 200) > 5 && grey(254, 200) == 0);
   std::printf(failures ? "ui unit: FAILED\n" : "ui unit: ok\n");
   return failures ? 1 : 0;
 }

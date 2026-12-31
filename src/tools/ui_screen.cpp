@@ -9,7 +9,7 @@
 //     calendar (the days from 27 to 29 August going by; --frame is the moment)
 //     categories, competitions (the lists of competitions), competitions_question, competitions_league (the second with its question),
 //     results (a round's matches), table, table_before (the league's table after the round and before it)
-//   ui_screen walk <saves folder> <keys> [same options]: the menu program itself, operated by keys (up, down, left, right, take, back, y, x, turn, trigger, wait = none, separated by commas,
+//   ui_screen walk <saves folder> <keys> [same options, --background <footballer><colours>]: the menu program itself, operated by keys (up, down, left, right, take, back, y, x, turn, trigger, wait = none, separated by commas,
 //     one a second from the second one on); the picture is of --frame pictures after the last key; =<file> among the keys writes the draws of that moment
 //   ui_screen movie <package path[,path...]> <movie> [same options] [--play path=label ...]
 //     --tree: the parts of the layout with their classes, settings and labels (length: label@frame)
@@ -940,8 +940,8 @@ DrawList competitions_page(Library& lib, const std::string& what, uint32_t frame
 
 void write_draws(std::ofstream& f, const DrawList& list, size_t layer);
 
-DrawList walk(const char* data, const std::string& saves, const std::string& keys, uint32_t frame) {
-  pes::platform::MenuApp app({data, saves, "use", {}, 1});
+DrawList walk(const char* data, const std::string& saves, const std::string& keys, uint32_t frame, pes::screens::MainMenuView::Background background) {
+  pes::platform::MenuApp app({data, saves, "use", background, 1});
   constexpr uint32_t kKey = 90;   // pictures from key to key: the longest movement of the pages is over by then
   uint32_t now = kKey;
   std::stringstream all(keys);
@@ -1167,12 +1167,14 @@ int main(int argc, char** argv) {
     std::string png, jsonl, list;
     float scale = 1;   // of the picture; the captured window is 2/3 of 1920 x 1080
     bool boxes = false, tree = false;
+    pes::screens::MainMenuView::Background background;
     std::vector<std::pair<std::string, std::string>> texts, plays;
     size_t i = 1 + (a[0] == "movie" || a[0] == "walk" ? 2 : 0);
     const auto next = [&] { if (++i >= a.size()) throw std::runtime_error("missing value"); return a[i]; };
     const auto pair = [&] { const std::string v = next(); const size_t e = v.find('='); if (e == std::string::npos) throw std::runtime_error("path=value expected"); return std::pair(v.substr(0, e), v.substr(e + 1)); };
     for (; i < a.size(); ++i) {
       if (a[i] == "--frame") frame = uint32_t(std::stoul(next()));
+      else if (a[i] == "--background") { const std::string b = next(); background = {b.at(0) - '0', b.at(1) - '0'}; }
       else if (a[i] == "--png") png = next();
       else if (a[i] == "--scale") scale = std::stof(next());
       else if (a[i] == "--jsonl") jsonl = next();
@@ -1214,7 +1216,7 @@ int main(int argc, char** argv) {
     else if (a[0].rfind("negotiation_", 0) == 0) made = negotiation_offer(lib, a[0], frame, report);
     else if (a[0] == "schedule" || a[0] == "schedule_match") made = schedule_page(lib, a[0] == "schedule_match", frame, report);
     else if (a[0] == "calendar") made = calendar_page(lib, frame, report);
-    else if (a[0] == "walk") made = walk(data, a.at(1), a.at(2), frame);
+    else if (a[0] == "walk") made = walk(data, a.at(1), a.at(2), frame, background);
     else throw std::runtime_error("unknown screen " + a[0]);
     if (made && !(texts.empty() && plays.empty() && !boxes)) throw std::runtime_error("this screen takes no --set, --play or --boxes");
     for (const auto& [p, t] : texts) layers.back().scene.part(p).text = t;

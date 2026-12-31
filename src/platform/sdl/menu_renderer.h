@@ -38,11 +38,10 @@ class MenuRenderer {
   Texture upload(const ui::Image& picture);
   void submit_uploads();
   void bring_pictures(const ui::DrawList& list);
-  void bring_corners(SDL_GPUCommandBuffer* commands, const ui::DrawList& list);
-  void match_size(uint32_t width, uint32_t height);
-  void match_second_pictures(uint32_t width, uint32_t height);
+  void bring_corners(SDL_GPUCommandBuffer* commands, const ui::DrawList& list, const StagePlace& at, uint32_t width, uint32_t height);
+  void match_size(uint32_t width, uint32_t height, bool softens);
   SDL_GPURenderPass* begin(SDL_GPUCommandBuffer* commands, SDL_GPUTexture* target, const StagePlace& at, bool fresh);
-  void make_second_picture(SDL_GPUCommandBuffer* commands, const StagePlace& at);
+  void make_second_picture(SDL_GPUCommandBuffer* commands);
 
   SDL_GPUDevice* device_;
   SDL_GPUGraphicsPipeline* pipelines_[4] = {};   // by ui::Mask
@@ -56,11 +55,10 @@ class MenuRenderer {
   size_t waiting_ = 0;                           // bytes in it
   SDL_GPUTextureFormat mask_format_;
   SDL_GPUTexture* mask_ = nullptr;
-  uint32_t width_ = 0, height_ = 0;              // of the mask
+  uint32_t width_ = 0, height_ = 0;              // of the mask and the pictures below
   SDL_GPUTextureFormat format_;
-  // For a list that blurs, of the stage's size: what is drawn (it must be read, a window's own picture cannot be), and the second picture with its copy.
-  SDL_GPUTexture *stage_ = nullptr, *second_[2] = {};
-  uint32_t stage_width_ = 0, stage_height_ = 0;
+  // For a list that blurs: what is drawn (it must be read, a window's own picture cannot be), and the second picture with its copy.
+  SDL_GPUTexture *window_ = nullptr, *second_[2] = {};
   std::vector<ui::Vertex> corners_;
   SDL_GPUBuffer* corner_buffer_ = nullptr;
   SDL_GPUTransferBuffer* corner_upload_ = nullptr;

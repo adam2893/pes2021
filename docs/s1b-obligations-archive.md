@@ -488,3 +488,4 @@ Residual items 1-7 (classification: 1 T7 = M: S1b includes CPU transfers (guide 
 | Row | What it was | Limit while open |
 |---|---|---|
 | **UI-P20** | **What the save has no place for** (2026-12-30; **display**): "explained once" of Skip Match, and what the manager has seen (marks of something new). Next save version, **UI-4** | the explanation comes again in each opening; no marks | **Closed 2026-12-31:** the explanations are kept since save version 47; the marks of something new are in UI-P11.
+| **UI-P5** | **Windows that are not 16:9:** the stage is fitted in and the rest stays black; what the original does there was not read | the picture in such windows | **Closed 2027-01-01:** the original does the same, seen and captured in the lab copy at 1280 x 1024 and 1720 x 720. |

@@ -122,7 +122,7 @@ MenuRenderer::~MenuRenderer() {   // a constructor that throws ends the program:
   for (SDL_GPUGraphicsPipeline* p : pipelines_) SDL_ReleaseGPUGraphicsPipeline(device_, p);
   SDL_ReleaseGPUGraphicsPipeline(device_, blur_);
   SDL_ReleaseGPUTexture(device_, white_.texture);
-  for (SDL_GPUTexture* t : {stage_, second_[0], second_[1]}) SDL_ReleaseGPUTexture(device_, t);
+  for (SDL_GPUTexture* t : {window_, second_[0], second_[1]}) SDL_ReleaseGPUTexture(device_, t);
   SDL_ReleaseGPUTexture(device_, mask_);
   SDL_ReleaseGPUSampler(device_, sampler_);
   SDL_ReleaseGPUSampler(device_, round_);
@@ -191,11 +191,11 @@ void MenuRenderer::bring_pictures(const ui::DrawList& list) {
   submit_uploads();
 }
 
-void MenuRenderer::bring_corners(SDL_GPUCommandBuffer* commands, const ui::DrawList& list) {
+void MenuRenderer::bring_corners(SDL_GPUCommandBuffer* commands, const ui::DrawList& list, const StagePlace& at, uint32_t width, uint32_t height) {
   corners_.assign({{0, 0}, {2 * kStageWidth, 0}, {0, 2 * kStageHeight}});   // the whole stage, for Mask::close
-  for (const ui::BlurStep& s : ui::kBlurSteps) { const auto c = ui::corners(s); corners_.insert(corners_.end(), c.begin(), c.end()); }
+  for (const ui::BlurStep& s : ui::kBlurSteps) { const auto c = ui::corners(s, kStageWidth, kStageHeight); corners_.insert(corners_.end(), c.begin(), c.end()); }
   for (const ui::Draw& d : list) {
-    const auto& c = d.softens ? ui::softened(d.vertices) : d.vertices;
+    const auto& c = d.softens ? ui::softened(d.vertices, at.x, at.y, at.width / kStageWidth, float(width), float(height)) : d.vertices;
     corners_.insert(corners_.end(), c.begin(), c.end());
   }
   const uint32_t bytes = uint32_t(corners_.size() * sizeof(ui::Vertex));
@@ -217,24 +217,15 @@ void MenuRenderer::bring_corners(SDL_GPUCommandBuffer* commands, const ui::DrawL
   SDL_EndGPUCopyPass(pass);
 }
 
-void MenuRenderer::match_size(uint32_t width, uint32_t height) {
-  if (mask_ && width == width_ && height == height_) return;
-  SDL_ReleaseGPUTexture(device_, mask_);
-  mask_ = nullptr;
-  mask_ = make_texture(mask_format_, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET, width, height);
-  width_ = width;
-  height_ = height;
-}
-
-void MenuRenderer::match_second_pictures(uint32_t width, uint32_t height) {
-  if (stage_ && width == stage_width_ && height == stage_height_) return;
-  for (SDL_GPUTexture** t : {&stage_, &second_[0], &second_[1]}) {
-    SDL_ReleaseGPUTexture(device_, *t);
-    *t = nullptr;
-    *t = make_texture(format_, SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER, width, height);
+void MenuRenderer::match_size(uint32_t width, uint32_t height, bool softens) {
+  if (width != width_ || height != height_) {
+    for (SDL_GPUTexture** t : {&mask_, &window_, &second_[0], &second_[1]}) SDL_ReleaseGPUTexture(device_, std::exchange(*t, nullptr));
+    width_ = width;
+    height_ = height;
   }
-  stage_width_ = width;
-  stage_height_ = height;
+  if (!mask_) mask_ = make_texture(mask_format_, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET, width, height);
+  if (softens && !second_[1])
+    for (SDL_GPUTexture** t : {&window_, &second_[0], &second_[1]}) *t = make_texture(format_, SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER, width, height);
 }
 
 SDL_GPURenderPass* MenuRenderer::begin(SDL_GPUCommandBuffer* commands, SDL_GPUTexture* target, const StagePlace& at, bool fresh) {
@@ -257,7 +248,8 @@ SDL_GPURenderPass* MenuRenderer::begin(SDL_GPUCommandBuffer* commands, SDL_GPUTe
   return pass;
 }
 
-void MenuRenderer::make_second_picture(SDL_GPUCommandBuffer* commands, const StagePlace& at) {
+void MenuRenderer::make_second_picture(SDL_GPUCommandBuffer* commands) {
+  const StagePlace all{0, 0, float(width_), float(height_)};
   uint32_t first = kWholeStage;
   bool fresh = true;
   for (const ui::BlurStep& s : ui::kBlurSteps) {
@@ -266,14 +258,14 @@ void MenuRenderer::make_second_picture(SDL_GPUCommandBuffer* commands, const Sta
       SDL_GPUTextureLocation from{}, to{};
       from.texture = second_[0];
       to.texture = second_[1];
-      SDL_CopyGPUTextureToTexture(copy, &from, &to, stage_width_, stage_height_, 1, false);
+      SDL_CopyGPUTextureToTexture(copy, &from, &to, width_, height_, 1, false);
       SDL_EndGPUCopyPass(copy);
     }
-    SDL_GPURenderPass* pass = begin(commands, second_[0], at, std::exchange(fresh, false));
+    SDL_GPURenderPass* pass = begin(commands, second_[0], all, std::exchange(fresh, false));
     SDL_BindGPUGraphicsPipeline(pass, s.of_screen ? pipelines_[int(Mask::none)] : blur_);
-    const SDL_GPUTextureSamplerBinding read{s.of_screen ? stage_ : second_[1], s.of_screen ? sampler_ : round_};
+    const SDL_GPUTextureSamplerBinding read{s.of_screen ? window_ : second_[1], s.of_screen ? sampler_ : round_};
     SDL_BindGPUFragmentSamplers(pass, 0, &read, 1);
-    const float rule[8] = {1, 1, 1, 1, 0, 0, 0, 0}, step[4] = {s.step_u, s.step_v, 0, 0};
+    const float rule[8] = {1, 1, 1, 1, 0, 0, 0, 0}, step[4] = {s.across / all.width, s.down / all.height, 0, 0};
     SDL_PushGPUFragmentUniformData(commands, 0, s.of_screen ? rule : step, s.of_screen ? sizeof rule : sizeof step);
     SDL_DrawGPUPrimitives(pass, kStepCorners, 1, first, 0);
     SDL_EndGPURenderPass(pass);
@@ -283,14 +275,11 @@ void MenuRenderer::make_second_picture(SDL_GPUCommandBuffer* commands, const Sta
 
 void MenuRenderer::draw(SDL_GPUCommandBuffer* commands, const ui::DrawList& list, SDL_GPUTexture* target, uint32_t width, uint32_t height) {
   bring_pictures(list);
-  bring_corners(commands, list);
-  const StagePlace place = stage_place(width, height);
-  const uint32_t stage_width = uint32_t(std::ceil(place.width)), stage_height = uint32_t(std::ceil(place.height));
+  const StagePlace at = stage_place(width, height);
+  bring_corners(commands, list, at, width, height);
   const bool softens = std::any_of(list.begin(), list.end(), [](const ui::Draw& d) { return d.softens; });
-  if (softens) match_second_pictures(stage_width, stage_height);
-  match_size(softens ? stage_width : width, softens ? stage_height : height);
-  SDL_GPUTexture* const drawn = softens ? stage_ : target;
-  const StagePlace at = softens ? StagePlace{0, 0, place.width, place.height} : place;
+  match_size(width, height, softens);
+  SDL_GPUTexture* const drawn = softens ? window_ : target;
 
   SDL_GPURenderPass* pass = begin(commands, drawn, at, true);
   uint32_t first = kWholeStage + uint32_t(std::size(ui::kBlurSteps)) * kStepCorners;
@@ -300,7 +289,7 @@ void MenuRenderer::draw(SDL_GPUCommandBuffer* commands, const ui::DrawList& list
     if (count == 0 && !close) continue;
     if (d.softens) {
       SDL_EndGPURenderPass(pass);
-      make_second_picture(commands, at);
+      make_second_picture(commands);
       pass = begin(commands, drawn, at, false);
     }
     SDL_BindGPUGraphicsPipeline(pass, pipelines_[int(d.mask)]);
@@ -316,14 +305,11 @@ void MenuRenderer::draw(SDL_GPUCommandBuffer* commands, const ui::DrawList& list
   SDL_EndGPURenderPass(pass);
   if (!softens) return;
   SDL_GPUBlitInfo show{};
-  show.source.texture = stage_;
-  show.source.w = show.destination.w = stage_width;
-  show.source.h = show.destination.h = stage_height;
+  show.source.texture = window_;
   show.destination.texture = target;
-  show.destination.x = uint32_t(place.x);
-  show.destination.y = uint32_t(place.y);
-  show.load_op = SDL_GPU_LOADOP_CLEAR;
-  show.clear_color = {0, 0, 0, 1};
+  show.source.w = show.destination.w = width;
+  show.source.h = show.destination.h = height;
+  show.load_op = SDL_GPU_LOADOP_DONT_CARE;
   show.filter = SDL_GPU_FILTER_NEAREST;
   SDL_BlitGPUTexture(commands, &show);
 }

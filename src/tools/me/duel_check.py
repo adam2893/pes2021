@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """A duel (duel_start.h) against the original's functions, with two made-up players, a ball and opponents inside a frame of a match: who begins one and
-how (start), out of which action (may; lets: a kick or a tackle), the places and clips of leaning in and of getting between (move), the whole beginning (begin), a frame of a running duel (run), and how he meets the ball
+how (start), out of which action (may; lets: a kick or a tackle), where his hands go on the opponent he leans on (hands), the places and clips of leaning in and of getting between (move), the whole beginning (begin), a frame of a running duel (run), and how he meets the ball
 when he breaks away from it (away). Research tool.
 
-usage: duel_check.py start|may|lets|move|begin|run|away <library> <exe> <image> <ucrtbase.img> <cases> <seed> [store=<file>]
+usage: duel_check.py start|may|lets|move|begin|run|away|hands <library> <exe> <image> <ucrtbase.img> <cases> <seed> [store=<file>]
 """
 from __future__ import annotations
 
@@ -93,6 +93,50 @@ def away(m: MatchFrames, r: random.Random, bodies: Bodies, library: str, count: 
     return compare(library, 'duel_away', [frames], '<2i9f192f4f', '<3fi6ffif3f', store, near=2e-5)
 
 
+def hands(m: MatchFrames, r: random.Random, bodies: Bodies, library: str, count: int, call, store: str | None) -> int:
+    """the hands he lays on an opponent, with both of them, his collar bones and his hands anywhere near each other"""
+    put, pick, frames, seen, made = bodies.put, r.choice, [], collections.Counter(), {}
+    def joint(e) -> None: m.write(m.reg('rdx'), struct.pack('<3f', *made['hands'][m.reg('r8') & 0xFF == 18])), m.reg('rax', m.reg('rdx'))
+    def collar(e) -> None: m.write(m.reg('rdx'), struct.pack('<4f', *made['collars'].pop(0), 1)), m.reg('rax', m.reg('rdx'))
+    def own_step(e) -> None: m.write(m.reg('rdx'), struct.pack('<3f', *made['step'])), m.reg('rax', m.reg('rdx'))
+    m.replace(0x141EB51A0, joint), m.replace(0x140A91B80, collar), m.replace(0x141EB50B0, own_step), m.mu.ctl_flush_tb()
+    near = lambda p, by: three(*(v + r.uniform(-by, by) for v in p))
+    for _ in range(count):
+        a = r.randrange(22)
+        b = pick([p for p in range(22) if (p > 10) != (a > 10)])
+        object_, act = m.pointer(m.pointer(PLAYERS + 8 * a) + 2008), m.pointer(bodies.registry + 6600 + 40 * b)
+        layers = [m.pointer(m.pointer(m.pointer(object_ + 2568) + 280) + at) for at in (224, 216)]
+        faces, his = f32(r.uniform(0, 360)), f32(r.uniform(0, 360))
+        belly = three(r.uniform(-45, 45), r.uniform(0.85, 1.1), r.uniform(-28, 28))
+        head, his_belly = near((belly[0], belly[1] + 0.55, belly[2]), 0.12), near(around(belly, faces + r.uniform(-60, 60), r.uniform(0.2, 0.7)), 0.02)
+        his_belly = three(his_belly[0], r.uniform(0.85, 1.1), his_belly[2])
+        his_head = near((his_belly[0], his_belly[1] + 0.55, his_belly[2]), 0.12)
+        beside = lambda way, far, up: three(*(v + w for v, w in zip(around(belly, faces + way, far), (0, belly[1] + up, 0))))
+        made.update(hands=[near(beside(way, 0.35, 0.2), 0.2) for way in (40, -40)], collars=[near(beside(way, 0.15, 0.35), 0.08) for way in (90, -90)], step=three(r.uniform(-0.1, 0.1), 0, r.uniform(-0.1, 0.1)))
+        leans, holds, led = r.random() < 0.6, [int(r.random() < 0.8) for _ in 'lr'], [near(p, 0.04) for p in made['hands']]
+        if leans: holds, led = [1, 1], made['hands']
+        put(object_ + 40, 'f', faces), put(object_ + 2872, '3f', *belly), put(object_ + 2956, '3f', *head)
+        put(act + 112, '3f', *his_belly), put(act + 196, '3f', *his_head), put(m.pointer(bodies.registry + 40 * 0xBF + 40 * b) + 1368, 'f', his)
+        before = [r.randrange(4) for _ in 'lr']
+        for at, how, state, to in zip(layers, (11172, 11176), before, led): put(at + 148, 'i', state), put(at + 224, '4f', *to, 0), put(object_ + how, 'i', 11)
+        put(object_ + 11148, '6f', 3, 3, 3, 3, 0.6, 0.6), put(object_ + 11180, 'i', b)
+        given = struct.pack('<6ff6ff', *belly, *head, faces, *his_belly, *his_head, his) + b''.join(struct.pack('<i9f', h, *c, *n, *t) for h, c, n, t in zip(holds, made['collars'], made['hands'], led)) + struct.pack('<4f', *made['step'], bodies.rate)
+        if leans:
+            for limb in (3, 2): call(0x1406FAF00, object_, 1, limb, 0, b), call(0x1406FB000, object_, limb, 11)
+        for at, one in zip((11172, 11176), holds):
+            if not one: put(object_ + at, 'i', 12)
+        call(0x1406FBE30, object_)
+        answer = b''
+        for at, how, one, state in zip(layers, (11172, 11176), holds, before):
+            on = one and struct.unpack('<i', m.read(object_ + how, 4))[0] == 11
+            if one and on != (struct.unpack('<i', m.read(at + 148, 4))[0] in (1, 2)): sys.exit('the lead of the hand does not follow')
+            answer += struct.pack('<i', on) + (m.read(at + 224, 12) if on else bytes(12))
+            seen[bool(one), bool(on)] += 1
+        frames.append((given, answer))
+    print(dict(seen))
+    return compare(library, 'duel_hands', [frames], '<14f' + 2 * 'i9f' + '4f', '<' + 2 * 'i3f', store, near=2e-6)
+
+
 def lets(m: MatchFrames, r: random.Random, bodies: Bodies, library: str, count: int, call, store: str | None) -> int:
     """whether a kick lets go of him for a duel"""
     put, pick, frames, seen, played = bodies.put, r.choice, [], collections.Counter(), [0]
@@ -137,6 +181,7 @@ def main() -> None:
         if not done.ok: sys.exit('the original stopped: ' + done.stop)
         return done.rax
 
+    if mode == 'hands': return hands(m, r, bodies, library, int(count), call, store)
     if mode == 'lets': return lets(m, r, bodies, library, int(count), call, store)
     if mode == 'away': return away(m, r, bodies, library, int(count), call, store)
     whole = lambda at: struct.unpack('<i', m.read(at, 4))[0]
@@ -277,8 +322,10 @@ def main() -> None:
         put(out, '4if', -1, 0, 0, 0, 0)
         if mode == 'run':
             seed_now, touches, since_touch, how, speed, in_play = r.randrange(2**31), pick((0, 0, 1)), r.randrange(40), r.randrange(4, 9), pick((1.0, f32(1.2))), r.random() < 0.98
+            reaction = pick((0, 0, r.randrange(1, 30)))
+            put(bodies.teams[a > 10] + 1700 + 4 * (a % 11), 'i', reaction)
             goes_now[0], acting[0] = struct.pack('<3f', *around((0, 0, 0), facing + r.uniform(-90, 90), r.uniform(0, 0.12))), object_a
-            given = struct.pack('<I3ifi', seed_now, touches, since_touch, how, speed, in_play) + goes_now[0] + given
+            given = struct.pack('<I4ifi', seed_now, touches, since_touch, how, reaction, speed, in_play) + goes_now[0] + given
             put(object_a + GENERATOR, 'I', seed_now), put(object_a + MISSES, 'i', touches), put(object_a + SPEED, 'f', speed)
             put(touch, 'i', how), put(touch + 16, 'i', whole(info + 4504) - since_touch), put(info + 4460, 'i', 1 if in_play else 2)
             put(order + 32, '3f', *wanted), put(order + 60, '3f', *destination), put(order + 92, 'i', 4 if hurries else pick((0, 1, 2, 3)))
@@ -332,7 +379,7 @@ def main() -> None:
     print(dict(sorted(seen.items(), key=str)))
     if mode == 'may': return compare(library, 'duel_may', [frames], '<i' + COMMON, '<i', store)
     if mode == 'start': return compare(library, 'duel_start', [frames], '<' + COMMON, '<2i', store)
-    if mode == 'run': return compare(library, 'duel_run', [frames], '<I3ifi3f' + COMMON, '<4i2fi3fifiI', store)
+    if mode == 'run': return compare(library, 'duel_run', [frames], '<I4ifi3f' + COMMON, '<4i2fi3fifiI', store)
     if mode == 'begin': return compare(library, 'duel_begin', [frames], '<3fI' + COMMON, '<4i2fI', store)
     return compare(library, 'duel_move', [frames], '<3iI' + COMMON, '<3ifiI3f', store)
 

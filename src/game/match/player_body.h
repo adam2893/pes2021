@@ -16,7 +16,7 @@
 namespace pes::match {
 
 // How he holds himself after a frame, seen from his place and facing: x to his side, y up, z ahead, metres.
-// Lean and look are in it, but for the part of the lean that tilts pelvis and legs.
+// Lean and look are in it.
 struct Stance {
   Vec3 left_foot, right_foot, head;
   Vec3 pelvis, belly, chest, left_knee, right_knee, left_hand, right_hand;

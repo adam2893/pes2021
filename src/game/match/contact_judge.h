@@ -53,8 +53,9 @@ struct Collision {
   bool touched = false;                  // the bodies met, not only their surroundings
   bool pushed = false;                   // he was moved by it
   Vec3 shift;                            // by how much, metres
-  std::array<float, 4> bent{};           // how far pelvis, both feet and head are from where the clip alone puts them, metres
+  std::array<float, 4> bent{};           // how far others carried off pelvis, both feet and head, metres; the pelvis without the push itself, 0x140842BE0
   float towards_other = 0, from_other = 0;  // direction from him to the other one, and back
+  bool finer = false;                    // his body is the finer one, the other's at least partly
 };
 
 // His joints now, metres. standing: height of the joint when he stands.

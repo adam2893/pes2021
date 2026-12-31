@@ -335,7 +335,7 @@ gives the clip; clips and pace give the position. Pace, steering and position ar
 
 The clips alone do not give the direction of a player's trunk. Two layers of the engine turn it further, after the clips are mixed (**confirmed** by reading, and by recomputing every frame of the runs below):
 
-- **Lean** (layer `HumanSlantIk`, +184 of the layers' object): the belly is tilted sideways by the lean of a runner (0x1406CBC10), in front of its own rotation.
+- **Lean** (layer `HumanSlantIk`, +184 of the layers' object): the belly is tilted sideways by the lean of a runner (0x1406CBC10), in front of its own rotation. A second angle does the same with the pelvis, and with it everything above and the legs; the outer leg follows only 81 percent of it, the hips go down by up to 13 cm (at 45 degrees), and the ankle of that leg stays 10 cm above the ground (0x141B29550; the numbers are the same in all 22 live layers, 31 December).
 - **Look** (layer `HumanLookAtIk` for the waist, +192; 0x141B2AE20): the angle from the belly to the thing he looks at is limited to 112.5 degrees on either side of the hips. Each frame closes a part of what is left: (left / 90 degrees) squared, between
   0.5 and 1, times a tenth, and never more than 3 degrees. Three tenths of the angle reached turn the belly, a quarter each the chest and the pelvis, and minus four tenths both collars, so that the arms stay behind (read from the live layers, 28 December). The layer fades in and out within 0.1 s.
   Two more layers of the same class turn only the neck (+200) and only the head (+208). The port has the shares of belly, chest, collars and pelvis; the pelvis turns while both ankles stay (`anim::turn_pelvis`).

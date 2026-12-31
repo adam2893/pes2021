@@ -141,13 +141,27 @@ int32_t side_with_ball(const MatchState& state, const MoveMatch& match) {
 }
 }  // namespace
 
-void remember_ball(MatchState& state) {
+namespace {
+// Of the lofted pass that was the last touch: it is meant for the front of the goal, from far enough up the pitch. 0x140A18940
+// shortcut: the kicker's foremost man counts where he is a frame after the kick; keep the lines of the frame before when a cross from the edge of that zone differs.
+bool goes_before_goal(const MatchState& state, const MoveMatch& match) {
+  constexpr int32_t kLoftedPass = 3;
+  const BallControl& last = state.control;
+  const KickRecord& kick = state.ball_report.published.kick;
+  if (last.touch_kind != kLoftedPass || !on_pitch(last.touch_player) || kick.aim_kind != kTaskCross) return false;
+  const float up = attack_sign(last.touch_player);
+  return up * kick.note.aim.x > std::min(up * lines_of(state, match, static_cast<size_t>(team_of(last.touch_player))).front - 10.0f, match.pitch.goal.line * 0.5f);
+}
+}  // namespace
+
+void remember_ball(MatchState& state, const MoveMatch& match) {
   const BallControl& control = state.control;
   auto& [touches, runs, side] = state.history;
   const bool touched = (on_pitch(control.touch_player) || control.touch_kind != 0) && (touches[0].player != control.touch_player || touches[0].frame != control.touch_frame);
   if (touched) {
     std::copy_backward(touches.begin(), touches.end() - 1, touches.end());
-    touches[0] = {control.touch_player, control.touch_frame, control.touch_kind, state.ball_path.published.point(0).position, control.touch_turn, control.touch_part, control.touch_restart};
+    const bool changed = level_squared(as_recorded(state.ball_path.published.velocity), as_recorded(state.ball.last_velocity)) > 2.7777781f;
+    touches[0] = {control.touch_player, control.touch_frame, control.touch_kind, state.ball_path.published.point(0).position, control.touch_turn, control.touch_part, control.touch_restart, goes_before_goal(state, match), changed};
   }
   const int32_t kind = control.touch_kind;
   const bool kicked = touched && !on_pitch(control.owner) && kind != 6 && kind != 7 && !(kind >= 9 && kind <= 14);
@@ -214,7 +228,7 @@ void take_from_owner(MatchState& state, const MoveMatch& match, const PlayerSett
 
 void settle_possession(MatchState& state, const MoveMatch& match, const PlayerSetting& setting) {
   take_from_owner(state, match, setting);
-  remember_ball(state);
+  remember_ball(state, match);
 }
 
 }  // namespace pes::match

@@ -264,7 +264,7 @@ void show_hands(std::array<LimbLead, 2>& hands, anim::Pose& pose, const std::opt
   const anim::Skeleton skeleton = performer.skeleton();
   for (size_t i = 0; i < hands.size(); ++i) {
     LimbLead& hand = hands[i];
-    if (order && order->leads) {
+    if (order && order->leads[i]) {
       if (!hand.leads()) hand.begin(order->fade, performer.rate);
       hand.target = order->targets[i], hand.weight = order->weights[i];
     } else if (order && hand.leads()) {
@@ -393,9 +393,10 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
 
   // While a glide runs out the clips move him first and the rest comes after his legs are bent and his trunk is placed (0x141EB3BD0, +92).
   const Vec3 posed_at = led ? motion.position : motion.position - (glides - clips);
-  way.pose.turns[anim::kBelly] = anim::after(around(0, 0, 1, motion.lean[1]), way.pose.turns[anim::kBelly]);  // HumanSlantIk, 0x141B29550; the other angle leans pelvis and legs
   if (asked.turns_to_see) body.look.at = *asked.turns_to_see;
   const anim::Skeleton skeleton = performer.skeleton();
+  way.pose.turns[anim::kBelly] = anim::after(around(0, 0, 1, motion.lean[1]), way.pose.turns[anim::kBelly]);
+  anim::lean(way.pose, skeleton, motion.lean[0]);
   turn_to_see(body.look, way.pose, skeleton, 1.0f / size * math::turned(body.look.at - posed_at, -motion.facing), asked.turns_to_see.has_value(), performer.rate);
   show_leads(body.feet, way.pose, motion, posed_at, performer);
   show_hands(body.hands, way.pose, asked.hands, motion, posed_at, performer);

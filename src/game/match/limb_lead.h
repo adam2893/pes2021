@@ -25,7 +25,7 @@ struct LimbLead {
 
 // What a movement wants of his hands in a frame, left and right.
 struct HandsOrder {
-  bool leads = false;         // otherwise they go back to where the clips have them
+  std::array<bool, 2> leads{};   // otherwise they go back to where the clips have them
   float fade = 0.1f;          // seconds, to come or to go
   std::array<Vec3, 2> targets;
   std::array<float, 2> weights{};

@@ -25,7 +25,7 @@ sys.path[:0] = [HERE, os.path.join(HERE, '..', 'oracle')]
 
 UNITS, BOARD, OWN, TOUCHES, RATE = 0x1436F3FC0, 0x140457070, 0x1406D9010, 0x140425010, 0x141E532E0
 PLAN = '9f3f'      # as the port keeps it: at, newest, at_run (each x, y, z), then the numbers
-RESULT = struct.Struct('<3f10i' + 22 * '9f3if4i3f')
+RESULT = struct.Struct('<3f10i' + 22 * '9f3if4i3f' + '22i')
 CROSS, NOBODY = 19, 255
 
 
@@ -38,7 +38,7 @@ def record(exe: str, image: str, crt: str, output: str, count: str, ball: str | 
     registry, data, acts = k.bodies.registry, [k.data(p) for p in range(22)], [k.table(6600, p) for p in range(22)]
     lists, info, squad, minds, stats, path, pitch = k.lists, k.info, k.squad, k.minds, k.stats, k.ball, m.read(m.pointer(registry + 10920), 72)
     touches, second = m.pointer(k.bodies.shared + 224), []
-    for n in (0, 1): second.append(m.call(0x140A3E190, touches, n).rax)
+    for n in range(8): second.append(m.call(0x140A3E190, touches, n).rax)
     m = MatchFrames(exe, image, crt)
     whole = lambda at, kind: struct.unpack('<' + kind, m.read(at, struct.calcsize('<' + kind)))
     units = [m.pointer(UNITS + 8 * p) for p in range(22)]
@@ -59,12 +59,13 @@ def record(exe: str, image: str, crt: str, output: str, count: str, ball: str | 
         if n == 1 and ball: shot.append(struct.pack('<6f', *map(float, ball.split(':'))))
         if (end := m.frame()) != 'returned': sys.exit('the original stopped: ' + end)
         run = touches + 6408 + 800 * whole(touches + 12812, 'i')[0]
-        log = [m.call(0x140A3E190, touches, i).rax for i in (0, 1)]
+        log = [m.call(0x140A3E190, touches, i).rax for i in range(8)]
         side = [whole(q + 597, 'B')[0] for q in squad]
         times = {p: f for t in (0, 1) for i in range(11) for p, f in [whole(lists + 149568 + 88 * t + 8 * i, 'if')]}
         frame = dict(rate=rate, frame=whole(info + 4504, 'i')[0], phase=whole(info + 4460, 'i')[0], owner=whole(lists + 155676, 'i')[0], holder=whole(lists + 155664, 'i')[0], awaited=whole(lists + 155668, '2i'), run=(whole(run, 'i')[0], *whole(run + 20, '3i')), side=side,
                      touches=[(number(*whole(at + 4, '2i')), whole(at + 16, 'i')[0], whole(at, 'i')[0]) for at in log], receiver=number(*whole(log[0] + 56, '2i')), pass_kind=whole(log[0] + 64, 'i')[0],
-                     next=whole(lists + 149548, '3f2i'), jumped=m.read(lists + 149968, 1)[0], waited=m.read(waits[0], 1)[0], first=[whole(q + 120, 'i')[0] for q in squad], reaction=[whole(q + 1700, '11i') for q in squad],
+                     next=whole(lists + 149548, '3f2i'), loft=m.read(log[0] + 69, 2), before=whole(path + 10592, '3f'), placed=whole(path + 10524, 'i')[0] == 3, same=[whole(d + 1720, 'i')[0] for d in data],
+                     level=[0 if m.read(q + 41628, 1)[0] else whole(q + 41620, 'i')[0] for q in squad], jumped=m.read(lists + 149968, 1)[0], waited=m.read(waits[0], 1)[0], first=[whole(q + 120, 'i')[0] for q in squad], reaction=[whole(q + 1700, '11i') for q in squad],
                      hands=m.read(lists + 152056, 8), path=m.read(path, 10608), pitch=pitch, players=[])
         for p in range(22):
             animated, a, mind = m.pointer(bodies[p] + 2568), m.read(bodies[p], 15360), minds[p]
@@ -89,11 +90,15 @@ def given(now: dict, before: dict) -> list[bytes]:
     owner = now['owner'] if now['owner'] < 22 else NOBODY
     facts += struct.pack('<4i', owner, *now['touches'][0]) + struct.pack('<2i', now['touches'][1][0], now['run'][1])
     facts += struct.pack('<i', 0 if now['side'][0] else 1 if now['side'][1] else 2) + struct.pack('<2i', now['receiver'], CROSS if now['pass_kind'] in (3, 4) else 0)
-    for t in (0, 1): facts += struct.pack('<2i', now['reaction'][t][0], now['hands'][4 + t] != 0)
+    facts += struct.pack('<22i', *now['reaction'][0], *now['reaction'][1]) + struct.pack('<3i', now['hands'][4] != 0, now['hands'][5] != 0, now['touches'][0][2] == 3 and now['pass_kind'] in (3, 4))
     facts += struct.pack('<3f9i', *before['next'], before['jumped'], before['waited'], 255, 255, 255, *now['first'])
     men = b''
     for he, then in zip(now['players'], before['players']):
         men += he['body'] + struct.pack('<2i3f3f', he['work'], he['pace'], *he['target'], *he['stops']) + struct.pack('<6f3if3f', *he['at'], *he['at_run'], he['soon'], he['how'], he['fooled'], then['listed'], *he['newest'])
+    log = now['touches']
+    kind = log[0][2]
+    loft = 0 if kind == 2 and now['loft'][0] else 1 if kind == 3 and now['loft'][1] else 2
+    facts += struct.pack('<18i', *(v for t in log[2:] for v in t)) + struct.pack('<2i', log[1][1], log[1][2]) + struct.pack('<i3fi2i', loft, *now['before'], now['placed'], *now['level']) + struct.pack('<22i', *now['same'])
     return [facts, now['path'], now['pitch'], men]
 
 
@@ -119,6 +124,10 @@ def compare(library: str, recording: str, *choices: str) -> int:
             tally[name] += same
             if not same and lines > 0 and only < 0:
                 lines -= 1; print(now['frame'], name, 'original', now['next'], now['jumped'], now['waited'], after['side'], after['first'], 'port', (first_0, first_1), (round(x, 2), round(z, 2), player, expected, jumped, waited, side))
+        slow, was_slow = (sum(x['reaction'], ()) for x in (after, now))
+        tally['reaction'] += sum(a == b for a, b in zip(rest[-22:], slow)); tally['reactions set'] += sum(a > b for a, b in zip(slow, was_slow))
+        if rest[-22:] != list(slow) and lines > 0 and only < 0:
+            lines -= 1; print(now['frame'], 'reaction', now['touches'][:2], 'owner', now['owner'], {p: (was_slow[p], b, a) for p, (a, b) in enumerate(zip(rest[-22:], slow)) if a != b})
         for p in range(22):
             at, newest, at_run = (rest[20 * p + 3 * i:20 * p + 3 * i + 3] for i in range(3))
             frames_, run_frames, soon, listed, how, with_opponent, fooled, known = rest[20 * p + 9:20 * p + 17]

@@ -68,6 +68,7 @@ class KeeperPlans {
 // A shot whose record marks it as one that bounces before him, 0x140509E10; and also one that will by its flight, 0x140590AE0.
 bool marked_to_dip(const KeeperMindView& v);
 bool shot_dips(const KeeperMindView& v);
+bool dips_before(const MatchBoard& board, int32_t player, const Vec3& from);   // by the flight alone
 // Done in the frame of the decision, whether he may react or not. 0x140509D30
 bool does_at_once(const KeeperMindView& v, KeeperTask task);
 

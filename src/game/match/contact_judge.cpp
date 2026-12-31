@@ -39,6 +39,7 @@ float kmh(float rate) { return ((rate * 60.0f) * 60.0f) / 1000.0f; }
 
 float depth_of(const Collider& other, const Collision& met) {
   if (leg_of(met.own_part) != 2 && slides_in(other) && (leg_of(met.other_part) == 2 || leg_of(met.other_part) == leg_of(other.limb))) return 0.2f;
+  if (met.finer) return leg_of(met.own_part) == 2 ? met.bent[0] : std::max({met.bent[0], met.bent[1], met.bent[2], met.bent[3]});
   return met.depth - 0.46f;
 }
 

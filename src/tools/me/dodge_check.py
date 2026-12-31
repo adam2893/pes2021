@@ -23,13 +23,13 @@ from move_check import GENERATOR
 CHOOSE, LOSES_BALL, KEEPER, OWN_GOAL, EVENT, WAY, SPEED = 0x140735E10, 0x14073B490, 0x140A638C0, 0x140587E20, 0x1406E2C30, 0x140458740, 0x140477130
 CONSTANTS = os.path.join(os.environ.get('PES_PRIVATE', ''), 'gameplay/constant/constant_%s.raw')
 NONE, PLAYER = 3045, '9i5i5f27f'
-GIVEN = '<' + 2 * PLAYER + '4i7f4i2fi3fiI3f' + '750f'
+GIVEN = '<' + 2 * PLAYER + '4i7f4i2fi3f2iI3f' + '750f'
 near = lambda r, v, by: v + r.uniform(-by, by)
 
 
 def scene_of(r: random.Random) -> dict:
     """Two players in one of the moments the rule knows, with everything a little off: actions, places seen from the first one, ways and speeds."""
-    pick, kind = r.choice, r.choice(('pushed', 'pushed', 'slide', 'slide', 'lies', 'tackle', 'tackle', 'tackle', 'runner', 'runner', 'mate', 'any'))
+    pick, kind = r.choice, r.choice(('pushed', 'pushed', 'slide', 'slide', 'lies', 'tackle', 'tackle', 'tackle', 'runner', 'runner', 'waits', 'mate', 'any'))
     s = dict(kind=kind, own=pick((2, 3, 4)), other=pick((2, 3, 4, 7, 8, 13, 16, 20)), turn=r.uniform(-60, 60), apart=r.uniform(0.3, 1.5), fast=r.uniform(0, 28), his_turn=r.uniform(-180, 180), his_fast=r.uniform(0, 28),
              low=r.random() < 0.1, falls=r.random() < 0.1, pushed=r.random() < 0.2, owner=pick('abn'), ball='abn'[r.randrange(3)], gait=r.randrange(6), frame=r.randrange(40), touch=r.randrange(40), way_off=r.uniform(-20, 20))
     if kind == 'pushed':
@@ -41,6 +41,8 @@ def scene_of(r: random.Random) -> dict:
         s.update(own=pick((4, 4, 5, 6, 7)), other=13, owner=pick('aaan'), ball='a', turn=r.uniform(-120, 120), apart=r.uniform(0.5, 1.9), fast=r.uniform(0, 28), his_fast=r.uniform(2, 24), his_turn=180 + s['turn'] + r.uniform(-60, 60), touch=max(0, s['frame'] + r.randrange(-6, 5)), low=False, falls=False)
     if kind == 'runner':
         s.update(own=pick((2, 3, 3, 2)), other=pick((4, 4, 4, 5, 7, 18)), owner=pick('bbbn'), ball='b', turn=r.uniform(-40, 40), apart=r.uniform(0.3, 1.2), fast=r.uniform(9, 30), his_turn=r.uniform(-45, 45), his_fast=r.uniform(8, 24), gait=pick((2, 3, 3, 3, 4, 4)), pushed=r.random() < 0.5, low=False, falls=False, way_off=r.uniform(-5, 5))
+    if kind == 'waits':
+        s.update(own=pick((2, 3)), other=pick((4, 4, 5, 7, 18)), owner='b', ball='b', turn=r.uniform(-32, 32), apart=r.uniform(0.95, 1.5), fast=r.uniform(0, 14), his_turn=180 + r.uniform(-50, 50), his_fast=r.uniform(4, 14), pushed=False, low=False, falls=False)
     if kind == 'mate': s.update(pushed=True, owner='b', ball='b', fast=r.uniform(0, 18), other=pick((3, 4, 4, 5)))
     return s
 
@@ -109,7 +111,7 @@ def check(library: str, exe: str, image: str, crt: str, count: str, seed: str, s
             frame, touch = (s['frame'], max(0, s['touch'])) if not own else (r.randrange(40), pick((0, 0, r.randrange(40))))
             leave, gait, use, limb = max(0, frame + r.randrange(-5, 70)), s['gait'], pick((0, 0, 13)), pick((1, 3, 4, 6, 6, 3, 19, 7))
             low, falls, reaches = (s['low'], s['falls'], r.random() < 0.5) if not own else (False, False, False)
-            work = pick((0, 2, 5, 17))
+            work = 17 if own and s['kind'] == 'waits' and r.random() < 0.9 else pick((0, 2, 5, 17))
             asks = f32((faces + r.uniform(-1, 1) * pick((10, 60, 90))) % 360)
             wanted = around(place, front + r.uniform(-1, 1) * pick((20, 60, 180)), r.uniform(0.3, 8))
             lies = front + pick((0, 180, 90, r.uniform(0, 360)))
@@ -148,14 +150,15 @@ def check(library: str, exe: str, image: str, crt: str, count: str, seed: str, s
         put(live_a + 0x70 + 41, 'B', pick((r.randint(40, 99), 90, 95)))
         size, balance, hurry, follows = f32(r.uniform(0.9, 1.1)), call(ABILITY, object_a, 41).rax & 0xFF, pick((0, 2, 4, 4)), pick((0, 0, 3, 8))
         put(object_a + SIZE, 'f', size)
-        made['loses'], side, seed_now = int(r.random() < 0.05), 1 if a < 11 else -1, r.randrange(2**31)
+        made['loses'], side, seed_now, reaction = int(r.random() < 0.05), 1 if a < 11 else -1, r.randrange(2**31), pick((0, r.randrange(1, 30)))
+        put(bodies.teams[a > 10] + 1700 + 4 * (a % 11), 'i', reaction)
         made['own goal'] = f32((way_to(first, (-52.5 * side, 0, 0)) + r.uniform(-8, 8)) % 360)   # the match does not measure it in every frame
         put(object_a + GENERATOR, 'I', seed_now), put(order, '4i', 0, b, hurry, follows), put(out, '4i', 0, 0, 0, 0)
         at = call(CHOOSE, out, object_a, out, order).rax
         row, column, mirrored, style = struct.unpack('<iiB3xi', m.read(at, 16))
         after = m.read(object_a + GENERATOR, 4)
         if row == NONE: mirrored = style = 0
-        given += struct.pack('<4i7f', touched, pushed, *parts, depth, *meets, *off) + struct.pack('<4i2fi3fiI', owner, sharp, made['loses'], hurry == 4 and follows not in (8, 9, 10), goes, made['own goal'], balance, size, rate, 0.0, now, seed_now)
+        given += struct.pack('<4i7f', touched, pushed, *parts, depth, *meets, *off) + struct.pack('<4i2fi3f2iI', owner, sharp, made['loses'], hurry == 4 and follows not in (8, 9, 10), goes, made['own goal'], balance, size, rate, 0.0, now, reaction, seed_now)
         given += struct.pack('<3f', *velocity) + b''.join(struct.pack('<3f', *p) for p in points)
         frames.append((given, struct.pack('<3i', row, mirrored, style) + after))
         seen[s['kind'], row] += 1

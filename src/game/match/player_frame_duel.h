@@ -1,7 +1,7 @@
 // One frame of a struggle for the ball: who may begin it, what he does, how he is led, and when it ends.
 // Source: PES2021.exe 1.01.00, the action 72: 0x14077A150 and 0x14077C310 (may begin), 0x1407763C0 (a frame), 0x140780E10 (led to a place), 0x140781440 (counters), 0x140776310 (the end).
 // fidelity: the rules as duel_start.h and duel_run.h say; the join is behavioural. Not ported: breaking away with the ball (step 15) is reported as missing and he goes on with the ball;
-// the arm on the opponent; an order to press. Not known to the port: what the others are about to do (DuelBody::asked), so a duel answers another one a frame late.
+// an order to press. Not known to the port: what the others are about to do (DuelBody::asked), so a duel answers another one a frame late.
 #pragma once
 
 #include <optional>
@@ -31,6 +31,7 @@ class DuelFrame {
   void break_away();
   bool reaches_ball() const;
   void touch_ball(PlayerFrame& out);
+  void hold_him();
 
   MatchState& state_;
   const PlayerOrder& order_;

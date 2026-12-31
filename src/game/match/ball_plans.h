@@ -49,11 +49,12 @@ int32_t second_at_ball(const MatchState& state, int32_t side);  // those of the 
 // are measured anew (`measured`, keep_ball_distances). 0x140457070
 void list_arrivals(MatchState& state, const MoveMatch& match, const PlayerSetting& setting, bool measured);
 
-// The order of a frame. After settle_possession() or remember_ball(): where the ball is played next, who is first there and whom everybody expects at it.
+// The order of a frame. After settle_possession() or remember_ball(): where the ball is played next, who is first there, whom everybody expects at it, and how long each needs before he can
+// answer to the last touch.
 void look_ahead(MatchState& state, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting);
 // Then all players decide what to do, and look anew where they meet the ball (0x140928FC0). Nobody goes by what he or another has found in the same frame: what everybody knows of everybody is
 // handed out at the start of a frame.
-// shortcut: what a player goes for, whom he looks after and a way that he has just begun come with the decisions (slice D), and only a goalkeeper is slow to see a touch (KeeperPlay::reaction).
+// shortcut: what a player goes for, whom he looks after and a way that he has just begun come with the decisions (slice D).
 void renew_plans(MatchState& state, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting);
 // When all have decided, settle_side() (possession.h) says whose ball it is, and they move.
 

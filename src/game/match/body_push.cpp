@@ -118,7 +118,8 @@ float room_of(const ContactStance& s, float before, float rate) {
     if (s.action == 13) return s.stands_tackle ? 0.215f : 0.195f;
     if (s.action == 16 || s.action == 17) return 0.275f;
     if (s.action == 7 && s.jumps_from >= 0 && s.frame >= s.jumps_from && s.frame <= s.lands) return 0.195f;
-    return s.action == 0 || s.action == 2 || s.action == 3 ? 0.25f : 0.225f;
+    if (s.action != 0 && s.action != 2 && s.action != 3) return 0.225f;
+    return !s.finer_body ? 0.25f : s.guards ? 0.275f : 0.375f;
   }();
   return before < room ? before + std::min(room - before, 0.48f / rate) : room;
 }

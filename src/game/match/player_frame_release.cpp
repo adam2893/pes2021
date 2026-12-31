@@ -256,7 +256,7 @@ void ReleaseFrame::leads_hand(int32_t part, int32_t left) {
   const float slow = 70.0f / kmh_from(level(there, hand->at) / static_cast<float>(left), rate_), share = slow <= 1.0f ? 0.0f : slow < 3.0f ? (slow - 1.0f) * 0.5f : 1.0f;
   if (share * 0.2f + slow < 1.1f) return;
   const size_t side = part == kLeftHand ? 0 : 1;
-  asked_.hands->leads = true, asked_.hands->fade = 0.01f, asked_.hands->targets[side] = hand->at, asked_.hands->weights[side] = static_cast<float>(left) / (rate_ / 7.0f) * 0.4f + 0.4f;
+  asked_.hands->leads[side] = true, asked_.hands->fade = 0.01f, asked_.hands->targets[side] = hand->at, asked_.hands->weights[side] = static_cast<float>(left) / (rate_ / 7.0f) * 0.4f + 0.4f;
 }
 
 // Until the ball leaves his hands he turns to where it is to go, beside what the clip turns.

@@ -11,11 +11,13 @@
 #include "match/player_frame_duel.h"
 #include "match/player_move_rules.h"
 #include "match/player_frame_slide.h"
+#include "match/player_frame_stagger.h"
+#include "match/surprise_choice.h"
 
 namespace pes::match {
 namespace {
 
-constexpr int32_t kMoves = 2, kDribbles = 4, kTraps = 7, kTackles = 13, kSkill = 18, kLeavesTheBall = 20;
+constexpr int32_t kMoves = 2, kDribbles = 4, kTraps = 7, kTackles = 13, kSkill = 18;
 constexpr int32_t kPassesHim = 767, kPassesHimAside = 768;     // rows of the clip table: past an opponent who runs with the ball
 constexpr int32_t kNetRunning = 2067, kNet = 2068;             // the clips with his hands in the net,
 constexpr int32_t kOffNetRunning = 783, kOffNet = 785;         // and the rows of those that follow
@@ -91,7 +93,7 @@ bool DodgeFrame::evades(int32_t player) {
   d.turns_sharply = one_of(action_.kind, {4, 5, kTraps, kSkill}) && angle(action_.dribble.way_before_step, motion_.way) > kSharp && angle(motion_.facing, motion_.way) > kSharp;
   d.goes = one_of(action_.kind, {kMoves, kDribbles, kTraps}) ? motion_.way : motion_.facing;
   d.loses_ball = setting_.dodging.lets_ball_go && gets_ball_first(state_.history, d.other, d.own, s_.ball, s_.match.frame, rate);
-  d.fastest = order_.move.speed == 4 && !order_.kick;
+  d.fastest = order_.move.speed == 4 && !order_.kick, d.reaction = state_.reactions.published[static_cast<size_t>(s_.player)];
   d.balance = traits_.balance, d.own_goal_way = s_.kept.to_goal(s_.player, -s_.attack_side);
   d.body = traits_.size(), d.rate = rate, d.frame = s_.match.frame;
   chosen_ = choose_dodge(d, random_), other_ = player;
@@ -276,9 +278,9 @@ bool DodgeFrame::may_leave(int32_t action) const {
           (level_squared(motion_.position, target) <= 1.0f || angle(direction(motion_.position, target), direction(motion_.position, him.position)) <= 80.0f)) return false;
     }
   }
-  return lets_go && (action != kLeavesTheBall || keeps_ball);
+  return lets_go && (action != kSurprise || keeps_ball);
 }
 
-int32_t DodgeFrame::end() const { return motion_.clip == 18 ? 2 : motion_.clip == 21 ? 3 : motion_.clip == 22 ? 4 : action_.speed_class; }
+int32_t DodgeFrame::end() const { return motion_.clip == 18 ? 2 : motion_.clip == 21 ? 3 : motion_.clip == 22 ? 4 : speed_class_ahead(motion_, s_.match.rate); }
 
 }  // namespace pes::match

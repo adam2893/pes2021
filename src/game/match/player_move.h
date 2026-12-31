@@ -182,6 +182,7 @@ struct MoveMatch {
   int32_t touch_restart = 0;    // the kind of restart that it was; 0: none
   Vec3 touch_velocity;          // of the ball at that touch; before or after it is not established
   std::array<int32_t, 2> goalkeepers = {255, 255};  // of both teams; 255: nobody
+  std::array<int32_t, 2> level{};  // of the computer that plays a team, 0 to 600; 0 when a person does
 };
 
 // From the section "freemove.o" of the game's constant_player.bin.

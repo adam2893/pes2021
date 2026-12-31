@@ -125,7 +125,7 @@ void SaveFrame::waits_for_shot(std::optional<int32_t>& next) {
     next = kWatches, action_.speed_class = s_.kmh >= 5.0f ? 2 : 0;
     return;
   }
-  const int32_t reaction = state_.keepers[static_cast<size_t>(team_of(s_.player))].reaction;
+  const int32_t reaction = state_.reactions.published[static_cast<size_t>(s_.player)];
   if (hopping && motion_.play_speed > 1.05f && static_cast<float>(reaction) / rate_ > static_cast<float>(save_.until - played) / rate_) asked_.clip_speed = motion_.play_speed - 0.05f;
 
   // An opponent near him is in a skill move: he may settle in his stance instead.

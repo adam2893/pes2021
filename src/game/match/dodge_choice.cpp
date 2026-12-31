@@ -25,6 +25,7 @@ constexpr std::array<int32_t, 9> kStyles = {9, 9, 9, 5, 5, 5, 7, 8, 11};
 constexpr int32_t kTeamMate = 775, kSprints = 767, kBesideBall = 756, kOtherFoot = 761, kSprintsForHisWork = 770;
 constexpr int32_t kTackle = 13, kRises = 80, kFalls = 17, kStumbles = 20, kDribbles = 4, kTrap = 7;
 constexpr int32_t kTrunk = 7;
+constexpr int32_t kWaits = 17;   // a work
 
 constexpr bool within(int32_t v, int32_t from, int32_t to) { return v >= from && v <= to; }
 constexpr bool runs_with_ball(int32_t action) { return within(action, 4, 6); }  // 0x140A6E150
@@ -65,6 +66,7 @@ class Search {
 
   Kind when_pushed() const;
   Kind past_runner(bool pushed) const;
+  bool past_unseen() const;
   Kind over_the_low() const;
   Kind from_tackle();
   bool ball_gets_past(const std::array<Vec3, 4>& area, std::span<const Vec3> limbs) const;
@@ -102,7 +104,7 @@ int32_t Search::row_of(Kind kind) const {
     if (ball.z >= 0.0f && ball.z <= 1.0f && std::fabs(ball.x) < 2.0f) return kBesideBall;
     return (s_.frame & 1) != 0 ? kOtherFoot : row;
   }
-  return row == kSprints && own_.work == 17 ? kSprintsForHisWork : row;
+  return row == kSprints && own_.work == kWaits ? kSprintsForHisWork : row;
 }
 
 // 0x14073A3D0: their bodies were in each other in the last frame.
@@ -147,7 +149,7 @@ Kind Search::past_runner(bool pushed) const {
   if (own_.first_at_ball && him_.first_at_ball && (kmh_ <= 16.0f || ahead >= 8.0f) && !plays) return Kind::none;
   if (pushed && off_front(direction(own_.place, s_.contact.place)) > 45.0f) return Kind::none;
   const float ahead_of_him = him_.kmh < s_.constants.slow ? s_.constants.ahead_slow : s_.constants.ahead_fast;
-  if (ahead_of_him > angle(him_.facing, direction(him_.place, own_.place))) return Kind::none;
+  if (ahead_of_him > angle(him_.facing, direction(him_.place, own_.place))) return !pushed && own_.work == kWaits && past_unseen() ? Kind::squeezes_past : Kind::none;
   if (pushed && kicks(him_.action) && him_.ball_use == 0 && std::fabs(him_.place.y) > 0.01f && kmh_ > 22.0f) return Kind::steps_over;
 
   const Vec3 soon = in(him_.place, him_.step, static_cast<float>(frames(8)));
@@ -160,6 +162,15 @@ Kind Search::past_runner(bool pushed) const {
   const float to_target = direction(own_.place, own_.target);
   if (90.0f > off_goal(own_.facing) || 90.0f > off_goal(to_target) || std::fabs(turn(wrapped_degrees(to_him_), to_target)) > 30.0f) return Kind::none;
   return pushed && 0.23f - s_.constants.depth_spared > s_.contact.depth ? Kind::none : Kind::squeezes_past;
+}
+
+// In front of the runner, waiting for the ball: he lets a slow one pass who is about to run into him before he has taken in what happened to the ball.
+bool Search::past_unseen() const {
+  const Vec3 soon = in(him_.place, him_.step, static_cast<float>(frames(10)));
+  const Vec3 now = seen(him_.place);
+  if (const float z = seen(soon, 0.2f).z; !(z >= 0.1f && z <= 0.4f)) return false;
+  if (kmh_from(math::length({him_.expected.x, 0, him_.expected.z}), s_.rate) > 11.0f || !(now.z >= 1.0f) || std::fabs(now.x) > 0.6f || std::fabs(seen(soon).x) > 0.8f) return false;
+  return static_cast<float>(s_.reaction) / s_.rate >= 0.12f;
 }
 
 // He goes towards the place where the ball will be soon.

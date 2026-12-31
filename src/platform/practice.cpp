@@ -109,6 +109,7 @@ PlayerFrame Practice::frame(const Pad& pad, PlayerOrder* order, const Pad* secon
   begin_frame(*state_);
   MoveMatch match = match_;
   match.frame = match.phase_frames = static_cast<int32_t>(state_->frame);
+  match.level[1] = second ? 0 : kLevel;
   if (const int32_t does = state_->actions[kPlayer].kind; does == kWaitsAtPenalty || (does == kPenalty && state_->control.touch_player != kPlayer))
     match.phase = 3, match.restart = kPenaltyRestart, match.restart_side = 0, match.taker = kPlayer;
   else if (state_->control.touch_restart != 0) match.phase_frames = match.frame - state_->control.touch_frame + 1;   // play began with that touch
@@ -123,9 +124,9 @@ PlayerFrame Practice::frame(const Pad& pad, PlayerOrder* order, const Pad* secon
     if (player == kPlayer) return steer_player(*state_, player, pad, traits, match, setting_);
     if (player == kOpponent) return second && !steers_keeper ? steer_player(*state_, player, *second, traits, match, setting_) : command_player(*state_, player, {}, traits, match, setting_);
     if (at_feet) return steer_player(*state_, player, *second, traits, match, setting_);
-    if (!steers_keeper) return keeper_order(*state_, player, traits_, match, setting_, kLevel);
+    if (!steers_keeper) return keeper_order(*state_, player, traits_, match, setting_);
     const PlayerCommand command = user_command(*state_, player, *second, traits, match, setting_);
-    return keeper_order(*state_, player, traits_, match, setting_, kLevel, &command);
+    return keeper_order(*state_, player, traits_, match, setting_, &command);
   };
   for (const int player : kAll)
     if (plays(player)) decisions[static_cast<size_t>(player)] = decide(player);

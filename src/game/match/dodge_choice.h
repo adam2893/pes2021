@@ -2,8 +2,7 @@
 // squeezes past an opponent who runs with the ball.
 // Source: PES2021.exe 1.01.00, 0x140735E10 with 0x14073A3D0 and 0x14073AA20 (run into), 0x140738160 (slides and men on the ground), 0x140739190 (standing tackles), 0x140737710 (an opponent
 // who runs), 0x140739F90 (the row of the clip table), 0x140735870; 0x14073B490 with 0x14073B3F0 (the other one gets the ball).
-// fidelity: compared with the original's function (dodge_check.py). Not ported: the answer to a handball of the other one; squeezing past for the work number 17, which needs a counter of the team
-// (its data +1700) that is 0 in all recordings.
+// fidelity: compared with the original's function (dodge_check.py). Not ported: the answer to a handball of the other one.
 #pragma once
 
 #include <cstdint>
@@ -49,6 +48,7 @@ struct DodgeSituation {
   bool turns_sharply = false;        // with the ball, in the movement he is in
   float goes = 0;                    // the way he is about to go in a walk, a dribble or a trap; else his facing
   bool loses_ball = false;           // gets_ball_first
+  int32_t reaction = 0;              // match frames before he may answer to the last touch of the ball (reaction_time.h)
   bool fastest = false;              // he is asked for the fastest pace, and no kick is to follow
   uint8_t balance = 40;              // ability 41
   float own_goal_way = 0;            // from him to the middle of his own goal, as the match keeps it

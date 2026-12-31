@@ -207,7 +207,7 @@ PlayerFrame TackleFrame::play(std::optional<int32_t>& next) {
     else touches = go_on_the_way();
   } else if (leaves_now()) {
     if (ran_into_nobody()) pull_up();
-    else next = s_.match.ball_owner == s_.player ? kDribbles : kMoves, action_.speed_class = speed_class_ahead(motion_, s_.match.rate);
+    else next = s_.match.ball_owner == s_.player ? kDribbles : kMoves, action_.speed_class = end();
   }
   if (next) asked_.ends_action();
   move_body(body_, motion_, asked_, false, performer_);

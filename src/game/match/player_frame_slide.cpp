@@ -118,8 +118,7 @@ void SlideFrame::get_up(const PlayerOrder& order, std::optional<int32_t>& next) 
     }
   }
   if (!over) return;
-  next = kMoves;
-  if (!had_touch) action_.speed_class = 3;
+  next = kMoves, action_.speed_class = had_touch ? speed_class_ahead(motion_, s_.match.rate) : 3;
 }
 
 PlayerFrame SlideFrame::play(const PlayerOrder& order, std::optional<int32_t>& next) {

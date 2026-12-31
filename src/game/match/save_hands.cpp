@@ -189,7 +189,7 @@ HandsOrder lead_hands(SaveHands& h, const HandsSituation& s) {
     const size_t leading = with_left ? kLeft : kRight;
     if (save.size * 0.06f > math::length(s.hands[leading] - order.targets[leading])) more = {-0.3f, -0.3f};
   }
-  order.leads = h.share > 0;
+  order.leads = {h.share > 0, h.share > 0};
   for (size_t i = 0; i < 2; ++i) order.weights[i] = std::clamp(h.share + more[i], 0.0f, 1.0f);
   return order;
 }

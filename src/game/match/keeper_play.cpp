@@ -13,7 +13,6 @@
 #include "match/keeper_out.h"
 #include "match/keeper_place.h"
 #include "match/keeper_press.h"
-#include "match/keeper_reaction.h"
 #include "match/keeper_run.h"
 #include "match/keeper_sends.h"
 #include "match/keeper_work.h"
@@ -86,20 +85,17 @@ class RunQuestions final : public KeeperRunQuestions {
 
 class Play final : public KeeperPlans {
  public:
-  Play(MatchState& state, int32_t player, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting, int32_t level, const PlayerCommand* command)
+  Play(MatchState& state, int32_t player, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting, const PlayerCommand* command)
       : command_(command), state_(state), player_(player), traits_(traits[static_cast<size_t>(player)]), match_(with_ball(match, state)), keeper_(state.keepers[static_cast<size_t>(side_of(player))]),
-        action_(state.actions[static_cast<size_t>(player)]), motion_(state.motion[static_cast<size_t>(player)]), level_(level), setting_(setting), board_(board_of(state, match_, setting)),
+        action_(state.actions[static_cast<size_t>(player)]), motion_(state.motion[static_cast<size_t>(player)]), setting_(setting), board_(board_of(state, match_, setting)),
         he_(board_.players[static_cast<size_t>(player)]), around_(situation(state, player, {}, traits_, match_, setting)), save_(save_situation(state, around_, traits_, setting)),
         attack_side_(around_.attack_side), exits_(setting.animation.info.cancels.of(he_.clip)) {
     save_.saving = saves_or_picks_up(action_.kind);
   }
 
   PlayerDecision order() {
-    const int32_t after = next_reaction(reaction_view());   // his side counts it down after everybody has decided: 0x1404F6D58
     keeper_.worked = keeper_.task, keeper_.weighed = keeper_.decision.weighed;
-    const PlayerDecision out = decide();
-    keeper_.reaction = after;
-    return out;
+    return decide();
   }
 
  private:
@@ -143,7 +139,7 @@ class Play final : public KeeperPlans {
   }
   void comes_out(KeeperDecision& d, KeeperMemory& m) override {
     leaves_for_ball({.mind = mind_, .history = state_.history, .next = state_.next_play, .goes_out = traits_.keeping.goes_out, .stays_near = traits_.keeping.stays_near, .alone = alone_,
-                     .level = level_, .phase_frames = match_.phase_frames}, d, m);
+                     .level = match_.level[static_cast<size_t>(side_of(player_))], .phase_frames = match_.phase_frames}, d, m);
   }
   // shortcut: that a user of his side plays with much help, who then does not guess, is not told; add it with the users' settings.
   void at_penalty(KeeperDecision& d) override { decide_at_penalty(mind_, false, ways(), keeper_.penalty, keeper_.decides, d); }
@@ -187,21 +183,6 @@ class Play final : public KeeperPlans {
     return *ways_;
   }
 
-  ReactionView reaction_view() const {
-    ReactionView v{.mind = mind_, .constants = save_.constants, .history = state_.history, .ability_21 = traits_.reaction, .level = level_, .gait = he_.gait, .waited = keeper_.task_frames,
-                   .ball_placed = state_.ball_report.published.cause == FlightCause::Placed, .ball_before = state_.ball.last_velocity};
-    const KickRecord& kick = state_.ball_report.published.kick;
-    v.low_cross = kick.low_cross, v.pass_flies = state_.control.touch_kind == 3 && !kick.low_cross;
-    const int32_t has = is_player(board_.owner) ? board_.owner : board_.next;
-    if (!is_player(has)) return v;
-    const BoardPlayer& o = board_.players[static_cast<size_t>(has)];
-    const PlayerAction& does = state_.actions[static_cast<size_t>(has)];
-    // shortcut: where a skill move takes the ball before its touch is not published; he then sees only where it goes afterwards.
-    v.dribbler = {.player = has, .gait = o.gait, .trap = does.trap.kind, .touches_now = o.touch != 0 && o.played == o.touch, .turned = o.touched, .turns_to = 360.0f,
-                  .leaves_to = o.action == kTraps ? does.trap.way_after : does.skill.facing_after};
-    return v;
-  }
-
   // Where the owner of the ball touches it next while he runs with it.
   Vec3 next_dribble() const {
     if (!is_player(board_.owner)) return {};
@@ -228,7 +209,7 @@ class Play final : public KeeperPlans {
   }
 
   KeeperPressView press_view(const KeeperPlaceView& place) const {
-    return {.place = place, .meets = state_.plans[static_cast<size_t>(player_)].at, .steered = asks_.steered, .comes_at_once = mind_.comes_at_once, .may_handle = asks_.may_handle, .reaction = keeper_.reaction,
+    return {.place = place, .meets = state_.plans[static_cast<size_t>(player_)].at, .steered = asks_.steered, .comes_at_once = mind_.comes_at_once, .may_handle = asks_.may_handle, .reaction = asks_.reaction,
             .first_exit = exits_.empty() ? 0 : anim::match_frames(exits_.front().frame, 1.0f, board_.rate)};
   }
 
@@ -414,7 +395,6 @@ class Play final : public KeeperPlans {
   const KeeperDecision decided_before_ = keeper_.decision;
   const PlayerAction& action_;
   const PlayerMovement& motion_;
-  const int32_t level_;
   const PlayerSetting& setting_;
   const MatchBoard board_;
   const BoardPlayer& he_;
@@ -423,7 +403,7 @@ class Play final : public KeeperPlans {
   const float attack_side_;
   const std::span<const anim::Cancel> exits_;   // where another movement may follow his present one
   SaveDecisionView asks_{.board = board_, .player = player_, .asked_action = keeper_.action, .kept_work = keeper_.kept.waits ? static_cast<int32_t>(KeeperTask::clears) : 0, .meant_for = state_.ball_report.published.kick.receiver, .own_kmh = kmh_from(math::length(he_.expected), board_.rate), .from_ball_squared = board_.kept.squared[static_cast<size_t>(player_)],
-                         .reaction = keeper_.reaction, .user = command_ != nullptr, .steered = command_ != nullptr, .lets_come = keeper_.lets_come != 0};
+                         .reaction = state_.reactions.published[static_cast<size_t>(player_)], .user = command_ != nullptr, .steered = command_ != nullptr, .lets_come = keeper_.lets_come != 0};
   // shortcut: of the marks of a shot only that of a chipped penalty is told, while its taker is still at it; one that dips is taken for a plain one. The others are not kept in the state.
   uint32_t marks() const {
     const int32_t by = state_.control.touch_player;
@@ -439,7 +419,7 @@ class Play final : public KeeperPlans {
                       .sight = {.place = motion_.position, .facing = motion_.facing, .body = traits_.size(), .pitch = match_.pitch, .attack_side = attack_side_, .may_save = action_.kind <= 1 || may_begin_save(state_, player_, SaveKind::catches, traits_.performer(setting_.animation, match_.rate)),
                                 .behind_line = action_.behind_line},
                       .nearest_way = around_.opponents[0].way,
-                      .reaction = keeper_.reaction,
+                      .reaction = asks_.reaction,
                       .own_touch_last = is_player(state_.control.touch_player) && side_of(state_.control.touch_player) == side_of(player_),
                       .claims = keeper_.claims != 0,
                       .asked_gait = keeper_.move.speed,
@@ -470,8 +450,8 @@ void settle_claims(MatchState& state, const MoveMatch& match, const PlayerSettin
   }
 }
 
-PlayerDecision keeper_order(MatchState& state, int32_t player, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting, int32_t level, const PlayerCommand* command) {
-  return Play(state, player, traits, match, setting, level, command).order();
+PlayerDecision keeper_order(MatchState& state, int32_t player, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting, const PlayerCommand* command) {
+  return Play(state, player, traits, match, setting, command).order();
 }
 
 }  // namespace pes::match

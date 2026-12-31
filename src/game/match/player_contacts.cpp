@@ -11,6 +11,7 @@
 #include "match/player_frame_stagger.h"
 #include "match/player_frame_tackle.h"
 #include "match/player_move_rules.h"
+#include "match/surprise_choice.h"
 
 namespace pes::match {
 namespace {
@@ -85,15 +86,17 @@ Collider PlayerContacts::collider(size_t player) const {
   if (action.kind == kTackles) c.phase = action.tackle.kind, c.let_go = action.tackle.missed != 0, c.reaches_to = action.tackle.aim;
   if (slides(action.kind)) c.let_go = action.slide.missed != 0, c.reaches_to = action.slide.aim;
   if (const auto jumps = info.jumps.of(motion.clip); !jumps.empty()) c.jumps_from = frame_of(jumps.front().from), c.lands = frame_of(jumps.front().to);
+  if (action.kind == kSurprise) c.duel_form = action.surprise.kind;   // the two share their place in the original's record
+  if (action.kind == kDuel) c.duel_frames = action.duel.leant_frames;
   if (action.kind == kStaggers || action.kind == kFalls) c.brought_down_by = action.stagger.by[action.kind == kFalls];
   c.strength = traits_[player].with_ball.physical;
   c.still_mixing = crossfades(state_.bodies[player], traits_[player].performer(setting_.animation, match_.rate));
   c.owns_ball = state_.control.owner == static_cast<int32_t>(player);
   c.keeper = std::ranges::count(match_.goalkeepers, static_cast<int32_t>(player)) > 0;
-  c.facing = motion.facing, c.place = motion.position, c.run = step(player);
+  c.facing = motion.facing, c.place = motion.position, c.run = expected_step(step(player), motion.facing, gait_of(state_, player, setting_.animation, match_.rate), match_.rate);
   c.speed = kmh_from(level(motion.position, motion.position_before), match_.rate);
   c.head = motion.position.y + state_.bodies[player].stance.head.y;
-  if (contact.pushed) c.run = c.run - Vec3{contact.shift.x, 0, contact.shift.z};
+  if (contact.pushed) c.run = c.run - contact.shift;
   return c;
 }
 
@@ -101,10 +104,15 @@ Collision PlayerContacts::collision(size_t player) const {
   const ContactMemory& contact = state_.contacts[player];
   Collision met{.other = contact.other, .own_part = contact.part, .other_part = contact.other_part, .shin_3 = (contact.legs & 2) != 0, .shin_6 = (contact.legs & 4) != 0,
                 .depth = contact.depth, .place = contact.place, .touched = (contact.legs & 1) != 0, .pushed = contact.pushed != 0};
-  if (met.pushed) met.shift = contact.shift, met.bent.fill(length(contact.shift));
+  if (met.pushed) {
+    const Vec3& s = contact.shift;
+    const float over_pitch = std::sqrt(s.x * s.x + s.z * s.z);
+    met.shift = s, met.bent = {std::fabs(s.y), over_pitch, over_pitch, over_pitch};   // the hips: what of the push they did not follow, he stays on the ground
+  }
   if (on_pitch(met.other)) {
     const Vec3 &own = state_.motion[player].position, &other = state_.motion[static_cast<size_t>(met.other)].position;
     met.towards_other = direction(own, other), met.from_other = direction(other, own);
+    met.finer = state_.finer_body[player] >= 1.0f && state_.finer_body[static_cast<size_t>(met.other)] > 0;
   }
   return met;
 }
@@ -188,13 +196,26 @@ std::optional<StaggerSituation> PlayerContacts::judge(int player) const {
   return s;
 }
 
+namespace {
+// He does not hold his ground: surprised, or in some of the dodges.
+bool wrestles(const PlayerAction& action) { return action.kind == kSurprise || (action.kind == kDodges && action.dodge.style >= 5 && action.dodge.style <= 10); }
+}  // namespace
+
 ContactStance PlayerContacts::stance(const MatchState& state, size_t player) const {
   const PlayerAction& action = state.actions[player];
   const Collider c = PlayerContacts(state, traits_, match_, setting_).collider(player);
   const BallControl& ball = state.control;
-  return {.action = action.kind, .frame = c.frame, .last_touch = c.last_touch, .jumps_from = c.jumps_from, .lands = c.lands, .since_tackle = action.since_tackle, .since_ball_touched = match_.frame - ball.touch_frame,
-          .play = match_.phase, .touched_last = ball.touch_player == static_cast<int32_t>(player), .only_feint = action.kick.step == KickStep::broken_off, .owns_ball = c.owns_ball, .in_the_air = action.in_the_air != 0,
-          .stands_tackle = action.kind == kTackles && action.tackle.kind == 2, .takes_room = reaches(action.arm.use)};
+  // As everybody sees them at the beginning of the frame.
+  const PlayerAction& seen = state_.actions[player];
+  const ContactMemory& before = state_.contacts[player];
+  const RunSet runs = state.motion[player].memory.run_set;
+  const Vec3& at = state.motion[player].position;
+  return {.action = action.kind, .frame = c.frame, .last_touch = c.last_touch, .jumps_from = c.jumps_from, .lands = c.lands, .since_tackle = action.since_tackle, .since_ball_touched = match_.frame - ball.touch_frame, .work = seen.task,
+          .play = match_.phase, .touched_last = ball.touch_player == static_cast<int32_t>(player), .only_feint = action.kick.step == KickStep::broken_off, .owns_ball = c.owns_ball, .in_the_air = action.in_the_air != 0, .keeper = c.keeper,
+          .behind_own_line = attack_sign(static_cast<int32_t>(player)) * at.x < -match_.pitch.goal.line && std::fabs(at.z) < match_.pitch.goal_area_half_width,
+          .wrestles = wrestles(seen), .wrestled_with = before.pushed != 0 && on_pitch(before.other) && wrestles(state_.actions[static_cast<size_t>(before.other)]),
+          .stands_tackle = action.kind == kTackles && action.tackle.kind == 2, .takes_room = reaches(action.arm.use), .finer_body = state_.finer_body[player] >= 1.0f,
+          .guards = runs == RunSet::guard_side || runs == RunSet::guard_side_far || runs == RunSet::guard_back};
 }
 
 BodyInContact PlayerContacts::body(size_t player) const {

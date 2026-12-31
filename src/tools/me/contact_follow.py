@@ -167,7 +167,9 @@ def board(exe: str, image: str, crt: str, output: str) -> None:
         abilities = [m.pointer(registry + ABILITIES + 40 * p) + 0x70 for p in range(22)]
         height = lambda p: 180 * struct.unpack('<f', m.read(m.pointer(m.pointer(PLAYERS + 8 * p) + 2008) + 15128, 4))[0]
         builds = [x for p, at in enumerate(abilities) for x in (m.read(at + 40, 1)[0], m.read(at + 44, 1)[0], height(p))]
-        first.setdefault('kept', {'counter': m.read(about + 16, 1)[0], 'values': kept_values(m, lists), 'builds': builds, 'help': m.read(m.pointer(registry + 384) + 107, 1)[0]})   # with passes, of the first user
+        teams = [m.pointer(registry + 40 * (161 + team)) for team in (0, 1)]
+        levels = [0 if m.read(at + 41628, 1)[0] else struct.unpack('<i', m.read(at + 41620, 4))[0] for at in teams]   # of the computer, 0 for a person
+        first.setdefault('kept', {'counter': m.read(about + 16, 1)[0], 'values': kept_values(m, lists), 'builds': builds, 'help': m.read(m.pointer(registry + 384) + 107, 1)[0], 'levels': levels})   # with passes, of the first user
     m.on(0x1404294C0, begins), m.on(0x140457070, fills)
     m.mu.ctl_flush_tb()
     if (end := m.frame()) != 'returned': sys.exit('the original stopped: ' + end)
@@ -197,7 +199,7 @@ def kept_at_first(path: str | None, frames: list) -> bytes:
     path = path or os.path.join(os.environ['PES_PRIVATE'], 'me/port-c/boards.json')
     known = json.load(open(path)).get(hashlib.sha1(frames[0][0]['players']).hexdigest()) if frames and os.path.exists(path) else None
     if not known: return b''
-    return struct.pack('<i180f66fi', known['counter'], *known['values'], *known.get('builds', (0, 0, 180) * 22), known.get('help', 0)) + b''.join(b''.join(f[0].values()) for f in frames)
+    return struct.pack('<i180f66f3i', known['counter'], *known['values'], *known.get('builds', (0, 0, 180) * 22), known.get('help', 0), *known.get('levels', (0, 0))) + b''.join(b''.join(f[0].values()) for f in frames)
 
 
 def number(data: bytes, at: int, kind: str = 'i'): return struct.unpack_from('<' + kind, data, at)[0]

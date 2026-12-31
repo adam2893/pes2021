@@ -17,6 +17,6 @@ namespace pes::match {
 // After settle_side(): which of the goalkeepers claim the ball.
 void settle_claims(MatchState& state, const MoveMatch& match, const PlayerSetting& setting);
 // Once a frame, when it is his turn to decide. `level`: of the computer, a hundred for each of the seven. `command`: of the user who steers him while he has the ball in his hands.
-PlayerDecision keeper_order(MatchState& state, int32_t player, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting, int32_t level, const PlayerCommand* command = nullptr);
+PlayerDecision keeper_order(MatchState& state, int32_t player, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting, const PlayerCommand* command = nullptr);
 
 }  // namespace pes::match

@@ -54,9 +54,11 @@ struct ContactStance {
   bool wrestled_with = false;          // somebody in such an action pushed him in the frame before
   bool stands_tackle = false;          // action 13 of Tackle::kind 2, with the shoulder
   bool takes_room = false;             // an arm of his reaches for an opponent
+  bool finer_body = false;             // wholly, in the frame before (MatchState::finer_body)
+  bool guards = false;                 // runs beside or in front of an opponent, facing him
 };
 Footing footing_of(const ContactStance& s, float rate);  // of a player, not of an official
-// How much room he takes now, metres: gives way at once, comes back by 0.48 m a second. The original has more cases for players without a body in a scene; none was seen in play.
+// How much room he takes now, metres: gives way at once, comes back by 0.48 m a second.
 float room_of(const ContactStance& s, float before, float rate);
 
 struct BodyInContact {

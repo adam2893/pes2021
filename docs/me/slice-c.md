@@ -66,7 +66,7 @@ bounce. In the second the port's man does **not** stagger, because the ball miss
 Every such touch is now noted, as in the original: kind 13 for a body that was only in the way, 10 to 12 for a leg that blocks, slides or tackles, 14 for the goal. Frame, kind and owner equal the original's in every frame of the three shots and of one slide (`l_sl_a`) in which the ball was the port's own.
 The owner of the ball is judged by it at the start of the next frame. A leg that was meant to win the ball ends his ownership; a mere body does so too, unless the ball has hardly changed its speed or comes back to him.
 Seen in the running original: in `l_cg_a` a dribbler's ball (32 km/h) meets the shin of the opponent in front of him; the bounce, the touch, the loss and the frame in which the dribbler begins to run without the ball are the same in both. So two players who run at each other head on
-only push each other: the ball is nobody's before the bodies meet. In the next frame the original's dribbler shows a **reaction** (action 20, clip 2820), which is not ported.
+only push each other: the ball is nobody's before the bodies meet. In the next frame the original's dribbler shows a **reaction** (action 20, clip 2820): see "Surprised".
 And a tackler whose body meets the ball in his first four frames runs on instead (0x14078CE90 asks who touched it last, not how).
 
 Behavioural or left out:
@@ -89,6 +89,9 @@ Behavioural or left out:
   For the player followed most (21, clip 2237) it tilts the belly by +4 to -3 and the chest by +2 to -6 degrees, which moves chest and hands by a few centimetres. That a form is the choice of the player's edit data is **probable**: the field was not followed.
   Not ported: 0x1406F52C0 decides by the number of the clip in dozens of cases. It is visible in play (each player's own way of running) and decides close cases of the rules that measure hands.
   The same function spreads the feet and lowers the hips to match (`HumanModifyLowerIk`, begun by 0x1406F52C0 with values from the player's live figures): up to 9.5 cm at a foot (`l_pr_near`, from frame 29) and 2.8 cm in `l_sh_b`. About 3,000 instructions with the part above.
+- **Lean of the whole body (31 December).** In a curve the original leans pelvis and legs as well as the belly (`HumanSlantIk`, 0x141B29550); until now the port leaned only the belly. `anim::lean` turns the pelvis, holds the outer
+  leg back by 19 percent, lowers the hips a little and keeps that foot out of the ground. **Confirmed** by reading and by a recording (`l_pr_near`, player 21 in a curve, frames 20 to 24): his feet were 3 to 5 cm off and are now 0.1 cm off.
+- **An arm clip shows one frame late** when it begins while two clips still fade into each other: the original lays it on before it moves him, the port after. Place 2 mm off in that frame and up to 5 mm later (**confirmed**: without that clip the original's place is the port's). Open, small.
 - The dodge, tackling and the duel (action 72): see their own parts.
 - **A duel in a player's frame (28 December).** Compared with a recorded shove (`du_a`, two duels of player 21, started from the original's state in the frame before each): the duel begins in the same frame with the same step and ends in the same frame, both times.
   The first has another number of the same leaning clip (3841 for 3843; the draw differs). In the second his first step was 5.1 cm longer than the original's: he is set back by the contact (above; found on 29 December). What the comparison corrected:
@@ -116,10 +119,14 @@ Behavioural or left out:
 | `lets` | whether a kick lets go of him for a duel (0x140724820) | 1,500 | 0 |
 | `begin` | with which step and movement | 1,698 (seeds 81 and 82) | 0 |
 | `move` | the movement of a step | 700 | 0 |
-| `run` | a frame of a running duel | 1,500 | 0 |
+| `run` | a frame of a running duel | 1,500 (31 December: 6,000 with the reaction time) | 0 |
+| `hands` | where his hands go on the opponent he leans on (0x1406FBE30) | 1,500, of 2,762 hands 556 stay on him | 0 |
 
 `begin` compares only the pairs in which somebody begins a duel: 40,000 tries gave those 1,698. The messages of the commits cf345523 and 2b4bbed3 name 3,000 and 1,200, which are tries; compared were 128 and 60.
 The larger number found one fault: a ball that falls straight down. For the present frame the original measures the ball's speed in space, for later frames over the ground (0x140A57650).
+
+**The hands (31 December, `duel_hands.h`).** Who leans on an opponent lays each hand on the nearest of seven places on his trunk that it can reach from the collar bone (0.6 m) and that lies in front of him on that side; it moves there at 3 km/h at most and is let go within 0.3 s. It is seen,
+and it counts: an opponent's hands are among the points by which a leaning player decides whether he goes on. **Who leans on the owner of the ball** for more than two to four seconds, by the strength of both, brings him out of balance far more easily (the counter 0x140781440; the judge had the rule, the counter was missing).
 
 **Out of which action (29 December).** Standing, running and looking at the ball: always. Out of a dribble or a trap: when the movement lets go of him, unless he comes from a duel or takes a ball that comes from behind and his touch is still to come; or with a ball that
 lies still at his feet while he shields it. Out of a tackle, a kick or a trap: when it lets go of him and an opponent leans on him. Everybody else only out of the two clips that push an opponent aside. The port let a dodge lead into a duel and a tackle or kick never;
@@ -235,7 +242,7 @@ Who presses, runs at an opponent with the stick, or waits with an order to kick 
 
 - **Beside the original in running frames:** in three recorded scenes (`cx_a`, `pt_a`, `pt_b`) a player who presses tackles by himself. The port's begins in the same frame each time (95, 18 and 51 of the recordings) with the same movement, and is not more than 0.5 cm from the recorded place until the end of
   the scene. In a fourth scene (`pt_c`, two players side by side after the ball) neither tackles; both are equal in all 98 frames, random numbers included.
-- **The dribbler who has lost the ball** then shows the reaction (action 20) in the original. The port lets him go on at once.
+- **The dribbler who has lost the ball** then needs a moment: see "Surprised".
 - **What a player knows of himself is one frame old,** as for everybody else: work, target and pace that these rules ask for are those of the last frame. Tackle, block, duel and the way of moving now do the same; no recorded scene changed by it.
 - **Not there:** the slide that nobody orders (0x140971BA0; the computer's players, slice D); the hardest pressing of a team, which makes a destroyer bolder still (slice D); a player with a booking, who is never bold (slice E).
 
@@ -361,7 +368,7 @@ The movements themselves are those of C3; new are the try without doing it, and 
 | what a decision asks of the body, frame by frame: he begins with it, looks again while he waits, gives up | 0x1409D58B0 (catch), 0x1409D69F0 (punch), 0x1440ECF40 (parry), 0x1409D8BD0 (tackle), 0x1440F68E0 (scoops out), 0x1409D98F0 (snaps under) | `save_request.cpp` |
 | the frame decision: a save, a run for a save, coming out, getting ready for a shot | 0x142104C90 with 0x140509E10, 0x140590AE0, 0x140509D30 | `keeper_mind.cpp` |
 | in which frames he thinks, and what he goes on with | 0x140928710, 0x14092A340 with 0x14092C9F0, 0x1409F5260, 0x140509E50 | `keeper_work.cpp` |
-| how long he needs to answer to a touch of the ball | 0x140502190 with 0x1404FDD20, 0x140502A3D, 0x140503430 | `keeper_reaction.cpp` |
+| how long he needs to answer to a touch of the ball (a rule for everybody) | 0x140502190 with 0x1404FDD20, 0x140502A3D, 0x140503430 | `reaction_time.cpp` |
 | whether the laws let him use his hands | 0x1404AEB60 with 0x1404C0930, 0x1404C0A40, 0x1404C8D70 | `hands_law.cpp` |
 
 - **Confirmed, rules alone** (`save_check.py trial`, `save_judge_check.py`): 9,000 made-up tries, 0 different; 12,000 made-up looks along a flight (each about 60 to 200 tries), 1 different. He could catch in 1,900 of the looks, parry in 1,000, punch in 220, and somebody else was there first in 5,200.
@@ -374,7 +381,7 @@ The movements themselves are those of C3; new are the try without doing it, and 
   before the goal whose foot meets the ball between a sixth and about half a second later, and the goalkeeper on the line between ball and goal.
 - **Confirmed, when he thinks** (`keeper_work_check.py`): 20,000 made-up frames, 0 different. After a shot he thinks in every frame, in quiet play in every tenth. While his reaction time runs he only waits; what he does at once anyway (blocks, sees the ball off) he may begin.
   The check first gave the port the exact angle from the ball to him, but the game's own arctangent is up to 0.06 degrees off; one frame in 1,500 fell on the other side of a limit because of it. It now asks the game for the angle.
-- **Confirmed, his reaction time** (`keeper_reaction_check.py`): 24,000 made-up frames, 0 different. A shot costs a goalkeeper 12 to 16 sixtieths of a second by one of his abilities (number 22 of the list; which it is is not established), two more when it dips before him. A pass or a
+- **Confirmed, his reaction time** (`reaction_time_check.py`, all eleven of a side at once): 33,000 made-up player frames, 0 different. A shot costs a goalkeeper 12 to 16 sixtieths of a second by one of his abilities (number 22 of the list; which it is is not established), two more when it dips before him. A pass or a
   deflection more than 8 m away costs half of that; a pass more than 20 m away nothing as a rule. An opponent's dribbling costs him time only within 5 to 7 m, and most when the ball changes its direction. Low levels of the computer add up to a fifth of a second.
 - **Confirmed, his hands** (`hands_law_check.py`): 10,000 made-up situations, 0 different. Seen from the last eight touches: deflections off feet and legs do not count, one off another part of a team-mate gives him his hands back.
 - **A kind of touch had the wrong name:** 5 is a shot, not a deflection. It is the number of the shot's kick record too. No rule changed.
@@ -609,6 +616,9 @@ The slider's leg brings the man with the ball down; so does a tackler's, and run
 - **Legs do not push each other away.** In the original a leg that meets another is held off by the ragdoll: the left foot of a man brought down stays 12 to 13 cm from the shin of the slider for
   20 frames, which is twice the radius of the two capsules, while the port's follows the clip and is up to 35 cm lower. **Confirmed** by measurement in scene d. It shows, and it can change the depth
   of a later contact of the same leg; the first contact is not touched by it. Not ported (register, ME-C4).
+- **Nor do arms.** The same ragdoll holds an arm off the man it meets. **Confirmed** by an experiment in the emulator (31 December): in a recorded duel the owner's right hand leaves its clip by
+  17 cm in one frame, and with the ragdoll's pass over the pose (0x141B2EEA0) switched off it does not. The man who leans on him lets go when the owner's hands
+  or feet are out of his reach, so a duel can end earlier than in the original: by 7 frames in that recording. With the ragdoll off the original lets go in the same frame as the port. A physics solver for rigid bodies would be needed; the gain is small, so it stays open.
 - **Not there:** only three players at a time have the finer body in the original, the others meet with shins 7.5 cm thick (`shortcut:`, matters in a crowd); chests and shoulders of two finer
   bodies; that the radius might follow the size of the body (both players of the scenes are of normal size).
 
@@ -682,6 +692,38 @@ The same action has three more occasions, for which he looks before he looks at 
   stagger. Read, and with it corrected: the port had let him do all of it, except the tackle after a penalty.
 - **Shown to the others:** somebody who leans in the net does not count as a man in the ball's way. The port had taken this mark for a player who lies on the ground.
 - **Not there:** the last shooter of a shoot-out, who counts like the taker of a penalty (slice E).
+
+## Surprised (31 December)
+
+**Everybody has a reaction time.** After each touch of the ball the original gives every player a number of frames in which he does not answer yet, by what happened, how near he is, whether it was his own side, his ability, and for the computer's players and a user's team mates by their level.
+The port had this for goalkeepers only; now it is one rule for all 22 (`reaction_time.h`). It is worked out in one frame and read in the next. In three recorded matches of 78 frames it equals the game's memory for all players; no touch falls into those frames, so only the counting down was seen there.
+
+**What it does to a player who is near:** while the time runs and he is taken by surprise he stumbles on, turns after the ball, or stands and looks (action 20; `surprise_choice.h`, `player_frame_surprise.h`).
+
+| Kind | When | Original |
+|---|---|---|
+| 1, has just lost the ball | he had it until now, somebody else's touch has really changed its way (the ball's velocity before and after the touch decides: more than 6 km/h), and he did not give it away himself | 0x140784DF0 |
+| 2, lobbed | an opponent lifts the ball over him | 0x140A0B5B0 with the choice of the movement |
+| 3, through his legs | an opponent within reach plays it between his feet | the same |
+
+- **When not:** while he makes for a dodge, more than 10 m from the ball, or while his own side has it, unless he is the one who lost it. It comes after the block and before the duel.
+- **How it ends:** when the movement is over; earlier when a mate has kicked the ball, or when the reaction time has run out and the movement can be left. Meanwhile he takes more room (30 cm around the axis of the body instead of 25), so an opponent who runs into him pushes him further.
+- **Checked, rules and movement:** 10,000 made-up situations beside the original's functions: kind, row, column, clip, side and random numbers equal, but for one where the check itself had rounded an angle (corrected in the check). All rows and kinds came up.
+- **Checked, together:** three recordings of a player who presses a dribbler (`contact_follow.py`, two players each). One has the same movements throughout; one until frame 83, with both players within 1 cm of the original; one until frame 104, when the ball is
+  29 cm away because it left the tackler 0.05 cm differently and bounced a frame later. The replay starts in the middle of the tackler's stride, 1.5 cm off, and that is where this comes from.
+- **Faults that these recordings showed in older parts.** A player who leaves a tackle, a duel or a dodge takes the class of his speed with him into his next steps; the port used the wrong rule for the tackle and an old value for duel and dodge, and so the tackler began his run with another movement.
+  And a player's room in a contact did not know what he is about: going for the ball, being surprised, or being pushed by somebody who is, all give 30 cm. The depth of a contact was up to 17 cm off because of it, now it is within 0.5 cm in these scenes.
+  Who notices a contact is decided by the upward part of the push, and how fast two players close in on each other by the steps they are about to make; the check had only had players who stood. A player close to others, whose body the match follows in more detail, takes more room (37.5 cm, 27.5 when he covers
+  somebody) and measures the depth of a hit by his joints; the check had left out just those players. All of it is now compared with moving players too: judge and reach 0 of 5,000 different, room 0 of 176.
+- **Not there:** the ways this action ends for a player whom a scene leads (slice E).
+
+**The ball rolls into his own goal.** A player who has the ball kicks it away without being asked when it will cross his own goal line between the posts within 0.6 s: not in the frame of a touch, not right after a pass of his own side, not while his goalkeeper claims it or his reaction time runs
+(0x14097A330; `saves_own_goal` in `clearance_way.h`). Where to is the goalkeeper's rule for clearing. Checked with 3,000 made-up situations beside the original: 0 different, 172 of them kicked off the line.
+
+**The rest of the list of what a player does without being asked** (0x14263EC60) was read for its conditions: entries 12, 15 and 16 need a restart, 13 and 14 an order of the team's plan with action 44 before. They belong to slice E.
+
+**Three older rules read the reaction time too** and got a fixed 0 before: a player who waits for the ball gets out of the way of a slow opponent who is about to run into him before he has taken in what happened to the ball (0x140737710; 6,000 cases, 0 different); who leans on an opponent in a duel stays with him while the time runs, touched
+or not (0x14077B1F0; 6,000 cases, 0 different); and who has thrown himself into the way of a kick and missed does not begin his next movement before (0x14072A210; read, not compared on its own).
 
 ## Into the way of a kick: the block
 
@@ -974,7 +1016,8 @@ Measured by following the calls of his classes in the program, each function onc
 
 156,000 instructions of the original are ported against 120,400 estimated on 29 December (the table below); about 20,000 are open. In the 43 hours since that estimate the time went into reading (13.3 h), checking (13.5), writing (7.2), building and
 committing (4.0) and taking up the thread again (4.8). Done: the ball that hits a player, the choice of a save, the seven steps with landing and second save, the goalkeeper's own steps, what he does before a shot and after a catch, throw, punt and drop, his decisions in open play.
-Open, in this order: penalties (criterion C-10 names them, so they count to this slice), a tackle out of pressing, the remaining dodges and the way round a man, then demonstration, planted faults, stored rows and the full pass.
+Done since (31 December): penalties (criterion C-10 names them, so they count to this slice), the tackle a pressing player makes by himself, the remaining dodges and the way round a man, everybody's reaction time and the surprised player, the clearance off the own line.
+Open, in this order: demonstration, planted faults, stored rows and the full pass.
 
 ## What is left of slice C (29 December, at the pace measured so far)
 

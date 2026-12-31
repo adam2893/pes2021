@@ -471,6 +471,22 @@ bool may_kick_out_of_dribble(DribbleStep step, const anim::AnimationData& animat
   }
 }
 
+bool may_duel_out_of_dribble(DribbleStep step, const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float rate) {
+  if (step != DribbleStep::stopping_ball) return may_kick_out_of_dribble(step, animation, clip, clip_frames, rate);
+  const auto cancels = animation.info.cancels.of(clip);
+  const int32_t leave = anim::match_frames(cancels.empty() ? animation.info.ends.at(clip).blend_out : cancels.back().frame, 1.0f, rate);
+  return clip_frames >= leave && leave > 0;
+}
+
+bool may_be_surprised_in_dribble(DribbleStep step, const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float rate) {
+  if (!may_kick_out_of_dribble(step, animation, clip, clip_frames, rate)) return false;
+  const bool steps = one_of(static_cast<int32_t>(step), {static_cast<int32_t>(DribbleStep::first_step), static_cast<int32_t>(DribbleStep::stepping), static_cast<int32_t>(DribbleStep::changed_step),
+                                                         static_cast<int32_t>(DribbleStep::faster_step), 12, 20, 21, 24});
+  const auto cancels = animation.info.cancels.of(clip);
+  const int32_t leave = anim::match_frames(cancels.empty() ? animation.info.ends.at(clip).blend_out : cancels.back().frame, 1.0f, rate);
+  return !steps || clip_frames < frames_of(14, rate) || (clip_frames >= leave && leave > 0);
+}
+
 bool may_dodge_out_of_dribble(const DribbleMemory& d, const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float rate) {
   const bool steps = one_of(static_cast<int32_t>(d.step), {static_cast<int32_t>(DribbleStep::first_step), static_cast<int32_t>(DribbleStep::stepping), static_cast<int32_t>(DribbleStep::changed_step),
                                                            static_cast<int32_t>(DribbleStep::faster_step), 12, 20, 21, 24});

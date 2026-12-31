@@ -78,6 +78,11 @@ bool Run::may_touch() const {
 }
 
 bool Run::leaner_lets_go() const {                   // 0x14077B1F0
+  if (now.reaction > 0) {                            // he has not seen yet what happened to the ball: stays with the nearest one, touched or not
+    if (s.other.player > 21) return false;
+    const Vec3 at = seen(s.other.place - own.place, own.facing);
+    return std::fabs(at.x) > 1.5f || at.z < -0.1f || at.z > 1.5f;
+  }
   const DuelBody& him = now.touched;
   if (!own.in_contact || !now.in_play || him.player > 21) return true;
   const float way = direction(own.place, s.wanted);

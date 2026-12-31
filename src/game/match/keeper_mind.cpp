@@ -175,13 +175,11 @@ class Mind {
 }  // namespace
 
 bool marked_to_dip(const KeeperMindView& v) { return v.touch.kind == kShot && (v.touch.marks >> 12 & 1) != 0 && v.asks.board.ball.bounces.frames[0] != 0; }
-bool shot_dips(const KeeperMindView& v) {
-  const MatchBoard& b = v.asks.board;
-  const BoardPlayer& he = b.players.at(static_cast<size_t>(v.asks.player));
-  if (v.touch.kind != kShot) return false;
-  if (marked_to_dip(v)) return true;
+bool shot_dips(const KeeperMindView& v) { return v.touch.kind == kShot && (marked_to_dip(v) || dips_before(v.asks.board, v.asks.player, v.touch.place)); }
+bool dips_before(const MatchBoard& b, int32_t player, const Vec3& from) {
+  const BoardPlayer& he = b.players.at(static_cast<size_t>(player));
   // One from above his waist that comes down a metre or two before him.
-  if (v.touch.place.y < 1.0f || level_squared(he.place, v.touch.place) > 100.0f || kmh_from(length(b.ball.step(0, b.rate)), b.rate) < 30.0f) return false;
+  if (from.y < 1.0f || level_squared(he.place, from) > 100.0f || kmh_from(length(b.ball.step(0, b.rate)), b.rate) < 30.0f) return false;
   for (int32_t n = 0; n < BallPath::kPoints; ++n) {
     const Vec3& at = b.ball.point(n).position;
     if (!(at.y < 0.11868593f)) continue;

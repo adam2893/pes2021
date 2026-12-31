@@ -35,7 +35,6 @@ struct KeeperPlay {
   KeeperMemory mind;
   KeeperDecision decision;
   SaveWork saving;
-  int32_t reaction = 0;                      // match frames before he may react
   int32_t task = static_cast<int32_t>(KeeperTask::keeps_place);   // his work, and for how many frames it has been the same
   int32_t task_frames = 0;
   int32_t task_before = static_cast<int32_t>(KeeperTask::keeps_place);   // the other work before it
@@ -60,6 +59,6 @@ struct KeeperPlay {
   MatchRandom decides;                       // the random numbers of his decisions
 };
 static_assert(sizeof(KeeperMemory) == sizeof(SavingRun) + 6 * sizeof(int32_t) && sizeof(KeeperDecision) == 13 * sizeof(int32_t) + sizeof(Vec3) && sizeof(SaveWork) == 6 * sizeof(int32_t) + sizeof(float) + sizeof(Vec3));
-static_assert(sizeof(KeeperPlay) == sizeof(PenaltyGuess) + sizeof(HandsAllowed) + sizeof(KeeperMemory) + sizeof(KeeperDecision) + sizeof(SaveWork) + 15 * sizeof(int32_t) + sizeof(KeptKick) + sizeof(HandsAsked) + sizeof(MoveOrder) + sizeof(PlaceMemory) + sizeof(ReadyMemory) + sizeof(KeeperPressMemory) + sizeof(WayPlan) + sizeof(Vec3) + sizeof(MatchRandom));
+static_assert(sizeof(KeeperPlay) == sizeof(PenaltyGuess) + sizeof(HandsAllowed) + sizeof(KeeperMemory) + sizeof(KeeperDecision) + sizeof(SaveWork) + 14 * sizeof(int32_t) + sizeof(KeptKick) + sizeof(HandsAsked) + sizeof(MoveOrder) + sizeof(PlaceMemory) + sizeof(ReadyMemory) + sizeof(KeeperPressMemory) + sizeof(WayPlan) + sizeof(Vec3) + sizeof(MatchRandom));
 
 }  // namespace pes::match

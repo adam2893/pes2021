@@ -80,6 +80,7 @@ struct PlayerTraits {
   uint8_t aggression = 40;      // ability 31
   bool destroyer = false;       // a playing style of his data (name probable): he goes into tackles that others leave
   uint8_t balance = 40;         // ability 41 (name from its use, probable)
+  uint8_t awareness = 40;       // ability 20 (name from its use, probable: the same for his side's ball)
   uint8_t reaction = 40;        // ability 21 (name from its use; probably his defensive awareness)
   KeeperAbilities keeping;
   int32_t skill_controls = -1;  // SkillView::controls

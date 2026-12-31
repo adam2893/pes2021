@@ -96,11 +96,12 @@ void BlockFrame::begin() {
   move_body(body_, motion_, asked_, false, performer_);
 }
 
-// At the first point where the clip can be left after its touch. At some points the clip has for it he goes on in steps, unless somebody has the ball or play is stopped.
+// At the first point where the clip can be left after its touch; when he has missed the ball, not before he may answer to its last touch. At some points the clip has for it he goes on in steps, unless somebody has the ball or play is stopped.
 bool BlockFrame::leaves_now() {
   const anim::MotionInfo& info = setting_.animation.info;
   const int32_t clip = motion_.clip, now = s_.clip_frames, over = frame_of(info.ends.at(clip).blend_out);
   if (now >= over) return true;
+  if (action_.block.met == 0 && state_.reactions.published[static_cast<size_t>(s_.player)] != 0) return false;
   if (s_.match.phase == 2 || s_.match.ball_dead) return false;
   const auto cancels = info.cancels.of(clip);
   int32_t leaves = over;
@@ -132,6 +133,7 @@ void BlockFrame::slide_on() {
 
 void BlockFrame::play(std::optional<int32_t>& next) {
   const float seconds = seconds_played(body_, motion_.clip, performer_);
+  if (s_.match.touch_player == s_.player) action_.block.met = true;
   if (action_.block.step == 2) {
     const StepOn steps{s_, motion_, order_.move, seconds, body_.now.speed, traits_.help.by_user};
     if (const StepOn::End over = steps.go_on(asked_); over.now) next = kMoves, action_.speed_class = over.speed_class.value_or(speed_class_ahead(motion_, s_.match.rate));

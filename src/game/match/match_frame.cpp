@@ -10,6 +10,7 @@ void begin_frame(MatchState& state) {
   ++state.frame;
   state.ball_path.publish();
   state.ball_report.publish();
+  state.reactions.publish();
   state.kicks.fill({});
   state.ball.resting = state.held_ball.held;  // as the last frame left it (0x1408724A0), before the players say more
 }

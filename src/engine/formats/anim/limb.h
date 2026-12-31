@@ -18,5 +18,8 @@ void lead_foot(Pose& pose, const Skeleton& skeleton, bool left, const Point& tar
 void lead_hand(Pose& pose, const Skeleton& skeleton, bool left, const Point& target, float share);
 // Turns the pelvis to the left (above 0) or right while both ankles stay where they are. The knee of the side that he turns to goes along.
 void turn_pelvis(Pose& pose, const Skeleton& skeleton, float radians);
+// He leans sideways: the pelvis with everything above it, a little lower the farther he leans. The leg he leans away from stays a bit upright, and its foot does not go into the ground.
+// Source: 0x141B29550 (HumanSlantIk); its numbers are the same in all 22 layers of a running match.
+void lean(Pose& pose, const Skeleton& skeleton, float degrees);
 
 }  // namespace pes::anim

@@ -45,12 +45,18 @@ class Bodies:
         self.rate = 54.0                         # frames a second, of every image so far
         self.owner, self.near = 255, [255, 255]
         self.board = OutdatedBoard(m)
+        self.scratch = m.synthetic('a run', 64); m.define(self.scratch, bytes(64), 'made up', 'made up')
 
     def put(self, at: int, kind: str, *values) -> None: self.m.write(at, struct.pack('<' + kind, *values))
 
     def ball(self, among: list[int]) -> None:
         self.owner, self.near = self.r.choice((among[0], among[1], 255, 255)), [self.r.choice((*among[:2], 255, 255, 255)) for _ in 'ab']
         self.put(self.holder, 'i', self.owner), [self.put(team + 120, 'i', near) for team, near in zip(self.teams, self.near)]
+
+    def run(self, his: int) -> tuple:
+        """The step he is about to make by his gait, less the push of the frame before."""
+        self.m.call(0x140A6C8F0, his, self.scratch)
+        return struct.unpack('<3f', self.m.read(self.scratch, 12))
 
     def body(self, p: int, facing: float, copy: int = 0) -> bytes:
         """copy: the player object's own copy of his data"""
@@ -214,7 +220,7 @@ def record(library: str, exe: str, image: str, crt: str, count: str, seed: str, 
     return compare(library, 'record', [frames], '<3i' + 8 * TOUCH, '<4i7f', store)
 
 
-SIDE, MEETING, NOTICED = '24i3f3f3f3f', '5if3fi4f2f', '<f2i3f2fi'
+SIDE, MEETING, NOTICED = '24i3f3f3f3f', '5if3fi4f2fi', '<f2i3f2fi'
 JOINTS = (0, 3, 6, 10)
 
 
@@ -279,20 +285,19 @@ def judge(library: str, exe: str, image: str, crt: str, count: str, seed: str, s
                      form=pick((0, 1, 2)), by=pick((a, b, 255)), side=pick((0, 1, 2, 2, 2)), work=pick((0, 5, 17, 17)), strength=r.randint(40, 99), reaches=r.random() < 0.35, lunges=r.random() < 0.12, let_go=r.random() < 0.3, held=r.random() < 0.05)
             marks = dict(air=r.random() < 0.25, mixing=r.random() < 0.5)
             heading, kmh, head = f32((facing + pick((0, 180, 90, 0)) + r.uniform(-60, 60)) % 360), f32(r.uniform(0, 30)), f32(r.uniform(1.0, 2.6))
-            step, shift, moved = [f32(r.uniform(-0.12, 0.12)) for _ in 'xz'], [f32(r.uniform(-0.05, 0.05)) for _ in 'xz'], r.random() < 0.5
+            step, shift, moved = [f32(r.uniform(-0.12, 0.12)) for _ in 'xz'], [f32(r.uniform(-0.05, 0.05)), pick((0.0, f32(r.uniform(0, 0.02)))), f32(r.uniform(-0.05, 0.05))], r.random() < 0.5
             aim = tuple(f32(v + r.uniform(-2, 2)) for v in place)
             put(act + 1, 'B', kind), put(act + 5, 'B', n['limb']), put(act + 8, 'Q', n['reaches'] << 15 | n['lunges'] << 16 | n['let_go'] << 9 | n['held'] << 20), put(act + 24, 'H', clip), put(act + 26, 'H', frame), put(act + 28, 'H', touch)
             put(act + 42, 'B', n['form']), put(act + 47, 'B', n['duel']), put(act + 61, 'B', n['by']), put(act + 68, 'B', n['phase']), put(act + 100, '3f', *aim), put(act + 200, 'f', head), put(live + 0x70 + 40, 'B', n['strength'])
             put(object_ + 2761, 'B', kind), put(object_ + 2763, 'B', n['before']), put(object_ + 2784, 'H', clip), put(object_ + 1184, 'i', 2 if marks['air'] else 0), put(object_ + 8, '3f', *place), put(object_ + 32, 'f', heading)
-            put(his + 1364, 'f', heading), put(his + 1372, '3f', *place), put(his + 1396, '3f', step[0], 0, step[1]), put(his + 1456, 'i', 0), put(his + 1488, 'i', n['work'])
-            put(his + 1612, '3f', *((shift[0], 0, shift[1]) if moved else (0, 0, 0))), put(his + 1633, 'B', moved)
+            put(his + 1364, 'f', heading), put(his + 1372, '3f', *place), put(his + 1396, '3f', step[0], 0, step[1]), put(his + 1456, 'i', pick((0, 0, 1, 2, 5))), put(his + 1488, 'i', n['work'])
+            put(his + 1612, '3f', *(shift if moved else (0, 0, 0))), put(his + 1633, 'B', moved)
             keeper = bool(m.read(m.pointer(bodies.registry + 624) + 5960 + p, 1)[0]) and p % 11 == next((q for q in range(11) if m.read(m.pointer(bodies.registry + 624) + 5960 + 11 * (p // 11) + q, 1)[0]
                                                                                                     and m.read(bodies.teams[p // 11] + 19456 + 4 * q, 4) == bytes(4)), 255)
             if p == a: made.update(frame=frame, mixing=marks['mixing'], side=n['side'], speed=kmh)
             strength = integer(m.call(ABILITY, object_, 40)) if p == a else n['strength']
-            run = [s - t * moved for s, t in zip(step, shift)]
             sides.append(struct.pack('<' + SIDE, *(n[k] for k in ('action', 'before', 'clip', 'frame', 'touch', 'last', 'jump', 'lands', 'limb', 'phase', 'duel', 'form', 'by', 'side', 'work')), strength, n['reaches'], n['lunges'], n['let_go'], n['held'],
-                                     marks['air'], marks['mixing'], keeper, bodies.owner == p, heading, kmh, head, *place, f32(run[0]), 0, f32(run[1]), *aim))
+                                     marks['air'], marks['mixing'], keeper, bodies.owner == p, heading, kmh, head, *place, *bodies.run(his), *aim))
         his, object_ = m.pointer(bodies.registry + 40 * 0xBF + 40 * a), m.pointer(m.pointer(PLAYERS + 8 * a) + 2008)
         size = struct.unpack('<f', m.read(object_ + 15128, 4))[0]
         own_part, other_part = pick((7, 7, 7, 1, 2, 3, 4, 5, 6, 10, 12, 13, 16, 17)), pick((7, 7, 7, 1, 2, 3, 4, 5, 6, 10, 12, 13, 16, 17))
@@ -307,7 +312,8 @@ def judge(library: str, exe: str, image: str, crt: str, count: str, seed: str, s
         for i in range(4):
             done = m.call(0x140842BE0, object_, his + 1552, i)
             bent.append(struct.unpack('<f', struct.pack('<I', done.xmm0 & 0xFFFFFFFF))[0])
-        ways = [f32(r.uniform(0, 360)) for _ in 'ab']
+        ways, fine = [f32(r.uniform(0, 360)) for _ in 'ab'], [pick((0.0, 0.0, 1.0, f32(r.random()))) for _ in 'ab']
+        for p, v in zip((a, b), fine): put(m.pointer(bodies.shared + 184) + 4 * p, 'f', v)
         table = m.pointer(bodies.shared + 24) + 0x228D4 + 0x16A8
         put(table + 88 * a + 4 * b, 'f', ways[0]), put(table + 88 * b + 4 * a, 'f', ways[1])
         foot = lambda j: made['joints'][j]
@@ -322,7 +328,7 @@ def judge(library: str, exe: str, image: str, crt: str, count: str, seed: str, s
         put(his + 1568, 'B', 1), put(his + 1596, 'f', depth)
         done = m.call(JUDGE, object_, b)
         result = integer(done)
-        given = b''.join(sides) + struct.pack('<' + MEETING, b, own_part, other_part, *shins, depth, *hit_at, pushed, *bent, *ways) + struct.pack('<16f', size, foot(10)[1], foot(0)[1], *foot(3)[1:], *foot(6)[1:], *(f32(size * v) for v in STANDING))
+        given = b''.join(sides) + struct.pack('<' + MEETING, b, own_part, other_part, *shins, depth, *hit_at, pushed, *bent, *ways, fine[0] <= 0 and fine[1] < 1) + struct.pack('<16f', size, foot(10)[1], foot(0)[1], *foot(3)[1:], *foot(6)[1:], *(f32(size * v) for v in STANDING))
         given += struct.pack('<2f', foot(3)[0], foot(6)[0]) + struct.pack('<f', bodies.rate)
         frames.append((given, struct.pack('<i', result)))
         seen[result] += 1
@@ -376,10 +382,9 @@ def reach(library: str, exe: str, image: str, crt: str, count: str, seed: str, s
             moves, shift, moved = [f32(math.sin(go) * size), f32(math.cos(go) * size)], [f32(r.uniform(-0.02, 0.02)) for _ in 'xz'], r.random() < 0.3
             put(act + 1, 'B', n['action']), put(act + 24, 'H', n['clip']), put(act + 26, 'H', n['frame']), put(act + 28, 'H', n['touch']), put(act + 68, 'B', n['phase']), put(live + 0x70 + 40, 'B', n['strength'])
             put(object_ + 2761, 'B', n['action']), put(object_ + 2784, 'H', n['clip']), put(object_ + 8, '3f', *place), put(object_ + 32, 'f', heading), put(his + 1364, 'f', heading), put(his + 1372, '3f', *place)
-            put(his + 1396, '3f', moves[0], 0, moves[1]), put(his + 1456, 'i', 0), put(his + 1612, '3f', *((shift[0], 0, shift[1]) if moved else (0, 0, 0))), put(his + 1633, 'B', moved)
+            put(his + 1396, '3f', moves[0], 0, moves[1]), put(his + 1456, 'i', pick((0, 0, 1, 2, 5))), put(his + 1612, '3f', *((shift[0], 0, shift[1]) if moved else (0, 0, 0))), put(his + 1633, 'B', moved)
             if p == a: step, object_a, n['strength'] = (moves[0], 0, moves[1]), object_, m.call(ABILITY, object_, 40).rax & 0xFF
-            run = [s - t * moved for s, t in zip(moves, shift)]
-            sides.append(struct.pack('<' + SIDE, *(n[k] for k in SIDE_OF), heading, 0, 0, *place, f32(run[0]), 0, f32(run[1]), 0, 0, 0))
+            sides.append(struct.pack('<' + SIDE, *(n[k] for k in SIDE_OF), heading, 0, 0, *place, *bodies.run(his), 0, 0, 0))
             pulls = r.random() < 0.9
             put(act + 8, 'Q', pulls << 28)
         put(m.pointer(bodies.shared + 24) + 0x22E4C + 200 * a + (88 if a < 11 else 0), 'i', b)
@@ -842,16 +847,15 @@ def stances(library: str, exe: str, crt: str, store: str, count: str, *images: s
             if p > 21: return
             registry, shared = m.pointer(REGISTRY), m.pointer(m.pointer(PLAYERS + 8 * p) + 2016)
             his, info, touch = m.pointer(registry + 40 * 0xBF + 40 * p), m.pointer(registry + 624), m.pointer(shared + 224) + 1574552
-            if flt(m.pointer(shared + 184) + 4 * p) <= 0: return    # without a body
             half_line, half_area = flt(m.pointer(registry + 10920)), flt(m.pointer(registry + 10920) + 20)
             wrestles = lambda state: byte(state + 1) == 20 or byte(state + 1) == 21 and 5 <= byte(state + 57) <= 10
             state, by = (lambda q: m.pointer(registry + 6600 + 40 * q)), i32(his + 1552)
             team = m.pointer(registry + 40 * (161 + p // 11))
             keeper = next((q for q in range(11) if byte(info + 5960 + 11 * (p // 11) + q) and not i32(team + 19456 + 4 * q)), 255)
             given = (byte(a + 2761), struct.unpack('<h', m.read(a + 2786, 2))[0], now['last'], now['jump'], now['lands'], byte(a + 10263), i32(info + 4504) - i32(touch + 16), i32(his + 1488), i32(info + 4460), now['by'] == p,
-                     now.get('kind', 0) == 15, i32(m.pointer(shared + 24) + 155676) == p, bool(i32(a + 9312) & 0x800), keeper == p % 11, (1 if p < 11 else -1) * flt(a + 8) > half_line and abs(flt(a + 16)) < half_area,
-                     bool(i32(a + 9312) & 0x60), wrestles(state(p)), bool(byte(his + 1633)) and by < 22 and by >= 0 and wrestles(state(by)), byte(a + 2828), byte(a + 10215) in (3, 4, 8, 9), now['before'], 54.0)
-            frames.append((struct.pack('<20i2f', *given), struct.pack('<if', byte(a + 2823), flt(a + 2852))))
+                     now.get('kind', 0) == 15, i32(m.pointer(shared + 24) + 155676) == p, bool(i32(a + 9312) & 0x800), keeper == p % 11, (1 if p < 11 else -1) * flt(a + 8) < -half_line and abs(flt(a + 16)) < half_area,
+                     bool(i32(a + 9312) & 0x60), wrestles(state(p)), bool(byte(his + 1633)) and by < 22 and by >= 0 and wrestles(state(by)), byte(a + 2828), byte(a + 10215) in (3, 4, 8, 9), flt(m.pointer(shared + 184) + 4 * p) <= 0, byte(a + 10161) in (6, 7, 16), now['before'], 54.0)
+            frames.append((struct.pack('<22i2f', *given), struct.pack('<if', byte(a + 2823), flt(a + 2852))))
             seen[byte(a + 2823), round(flt(a + 2852), 3)] += 1
         m.on(STANCE, begins), m.on(0x1406F7E0E, ends)
         for at, name in ((0x1406F777F, 'last'), (0x1406F7853, 'last'), (0x1406F7943, 'by'), (0x1406F7CF9, 'jump'), (0x1406F7D1E, 'lands')): m.on(at, lambda e, name=name: now.update({name: eax(e)}))
@@ -863,7 +867,7 @@ def stances(library: str, exe: str, crt: str, store: str, count: str, *images: s
             if (end := m.frame()) != 'returned': sys.exit(f'{image}: {end}')
         sequences.append(frames)
     print(dict(sorted(seen.items())))
-    return compare(library, 'stances', sequences, '<20i2f', '<if', None if store == '-' else store)
+    return compare(library, 'stances', sequences, '<22i2f', '<if', None if store == '-' else store)
 
 
 if __name__ == '__main__':

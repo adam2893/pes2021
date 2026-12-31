@@ -2,7 +2,7 @@
 // Source: PES2021.exe 1.01.00, the action 0x140A08EA0 (whether), 0x14072A180 (out of which actions), 0x14072C200 with 0x14072AEC0 and 0x14072A890 (begins), 0x14072A210 with 0x140728100
 // (a frame), 0x140729750 (gives way).
 // fidelity: the choice as block_choice.h says; the rest is behavioural, compared with a recorded block (docs/me/slice-c.md). Not ported: a player who may not leave his movement (a mark of the
-// action object that no recording sets), and what a team thinks about its reactions (a counter that is 0 in every recording).
+// action object that no recording sets).
 #pragma once
 
 #include <array>

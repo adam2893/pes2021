@@ -84,6 +84,7 @@ add_library(pes_game STATIC
   src/game/match/player_frame_tackle.cpp
   src/game/match/player_frame_slide.cpp
   src/game/match/player_frame_dodge.cpp
+  src/game/match/player_frame_surprise.cpp
   src/game/match/player_frame_keeper.cpp
   src/game/match/player_frame_block.cpp
   src/game/match/player_frame_duel.cpp
@@ -129,7 +130,7 @@ add_library(pes_game STATIC
   src/game/match/keeper_mind.cpp
   src/game/match/keeper_play.cpp
   src/game/match/match_board.cpp
-  src/game/match/keeper_reaction.cpp
+  src/game/match/reaction_time.cpp
   src/game/match/ease_off.cpp
   src/game/match/keeper_penalty.cpp
   src/game/match/keeper_place.cpp
@@ -181,9 +182,11 @@ add_library(pes_game STATIC
   src/game/match/tackle_choice.cpp
   src/game/match/arm_reach.cpp
   src/game/match/duel_move.cpp
+  src/game/match/duel_hands.cpp
   src/game/match/duel_run.cpp
   src/game/match/dodge_aside.cpp
   src/game/match/dodge_choice.cpp
+  src/game/match/surprise_choice.cpp
   src/game/match/duel_start.cpp
   src/game/match/foot_lead.cpp
   src/game/match/limb_lead.cpp

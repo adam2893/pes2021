@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "match/pitch_lines.h"
 #include "match/player_move_rules.h"
 
 namespace pes::match {
@@ -174,6 +175,20 @@ float clearance_way(const ClearanceView& view) {
   const Ways ways(view);
   const float best = ways.best();
   return best >= 0.0f ? best : ways.without_choice();
+}
+
+bool saves_own_goal(const OwnGoalView& v) {
+  constexpr int32_t kWaits = 17;   // his task
+  const MatchBoard& b = v.board;
+  const BallHistory::Touch& touch = v.last_touch;
+  if (b.frame == touch.frame || (b.owner != v.player && v.expected != v.player) || v.task == kWaits || v.reaction != 0) return false;
+  const bool keeps_goal = v.goalkeeper == v.player;
+  if (v.expected == v.player && (!keeps_goal || v.may_use_hands)) return false;
+  if (!keeps_goal && v.keeper_claims) return false;
+  if (((touch.kind >= 1 && touch.kind <= 3) || touch.kind == 16) && side_of(touch.player) == side_of(v.player)) return false;
+  const float line = -v.pitch.goal.line * v.attack_side, post = v.pitch.goal.half_width;
+  const int32_t soon = static_cast<int32_t>(b.rate) * 30 / 48;
+  return crossing(b.ball.point(0).position, b.ball.point(soon).position, {line, 0, post}, {line, 0, -post}).has_value();
 }
 
 }  // namespace pes::match

@@ -107,4 +107,18 @@ void turn_pelvis(Pose& pose, const Skeleton& skeleton, float radians) {
   }
 }
 
+void lean(Pose& pose, const Skeleton& skeleton, float degrees) {
+  constexpr float kRadians = 0.017453292f, kLegStays = 0.19f, kLowers = 0.13f, kFullLean = 45.0f, kLowestAnkle = 0.10f;
+  if (degrees == 0) return;
+  const bool left = degrees <= 0;
+  pose.turns[kPelvis] = after(about({0, 0, 1}, kRadians * degrees), pose.turns[kPelvis]);
+  Rotation& thigh = pose.turns[left ? kLeftThigh : kRightThigh];
+  thigh = after(about({0, 0, 1}, -kRadians * kLegStays * degrees), thigh);
+  pose.hips.y -= kLowers * std::min(1.0f, degrees * degrees / (kFullLean * kFullLean));
+  Point ankle = leg_of(pose, skeleton, left).tip.at;
+  if (ankle.y >= kLowestAnkle) return;
+  ankle.y = kLowestAnkle;
+  lead_foot(pose, skeleton, left, ankle, {}, 1.0f);
+}
+
 }  // namespace pes::anim

@@ -11,6 +11,7 @@
 #include "match/player_move_rules.h"
 #include "match/possession.h"
 #include "match/reach_time.h"
+#include "match/reaction_time.h"
 #include "match/tackle_choice.h"
 #include "match/trap_rules.h"
 #include "match/way_plan.h"
@@ -59,11 +60,11 @@ class Look final : public BallLook, RunTimes {
     const auto i = static_cast<size_t>(player);
     BallMeetingView v{.board = c.board, .player = player, .holder = state.next_play.holder, .first = state.next_play.first, .goalkeepers = c.match.goalkeepers, .attack_side = {attack_sign(0), attack_sign(11)},
                       .side_has = state.history.side, .plays_next = state.next_play.player, .touch_kind = last.touch_kind, .since = c.since,
-                      .pass_kind = last.touch_kind == kLoftedTouch && state.ball_report.published.kick.aim_kind == kTaskCross ? kHighPass : 0, .receiver = state.ball_report.published.kick.receiver};
+                      .pass_kind = state.history.touches[0].cross ? kHighPass : 0, .receiver = state.ball_report.published.kick.receiver};
     const Vec3 step = mean_step(state.bodies[i], 1);
     v.trap_frames = TrapRules::soonest(around_.runner, c.board.rate), v.tackle_frames = soonest_tackle(step, state.motion[i].facing, c.setting.tackling, c.board.rate);
-    if (const KeeperPlay& keeper = state.keepers[i / 11]; c.match.goalkeepers[i / 11] == player) v.reacts_in = keeper.reaction, v.hands = keeper.hands.handles != 0;
-    v.stop_offset = plan_.stops;
+    if (const KeeperPlay& keeper = state.keepers[i / 11]; c.match.goalkeepers[i / 11] == player) v.hands = keeper.hands.handles != 0;
+    v.stop_offset = plan_.stops, v.reacts_in = state.reactions.published[i];
     for (size_t p = 0; p < v.soon.size(); ++p) v.soon[p] = state.plans[p].soon;
     if (is_player(v.holder)) v.pace = state.actions[static_cast<size_t>(v.holder)].pace, v.has_way = v.pace != 0;
     return v;
@@ -184,6 +185,7 @@ void look_ahead(MatchState& state, std::span<const PlayerTraits, 22> traits, con
   if (match.phase == 1) list_arrivals(state, match, setting, measured);
   name_first_men(state, match, setting);
   expect_next_man(state, match, setting);
+  renew_reactions(state, traits, match, setting);
 }
 
 }  // namespace pes::match

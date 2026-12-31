@@ -5,6 +5,7 @@
 
 #include "anim/animation_data.h"
 #include "match/clip_times.h"
+#include "match/duel_hands.h"
 #include "match/pitch_math.h"
 #include "match/player_contacts.h"
 #include "match/player_frame_stagger.h"
@@ -139,9 +140,36 @@ void DuelFrame::touch_ball(PlayerFrame& out) {
   out.touches = true;
 }
 
+// His hands on the opponent he leans on. In the other steps they go on with what they do until they cannot.
+void DuelFrame::hold_him() {
+  const bool leans = within(duel_.step, 1, 2) || within(duel_.step, 7, 8);
+  if (leans) duel_.holds = situation_.other.player, duel_.hands = {true, true};
+  if (!on_pitch(duel_.holds) || (duel_.hands[0] == 0 && duel_.hands[1] == 0)) return;
+  const auto trunk = [&](int32_t player) {
+    const PlayerMovement& his = state_.motion[static_cast<size_t>(player)];
+    const Stance& stance = state_.bodies[static_cast<size_t>(player)].stance;
+    return HoldingTrunk{his.position + math::turned(stance.belly, his.facing), his.position + math::turned(stance.head, his.facing), his.body_facing};
+  };
+  HoldSituation s{.own = trunk(s_.player), .other = trunk(duel_.holds), .step = mean_step(body_, 1), .rate = s_.match.rate};
+  const auto joints = anim::joints_of(body_.shown.pose, performer_.skeleton());
+  for (const bool left : {true, false}) {
+    HoldSituation::Hand& hand = s.hands[left ? 0 : 1];
+    const anim::Point& collar = joints[left ? anim::kLeftCollar : anim::kRightCollar].at;
+    hand.holds = duel_.hands[left ? 0 : 1] != 0;
+    hand.collar = motion_.position + math::turned(performer_.body * Vec3{collar.x, collar.y, collar.z}, motion_.facing);
+    hand.now = left ? situation_.own.other_hand : situation_.own.hand, hand.led = leans ? hand.now : body_.hands[left ? 0 : 1].target;
+  }
+  const auto led = hold_opponent(s);
+  asked_.hands = HandsOrder{.fade = kHandComesAndGoes, .weights = {1.0f, 1.0f}};
+  for (size_t i = 0; i < led.size(); ++i) {
+    duel_.hands[i] = asked_.hands->leads[i] = led[i].has_value();
+    if (led[i]) asked_.hands->targets[i] = *led[i];
+  }
+}
+
 PlayerFrame DuelFrame::play(std::optional<int32_t>& next) {
   PlayerFrame out;
-  DuelNow now{.touches = duel_.touches, .since_touch = s_.match.frame - s_.match.touch_frame, .touch_kind = s_.match.touch_kind, .play_speed = motion_.play_speed, .in_play = s_.match.phase == 1};
+  DuelNow now{.touches = duel_.touches, .since_touch = s_.match.frame - s_.match.touch_frame, .touch_kind = s_.match.touch_kind, .reaction = state_.reactions.published[static_cast<size_t>(s_.player)], .play_speed = motion_.play_speed, .in_play = s_.match.phase == 1};
   for (size_t i = near_; i-- > 0;)
     if (!on_ground(opponents_[i].player)) now.standing = opponents_[i];
   if (situation_.own.contact != 255) now.touched = body_of(situation_.own.contact);
@@ -151,7 +179,7 @@ PlayerFrame DuelFrame::play(std::optional<int32_t>& next) {
   const DuelOutcome done = run_duel(situation_, now, setting_.animation, state_.random[static_cast<size_t>(s_.player)], led);
   duel_.touches += done.missed;
   if (done.over) {
-    asked_ = {}, asked_.ends_action();
+    asked_ = {}, asked_.ends_action(), asked_.hands = HandsOrder{.fade = kHandComesAndGoes};
     action_.speed_class = end();
     next = s_.match.ball_owner == s_.player ? kDribbles : kMoves;
     move_body(body_, motion_, asked_, false, performer_);   // the clip goes on for this frame
@@ -168,11 +196,13 @@ PlayerFrame DuelFrame::play(std::optional<int32_t>& next) {
   }
   if (within(duel_.step, 11, 13) && situation_.own.in_contact && now.touched.player <= 21 && !still_on_the_way(situation_.own, situation_.own.target) && still_on_the_way(now.touched, now.touched.target))
     duel_.held_frames = std::min(duel_.held_frames + 1, kMostFrames);
+  if (within(duel_.step, 7, 9)) duel_.leant_frames = situation_.other.player <= 21 && on_ground(situation_.other.player) ? 0 : std::min(duel_.leant_frames + 1, kMostFrames);
+  hold_him();
   move_body(body_, motion_, asked_, false, performer_);
   if (touches && reaches_ball()) touch_ball(out);
   return out;
 }
 
-int32_t DuelFrame::end() const { return motion_.clip == kPushesAside ? 2 : duel_.step == 2 || duel_.step == 8 ? 3 : action_.speed_class; }
+int32_t DuelFrame::end() const { return motion_.clip == kPushesAside ? 2 : duel_.step == 2 || duel_.step == 8 ? 3 : speed_class_ahead(motion_, s_.match.rate); }
 
 }  // namespace pes::match

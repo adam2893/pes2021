@@ -1041,6 +1041,7 @@ DrawList game_plan(Library& lib, const std::string& which, uint32_t frame, Scene
                     .places = {{{3, 52}, {11, 40}, {11, 64}, {13, 88}, {13, 16}, {19, 40}, {19, 64}, {31, 88}, {31, 16}, {31, 52}, {43, 52}}}, .formation = "4-2-3-1", .captain = 1};
   using Kind = View::Row::Kind;
   const bool pictured = which == "plan_attack" || which == "plan_range" || which == "plan_defence";
+  if (pictured) hints = {hints[0], hints[2]};
   pitch.middle = which == "plan_formation";
   if (which == "plan_condition") view.icons(View::Icons::condition);
   if (which == "plan_fluid") pitch.fluid = View::Pitch::Fluid{words(1114133), 0};
@@ -1110,7 +1111,7 @@ DrawList game_plan(Library& lib, const std::string& which, uint32_t frame, Scene
     add(footer(lib, hints, &report));
     return made;
   }
-  if (which == "plan_save") view.stored({}, "Create New", true, 0, 0), hints.pop_back();
+  if (which == "plan_save") view.stored({}, "Create New", true, 0, 0), hints = {hints[1], hints[2]};
   if (which == "plan_default") view.bench(first_twelve), view.question("Reset all topics?", {"Cancel", "Reset"}, 0, 0);
   if (std::getenv("PES_CHOICES")) for (const auto& b : view.choices(12)) std::fprintf(stderr, "{%g, %g}, ", b.x0, b.y0);
   add(view.draw(frame, &report));

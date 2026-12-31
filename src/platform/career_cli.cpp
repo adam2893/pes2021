@@ -1036,7 +1036,7 @@ class Program {
     const auto& rating = tables_.development.rating;
     Team p = *club();
     static constexpr const char* kUse =
-        "plan [tactics=1..3] [formation=1..3] and one of: swap <place> <place>; list <0..14>; place <place> <position> <depth> <across>; fluid on|off; style <1..9>; "
+        "plan [tactics=1..3] [formation=1..3] and one of: swap <place> <place>; places <place> <place>; list <0..14>; place <place> <position> <depth> <across>; fluid on|off; style <1..9>; "
         "instruct <1..4> <code> [player]; switch <1..7> on|off; slider <1..5> <value>; captain <player>; taker <1..6> <player>; join <1..3> <player>|nobody; "
         "choose repair|ability|form|any; support <1..5> <value>; auto off|ability|form|any; store <1..3>; load <1..3>; default";
     const auto option = [&](const char* key) { const std::string* v = l.option(key); const int64_t n = v ? number(*v, key) : 1; if (n < 1 || n > 3) throw Refused(kUse); return size_t(n - 1); };
@@ -1064,6 +1064,7 @@ class Program {
     const std::string& what = word(0);
     bool done = true;
     if (what == "swap") done = plan::exchange(w, p, b, size_t(num(1, 1, 40) - 1), size_t(num(2, 1, 40) - 1), rating);
+    else if (what == "places") done = plan::exchange_places(block, f, size_t(num(1, 1, 11) - 1), size_t(num(2, 1, 11) - 1));   // the men go, not their parts
     else if (what == "list") done = plan::choose_formation(block, club()->tactics.blocks[b], f, size_t(num(1, 0, 14) == 0 ? 0 : num(1, 0, 14) + (block.fluid() ? 2 : 0)));
     else if (what == "place") {
       std::string upper = word(2);

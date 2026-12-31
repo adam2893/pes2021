@@ -40,6 +40,8 @@ struct SetupSide {
   int captain = -1;                    // index in `squad`
   std::optional<std::array<int, 6>> takers;  // set pieces, index in `squad`, by the original's role number; -1 nobody
   pes::team::TacticBlocks tactics{};   // the coach's, as the original holds them (team/tactics.h); block 0 holds `formation` and its places on the pitch
+  std::array<int, 3> joins{-1, -1, -1};  // who joins the attack at set pieces, index in `squad`; -1 nobody
+  pes::team::SupportSettings support;  // what the side does by itself in the match: all 0 for a computer's
 };
 
 struct Setup {

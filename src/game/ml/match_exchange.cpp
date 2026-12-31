@@ -42,6 +42,8 @@ pes::match::SetupSide setup_side(const World& w, const DevelopmentTables& t, uin
   s.captain = in_squad(side.captain);
   std::transform(side.tactics.takers.begin(), side.tactics.takers.end(), s.takers.emplace().begin(), in_squad);
   s.tactics = side.tactics.blocks;
+  std::transform(side.tactics.joins.begin(), side.tactics.joins.end(), s.joins.begin(), in_squad);
+  s.support = side.tactics.support;
   return s;
 }
 

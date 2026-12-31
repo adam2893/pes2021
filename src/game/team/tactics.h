@@ -17,7 +17,7 @@ struct TacticBlock {
   std::array<uint8_t, kSize> bytes{};
 
   // Three formations of 11 slots: raw position code and place on the pitch, first the depth (0 the own goal line to 47), then the place across (0 to 104).
-  // Only the first counts unless `fluid`. Which is the one with the ball, without it and at the kick-off is not settled.
+  // Only the first counts unless `fluid`. 0 is the one at the kick-off, 1 with the ball, 2 without it.
   uint8_t position(size_t formation, size_t slot) const { return bytes[formation * 0x21 + slot]; }
   std::array<uint8_t, 11> positions(size_t formation = 0) const {
     std::array<uint8_t, 11> out;

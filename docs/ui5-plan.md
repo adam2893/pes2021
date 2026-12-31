@@ -41,3 +41,25 @@ Fifty captures `private-reference/ui4/cap/c13802` to `c84826`; pictures `private
 2. Rules and commands in `src/game/ml` with tests, then typed commands.
 3. Frame and pitch (row 1), then rows 7, 9, 3, 4, 5, 2, 10, 11, 12, 8, 6.
 4. Comparison by buttons and by typing, comparison with the captures, closing as in UI-4.
+
+
+## 4. Result (31 December 2026)
+
+| # | Sub-page | State | What is missing |
+|---|---|---|---|
+| 1 | Frame, pitch, substitutes, tiles | partly | team spirit and heat map (UI-P26) |
+| 2 | Preset Tactics | complete | |
+| 3 | Formation Change | complete | |
+| 4 | Attacking and Defensive Instructions | partly | the figures' kit colours (UI-P28) |
+| 5 | Advanced Instructions | partly | marking an opponent, which needs a match; the mark "New" (UI-P27) |
+| 6 | Explanation of the first visit | not built | proposed for UI-6 with "Help" (UI-P27) |
+| 7 | Team Sheet / Edit Position | complete but for row 1's gap | |
+| 8 | Player Details, four pages | complete | |
+| 9 | Player Settings | complete | |
+| 10 | Support Settings | complete as settings | what they do in a match belongs to the match engine |
+| 11 | Simple Settings | complete | |
+| 12 | Data Management | partly | the button of the heat map (UI-P26) |
+
+Seven complete, four partly, one not built, no placeholder. "Help" is missing on every page of the program and is not counted here again.
+
+Acceptance: 1 met but for the named gaps. 2 met; the 22 formations come from the program's tables. 3 met (`menu_game_plan`, 19 stops). 4 met (`career_view`). 5: nine pictures pinned with counted gaps, the other pages compared in walks through the career; the differences are named. 6: see the verification log. 7 met (S1E-4a, S1E-10, command `plan`). 8 is the owner's test (`docs/playtests.md`). 9 this table.

@@ -1,0 +1,10 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x1408ec290	reimplemented	behavioural	src/game/team/tactics.cpp zone_holds	the 22 ready-made formations and the places of the lab game
+0x1408ec600	reimplemented	behavioural	src/game/ml/game_plan.cpp exchange	decompile; exchanges in the lab game
+0x1408ee030	reimplemented	behavioural	src/game/ml/game_plan.cpp lines_allow	decompile; refused drops in the lab game
+0x1409046e0	reimplemented	behavioural	src/game/ml/game_plan.cpp exchange_places	decompile; one exchange in the lab game
+0x140903750	reimplemented	behavioural	src/game/ml/game_plan.cpp dark_zones	captures of a man held
+0x1408fc0c0	reimplemented	behavioural	src/game/ml/game_plan.cpp choose_style	decompile
+0x14150f220	reimplemented	behavioural	src/game/ml/game_plan.cpp formation_text	captures of the game plan
+0x1414c0460	reimplemented	behavioural	src/game/ml/player_card.cpp playing_style_active	decompile; captures of Player Details
+0x140e45610	reimplemented	behavioural	src/engine/ui/focus.cpp next_around	decompile; walks compared with the lab game

@@ -85,7 +85,14 @@ int main() {
     // To Master League, faster than the movements end.
     for (const Direction d : {Direction::right, Direction::down}) { CHECK(view.move({d, true}, now)); run(7); }
     CHECK(here()->text == 60948637);
+    // The page that is left fades out under the one that comes (captures in the middle of both ways: 0.0315 and 0.142 of 1).
+    const auto strongest = [&](const char* page, uint32_t later) {
+      float most = 0;
+      for (const ui::Draw& d : view.draw(now + later)) if (d.mask != ui::Mask::close && d.node.starts_with(std::string("main/window/dmm_main/") + page)) most = std::max(most, d.mul[3]);
+      return most;
+    };
     CHECK(!view.confirm(now) && menu.in_submenu() && menu.focus() == 1);   // "New": nothing to continue
+    CHECK(std::abs(strongest("p_topMenu", 8) - 4 / 127.f) < 1e-3f && strongest("p_topMenu", 11) == 0);
     again("the page of Master League");
     CHECK(!view.move({Direction::up, true}, now));
     CHECK(view.move({Direction::down, true}, now) && menu.focus() == 2);
@@ -93,6 +100,7 @@ int main() {
     const menu::MainChoice* load = view.confirm(now);
     CHECK(load && load->mode == menu::kModeMasterLeague && load->from == menu::MainChoice::From::save);
     CHECK(view.back(now) && !menu.in_submenu() && here()->text == 60948637 && !view.back(now));
+    CHECK(std::abs(strongest("p_subMenu", 7) - 18 / 127.f) < 1e-3f && strongest("p_subMenu", 11) == 0);
     again("back on the first page");
     // Below the menu: one page, reached from the lower row of the first page only; nothing can be done there but going up again.
     const size_t left = menu.focus();

@@ -21,24 +21,20 @@ constexpr uint32_t kQuitQuestion = 19661145, kNo = 0x6C0007, kYes = 0x6C0006;   
 
 class MenuApp::MainPage : public Page {
  public:
-  // `settings`: with the list "Settings" open, below a page of it.
-  MainPage(MenuApp& app, bool settings, uint32_t now) : app_(app), settings_(settings) {
+  // `settings`: below a page of the settings, so with "Settings" in focus.
+  MainPage(MenuApp& app, bool settings, uint32_t now)
+      : app_(app), menu_([this](const MainChoice& c) { return saved_ || c.kind != MainChoice::Kind::mode_from || c.from != MainChoice::From::automatic_save; }) {
+    const auto page = menu_.page();
+    if (settings) menu_.set_focus(size_t(std::find_if(page.begin(), page.end(), [](const MainChoice* c) { return c->id == menu::kSettings; }) - page.begin()));
     again(now);
-    settings_ = settings;
   }
 
-  // The original comes back to its first page, and from a page of its settings to the first row of their list.
+  // The original comes back to its first page, with the picture in focus that the user went in by.
   void again(uint32_t now) override {
     if (std::exchange(asked_, false)) return;
-    const bool saved = app_.last_saved().has_value();
-    menu_.emplace([saved](const MainChoice& c) { return saved || c.kind != MainChoice::Kind::mode_from || c.from != MainChoice::From::automatic_save; });
-    const bool list = std::exchange(settings_, false), icon = std::exchange(left_, false);
-    if (list || icon) {
-      const auto page = menu_->page();
-      menu_->set_focus(size_t(std::find_if(page.begin(), page.end(), [](const MainChoice* c) { return c->id == menu::kSettings; }) - page.begin()));
-      if (list) menu_->confirm();
-    }
-    view_.emplace(*app_.lib_, *menu_, app_.o_.background, now);
+    saved_ = app_.last_saved().has_value();
+    while (menu_.back()) {}
+    view_.emplace(*app_.lib_, menu_, app_.o_.background, now);
   }
   void act(const MenuInput& in, uint32_t now) override {
     if (in.step && view_->move(*in.step, now)) return;   // the original looks at the other buttons only when the focus stays
@@ -51,9 +47,8 @@ class MenuApp::MainPage : public Page {
       app_.pages_->ask({"", app_.pages_->text(kQuitQuestion), {{app_.pages_->text(kNo)}, {app_.pages_->text(kYes)}}}, [this](size_t answer, uint32_t) { if (answer == 1) app_.pages_->quit(); }, 0, now);
       return;
     }
-    settings_ = taken->id == menu::kSystemSettings || taken->id == menu::kOptions;
     if (taken->id == menu::kSystemSettings) { open_system_settings(*app_.pages_, app_.system_settings(), now); return; }
-    if (taken->id == menu::kOptions) { open_options(*app_.pages_, [this, depth = app_.pages_->depth()](uint32_t then) { settings_ = false; left_ = true; app_.pages_->close_to(depth, then); }, now); return; }
+    if (taken->id == menu::kOptions) { open_options(*app_.pages_, [this, depth = app_.pages_->depth()](uint32_t then) { app_.pages_->close_to(depth, then); }, now); return; }
     if (taken->mode == menu::kModeMasterLeague) {
       CareerSession& s = app_.session();
       if (taken->from == MainChoice::From::beginning) {
@@ -77,9 +72,9 @@ class MenuApp::MainPage : public Page {
 
  private:
   MenuApp& app_;
-  bool settings_, asked_ = false;   // a page of the settings, or a question, lies over this one
-  bool left_ = false;               // the settings are left without their list: the focus stays on their picture
-  std::optional<menu::MainMenu> menu_;
+  bool asked_ = false;   // a question lies over this one
+  bool saved_ = false;   // there is a career for "Continue"
+  menu::MainMenu menu_;
   std::optional<screens::MainMenuView> view_;
 };
 
@@ -122,7 +117,7 @@ SystemSettings MenuApp::system_settings() {
   return {languages_, [this](const std::string& folder) { to_language_ = folder; }};
 }
 
-// The pages hold words, letters and pictures of the old language, so they are made again; the user stays at the page the choice comes back to.
+// The pages hold words, letters and pictures of the old language, so they are made again; the user stays at the list of languages, as in the original.
 void MenuApp::change_language(uint32_t now) {
   FileStorage own(o_.saves_dir);
   o_.language = *std::exchange(to_language_, std::nullopt);
@@ -130,8 +125,7 @@ void MenuApp::change_language(uint32_t now) {
   p.language = o_.language;
   write_profile(own, p);
   begin(true, now);
-  open_system_settings(*pages_, system_settings(), now);
-  open_language_settings(*pages_, system_settings(), now);
+  open_system_settings(*pages_, system_settings(), now, true);
 }
 
 MenuApp::~MenuApp() = default;

@@ -63,7 +63,7 @@ Place movement_place(Library& lib, Movement m, uint32_t age, bool dialog) {
   const auto at = afp::display_list(movement_clip(lib, m, dialog), age);
   if (at.empty()) return {};
   const afp::Command& c = at.begin()->second.state;
-  return {float(c.x), float(c.y), float(c.mul[3]) / 255};
+  return {float(c.x), float(c.y), float(c.mul[3]) / 255, float(c.sx)};
 }
 
 void move_page(Library& lib, Part& page, Movement m, uint32_t age) {
@@ -74,8 +74,9 @@ void move_page(Library& lib, Part& page, Movement m, uint32_t age) {
 
 DrawList put(DrawList what, const Place& at) {
   for (Draw& d : what) {
+    if (at.scale != 1) for (Vertex& v : d.vertices) v.x = 960 + (v.x - 960) * at.scale, v.y = 540 + (v.y - 540) * at.scale;
     for (Vertex& v : d.vertices) v.x += at.x, v.y += at.y;
-    d.mul[3] *= at.strength;
+    d.mul[3] = whole_step(double(d.mul[3]) * at.strength);
   }
   return what;
 }
@@ -305,6 +306,16 @@ void scroll_bar(Scene& s, const std::string& part, size_t total, size_t visible,
 DrawList draw_covered(Scene page, uint32_t now, SceneReport* report) {
   page.restart("cursorOver", now);
   return page.draw(now, report);
+}
+
+Place veil_place(Library& lib, bool comes, uint32_t age) {
+  lib.open("common/menu/system/cmnPartsComposite.bin");
+  const Layout* l = lib.layout("cmnBlind");
+  if (!l) throw std::runtime_error("the layout of the dark sheet is missing");
+  const char* label = comes ? "frameInProceed" : "frameOutProceed";
+  for (const auto& at : l->timeline.root_clip.labels)
+    if (at.name == label) return {0, 0, float(afp::display_list(l->timeline.root_clip, at.frame + std::min(age, kVeilFade)).begin()->second.state.mul[3]) / 255};
+  throw std::runtime_error(std::string("the dark sheet's movement is missing: ") + label);
 }
 
 Draw veil() {

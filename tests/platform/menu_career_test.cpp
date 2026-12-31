@@ -372,7 +372,7 @@ int main(int argc, char** argv) {
       p.press({right, right, right, right, right, take, take, down, take, back, right, take});
       p.typed << "save 2\n";
       if (p.app.depth() != 1) { std::printf("the career was not left\n"); return 1; }
-      p.press({down, right, take, down, down, take, take});   // the list stands on the place last used
+      p.press({take, down, down, take, take});   // Master League has the focus still; the list stands on the place last used
       p.typed << "load 2\n";
       if (p.app.career()->slot != 2) { std::printf("the second place was not loaded\n"); return 1; }
       p.go_through();

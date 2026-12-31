@@ -3,6 +3,8 @@
 //   colour = picture x vertex colour x mul + add, blended by alpha over what is there; mul and add are n/127.
 // Nothing here knows a renderer. Pictures have straight alpha and are shared by identity.
 #pragma once
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -40,5 +42,7 @@ struct Draw {
   std::string node;                     // the named layout element it belongs to
 };
 using DrawList = std::vector<Draw>;
+
+inline float whole_step(double strength) { return float(std::trunc(std::clamp(strength, 0.0, 1.0) * 127 + 1e-6) / 127); }   // the n/127 below it
 
 }  // namespace pes::ui

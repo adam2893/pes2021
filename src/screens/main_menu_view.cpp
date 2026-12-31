@@ -82,6 +82,14 @@ void MainMenuView::show_title(uint32_t now) {
   play(kWindow + "/textGroup", "text_in", now);
 }
 
+// The layout hides the page that is left at once; the original shows it until its label has faded it out, as weak as what cannot be taken
+// (captures of 1 January 2027 in the middle of both ways).
+void MainMenuView::leave(const std::string& left, const std::string& entered, uint32_t now) {
+  menu_scene_.part(left).alpha = kCannotBeTaken;
+  menu_scene_.play("cursorOver", "cursorOut", now);   // its focus is given up; the entered page gets its own afterwards
+  menu_scene_.part(entered).alpha.reset();
+}
+
 void MainMenuView::open_page(uint32_t now) {
   first_ = menu_.focus() < places() ? 0 : menu_.focus() - places() + 1;
   show_choices(now);
@@ -175,6 +183,7 @@ const menu::MainChoice* MainMenuView::confirm(uint32_t now) {
   if (from_first) {
     play(kWindow, "menu_sub", now);
     play(kTop, "topMenu_frameOutProceed", now);
+    leave(kTop, kSub, now);
   }
   play(kSub, "subMenu_frameInProceed", now);
   open_page(now);
@@ -189,6 +198,7 @@ bool MainMenuView::back(uint32_t now) {
     play(kWindow, "menu_top", now);
     play(kTop, "topMenu_frameInReturn", now);
     play(kSub, "subMenu_frameOutReturn", now);
+    leave(kSub, kTop, now);
   }
   open_page(now);
   return true;

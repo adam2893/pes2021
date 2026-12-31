@@ -50,6 +50,10 @@ class CareerMenuView {
   std::optional<menu::CareerMenu::Taken> confirm(uint32_t now);   // as menu::CareerMenu
   bool back(uint32_t now);
   std::vector<ui::ButtonHint> hints() const;
+  // The same while the list comes and goes, and how strongly they stand there. A list that comes has none until it is there; one that goes keeps its own.
+  std::pair<std::vector<ui::ButtonHint>, float> footer(uint32_t now) const;
+  static constexpr uint32_t kListGone = 8;       // pictures in which the list goes
+  bool list_closed(uint32_t now) const { return list_seen_ && !menu_.entry() && list_since_ == now; }   // just now
   bool explains() const { return !menu_.entry(); }   // the help button does something only while no list is open
   // `covered`: a question lies over it. The original has one veil, below what lies on top.
   ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr, bool covered = false) const;
@@ -59,6 +63,7 @@ class CareerMenuView {
   void fill_page();
   void show_focus(uint32_t now);
   void show_list(uint32_t now, bool open);
+  std::vector<ui::ButtonHint> buttons(bool list) const;
 
   ui::Library& lib_;
   menu::CareerMenu& menu_;

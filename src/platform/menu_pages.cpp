@@ -28,6 +28,7 @@ class DialogPage : public Page {
   ui::DrawList draw(uint32_t now, bool covered) const override { return view_.draw(now, nullptr, covered); }
   std::vector<ui::ButtonHint> hints() const override { return view_.hints(); }
   Behind behind() const override { return Behind::page; }
+  bool sheet_goes_first() const override { return stays_; }
 
  private:
   Pages& pages_;
@@ -63,13 +64,15 @@ void Pages::notice(std::string text) {
   std::printf("%s\n", notice_.c_str());
 }
 
-// How the original goes from page to page (31 December 2026; FINDINGS "The movements of the pages"), at 60 a second: when the page has gone, footer, name and
-// moving shapes begin to go, by the movements of their layouts; when the shapes have gone too, the next page, its shapes and the name come in, and the footer
-// after them. Its waits for files are left out; the name comes a little earlier or later there, as the files allow.
+// How the original goes from page to page (31 December 2026 and 1 January 2027; FINDINGS "how one page follows another"), at 60 a second: when the page has
+// gone, footer, name and moving shapes begin to go, by the movements of their layouts; when the shapes have gone too, the next page, its shapes and the name
+// come in, and the footer after them. Its waits for files are left out; the name comes a little earlier or later there, as the files allow.
+// Windows over a page close one after the other, the topmost first; the page leaves when the dark sheet has gone too.
 namespace {
 constexpr uint32_t kShapesFade = 31, kHeaderFade = 10;   // bg_fadeIn and bg_fadeOut of systemBgAnime; the movements of cmnHeader
-constexpr uint32_t kVeilFade = 10;                       // the veil below a dialog, whatever the dialog itself does
+constexpr uint32_t kPageWaits = 1;                       // the next page begins so long after its shapes (six captures of 1 January 2027, forwards and back)
 constexpr uint32_t kFooterLeft = 2;                      // the footer is taken away with its page, so soon after it has begun to fade
+constexpr uint32_t kWindowWaits = 2;                     // where the dark sheet goes first, the window follows after so many
 constexpr uint32_t kOwnFade = 15;                        // a picture of the page's own behind it
 constexpr const char* kOwnPicture = "main/base/bg_";
 }  // namespace
@@ -92,18 +95,22 @@ Pages::Layers Pages::layers(const Stack& s, uint32_t now) const {
   out.backdrop = s[first]->backdrop();
   if (!out.backdrop) out.backdrop = background_;
   out.header = out.behind == Page::Behind::named ? header_.draw(now + 1000) : s[first]->head(now);   // the game's name is at rest from the start
-  for (size_t i = first; i <= top; ++i) {
-    ui::DrawList d = s[i]->draw(now, i < top);
-    ui::DrawList& to = i > first && i == top ? out.dialog : out.page;
-    to.insert(to.end(), std::make_move_iterator(d.begin()), std::make_move_iterator(d.end()));
+  const auto footer = [&](const Page& page) {
+    auto [hints, strength] = page.footer(now);
+    if (page.explains()) hints.insert(hints.begin(), help_hint(*this));
+    if (hints.empty() || s[first]->bare() || strength <= 0) return ui::DrawList{};
+    return strength < 1 ? ui::put(ui::footer(lib_, hints), {0, 0, strength}) : ui::footer(lib_, hints);
+  };
+  out.page = s[first]->draw(now, first < top);
+  out.footer = footer(*s[first]);
+  for (size_t i = first + 1; i <= top; ++i) {
+    Window w{s[i]->draw(now, i < top), footer(*s[i]), false, s[i]->sheet_goes_first()};
+    if (!w.draws.empty() && w.draws.front().node == "veil") {
+      w.sheet = true;
+      w.draws.erase(w.draws.begin());
+    }
+    out.windows.push_back(std::move(w));
   }
-  if (!out.dialog.empty() && out.dialog.front().node == "veil") {
-    out.veil.push_back(std::move(out.dialog.front()));
-    out.dialog.erase(out.dialog.begin());
-  }
-  auto hints = s.back()->hints();
-  if (s.back()->explains()) hints.insert(hints.begin(), help_hint(*this));
-  if (!hints.empty() && !s[first]->bare()) out.footer = ui::footer(lib_, hints);
   return out;
 }
 
@@ -117,10 +124,10 @@ void Pages::act(const MenuInput& in, uint32_t now) {
   if (in.help && before.back()->explains()) before.back()->explain(*this, now);
   else before.back()->act(in, now);   // it may close itself
   if (stack_ == before || stack_.empty()) return;
-  change(pressed ? std::move(from) : layers(before, now), before, now);
+  change(pressed ? std::move(from) : layers(before, now), before, in.confirm, now);
 }
 
-void Pages::change(Layers from, const Stack& before, uint32_t now) {
+void Pages::change(Layers from, const Stack& before, bool confirmed, uint32_t now) {
   const auto was_open = [&](const std::shared_ptr<Page>& p) { return std::find(before.begin(), before.end(), p) != before.end(); };
   const auto stays = [&](const std::shared_ptr<Page>& p) { return std::find(stack_.begin(), stack_.end(), p) != stack_.end(); };
   const size_t old_page = lowest(before), new_page = lowest(stack_);
@@ -128,25 +135,56 @@ void Pages::change(Layers from, const Stack& before, uint32_t now) {
   c.from = std::move(from);
   c.pages = before[old_page] != stack_[new_page];
   c.back = was_open(stack_.back());
-  c.dialog_goes = old_page + 1 < before.size() && before.back() != stack_.back() && (c.pages || !stays(before.back()));
-  c.veil_stays = c.pages && stays(before.back());
-  c.dialog_comes = new_page + 1 < stack_.size() && before.back() != stack_.back();
+  c.sheet_stays = c.pages && old_page + 1 < before.size() && stays(before.back());
+  c.opens = new_page + 1 < stack_.size() && before.back() != stack_.back() && (c.pages || !c.back);
   c.own_way = stack_[new_page]->moves_itself();
-  const auto length = [&](ui::Movement m, bool dialog) { return ui::movement_length(lib_, m, dialog); };
-  const uint32_t dialog_in = length(c.back ? ui::Movement::back_in : ui::Movement::in, true), page_in = length(c.back ? ui::Movement::back_in : ui::Movement::in, false);
-  const uint32_t page_out = length(c.back ? ui::Movement::back_out : ui::Movement::out, false);
-  c.begin = now;
-  c.page_goes = now + (!c.dialog_goes ? 0 : c.pages && !c.veil_stays ? kVeilFade : length(c.back ? ui::Movement::back_out : ui::Movement::out, true));
+  while (!c.pages && old_page + 1 + c.stays < before.size() && stays(before[old_page + 1 + c.stays])) ++c.stays;
+  const auto length = [&](ui::Movement m, bool window) { return ui::movement_length(lib_, m, window); };
+  const uint32_t window_in = length(c.back ? ui::Movement::back_in : ui::Movement::in, true), page_in = length(c.back ? ui::Movement::back_in : ui::Movement::in, false);
+  uint32_t page_out = length(c.back ? ui::Movement::back_out : ui::Movement::out, false);
+  c.confirmed = confirmed;
+  c.window_out = length(ui::Movement::back_out, true);   // as long as the other
+  const auto& windows = c.from.windows;
+  c.page_goes = now;
+  c.closes.resize(windows.size() - c.stays);
+  for (size_t i = windows.size(); i > c.stays; --i) {
+    c.closes[i - 1 - c.stays] = c.page_goes + (windows[i - 1].sheet_goes_first ? kWindowWaits : 0);
+    c.page_goes = c.closes[i - 1 - c.stays] + c.window_out;
+  }
+  if (!c.closes.empty()) {
+    c.sheet = windows.back().sheet;
+    c.sheet_goes = windows.back().sheet_goes_first ? now : now + c.window_out - 1;
+    if (c.pages && !c.sheet_stays) c.page_goes = std::max(c.page_goes, c.sheet_goes + ui::kVeilFade);
+  }
   if (before[old_page]->moves_itself()) c.page_goes -= std::min(c.page_goes, page_out);   // it has gone already
+  if (const uint32_t ends = c.pages && c.closes.empty() ? before[old_page]->ends_itself(now) : 0) {
+    c.ends = before[old_page];
+    c.from = layers({c.ends}, now + ends);
+    c.from.page.clear();
+    c.sheet = true;
+    c.sheet_goes = now + ends - 1;
+    c.page_goes = now + ends;
+    page_out = 0;
+  }
   c.page_comes = !c.pages ? c.page_goes : c.page_goes + (c.from.behind == Page::Behind::own ? kOwnFade : page_out + kShapesFade);
-  c.dialog_at = c.pages ? c.page_comes + page_in : c.page_goes;
-  c.taken_from = c.dialog_comes ? c.dialog_at + dialog_in : c.dialog_at;
+  c.window_at = c.pages ? c.page_comes + kPageWaits + page_in : c.page_goes;
+  c.taken_from = c.opens ? c.window_at + window_in : c.window_at;
   c.page_gone = c.page_goes + page_out;
-  c.footer_at = c.pages || c.dialog_comes ? c.taken_from + 1 : now;
-  c.end = std::max(c.taken_from + kVeilFade, c.footer_at + ui::kFooterFade);
+  c.footer_at = c.opens ? c.taken_from + 1 : c.taken_from;
+  c.end = std::max({c.taken_from + ui::kVeilFade, c.footer_at + ui::kFooterFade, c.sheet_goes + ui::kVeilFade});
   if (c.pages) c.end = std::max(c.end, c.page_comes + kShapesFade);
   if (c.pages) stack_[new_page]->arrives(c.page_comes);
   change_ = std::move(c);
+}
+
+std::vector<std::pair<const Pages::Window*, ui::Place>> Pages::closing(const Change& c, uint32_t now) const {
+  std::vector<std::pair<const Window*, ui::Place>> out;
+  for (size_t i = 0; i < c.closes.size(); ++i) {
+    const Window& w = c.from.windows[c.stays + i];
+    const ui::Movement way = c.confirmed && !w.sheet_goes_first ? ui::Movement::out : ui::Movement::back_out;
+    if (now < c.closes[i] + c.window_out) out.emplace_back(&w, now < c.closes[i] ? ui::Place{} : ui::movement_place(lib_, way, now - c.closes[i], true));
+  }
+  return out;
 }
 
 ui::DrawList Pages::background(const ui::Scene& backdrop, uint32_t now) const {
@@ -165,46 +203,76 @@ ui::DrawList Pages::draw(uint32_t now) const {
   const auto fade = [](uint32_t age, uint32_t length) { return ui::Place{0, 0, std::min(1.0f, float(age) / float(length))}; };
   const auto gone = [&](uint32_t age, uint32_t length) { return ui::Place{0, 0, 1 - fade(age, length).strength}; };
   const Change* c = change_ && now < change_->end ? &*change_ : nullptr;
+  const auto closes = c ? closing(*c, now) : std::vector<std::pair<const Window*, ui::Place>>{};
+  const bool top_closes = c && !c->closes.empty() && now < c->closes.back() + c->window_out;
+  const auto sheet_left = [&] {   // of the windows that close
+    if (!c || !c->sheet) return ui::Place{0, 0, 0};
+    return now < c->sheet_goes ? ui::Place{} : ui::veil_place(lib_, false, now - c->sheet_goes);
+  };
   if (c && c->pages && now < c->page_comes) {   // the page before
     const Layers& f = c->from;
     const uint32_t age = now - std::min(now, c->page_goes), after = now - std::min(now, c->page_gone);
-    const ui::Movement way = c->back ? ui::Movement::back_out : ui::Movement::out;
-    const ui::Place page = now < c->page_goes ? ui::Place{} : ui::movement_place(lib_, way, age);
-    const ui::Place dialog = c->dialog_goes ? ui::movement_place(lib_, way, now - c->begin, true) : ui::Place{};
+    const ui::Place page = now < c->page_goes ? ui::Place{} : ui::movement_place(lib_, c->back ? ui::Movement::back_out : ui::Movement::out, age);
     if (f.behind != Page::Behind::own) add(background(*f.backdrop, now));
+    if (c->ends && now < c->page_goes) {
+      Layers live = layers({c->ends}, now);
+      add(std::move(live.page));
+      add(std::move(live.footer));
+      return out;
+    }
     for (const ui::Draw& d : f.page) add(ui::put({d}, f.behind == Page::Behind::own && d.node.starts_with(kOwnPicture) ? gone(age, kOwnFade) : page));
-    add(ui::put(f.veil, c->veil_stays ? ui::Place{0, 0, page.strength} : gone(now - c->begin, kVeilFade)));
-    add(ui::put(f.dialog, dialog));
+    for (size_t i = 0; i + top_closes < closes.size(); ++i) add(ui::put(closes[i].first->draws, closes[i].second));
+    if (const ui::Place left = c->sheet_stays ? ui::Place{0, 0, f.windows.back().sheet ? page.strength : 0} : sheet_left(); left.strength > 0) add(ui::put({ui::veil()}, left));
+    if (top_closes) add(ui::put(closes.back().first->draws, closes.back().second));
     const bool stays = f.behind == Page::Behind::named && stack_[lowest(stack_)]->behind() == Page::Behind::named;
     add(ui::put(f.header, stays ? ui::Place{} : gone(after, kHeaderFade)));
-    if (after < kFooterLeft) add(ui::put(f.footer, gone(after, ui::kFooterFade)));
+    if (!closes.empty()) add(closes.back().first->footer);
+    else if (after < kFooterLeft) add(ui::put(f.footer, gone(after, ui::kFooterFade)));
     return out;
   }
   Layers l = layers(stack_, now);
   if (l.behind != Page::Behind::own) add(background(*l.backdrop, now));
   const ui::Movement way = c && c->back ? ui::Movement::back_in : ui::Movement::in;
+  ui::Place page;
   if (c && c->pages) {
     const uint32_t age = now - c->page_comes;
-    const ui::Place page = c->own_way ? ui::Place{} : ui::movement_place(lib_, way, age);
+    if (!c->own_way) page = ui::movement_place(lib_, way, age - std::min(age, kPageWaits));
     for (ui::Draw& d : l.page) {
       const bool picture = l.behind == Page::Behind::own && d.node.starts_with(kOwnPicture);
       add(ui::put({std::move(d)}, picture ? fade(age, kOwnFade) : page));
     }
   } else {
     add(std::move(l.page));
-    if (c && c->dialog_goes) {
-      const ui::Place dialog = ui::movement_place(lib_, c->back ? ui::Movement::back_out : ui::Movement::out, now - c->begin, true);
-      add(ui::put(c->from.veil, gone(now - c->begin, kVeilFade)));
-      add(ui::put(c->from.dialog, dialog));
-    }
   }
-  const ui::Place dialog = !c || !c->dialog_comes ? ui::Place{} : now < c->dialog_at ? ui::Place{0, 0, 0} : ui::movement_place(lib_, way, now - c->dialog_at, true);
-  add(ui::put(std::move(l.veil), !c || !c->dialog_comes ? ui::Place{} : fade(now - std::min(now, c->dialog_at), kVeilFade)));
-  add(ui::put(std::move(l.dialog), dialog));
+  // The windows from back to front: those at rest, those that close, the one that opens; and the dark sheet among them.
+  const bool opens = c && c->opens, here = opens && now >= c->window_at;
+  std::vector<ui::DrawList> windows;
+  for (size_t i = 0; i + opens < l.windows.size(); ++i) windows.push_back(ui::put(std::move(l.windows[i].draws), page));
+  const size_t rest = windows.size();
+  if (c && !c->pages) for (const auto& [w, at] : closes) windows.push_back(ui::put(w->draws, at));
+  size_t below = windows.size();   // the sheet lies below this one
+  ui::Place dark{0, 0, 0};
+  if (here) {
+    if (l.windows.back().sheet) dark = c->stays ? ui::Place{} : ui::Place{0, 0, std::max(sheet_left().strength, ui::veil_place(lib_, true, now - c->window_at).strength)};
+    windows.push_back(ui::put(std::move(l.windows.back().draws), ui::movement_place(lib_, way, now - c->window_at, true)));
+  } else if (c && !c->pages && !c->closes.empty()) {
+    if (top_closes) --below;
+    dark = rest ? ui::Place{} : sheet_left();
+    if (rest && (!top_closes || c->from.windows.back().sheet_goes_first)) below = rest - 1;
+  } else if (rest && !opens) {
+    if (l.windows[rest - 1].sheet) dark = {};
+    --below;
+  }
+  for (size_t i = 0; i <= windows.size(); ++i) {
+    if (i == below && dark.strength > 0) add(ui::put({ui::veil()}, dark));
+    if (i < windows.size()) add(std::move(windows[i]));
+  }
   // The name lies above the veil and the window (42 of 42 captures), below the buttons only.
   const bool stayed = !c || !c->pages || (c->from.behind == Page::Behind::named && l.behind == Page::Behind::named);
   add(stayed ? std::move(l.header) : ui::put(std::move(l.header), fade(now - c->page_comes, kHeaderFade)));
-  add(c ? ui::put(std::move(l.footer), fade(now - std::min(now, c->footer_at), ui::kFooterFade)) : std::move(l.footer));
+  ui::DrawList& footer = l.windows.empty() ? l.footer : l.windows.back().footer;
+  if (c && !c->pages && !closes.empty()) add(closes.back().first->footer);   // a window keeps its own until it has gone; then the next one is there at once
+  else add(opens || (c && c->pages) ? ui::put(std::move(footer), fade(now - std::min(now, c->footer_at), ui::kFooterFade)) : std::move(footer));
   return out;
 }
 

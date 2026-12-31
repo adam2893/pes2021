@@ -86,7 +86,7 @@ void scroll_bar(Scene& s, const std::string& part, size_t total, size_t visible,
 // the other way round. The page is moved and faded as a whole.
 enum class Movement : uint8_t { in, out, back_in, back_out };
 // dialog: the movie cmnFrameAnimeDialog, by which what lies over a page comes and goes.
-struct Place { float x = 0, y = 0, strength = 1; };
+struct Place { float x = 0, y = 0, strength = 1, scale = 1; };   // scaled about the middle of the stage: a window begins 1.2 times as large
 uint32_t movement_length(Library& lib, Movement m, bool dialog = false);                // in pictures
 Place movement_place(Library& lib, Movement m, uint32_t age, bool dialog = false);      // `age` pictures after it began; it stays as the last one leaves it
 void move_page(Library& lib, Part& page, Movement m, uint32_t age);
@@ -95,7 +95,10 @@ DrawList put(DrawList what, const Place& at);                                   
 // A page under an open question: the glow of its focus stands at its beginning (all three captures of such a page).
 DrawList draw_covered(Scene page, uint32_t now, SceneReport* report = nullptr);
 
-// The dark sheet that the original lays over a screen below an open list or question.
+// The dark sheet that the original lays over a screen below an open list or question, and how strong it is `age` pictures after it began to come or to
+// go (the movie cmnBlind).
 Draw veil();
+constexpr uint32_t kVeilFade = 10;   // pictures until it is there or gone
+Place veil_place(Library& lib, bool comes, uint32_t age);
 
 }  // namespace pes::ui

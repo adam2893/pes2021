@@ -328,9 +328,8 @@ class Player {
     Draw d;
     d.mask = mask_;
     d.node = path;
-    const auto cut = [](double v) { return float(std::trunc(std::clamp(v, 0.0, 1.0) * 127 + 1e-6) / 127); };
-    for (int i = 0; i < 4; ++i) d.mul[i] = cut(t.mul[i]);
-    for (int i = 0; i < 3; ++i) d.add[i] = cut(t.add[i]);
+    for (int i = 0; i < 4; ++i) d.mul[i] = whole_step(t.mul[i]);
+    for (int i = 0; i < 3; ++i) d.add[i] = whole_step(t.add[i]);
     return d;
   }
 

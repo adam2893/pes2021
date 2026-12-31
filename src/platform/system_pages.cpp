@@ -10,11 +10,10 @@
 namespace pes::platform {
 namespace {
 
-// Texts of the game; the rows as the flow files Option/SysSettings/Menu, Option/SysSettings/Lang/MenuLanguage and TopMenu/TopMenuOptionSub name them.
+// Texts of the game; the rows as the flow files Option/SysSettings/Menu and TopMenu/TopMenuOptionSub name them.
 constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029;
 constexpr uint32_t kSystemSettings = 60948493, kLanguageSettings = 589824, kInGameText = 589835, kInGameTextTitle = 64880708, kOptions = 7864576;
 constexpr uint32_t kSystemRows[] = {19661448, 3211317, 3211274, 393217, 3211280, 3211314, 3211315, 3211312, 3211316, kLanguageSettings};
-constexpr uint32_t kLanguageRows[] = {kInGameText, 393223};
 constexpr uint32_t kHelp = 7077936;   // TopMenu/TopMenuOptionSub: "05_xb1help" leads to TopMenu/TopMenu; it is a program of its own on that console
 constexpr uint32_t kOptionRows[] = {4521985, 19661380, 43254035, 458758, kHelp, 19661384, 196612};
 
@@ -40,10 +39,11 @@ class ListPage : public Page {
 
 // A list of texts, where one row opens a page and the others are not there yet.
 template <size_t N>
-void open_rows(Pages& pages, uint32_t title, const uint32_t (&rows)[N], uint32_t known, std::function<void(uint32_t now)> opens, uint32_t now) {
+void open_rows(Pages& pages, uint32_t title, const uint32_t (&rows)[N], uint32_t known, std::function<void(uint32_t now)> opens, uint32_t now, bool been = false) {   // been: the user comes back from that row
   std::vector<std::string> names;
   for (const uint32_t r : rows) names.push_back(pages.text(r));
-  pages.open(std::make_shared<ListPage>(pages, title, std::move(names), std::nullopt, 0, [&pages, &rows, known, opens = std::move(opens)](size_t row, uint32_t then) {
+  const size_t focus = been ? size_t(std::find(std::begin(rows), std::end(rows), known) - std::begin(rows)) : 0;
+  pages.open(std::make_shared<ListPage>(pages, title, std::move(names), std::nullopt, focus, [&pages, &rows, known, opens = std::move(opens)](size_t row, uint32_t then) {
     if (rows[row] == known) opens(then);
     else pages.missing(pages.text(rows[row]));
   }, now));
@@ -57,19 +57,17 @@ void open_languages(Pages& pages, const SystemSettings& s, uint32_t now) {
   const size_t now_used = size_t(is - s.languages.begin());   // none of them, if the program was started with another one
   pages.open(std::make_shared<ListPage>(pages, kInGameTextTitle, std::move(names), now_used, now_used < s.languages.size() ? now_used : 0, [&pages, s](size_t row, uint32_t then) {
     const std::string folder = s.languages[row].folder;
-    if (folder != pages.lib().language()) s.speak(folder);
-    pages.close(then);
+    if (folder != pages.lib().language()) s.speak(folder); else pages.close(then);
   }, now));
 }
 
 }  // namespace
 
-void open_language_settings(Pages& pages, SystemSettings s, uint32_t now) {
-  open_rows(pages, kLanguageSettings, kLanguageRows, kInGameText, [&pages, s = std::move(s)](uint32_t then) { open_languages(pages, s, then); }, now);
-}
-
-void open_system_settings(Pages& pages, SystemSettings s, uint32_t now) {
-  open_rows(pages, kSystemSettings, kSystemRows, kLanguageSettings, [&pages, s = std::move(s)](uint32_t then) { open_language_settings(pages, s, then); }, now);
+// Where one language is spoken, "Language Settings" is the list of the written ones; the original's page of both kinds is left out then, as there.
+void open_system_settings(Pages& pages, SystemSettings s, uint32_t now, bool languages) {
+  const auto opens = [&pages, s = std::move(s)](uint32_t then) { open_languages(pages, s, then); };
+  open_rows(pages, kSystemSettings, kSystemRows, kLanguageSettings, opens, now, languages);
+  if (languages) opens(now);
 }
 
 void open_options(Pages& pages, std::function<void(uint32_t now)> leave, uint32_t now) { open_rows(pages, kOptions, kOptionRows, kHelp, std::move(leave), now); }

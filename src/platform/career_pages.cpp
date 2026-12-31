@@ -80,6 +80,8 @@ class CareerPage : public Page {
     return out;
   }
   std::vector<ui::ButtonHint> hints() const override { return view_->hints(); }
+  std::pair<std::vector<ui::ButtonHint>, float> footer(uint32_t now) const override { return view_->footer(now); }
+  uint32_t ends_itself(uint32_t now) const override { return view_->list_closed(now) ? view_->kListGone : 0; }
   Behind behind() const override { return Behind::moving; }
 
   // Shows the scenes of this stop one by one. A plain question in the place of the original's film and conversation (placeholder PH-7).

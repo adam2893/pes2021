@@ -56,24 +56,22 @@ int main(int argc, char** argv) try {
     Person p{MenuApp({data, argv[1], "", {}, {}})};
     p.press(SETTINGS "ddda");             // System Settings
     CHECK(p.app.depth() == 2);
-    p.press("ua");                  // the last row: Language Settings
-    CHECK(p.app.depth() == 3);
-    p.press("a");                   // In-Game Text
-    CHECK(p.app.depth() == 4 && chosen().empty());
-    p.press("a");                   // the one with the tick: nothing changes
+    p.press("ua");                  // the last row: Language Settings, the languages of the texts
     CHECK(p.app.depth() == 3 && chosen().empty());
-    p.press("adda");
+    p.press("a");                   // the one with the tick: back, nothing changes
+    CHECK(p.app.depth() == 2 && chosen().empty());
+    p.press("adda");                // another one: the list stays, in that language
     CHECK(p.app.depth() == 3 && chosen() == installed[2].folder);
-    p.press("da");                  // Commentary is not there
-    CHECK(p.app.depth() == 3 && p.app.title() != "PES 2021");
-    p.press("bb");
+    p.press("bda");                 // back to the row "Language Settings", over it to the first one, which is not there
+    CHECK(p.app.depth() == 2 && p.app.title() != "PES 2021");
+    p.press("b");
     CHECK(p.app.depth() == 1);
   }
   Person p{MenuApp({data, argv[1], "", {}, {}})};
-  p.press(SETTINGS "dddauaaua");          // the page of languages stands on the one chosen before
+  p.press(SETTINGS "dddauaua");           // the list of languages stands on the one chosen before
   CHECK(chosen() == installed[1].folder);
-  p.press("bb");
-  p.press("dddda");              // Options
+  p.press("bb");                 // back on the first page of the main menu, with "Settings" in focus
+  p.press("adddda");             // Options
   CHECK(p.app.depth() == 2);
   p.press("dddda");              // Help: back to the main menu, with its picture in focus and no list
   CHECK(p.app.depth() == 1 && p.runs && p.app.title() == "PES 2021");

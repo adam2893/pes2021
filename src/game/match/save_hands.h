@@ -1,5 +1,5 @@
-// How a goalkeeper's hands are drawn to the ball in the last tenth of a second before they meet it, and let go of it.
-// Source: PES2021.exe 1.01.00, 0x140763D40 (begins), 0x14074E290 (from frame to frame), 0x14076ECB0 (by how much he misjudges the height).
+// How a goalkeeper's hands are drawn to the ball in the last tenth of a second before they meet it, and let go of it; and how he goes down at the knees before the movement.
+// Source: PES2021.exe 1.01.00, 0x140763D40 (begins), 0x14074E290 (from frame to frame), 0x14076ECB0 (by how much he misjudges the height), 0x140759C90 (goes down).
 // fidelity: exact against the original functions run in the emulation oracle, with made-up situations (distances to 0.02 mm); misjudged_height is read only.
 #pragma once
 
@@ -22,6 +22,15 @@ struct SaveHands {
   float share = 0, change = 0, most = 0;  // how much of it shows, 0 to 1; by how much more in a frame; how far it goes
   float misjudged = 0;         // metres by which he takes the ball to be higher than it is
 };
+
+// Part of SaveMemory. His hips against the movement: down by 10 or 15 cm around the end of the step before it, and up again.
+struct SaveCrouch {
+  float share = 0, change = 0;   // 0 to 1, by how much more in a frame; it turns round at 1
+  float to = 0, height = 0;      // metres
+};
+// `frames`: that he takes to go down, at least two.
+void begin_crouch(SaveCrouch& crouch, const SaveClass& wanted, int32_t clip, int32_t frames);
+void go_on(SaveCrouch& crouch);   // once at the end of every frame of a save
 
 // What the rules read of a frame, beside the RecoilSituation.
 struct HandsSituation {

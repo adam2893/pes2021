@@ -130,6 +130,20 @@ void begin_hands(SaveHands& h, const HandsSituation& s) {
   h.begun = true, h.share = 0, h.change = h.most / (left / (1.0f / save.rate));
 }
 
+void begin_crouch(SaveCrouch& c, const SaveClass& wanted, int32_t clip, int32_t frames) {
+  if (c.change > 0) return;
+  c.change = 1.0f / static_cast<float>(std::max(frames, 2));
+  c.to = wanted.height >= 10 && wanted.reach <= 2 ? -0.15f : -0.1f;
+  if ((wanted.height <= 6 && wanted.reach <= 1) || wanted.height <= 2 || (wanted.depth == 2 && clip != 1375)) c.to = 0;
+}
+
+void go_on(SaveCrouch& c) {
+  c.share += c.change;
+  if (c.share > 1.0f) c.share = 1.0f, c.change = -c.change, c.to = 0;
+  if (c.share < 0.0f) c.share = c.change = 0;
+  c.height = c.change > 0 ? c.share * c.to + (1.0f - c.share) * c.height : c.share * c.height + (1.0f - c.share) * c.to;
+}
+
 HandsOrder lead_hands(SaveHands& h, const HandsSituation& s) {
   const RecoilSituation& save = s.save;
   const bool catches = save.kind == SaveKind::catches, reacts = save.kind == SaveKind::blocks;

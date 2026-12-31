@@ -322,6 +322,9 @@ Who presses, runs at an opponent with the stick, or waits with an order to kick 
   flight, so how these parts join in a running save is only tested in the port itself; and no scene has a kick at a ball in the air for the lift.
 - **Not there yet:** a foot led to the ball (0x1407615E0) and the hips let down by 10 to 15 cm around the touch (0x140759C90, seen in all recorded saves), both without influence on place, ball or timing in the recorded saves; a save out of his own kick, trap,
   dribble or tackle (slice D: he then plays as an outfield player); playing for time (needs the score, slice E), the penalty shoot-out (slice E). Who is first at the ball goes by the times of arrival since 30 December.
+- **His hips against the movement** (31 December, `SaveCrouch` in `save_hands.h`): since then ported. They go down by 10 or 15 cm until the end of the step before the movement and come up again in the same time; not for a ball below the shins or straight at him.
+  2,000 made-up frames, 0 different. In the one recorded save that uses it his belly is 1 to 4 cm from the original's place in the frames before the ball is met, before 9 to 15; the choice, frames and hands of the 17 recorded saves stay as they were.
+  It shares the layer of the wide stance ("Running form and wide stance"): whichever of the two began it ends it. The running form's own bends are gone when the save is over, as in the original (0x14074D9E0).
 
 ## What is ported of C3: the goalkeeper's own way of moving (30 December)
 

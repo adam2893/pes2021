@@ -75,11 +75,12 @@ struct SaveMemory {
   int32_t arms_pass = false;          // he has played the ball: it does not meet his arms again
   SaveRecoil recoil;
   SaveHands hands;
+  SaveCrouch crouch;
 };
 // Where he means to have the ball, if that movement has only begun and is still open for another save. `frame`: of the movement. Of 0x1407550E0
 std::optional<Vec3> could_go_elsewhere(const SaveMemory& save, int32_t frame, float rate);
 
-static_assert(sizeof(SaveMemory) == 36 * sizeof(int32_t) + sizeof(SaveRecoil) + sizeof(SaveHands) + sizeof(Vec3) + sizeof(SaveClass) + sizeof(FirstStep) + sizeof(SaveStart));
+static_assert(sizeof(SaveMemory) == 36 * sizeof(int32_t) + sizeof(SaveRecoil) + sizeof(SaveHands) + sizeof(SaveCrouch) + sizeof(Vec3) + sizeof(SaveClass) + sizeof(FirstStep) + sizeof(SaveStart));
 static_assert(sizeof(FirstStep) == 7 * sizeof(int32_t) + sizeof(Vec3) && sizeof(SaveStart) == 11 * sizeof(int32_t) + 4 * sizeof(Vec3));
 
 }  // namespace pes::match

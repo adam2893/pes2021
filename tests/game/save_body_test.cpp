@@ -1,8 +1,11 @@
 // How a goalkeeper's arms, trunk and hands follow the ball in a save. Needs no game data: movements are named by number only.
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <optional>
 #include <utility>
 
+#include "match/running_form.h"
 #include "match/save_hands.h"
 #include "match/save_recoil.h"
 
@@ -161,10 +164,32 @@ void hands_go_to_the_ball() {
   CHECK(!h.begun && !leads[0] && !leads[1]);
 }
 
+// The hips go down once and come up again, and a wide stance that was there before is left alone.
+void hips_go_down() {
+  SaveCrouch crouch;
+  begin_crouch(crouch, {.reach = 1, .height = 11, .depth = 0}, 1390, 8);
+  RunningForm form;
+  float lowest = 0;
+  int32_t frames = 0;
+  do {
+    go_on(crouch), ++frames;
+    crouch_in_save(form, crouch.share > 0 ? std::optional(crouch.height) : std::nullopt, kRate);
+    lowest = std::min(lowest, form.hips.y);
+  } while (crouch.share > 0 && frames < 100);
+  CHECK(std::fabs(lowest + 0.15f) < 1e-4f && frames == 17);
+  CHECK(form.of_save && !form.stance.leads());
+  begin_crouch(crouch, {.reach = 1, .height = 2, .depth = 0}, 1390, 8);
+  CHECK(crouch.to == 0);
+  RunningForm wide;
+  wide.stance.begin(0.1f, kRate), wide.hips.y = -0.05f;
+  crouch_in_save(wide, -0.1f, kRate), crouch_in_save(wide, {}, kRate);
+  CHECK(wide.hips.y == -0.05f && wide.stance.leads());
+}
+
 }  // namespace
 
 int main() {
-  leads(), arms_give_way(), trunk_leans(), misjudges(), hands_go_to_the_ball();
+  leads(), arms_give_way(), trunk_leans(), misjudges(), hands_go_to_the_ball(), hips_go_down();
   std::printf("save_body: %d failures\n", fails);
   return fails != 0;
 }

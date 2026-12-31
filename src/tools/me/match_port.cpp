@@ -2814,6 +2814,25 @@ void run_save_rules(Blocks b) {
     Memory(b[1], true)(at, r);
   }
 }
+// How far his hips go down in a save; save_check.py crouch.
+struct SaveCrouchResult { int32_t stance, of_save; SaveCrouch crouch; float hips; };
+void run_save_crouch(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(SaveCrouchResult)) {
+    const bool starts = in.next<int32_t>() != 0;
+    SaveClass wanted;
+    wanted.reach = in.next<int32_t>(), wanted.height = in.next<int32_t>(), wanted.depth = in.next<int32_t>();
+    const auto clip = in.next<int32_t>(), touch = in.next<int32_t>(), whole = in.next<int32_t>(), since = in.next<int32_t>();
+    RunningForm form;
+    form.stance.state = in.next<LimbLead::State>();
+    SaveCrouchResult r{.crouch = in.next<SaveCrouch>()};
+    form.hips.y = in.next<float>(), form.of_save = in.next<int32_t>();
+    if (starts) begin_crouch(r.crouch, wanted, clip, whole / 6 + whole - since - touch);
+    go_on(r.crouch), crouch_in_save(form, r.crouch.share > 0 ? std::optional(r.crouch.height) : std::nullopt, 54.0f);
+    r.stance = static_cast<int32_t>(form.stance.state), r.of_save = form.of_save, r.hips = form.hips.y;
+    Memory(b[1], true)(at, r);
+  }
+}
 struct SaveHandsResult { int32_t leads, begun, as_in_clip, at_chest; float fade, share, change, most; std::array<Vec3, 2> targets; std::array<float, 2> weights; };
 void run_save_hands(Blocks b) {
   Packed in(b[0]);
@@ -3533,6 +3552,7 @@ const std::map<std::string, Entry> kFunctions{
     {"save_flags", {3, run_save_flags}},
     {"save_rules", {3, run_save_rules}},
     {"save_hands", {2, run_save_hands}},
+    {"save_crouch", {2, run_save_crouch}},
     {"penalty_aim", {2, run_penalty_aim}}, {"penalty_stand", {2, run_penalty_stand}}, {"penalty_strike", {2, run_penalty_strike}},
     {"save_kick", {2, run_save_kick}},
     {"save_touch", {2, run_save_touch}},

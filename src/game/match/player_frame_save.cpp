@@ -265,7 +265,13 @@ void SaveFrame::begin(std::optional<int32_t>& next) {
     lift_hands();
     turn_without_step();
   }
+  if (steps == 0) crouches();
   finish(next);
+}
+
+void SaveFrame::crouches() {
+  const SaveStart& start = save_.start;
+  begin_crouch(save_.crouch, save_.wanted, asked_.clip ? asked_.clip->clip : motion_.clip, start.whole - start.touch + start.whole / 6 - (s_.match.frame - save_.began));
 }
 
 // The ball leaves the pitch by itself within three seconds, no further than 1 m beside the goal, and no opponent gets there within one. Part of 0x140754C20
@@ -328,6 +334,7 @@ void SaveFrame::first_step(std::optional<int32_t>& next) {
     asked_.clip = ClipStart{.clip = start.clip, .mirrored = start.mirrored != 0, .fade = fade, .speed = 0.1f};
     save_.shows = true;
   }
+  if (since >= steps - part_of_second(10)) crouches();
 }
 
 // 0x140755C50, first half: he is brought to where his hands meet the ball, a little in every step while a foot stands, or in one glide.
@@ -613,7 +620,13 @@ void SaveFrame::play(std::optional<int32_t>& next) {
 }
 
 void SaveFrame::finish(std::optional<int32_t>& next) {
-  if (!next) next_bends(save_.recoil, motion_.clip, motion_.mirrored, body_.form.bends);
+  RunningForm& form = body_.form;
+  if (next) {
+    form.bends = {}, crouch_in_save(form, {}, rate_);
+  } else {
+    next_bends(save_.recoil, motion_.clip, motion_.mirrored, form.bends), go_on(save_.crouch);
+    crouch_in_save(form, save_.crouch.share > 0 ? std::optional(save_.crouch.height) : std::nullopt, rate_);
+  }
   if (asked_.clip) motion_.clip = action_.caught.clip = asked_.clip->clip, motion_.mirrored = asked_.clip->mirrored, motion_.play_speed = asked_.clip->speed;
   else if (asked_.clip_speed) motion_.play_speed = *asked_.clip_speed;
   if (next) asked_.ends_action(), asked_.hands = HandsOrder{};

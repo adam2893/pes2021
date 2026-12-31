@@ -117,7 +117,7 @@ static_assert(sizeof(PlayerBody::Shown) == sizeof(anim::Pose) + sizeof(Vec3) + s
 static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayerBody::Shown) + sizeof(PlayerBody::Arms) + sizeof(PlayerBody::Kept) + 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 9 * sizeof(float) + sizeof(Stance) + sizeof(Vec3) + sizeof(Trunk) + sizeof(PlayerBody::Look) + sizeof(PlayerBody::Glide) + sizeof(BodyLift) + sizeof(FootLeads) + 2 * sizeof(LimbLead) + sizeof(RunningForm) + 22 * sizeof(Vec3));
 static_assert(sizeof(LimbLead) == sizeof(int32_t) + 3 * sizeof(float) + sizeof(Vec3));
 static_assert(sizeof(PlayerBody::Glide) == 5 * sizeof(Vec3) + 7 * sizeof(int32_t));
-static_assert(sizeof(RunningForm) == sizeof(anim::Bends) + sizeof(LimbLead) + sizeof(Vec3) + sizeof(float) + 2 * sizeof(int32_t));
+static_assert(sizeof(RunningForm) == sizeof(anim::Bends) + sizeof(LimbLead) + sizeof(Vec3) + sizeof(float) + 3 * sizeof(int32_t));
 
 // How long some of his bones are beside those of a usual player of his height. The rest follows: neck and collars from his height, the legs from Performer::body.
 struct Proportions { float chest = 1.0f, head = 1.0f, shoulders = 1.0f, arms = 1.0f; };

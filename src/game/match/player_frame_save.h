@@ -60,6 +60,7 @@ class SaveFrame {
   void turn_without_step();
   void start_movement(float speed);
   void lift_hands();
+  void crouches();                             // while the ball is on its way: SaveCrouch
   // Of getting ready.
   void hops();
   void waits_for_shot(std::optional<int32_t>& next);

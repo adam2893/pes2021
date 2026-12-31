@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A goalkeeper's save against the original's functions, with made-up situations inside a frame of a match. Research tool (docs/me/slice-c.md).
 
-usage: save_check.py clips|step|flags|rules|search|trial|start|hands|kick|touch|letgo <library> <exe> <image> <ucrtbase.img> <count> <seed> [<calls to write>]
+usage: save_check.py clips|step|flags|rules|search|trial|start|hands|crouch|kick|touch|letgo <library> <exe> <image> <ucrtbase.img> <count> <seed> [<calls to write>]
 clips: which movement of a group fits the place of the ball (save_clips.h against 0x14081FF70)
 step: what he does before the dive (save_step.h against 0x14075E300)
 flags: what the rules find out about the save, and where he turns to (save_choice.h against 0x14074D000 and 0x140751C70)
@@ -10,6 +10,7 @@ search: the whole choice, both looks (save_choice.h, find_save against 0x1407696
 trial: could he make that save, asked before he decides (save_trial.h, try_save against 0x140753FC0)
 start: how the chosen movement begins (save_start.h, start_save against 0x1407601D0 and 0x140759DC0)
 hands: how his hands are drawn to the ball (save_hands.h against 0x140763D40 and 0x14074E290)
+crouch: how far his hips go down (save_hands.h against 0x140759C90 and 0x14074E290)
 kick: where the ball goes from him (save_kick.h against 0x14074CF30 and 0x140813010, 0x140815E00, 0x1408108C0, 0x140813330)
 touch: when he plays the ball, with which parts, and whether it is near enough (save_touch.h against the methods 360 and 184 of the six kinds)
 letgo: which parts let the ball through after a touch, for every action (ball_parts.h against 0x1406EE3D0)
@@ -521,6 +522,42 @@ def hands(library: str, exe: str, image: str, crt: str, count: str, seed: str, s
     return compare(library, 'save_hands', [frames], KEEPER + '16i27f', '<4i12f', store, near=2e-5)
 
 
+def crouch(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
+    """How far his hips go down against the movement: the rule that starts it and one frame of it (0x140759C90, the first part of 0x14074E290), with the layer of the wide stance in any state."""
+    m, r = MatchFrames(exe, image, crt), random.Random(int(seed))
+    into_a_frame(m)
+    k, frames, seen = Keeper(m, r), [], collections.Counter()
+    put, his = k.bodies.put, k.his
+    get = lambda at, form: struct.unpack('<' + form, m.read(at, struct.calcsize('<' + form)))
+    for at in (LEAD, LEAD_TO, LEAD_WEIGHT): m.replace(at, lambda e: m.reg('rax', 0))
+    m.replace(LEADS, lambda e: m.reg('rax', 1))
+    m.mu.ctl_flush_tb()
+    layer = m.pointer(m.pointer(m.pointer(his + 2568) + 280) + 176)
+    for _ in range(int(count)):
+        pick, flip = r.choice, lambda p: r.random() < p
+        k.make()
+        now = get(k.info + 4504, 'i')[0]
+        starts, state, by, clip = flip(0.4), pick((0, 0, 1, 2, 3)), pick((1, 4, 4)), pick((1375, 1390, 1546, 1705))
+        wanted, touch, whole, since = (r.randrange(0, 6), pick_height(r), r.randrange(0, 4)), r.randrange(0, 60), r.randrange(0, 90), r.randrange(0, 20)
+        change = f32(pick((0.0, r.uniform(0.02, 0.5), -r.uniform(0.02, 0.5))))
+        share = f32(pick((0.0, r.uniform(0, 1), r.uniform(0, 1))) if change else 0.0)
+        to, height, hips = f32(pick((0.0, -0.1, -0.15))), f32(-r.uniform(0, 0.15)), f32(-r.uniform(0, 0.15))
+        put(his + 14208, '512x'), put(his + 14272, 'i', now - since), put(his + 14280, '3i', wanted[0], wanted[2], wanted[1])
+        put(his + 14448, '8f', share, change, 0.0, height, 0.0, 0.0, to, 0.0), put(his + 14864, '4H', touch, 0, 0, whole)
+        put(his + 2784, 'H', clip), put(his + 2761, 'B', 57), put(his + 9308, 'i', 2), put(his + 1056, 'i', 1), put(his + 852, 'i', clip), put(his + 860, 'f', 0.2)
+        put(his + 14136, 'i', by if state else 0), put(layer + 148, 'i', state), put(layer + 336, '3f', 0.0, hips if state else 0.0, 0.0), put(layer + 240, '3f', 0.0, 0.0, 0.0), put(layer + 256, '3f', 0.0, 0.0, 0.0)
+        for call in ((0x140759C90, k.unit, his, his + 14864),) * starts + ((HANDS, k.unit, his),):
+            done = m.call(*call)
+            if not done.ok: sys.exit('the original stopped: ' + done.stop)
+        after = get(his + 14448, '8f')
+        shown = get(layer + 148, 'i')[0]
+        frames.append((struct.pack('<9i5f', starts, *wanted, clip, touch, whole, since, state, share, change, to, height, hips if state else 0.0) + struct.pack('<i', state != 0 and by == 4),
+                       struct.pack('<2i5f', shown, shown != 0 and get(his + 14136, 'i')[0] == 4, after[0], after[1], after[6], after[3], get(layer + 340, 'f')[0])))
+        seen['starts' if starts else '', state, shown] += 1
+    print(dict(sorted(seen.items())))
+    return compare(library, 'save_crouch', [frames], '<9i5fi', '<2i5f', store)
+
+
 def kick(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
     m, r = MatchFrames(exe, image, crt), random.Random(int(seed))
     into_a_frame(m)
@@ -699,4 +736,4 @@ def letgo(library: str, exe: str, image: str, crt: str, count: str, seed: str, s
 
 
 if __name__ == '__main__':
-    sys.exit({'clips': clips, 'step': step, 'flags': flags, 'rules': rules, 'search': search, 'trial': trial, 'start': start, 'hands': hands, 'kick': kick, 'touch': touch, 'letgo': letgo}[sys.argv[1]](*sys.argv[2:]))
+    sys.exit({'clips': clips, 'step': step, 'flags': flags, 'rules': rules, 'search': search, 'trial': trial, 'start': start, 'hands': hands, 'crouch': crouch, 'kick': kick, 'touch': touch, 'letgo': letgo}[sys.argv[1]](*sys.argv[2:]))

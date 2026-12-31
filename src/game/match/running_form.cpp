@@ -148,12 +148,14 @@ Asked ask(const RunningForm& now, const FormView& view, const anim::MotionInfo& 
   return plain;
 }
 
-// The wide stance comes and goes within a tenth of a second; its size follows by 2 cm a frame.
+constexpr float kFades = 0.1f;   // seconds, for the wide stance to come or go
+
+// Its size follows by 2 cm a frame.
 void stand_wide(RunningForm& form, const std::optional<Wide>& asked, float rate) {
-  constexpr float kFades = 0.1f, kChange = 0.02f;
-  if (form.stance.state == LimbLead::State::off) form.hips = {}, form.apart = 0;
+  constexpr float kChange = 0.02f;
+  if (form.stance.state == LimbLead::State::off) form.hips = {}, form.apart = 0, form.of_save = false;
   if (!asked) {
-    if (form.stance.leads()) form.stance.end(kFades, rate);
+    if (form.stance.leads() && !form.of_save) form.stance.end(kFades, rate);
     return;
   }
   if (form.stance.state == LimbLead::State::off) form.stance.begin(kFades, rate);
@@ -222,6 +224,16 @@ std::array<float, kArmAngles> arm_of(Form form, int32_t own, bool strong, const 
 void go_to(float& angle, float target, float most) { angle = angle < target ? std::min(angle + most, target) : std::max(angle - most, target); }
 
 }  // namespace
+
+void crouch_in_save(RunningForm& form, std::optional<float> height, float rate) {
+  if (form.stance.state == LimbLead::State::off) {
+    form.hips = {}, form.apart = 0, form.of_save = height.has_value();
+    if (height) form.stance.begin(kFades, rate);
+  }
+  if (!form.of_save) return;
+  if (height) form.hips = {0, *height, 0};
+  else if (form.stance.leads()) form.stance.end(kFades, rate);
+}
 
 void next_form(RunningForm& form, const FormView& view, const anim::MotionInfo& info) {
   const int32_t action = form.action;

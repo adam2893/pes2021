@@ -5,6 +5,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 
 #include "formats/anim/bends.h"
 #include "formats/anim/motion_info.h"
@@ -25,6 +26,7 @@ struct RunningForm {
   LimbLead stance;         // how much of the wide stance shows
   Vec3 hips;               // it lowers them by so much, metres of a normal body,
   float apart = 0;         // and sets each foot so far to its side
+  int32_t of_save = false; // the hips are lowered by a save (SaveCrouch), not by the way he stands
   int32_t action = 2, style = 0;   // what he does (PlayerAction::kind) and how he is told to move (MoveOrder::style), said before his frame
 };
 
@@ -39,6 +41,8 @@ struct FormView {
   float rate = 54.0f;
 };
 
+// The hips in a save, in the place of the wide stance. `height`: metres; none: no longer.
+void crouch_in_save(RunningForm& form, std::optional<float> height, float rate);
 // Once a frame, when the clip of the frame is known and before the body is moved.
 void next_form(RunningForm& form, const FormView& view, const anim::MotionInfo& info);
 

@@ -70,6 +70,11 @@ class GamePlanView {
   };
   void judged(const Judged& left, const std::optional<Judged>& right);
 
+  // A question with two answers, or the places of the stored plans, over all below the club's head.
+  void question(const std::string& text, const std::array<std::string, 2>& answers, size_t focus, uint32_t now);
+  struct Stored { std::string name, when; bool used = false; };
+  void stored(const std::array<Stored, 3>& places, const std::string& empty, bool saving, size_t focus, uint32_t now);
+
   // The choosing among the men: how each is framed, the parts of the pitch that are dark, and the hand at one of them.
   enum class Frame : uint8_t { none, taken, fits };
   enum class Hand : uint8_t { no_exchange, exchange, pitch, holding, bench };   // in the original's order (0x1434A2248)
@@ -89,6 +94,7 @@ class GamePlanView {
 
   // The places of the men that the hand can go to, for ui::next_around: the eleven, then the rows of the list.
   std::vector<ui::Box> choices(size_t rows) const;
+  const ui::Box& upper() const { return upper_; }           // where a sheet over the page stands
 
   ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr) const;
   // Where the point of a place of the pitch lies, inside the pitch's own picture.
@@ -106,7 +112,43 @@ class GamePlanView {
   ui::Library& lib_;
   uint32_t born_ = 0;                                       // the names' own clock begins with the page
   ui::Scene scene_;
-  ui::Box pitch_, field_, keeper_, window_;                          // of the layout: the picture, the part of it for the players, the goalkeeper's point, the page
+  ui::Box pitch_, field_, keeper_, window_, upper_;                          // of the layout: the picture, the part of it for the players, the goalkeeper's point, the page, where a sheet over it stands
+};
+
+// The four pages about the man with the focus, over the whole page ("Player Details"); beside him the taken one.
+struct PlanDetails {
+  static constexpr size_t kPages = 4;
+  struct Facts { std::string role, age, height, weight, style; PlayerPictures::Foot foot = PlayerPictures::Foot::right; std::array<int, 13> pitch{}; std::array<int, 3> inspires{}; bool style_active = true; };
+  struct Ability { std::string value; int good = 0; };
+  struct Man {
+    GamePlanView::Judged judged;
+    Facts facts;                                            // page 0
+    std::vector<Ability> abilities;                         // pages 1 and 2, as the names of the rows
+    std::vector<std::string> skills, styles;                // page 3: up to 10 and 5
+  };
+  std::string title;
+  size_t page = 0;
+  Man left;
+  std::optional<Man> right;
+  std::vector<std::string> names;                           // of the abilities on this page
+  std::array<std::string, 3> inspires;                      // page 0: what a player can inspire the others to do
+};
+ui::Scene plan_details(ui::Library& lib, const PlanDetails& d);
+
+// The positions a man can be given at his place, over the page: one or two rows.
+class PositionMenuView {
+ public:
+  struct Row { int position = 0; std::string name; int rating = 0; };
+  PositionMenuView(ui::Library& lib, const ui::Box& over, const std::string& name, std::vector<Row> rows, size_t focus, uint32_t now);
+  bool move(ui::Step step, uint32_t now);
+  size_t focus() const { return focus_; }
+  ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr) const { return scene_.draw(now, report); }
+
+ private:
+  void show(uint32_t now);
+  std::vector<Row> rows_;
+  size_t focus_;
+  ui::Scene scene_;
 };
 
 }  // namespace pes::screens

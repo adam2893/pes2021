@@ -1026,7 +1026,7 @@ DrawList game_plan(Library& lib, const std::string& which, uint32_t frame, Scene
   std::vector<pes::ui::ButtonHint> hints{{pes::ui::kHelpButton, "Help"}, {kConfirmButton, words(0x6C0023)}, {kReturnButton, words(0x6C0029)},
                                           {pes::ui::kLeftTrigger, words(4063263), pes::ui::kRightTrigger}};
   View view(lib, {kAnderlecht, "ANDERLECHT", "GUARDIOLA"}, which == "plan_main" ? "Game Plan" : which == "plan_tactics" ? "Preset Tactics" : which == "plan_attack" ? "Attacking Instructions" : which == "plan_range" ? "Attacking Instructions"
-                                                              : which == "plan_defence" ? "Defensive Instructions" : which == "plan_advanced" ? "Advanced Instructions" : which == "plan_formation" ? "Formation Change" : which == "plan_sheet" || which == "plan_taken" ? "Team Sheet/Edit Position" : "Support Settings", 0);
+                                                              : which == "plan_defence" ? "Defensive Instructions" : which == "plan_advanced" ? "Advanced Instructions" : which == "plan_formation" ? "Formation Change" : which == "plan_sheet" || which == "plan_taken" || which == "plan_position" ? "Team Sheet/Edit Position" : which == "plan_save" ? "Save" : which == "plan_default" ? "Default" : "Support Settings", 0);
   const std::string face = pes::screens::player_picture(lib, 0);
   View::Pitch pitch{.men = {{{"VAN CROMBRUGGE", face, 0, 78}, {"V. KOMPANY", face, 1, 79}, {"M. KANA", face, 1, 71}, {"M. MURILLO", face, 3, 73}, {"E. COBBAUT", face, 2, 74}, {"A. LOKONGA", face, 4, 74},
                              {"P. ZULJ", face, 4, 71}, {"J. DOKU", face, 7, 71}, {"F. AMUZU", face, 6, 74}, {"M. VLAP", face, 8, 78}, {"D. JOVELJI\xC4\x86", face, 12, 71}}},
@@ -1053,7 +1053,7 @@ DrawList game_plan(Library& lib, const std::string& which, uint32_t frame, Scene
   if (which == "plan_sheet" || which == "plan_taken") pitch.places[9][0] = 33, view.pitch(pitch);
   if (which == "plan_sheet") {   // the hand at the goalkeeper, nobody taken
     view.bench(first_twelve);
-    view.judged({"30 VAN CROMBRUGGE", face, 0, 78, {}, 0, 1, {0.15, 0.2, 0.75, 0.8, 0.3, 0.2}}, {});
+    view.judged({"30  VAN CROMBRUGGE", face, 0, 78, {}, 0, 1, {0.15, 0.2, 0.75, 0.8, 0.3, 0.2}}, {});
     view.choosing({.hand = View::Hand::pitch, .at = 0, .men = 25}, 0);
   }
   if (which == "plan_taken") {   // J. Doku taken, the hand over the goalkeeper
@@ -1066,9 +1066,40 @@ DrawList game_plan(Library& lib, const std::string& which, uint32_t frame, Scene
     View::Choosing c{.dark = {{0, 3, 0, 104}, {4, 15, 0, 20}, {4, 15, 21, 83}, {4, 15, 84, 104}, {16, 25, 21, 83}}, .hand = View::Hand::exchange, .at = 0, .men = 25, .first = 12};
     c.pitch = {F::none, F::none, F::none, F::fits, F::none, F::fits, F::none, F::taken, F::fits, F::none, F::none};
     c.bench = {F::fits, F::none, F::none, F::fits, F::fits, F::fits, F::none, F::fits, F::none, F::none, F::none, F::none};
-    view.judged({"49 J. DOKU", face, 7, 71, 0, 40, 1, {0.6, 0.65, 0.35, 0.2, 0.85, 0.8}}, View::Judged{"30 VAN CROMBRUGGE", face, 0, 78, 7, 40, 1, {0.15, 0.2, 0.75, 0.8, 0.3, 0.2}});
+    view.judged({"49  J. DOKU", face, 7, 71, 0, 40, 1, {0.6, 0.65, 0.35, 0.2, 0.85, 0.8}}, View::Judged{"30  VAN CROMBRUGGE", face, 0, 78, 7, 40, 1, {0.15, 0.2, 0.75, 0.8, 0.3, 0.2}});
     view.choosing(c, 0);
   }
+  if (which.starts_with("plan_details")) {   // S. Kums, on one of the four pages
+    pes::screens::PlanDetails d{.title = "Abilities", .page = size_t(which.back() - '1')};
+    d.left.judged = {"5  S. KUMS", face, 4, 77, {}, 0, 1, {0.41, 0.62, 0.36, 0.45, 0.45, 0.53}};
+    d.left.facts = {"Team Player", "32", "176", "62", "Orchestrator", pes::screens::PlayerPictures::Foot::right, {}, {0, 1, 0}, false};
+    d.left.facts.pitch[6] = d.left.facts.pitch[8] = 1, d.left.facts.pitch[4] = d.left.facts.pitch[5] = 2;
+    d.left.skills = {"Step On Ball Control", "One-touch Pass", "Through Passing", "Weighted Pass", "Gamesmanship", "Captaincy"}, d.left.styles = {"Long Ball Expert", "Early Cross"};
+    if (d.page == 0) d.title = "Player Info", d.inspires = {"Dribble through", "Low Pass", "Lofted Pass"};
+    if (d.page == 1)
+      d.names = {"Offensive Awareness", "Ball Control", "Dribbling", "Tight Possession", "Low Pass", "Lofted Pass", "Finishing", "Heading", "Set Piece Taking", "Curl", "Speed", "Acceleration", "Kicking Power", "Jump",
+                 "Physical Contact", "Balance", "Stamina"},
+      d.left.abilities = {{"65", 0}, {"76", 1}, {"74", 0}, {"75", 1}, {"80", 1}, {"78", 1}, {"64", 0}, {"62", 0}, {"77", 1}, {"75", 1}, {"69", 0}, {"74", 0}, {"78", 1}, {"66", 0}, {"66", 0}, {"77", 1}, {"80", 1}};
+    if (d.page == 2)
+      d.names = {"Defensive Awareness", "Ball Winning", "Aggression", "GK Awareness", "GK Catching", "GK Clearing", "GK Reflexes", "GK Reach", "NonDom Leg Usage", "NonDom Leg Prec.", "Conditioning", "Injury Resistance"},
+      d.left.abilities = {{"73", 0}, {"71", 0}, {"68", 0}, {"40", 0}, {"40", 0}, {"40", 0}, {"40", 0}, {"40", 0}, {"2", 1}, {"3", 2}, {"6", 2}, {"2", 1}};
+    if (d.page == 3) d.title = "Skills/Playing Styles";
+    add(pes::screens::plan_details(lib, d).draw(frame, &report));
+    add(footer(lib, {hints[0], {kReturnButton, words(0x6C0029)}, {pes::ui::kLeftTrigger, "Switch Players", pes::ui::kRightTrigger}}, &report));
+    return made;
+  }
+  if (which == "plan_position") {   // D. Joveljić, who can also stand further back
+    view.bench(first_twelve);
+    view.judged({"28  D. JOVELJI\xC4\x86", face, 12, 71, {}, 0, 1, {0.5, 0.4, 0.4, 0.3, 0.5, 0.6}}, {});
+    view.choosing({.hand = View::Hand::pitch, .at = 10, .hint = words(1048629), .men = 25, .first = 12}, 0);
+    add(view.draw(frame, &report));
+    add(pes::screens::PositionMenuView(lib, view.upper(), "D. JOVELJI\xC4\x86", {{11, words(6619185), 68}, {12, words(6619168), 71}}, 1, 0).draw(frame, &report));
+    hints.erase(hints.begin());
+    add(footer(lib, hints, &report));
+    return made;
+  }
+  if (which == "plan_save") view.stored({}, "Create New", true, 0, 0), hints.pop_back();
+  if (which == "plan_default") view.bench(first_twelve), view.question("Reset all topics?", {"Cancel", "Reset"}, 0, 0);
   if (std::getenv("PES_CHOICES")) for (const auto& b : view.choices(12)) std::fprintf(stderr, "{%g, %g}, ", b.x0, b.y0);
   add(view.draw(frame, &report));
   add(footer(lib, hints, &report));

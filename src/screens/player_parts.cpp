@@ -48,13 +48,20 @@ void position_icon(ui::Scene& s, const std::string& part, std::optional<int> pos
   s.part(part).label = "position_" + std::string(position && size_t(*position) < kLabels.size() ? kLabels[size_t(*position)] : "none");
 }
 
+void player_foot(ui::Scene& s, const std::string& main, PlayerPictures::Foot foot) {
+  s.part(main).label = foot == PlayerPictures::Foot::both ? "favorFoot_both" : foot == PlayerPictures::Foot::left ? "favorFoot_left" : "favorFoot_right";
+}
+
+void player_pitch(ui::Scene& s, const std::string& main, const std::array<int, 13>& positions) {
+  s.part(main).label = positions[0] ? "GK_on" : "GK_off";
+  static constexpr std::array<const char*, 13> kPanels{"GK", "CB", "LSB", "RSB", "DMF", "CMF", "LMF", "RMF", "OMF", "LWF", "RWF", "ST", "CF"};
+  for (size_t i = 0; i < kPanels.size(); ++i) s.part(main + "/panel_" + kPanels[i] + "/plate").label = "playLevel_" + std::to_string(positions[i]);
+}
+
 void player_pictures(ui::Scene& s, const std::string& at, const PlayerPictures& f) {
   position_icon(s, at + "/iconPosition", f.position);
-  s.part(at + "/loaderSwf_favoriteFoot/main").label = f.foot == PlayerPictures::Foot::both ? "favorFoot_both" : f.foot == PlayerPictures::Foot::left ? "favorFoot_left" : "favorFoot_right";
-  const std::string pitch = at + "/loaderSwf_playArea/main";
-  s.part(pitch).label = f.pitch[0] ? "GK_on" : "GK_off";
-  static constexpr std::array<const char*, 13> kPanels{"GK", "CB", "LSB", "RSB", "DMF", "CMF", "LMF", "RMF", "OMF", "LWF", "RWF", "ST", "CF"};
-  for (size_t i = 0; i < kPanels.size(); ++i) s.part(pitch + "/panel_" + kPanels[i] + "/plate").label = "playLevel_" + std::to_string(f.pitch[i]);
+  player_foot(s, at + "/loaderSwf_favoriteFoot/main", f.foot);
+  player_pitch(s, at + "/loaderSwf_playArea/main", f.pitch);
   player_graph(s, at + "/loaderSwf_graph/main", f.graph, f.other);
 }
 

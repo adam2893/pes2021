@@ -5,3 +5,6 @@
 0x14269ae80	table	TournamentTree_EmptyPlaces	probable	no	places of the tree without a club, one of the tables by the number of clubs (stage UI-6)
 0x1429802b0	table	TeamKind_AreaTexts	probable	no	name of a team kind's league or part of the world (stage UI-6)
 0x1434c0ff0	table	CompeMenu_Backgrounds	probable	no	background of a competition's pages (stage UI-6)
+0x142690760	table	CoachInfo_InstructionTexts	probable	no	words of the instructions on Manager Info (stage UI-6)
+0x1434a146c	const	CoachInfo_PitchAcross	probable	no	105, read-only (stage UI-6)
+0x1434a1468	const	CoachInfo_PitchDepth	probable	no	48, read-only (stage UI-6)

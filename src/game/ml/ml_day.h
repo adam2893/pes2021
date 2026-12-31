@@ -586,6 +586,7 @@ struct World {
     uint32_t season_club = 0xFFFFFFFFu;     // club of the last entry of his history (one per season and club: +0x17B59E0 + 2,020 i, +0xC), and of the one before
     uint32_t previous_club = 0xFFFFFFFFu;   // invalid in the first entry
     uint16_t country = kNoCountry;          // his nationality (+0x1789464), chosen in the creation menu
+    uint32_t figure = 0;                    // the manager of the game's files he was chosen as (+0x17B54D8): his portrait; 0: none
     uint32_t since() const {                // first day at the club he has now
       for (auto p = clubs.rbegin(); p != clubs.rend(); ++p) if (p->team != 0xFFFFFFFFu) return p->from;
       return kDateInvalid;

@@ -23,7 +23,7 @@ using Desk = std::shared_ptr<PlanDesk>;
 using pes::team::TacticBlock;
 
 // Texts of the game.
-constexpr uint32_t kTeamSheet = 1048626, kConfirm = 0x6C0023, kReturn = 0x6C0029, kDetails = 3932242, kSelectPosition = 64880768, kLineup = 1048623, kReset = 1048634, kHoldDown = 1048629, kLetGo = 1573115;
+constexpr uint32_t kTeamSheet = 1048626, kConfirm = 0x6C0023, kReturn = 0x6C0029, kDetails = 3932242, kSelectPosition = 64880768, kLineup = 1048623, kLookLineup = 1048611, kReset = 1048634, kHoldDown = 1048629, kLetGo = 1573115;
 constexpr uint32_t kSwitchPlayers = 3932274, kInfo = 1704102, kAbilities = 2162696, kSkills = 1901075;
 constexpr std::array<uint32_t, 3> kInspires{3211309, 2359443, 2359442};
 constexpr std::array<uint32_t, 13> kPositions{6619136, 6619142, 6619202, 6619203, 6619154, 6619156, 6619200, 6619201, 6619164, 6619198, 6619199, 6619185, 6619168};
@@ -89,7 +89,7 @@ class DetailsPage : public Page {
     } else return;
     show();
   }
-  ui::DrawList draw(uint32_t now, bool) const override { return scene_->draw(now); }
+  ui::DrawList draw(uint32_t now, bool) const override { return d_->beside(scene_->draw(now), now); }
   std::vector<ui::ButtonHint> hints() const override { return {{ui::kReturnButton, d_->text(kReturn)}, {ui::kLeftTrigger, d_->text(kSwitchPlayers), ui::kRightTrigger}}; }
   Behind behind() const override { return Behind::moving; }
 
@@ -110,7 +110,7 @@ class DetailsPage : public Page {
     for (size_t i = 0; i < p.inspires.size(); ++i) p.inspires[i] = d_->text(kInspires[i]);
     const auto& order = d_->session.tables.development.dev.ability_ids;
     for (size_t i = 0; i < p.left.abilities.size(); ++i) p.names.push_back(d_->text(ml::player_field_text(order[i + (page_ == 2 ? order.size() - p.left.abilities.size() : 0)])));
-    scene_.emplace(screens::plan_details(d_->pages.lib(), p));
+    scene_.emplace(screens::plan_details(d_->pages.lib(), p, d_->board()));
   }
   Desk d_;
   size_t first_;
@@ -158,7 +158,7 @@ class PositionPage : public Page {
 
 class TeamSheetPage : public PlanPage {
  public:
-  TeamSheetPage(Desk desk, uint32_t now) : PlanPage(desk, desk->text(kTeamSheet), now), list_(d_->list()) { show(now); }
+  TeamSheetPage(Desk desk, uint32_t now) : PlanPage(desk, desk->text(desk->look ? kLookLineup : kTeamSheet), now), list_(d_->list()) { confirms_ = !d_->look; show(now); }
 
   void act(const MenuInput& in, uint32_t now) override {
     if (drag_) { drag(in, now); return; }
@@ -167,14 +167,14 @@ class TeamSheetPage : public PlanPage {
       else if (now - *pressed_ >= kHeld) begin_drag(now);
       return;
     }
-    if (in.stick_pressed) { choose_lineup(now); return; }
+    if (in.stick_pressed && !d_->look) { choose_lineup(now); return; }
     if (common(in, now)) return;
     if (in.step) { step(*in.step); show(now); }
     else if (in.back) {
       if (!taken_) { d_->pages.close(now); return; }
       go_to(*std::exchange(taken_, std::nullopt));
       show(now);
-    } else if (in.confirm) {
+    } else if (in.confirm && !d_->look) {
       if (taken_) put(now);
       else if (slot() == 0 || slot() >= 11 || !in.held) take(now);
       else pressed_ = now;
@@ -188,6 +188,7 @@ class TeamSheetPage : public PlanPage {
   std::vector<ui::ButtonHint> hints() const override {
     if (drag_) return {};
     std::vector<ui::ButtonHint> out = PlanPage::hints();
+    if (d_->look) { out.push_back({ui::kYButton, d_->text(kDetails)}); return out; }
     out.pop_back();                                          // no heat map here
     std::vector<ui::ButtonHint> own{{ui::kYButton, d_->text(kDetails)}};
     if (positions()) own.insert(own.begin(), {ui::kXButton, d_->text(kSelectPosition)});
@@ -228,7 +229,7 @@ class TeamSheetPage : public PlanPage {
 
   // Where he stands, the two positions he could be given; none if there is only one.
   std::optional<plan::Positions> positions() const {
-    if (taken_ || slot() == 0 || slot() >= 11) return {};
+    if (d_->look || taken_ || slot() == 0 || slot() >= 11) return {};
     const auto place = d_->tactic().place(d_->formation, slot());
     const auto p = plan::positions_at(d_->tactic(), d_->formation, slot(), place[0], place[1]);
     return p.side == plan::kNoPosition || p.middle == plan::kNoPosition ? std::nullopt : std::optional(p);
@@ -365,7 +366,7 @@ class TeamSheetPage : public PlanPage {
     else if (over) c.hand = exchangeable(*held, *over) ? Hand::exchange : Hand::no_exchange;
     else if (held) c.hand = Hand::holding;
     else c.hand = c.on_bench ? Hand::bench : Hand::pitch;
-    if (!held && here > 0 && here < 11) c.hint = d_->text(kHoldDown);
+    if (!d_->look && !held && here > 0 && here < 11) c.hint = d_->text(kHoldDown);
 
     view_.icons(d_->icons);
     view_.pitch(p);

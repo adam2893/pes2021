@@ -10875,7 +10875,7 @@ Measured on films of the lab copy taken picture by picture, and read out of the 
 
 ## 2026-12-31: the pages of "Database" (stage UI-6, Tracks B and C; UI-P15)
 
-Gameplay: every entry of "Database" but "Team Information" opens as in the original: the competitions with groups, tables, scorers, titles, teams of the season and rules; the news of the transfer market; the individual titles of the year; the rankings of clubs and national teams.
+Gameplay: every entry of "Database" opens as in the original ("Team Information" has its own part below): the competitions with groups, tables, scorers, titles, teams of the season and rules; the news of the transfer market; the individual titles of the year; the rankings of clubs and national teams.
 
 Static source: the Windows binary, for every page together with captures of the lab copy. Code: `src/game/ml/transfer_news.{h,cpp}`, `ranking_view.{h,cpp}`, `award_view.{h,cpp}`, `competition_view.{h,cpp}`, `career_view.{h,cpp}`; `src/screens/long_lists.{h,cpp}`, `award_pages.{h,cpp}`, `competition_pages.{h,cpp}`; `src/platform/database_pages.{h,cpp}`, `award_pages.{h,cpp}`, `round_pages.{h,cpp}`, `competition_page.cpp`.
 
@@ -10916,4 +10916,21 @@ Static source: 0x140A9D430 with its parts, read in the Windows binary; captures 
 - **Compared with captures:** league 491 of 511 parts, cup 202 of 222, farewell match 179 of 183; the rest is moving shapes, footer and the title of the music.
 - **Tests:** `database_views`.
 
-**Cross-platform coverage of these five parts.** Windows only: all pages could be opened and captured in the Windows game, and the code was clear. The class names come from the Windows type information. No PS4 pass.
+## 2026-12-31: "Team Information" (stage UI-6, Tracks B and C)
+
+Gameplay: the manager can look at every club and national team of his career: its game plan, squad, manager and the records of its players. On the morning of a match the own game plan shows the opponent's eleven beside it.
+
+Static source: the Windows binary, with captures and a walk through the lab copy. Code: `src/platform/team_info_pages.{h,cpp}`, `src/screens/manager_info_view.{h,cpp}`, `src/platform/game_plan_desk.{h,cpp}`, `game_plan_pages.{h,cpp}`, `team_sheet_page.cpp`, `wheel_page.{h,cpp}`.
+
+- **Which teams (confirmed on screen).** The wheel offers all thirty groups of clubs, with those outside the leagues, and after them five parts of the world with their national teams, in the order of the records. It is no ring. Read in the code: a function that fills the club groups (0x140C93DE0) and three that add the leagues (0x140C933E0 all, 0x140C93290 all but some, 0x140C93240 one). **A wrong inference, corrected:** from these we had taken the wheel for one of leagues only. The code that adds the national teams was not located; their list rests on the screen and on the records.
+- **The question about a team (confirmed on screen):** Game Plan, Squad List, Manager Info, Player Records; the same four for a national team.
+- **Another team's game plan (confirmed on screen):** three tiles instead of five, the lineup, two rows of instructions whose values are grey and without arrows, and the takers. Nothing can be changed.
+- **Manager Info (class MenuModeCoachInfo):** two pages in a ring, the attacking block and the defending block of the preset tactics. A man stands at across/105 of the pitch's width and 1 - depth/48 of its height (0x140B132A0; the numbers are the constants 0x1434A146C and 0x1434A1468). The words of the instructions come from the table 0x142690760. With a fluid formation the right stick turns the three formations. The portrait is chosen by 0x140E6B500: the user's manager has the picture of the figure he was made with. A career now keeps that figure (EditData +0x17B54D8; save version 49); careers begun before have none and show the plain outline.
+- **Player Records (0x140B0CC10, 0x140B0BE00):** as the page about the own club, without the cards. A team without a match has only the page "Overall Records".
+- **The opponent on the day of a match (confirmed on screen):** the own page moves to the left, the opponent's stands on the right with men, ratings and bench; it takes no keys, and its icons stay when the own ones are switched.
+- **Two faults of stage UI-5 found by these comparisons and repaired:** the pages of the instructions had no pitch below the moving figures (the layout `concept00gameField`), and the frame below the pitch used the layout of the player's page with five corrections by hand. The original has a layout for that place (`gmPlanPlayerInfo`); with it the corrections are gone and the disc of the pentagon has its right shade.
+- **Compared with captures:** Manager Info 431 of 431 parts, all within one pixel but the bars' blocks (1.02). The other pages were captured in another career, so men and numbers differ: compared by eye, and the pitch, the disc and the frame by their positions.
+- **Different by intention or open:** the figures of the instructions do not wear the clubs' colours, team spirit is not shown (both registered with UI-5), and "Mark Settings" is not offered (UI-P29).
+- **Tests:** `menu_career` (all pages of a club and of a national team by buttons; the career's fingerprint stays the same as that of the typed career), `database_views` (the national teams' order), `career_view`.
+
+**Cross-platform coverage of these six parts.** Windows only: all pages could be opened and captured in the Windows game, and the code was clear. The class names come from the Windows type information. No PS4 pass.

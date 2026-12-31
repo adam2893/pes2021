@@ -77,11 +77,11 @@ std::vector<Movement> movements(const World& w, const MlTables& t) {
   return out;
 }
 
-std::vector<PlayerResults> player_results(const World& w, const MlTables& t) {
+std::vector<PlayerResults> player_results(const World& w, const MlTables& t, uint32_t team) {
   constexpr size_t kMost = 40;
   constexpr int kFriendly = 103, kExhibition = 58;   // regulations that do not count
   std::vector<PlayerResults> out;
-  const Team* club = w.user_team();
+  const Team* club = w.team_of(team);
   if (!club) return out;
   PlayerResults empty, all;
   for (const uint32_t p : listed_squad(w, club->handle)) if (empty.rows.size() < kMost) empty.rows.push_back({p});

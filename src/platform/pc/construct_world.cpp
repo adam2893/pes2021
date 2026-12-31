@@ -538,6 +538,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   w.job.clubs[0].team = user_handle;
   w.job.clubs[0].from = w.season_start;
   w.job.country = settings.nationality;
+  w.job.figure = settings.coach;
   c.provenance["finance.fans"] = c.provenance["finance.rank"] = Source::Files;
   // 6b. K9: the creation day's ML_DayStep_Outer before BuildSeason. It runs when the creation date is the season start (a January
   //     start: probes 62b and 62c show its club pass and item 1; probe 62, created 1 July for a 1 August start, shows neither, and its S0

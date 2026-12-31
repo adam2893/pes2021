@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "game_plan_pages.h"
 #include "ml/date.h"
 #include "ml/manager_offers.h"
 #include "ml/manager_view.h"
@@ -81,7 +82,7 @@ class OffersPage : public Page {
     pages_.ask({"", std::move(text), {{pages_.text(kOk)}}}, [](size_t, uint32_t) {}, 0, now);
   }
   void look(uint32_t what, uint32_t team, uint32_t now) {
-    if (what == kGamePlan || !open_team_list(pages_, s_, contents_, team, now)) pages_.missing(pages_.text(what));
+    if (what == kGamePlan ? !open_team_plan(pages_, s_, contents_, team, now) : !open_team_list(pages_, s_, contents_, team, now)) pages_.missing(pages_.text(what));
   }
 
   void request(uint32_t now) {   // 0x140ADE830; which clubs are dimmed: 0x140C96810

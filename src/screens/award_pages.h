@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "ui/focus.h"
+#include "screens/emblems.h"
 #include "ui/scene.h"
 
 namespace pes::screens {
@@ -47,8 +48,7 @@ class PlayersOfYearView {
 
 class ManagerOfYearView {
  public:
-  struct Manager { std::string picture, name, country, club, nation; };
-  ManagerOfYearView(ui::Library& lib, std::string title, const Manager& manager);
+  ManagerOfYearView(ui::Library& lib, std::string title, const Manager& manager, const std::string& club, const std::string& nation);
   ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr) const { return scene_.draw(now, report); }
 
  private:

@@ -543,6 +543,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
   w.club_job = u32(e, 0x1798AB0);
   w.national_job = u32(e, 0x1798AB4);
   w.job.country = u16(e, 0x1789464);
+  w.job.figure = u32(e, 0x17B54D8);
   {
     const uint32_t a = u32(e, 0x17B5784), b = u32(e, 0x17B5788);  // manager record +0x2B0, +0x2B4
     w.streaks = {uint16_t(a & 0xFFF), uint16_t(a >> 12 & 0xFFF), uint16_t(b & 0xFFFF), uint16_t(b >> 16 & 0xFFF)};

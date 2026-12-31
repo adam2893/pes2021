@@ -31,6 +31,7 @@
 #include "schedule_page.h"
 #include "settings_page.h"
 #include "squad_page.h"
+#include "team_info_pages.h"
 #include "training_pages.h"
 
 namespace pes::platform {
@@ -155,6 +156,7 @@ class CareerPage : public Page {
       case CareerEntry::management_career: open_management(pages_, s_, contents_, now); return;
       case CareerEntry::favourite_players: open_favourites_list(pages_, s_, contents_, now); explain_page(ml::Explained::favourites, now); return;
       case CareerEntry::competition_info: open_competitions(pages_, s_, contents_, now); return;
+      case CareerEntry::team_information: open_team_information(pages_, s_, contents_, now); return;
       case CareerEntry::club_ranking: open_club_ranking(pages_, s_, contents_); return;
       case CareerEntry::nation_ranking: open_nation_ranking(pages_, s_, contents_); return;
       case CareerEntry::individual_titles: open_award_list(pages_, s_, contents_, now); return;

@@ -26,6 +26,7 @@ void open_wheel(Pages& pages, const CareerSession& session, Wheel wheel, uint32_
 // "Select Team": the leagues, then the clubs of one of them. The pages stay open; `taken` closes them.
 struct ClubWheel {
   bool leagues_only = false;                          // without the clubs that play in no league of the game
+  bool nations = false;                               // after the clubs the national teams by parts of the world
   bool new_career = false;                            // the leagues are explained: a new manager chooses
   std::function<bool(uint32_t club)> unavailable;     // may be missing
   std::function<void(uint32_t club, uint32_t now)> taken;

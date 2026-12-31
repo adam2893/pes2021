@@ -145,8 +145,9 @@ class PlayerStatusPage : public Page {
 
 class PlayerResultsPage : public Page {
  public:
-  PlayerResultsPage(Pages& pages, const CareerSession& session, const CareerScreens& contents)
-      : pages_(pages), head_(club_head(pages, session, contents)), view_(pages.lib(), contents_of(session)) {}
+  PlayerResultsPage(Pages& pages, const CareerSession& session, const CareerScreens& contents, uint32_t team)
+      : pages_(pages), head_(screens::team_header(pages.lib(), view::team_id(team), contents.club(team))),
+        view_(pages.lib(), contents_of(session, team), team == view::manager_view(session.career.world).club) {}
 
   void act(const MenuInput& in, uint32_t now) override {
     if (in.back) { pages_.close(now); return; }
@@ -165,11 +166,11 @@ class PlayerResultsPage : public Page {
  private:
   using View = screens::PlayerResultsView;
 
-  static std::vector<View::Page> contents_of(const CareerSession& s) {
+  static std::vector<View::Page> contents_of(const CareerSession& s, uint32_t team) {
     const ml::World& w = s.career.world;
     const int year = int(ml::date_year(w.date)) - (int(ml::date_month(w.date)) < w.season_month ? 1 : 0);
     std::vector<View::Page> out;
-    for (const view::PlayerResults& r : view::player_results(w, s.tables)) {
+    for (const view::PlayerResults& r : view::player_results(w, s.tables, team)) {
       View::Page page{r.competition ? s.names.text(kTwoYears, {std::to_string(year), std::to_string(year + 1)}) + "  " +
                                           (r.competition->whole ? s.names.whole_competition(r.competition->competition) : s.names.competition(r.competition->competition))
                                     : s.names.text(kOverall), {}};
@@ -200,7 +201,7 @@ class ClubPerformancePage : public Page {
     if (in.back) { pages_.close(now); return; }
     if (!in.confirm) return;
     if (view_.entry() == screens::ClubPerformanceView::Entry::competitions) open_own_competitions(pages_, s_, contents_, now);
-    else pages_.open(std::make_shared<PlayerResultsPage>(pages_, s_, contents_));
+    else open_player_records(pages_, s_, contents_, view::manager_view(s_.career.world).club);
   }
   ui::DrawList draw(uint32_t now, bool) const override { return view_.draw(now); }
   std::vector<ui::ButtonHint> hints() const override { return {{ui::kConfirmButton, pages_.text(kConfirm)}, {ui::kReturnButton, pages_.text(kReturn)}}; }
@@ -296,6 +297,10 @@ void open_player_status(Pages& pages, CareerSession& session, const CareerScreen
 ui::Scene club_head(Pages& pages, const CareerSession& session, const CareerScreens& contents) {
   const uint32_t team = view::manager_view(session.career.world).club;
   return screens::team_header(pages.lib(), view::team_id(team), contents.club(team));
+}
+
+void open_player_records(Pages& pages, const CareerSession& session, const CareerScreens& contents, uint32_t team) {
+  pages.open(std::make_shared<PlayerResultsPage>(pages, session, contents, team));
 }
 
 void open_shirt_numbers(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t now) {

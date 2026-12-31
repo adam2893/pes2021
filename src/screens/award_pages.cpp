@@ -68,12 +68,11 @@ PlayersOfYearView::PlayersOfYearView(ui::Library& lib, std::string title, const 
   }
 }
 
-ManagerOfYearView::ManagerOfYearView(ui::Library& lib, std::string title, const Manager& m) : scene_(with(lib, "general/awardCoach"), "awardCoach") {
+ManagerOfYearView::ManagerOfYearView(ui::Library& lib, std::string title, const Manager& m, const std::string& club, const std::string& nation)
+    : scene_(with(lib, "general/awardCoach"), "awardCoach") {
   ui::headline(scene_, kWindow + "/headline", std::move(title), kMiddle);
-  // The form for the manager himself shows his figure (UI-P20); the other one is taken for him as well.
-  scene_.part(kPage).label = "manager_normal";
-  scene_.part(kPage + "/manager").file = m.picture;
-  for (const auto& [part, value] : {std::pair{"ManagerName", &m.name}, {"nationality", &m.country}, {"clubTeam", &m.club}, {"NationalTeam", &m.nation}})
+  manager_portrait(scene_, kPage, m);
+  for (const auto& [part, value] : {std::pair{"ManagerName", &m.name}, {"nationality", &m.country_name}, {"clubTeam", &club}, {"NationalTeam", &nation}})
     scene_.part(kPage + "/" + part).text = value->empty() ? text(lib, kNobody) : *value;
 }
 

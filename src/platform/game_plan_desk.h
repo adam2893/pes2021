@@ -1,4 +1,4 @@
-// What the pages of "Game Plan" have in common: the plan as he came with it, the one he works on, which of its tactics and formations is shown, and how a man, the
+// What the pages of "Game Plan" have in common: the plan of the manager's club, or of any club to look at only; the plan as he came with it, the one he works on, which of its tactics and formations is shown, and how a man, the
 // pitch, the list and the instructions are put into the page's words. Nothing is written into the career before the last page is left (ml::set_game_plan).
 #pragma once
 #include <array>
@@ -18,19 +18,25 @@
 
 namespace pes::platform {
 
+// The seven instructions of a tactic in the game's words: style, build up, zone, positioning; style, containment area, pressure.
+std::array<std::string, 7> instruction_words(const CareerNames& names, const pes::team::TacticBlock& block);
+
 class PlanDesk {
  public:
   using View = screens::GamePlanView;
-  // The career has a club.
-  PlanDesk(Pages& pages, CareerSession& session, const CareerScreens& contents);
+  // `team` is a club of the career. look: nothing can be changed.
+  PlanDesk(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t team, bool look);
 
   Pages& pages;
   CareerSession& session;
   const CareerScreens& contents;
+  const bool look;
   const ml::Team stored;
   ml::Team plan;
   size_t block = 0, formation = 0;                          // of the three "Preset Tactics", and of the three formations of one that is fluid
   View::Icons icons = View::Icons::position;
+  std::optional<View> opponent;                             // beside every page; to look at only
+  screens::Board board() const { return opponent ? screens::Board::left : screens::Board::alone; }
   const size_t below;                                       // pages of the menu it was opened from
 
   pes::team::TacticBlock& tactic() { return plan.tactics.blocks[block]; }
@@ -51,12 +57,14 @@ class PlanDesk {
   View::Man man(uint8_t man, int position, int rated_at) const;
   View::Pitch pitch(const pes::team::TacticBlock& block) const;     // his eleven in the shown formation of a block
   std::vector<View::Man> bench(size_t first = 0) const;
-  std::array<std::string, 7> instructions(const pes::team::TacticBlock& block) const;
+  std::array<std::string, 7> instructions(const pes::team::TacticBlock& block) const { return instruction_words(session.names, block); }
   View::Judged judged(uint8_t man, int position) const;
   std::string tactics_title() const;                        // "Preset Tactics", or which of the three
   std::string formation_name(size_t formation) const;
 
   void turn_formation(int by);
+  void show_opponent(uint32_t now);                         // on the day of a match of his club
+  ui::DrawList beside(ui::DrawList page, uint32_t now) const;   // the page and, below it, the opponent's plan
   void leave(uint32_t now);                                 // closes all its pages; what has changed becomes his club's
 
  private:
@@ -66,7 +74,7 @@ class PlanDesk {
 // A page of "Game Plan" with the frame, and what the buttons do on all of them.
 class PlanPage : public Page {
  public:
-  ui::DrawList draw(uint32_t now, bool) const override { return view_.draw(now); }
+  ui::DrawList draw(uint32_t now, bool) const override { return d_->beside(view_.draw(now), now); }
   void again(uint32_t now) override { show(now); }
   Behind behind() const override { return Behind::moving; }
   std::vector<ui::ButtonHint> hints() const override;

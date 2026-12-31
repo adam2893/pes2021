@@ -15,6 +15,8 @@
 
 namespace pes::screens {
 
+enum class Board : uint8_t { alone, left, right };          // where the page stands: on the day of a match the opponent's plan stands at its right
+
 class GamePlanView {
  public:
   static constexpr size_t kBench = 12;   // rows of the right-hand list
@@ -38,13 +40,14 @@ class GamePlanView {
   };
   struct Club { uint32_t team = 0; std::string name, manager; };
 
-  GamePlanView(ui::Library& lib, const Club& club, const std::string& title, uint32_t now);
+  GamePlanView(ui::Library& lib, const Club& club, const std::string& title, uint32_t now, Board board = Board::alone);
 
   void icons(Icons i) { icons_ = i; }                       // counts from the next pitch() and bench() on
   void pitch(const Pitch& p);
   void bench(const std::vector<Man>& men);                  // the first kBench are shown
   enum class Tile : uint8_t { tactics, team_sheet, players, support, data };
-  void tiles(size_t focus, const std::string& words, uint32_t now, std::optional<size_t> preset = {});   // preset: which one the first tile stands for, if there are several
+  void tiles(size_t focus, const std::string& words, uint32_t now, std::optional<size_t> preset = {}, bool look = false);
+                                                            // preset: which one the first tile stands for, if there are several; look: the three of a plan to look at only
   // The three of "Simple Settings": the line-up, the tactics, back to the usual page.
   void simple_tiles(size_t focus, const std::string& words, uint32_t now);
 
@@ -61,6 +64,7 @@ class GamePlanView {
     int at = 0, most = 10;                                  // of a bar
     std::optional<int> sign;                                // of an advanced instruction: attack 0 and 1, defence 2 and 3
     bool enabled = true;
+    bool fixed = false;                                     // its value cannot be changed here
   };
   void rows(const std::vector<Row>& rows, const ui::ListFocus& at, uint32_t now);
 
@@ -112,6 +116,7 @@ class GamePlanView {
 
   void bottom(const char* movie);                           // changes what stands below; the old parts are forgotten
 
+  Board board_;
   Icons icons_ = Icons::position;
   bool middle_ = false;                                     // where the pitch is
   float middle_x_ = 0;                                      // how far to the right of the usual place
@@ -120,6 +125,7 @@ class GamePlanView {
   ui::Library& lib_;
   uint32_t born_ = 0;                                       // the names' own clock begins with the page
   ui::Scene scene_;
+  std::pair<float, float> moving_;                          // where the moving pictures stand, from there
   ui::Box pitch_, field_, keeper_, window_, upper_;                          // of the layout: the picture, the part of it for the players, the goalkeeper's point, the page, where a sheet over it stands
 };
 
@@ -141,7 +147,7 @@ struct PlanDetails {
   std::vector<std::string> names;                           // of the abilities on this page
   std::array<std::string, 3> inspires;                      // page 0: what a player can inspire the others to do
 };
-ui::Scene plan_details(ui::Library& lib, const PlanDetails& d);
+ui::Scene plan_details(ui::Library& lib, const PlanDetails& d, Board board = Board::alone);
 
 // The positions a man can be given at his place, over the page: one or two rows.
 class PositionMenuView {

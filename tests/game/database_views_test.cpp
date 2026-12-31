@@ -12,10 +12,12 @@
 #include "ml/career_view.h"
 #include "ml/competition_view.h"
 #include "ml/knockout_view.h"
+#include "ml/player_search.h"
 #include "ml/ranking_view.h"
 #include "ml/regulation_queries.h"
 #include "ml/rules_view.h"
 #include "ml/transfer_news.h"
+#include "pc/career_names.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 #include "screens/tournament_view.h"
@@ -103,11 +105,25 @@ int main() {
   pes::vfs::Vfs files;
   files.mount_game(data);
   t.competitions.card_rules = pes::platform::read_card_rules(files);
+  const pes::platform::CareerNames names(files, "eng");
   Seen all;
   for (const char* file : {"probe42/edit42_4.bin", "probe51/edit51_8.bin", "s1e/cap/r3_20230124.bin"}) {
     std::ifstream f(std::string(priv) + "/" + file, std::ios::binary);
     const World w = pes::platform::load_ml_world({std::istreambuf_iterator<char>(f), {}});
     const std::string where = std::string(file) + ": ";
+
+    // The national teams of the five parts of the world stand in the order of the original's wheel (seen there: the first of each part, Europe's last).
+    const std::vector<std::vector<std::string>> first{{"ALBANIA", "ANDORRA", "ARMENIA", "AUSTRIA"}, {"ALGERIA", "BURKINA FASO", "CAMEROON"}, {"COSTA RICA", "HONDURAS", "JAMAICA", "MEXICO", "PANAMA"},
+                                                      {"ARGENTINA", "BOLIVIA", "BRAZIL", "CHILE", "COLOMBIA", "ECUADOR", "PARAGUAY"}, {"AUSTRALIA", "CHINA", "IRAN", "IRAQ", "JAPAN", "JORDAN", "KOREA DPR"}};
+    size_t listed = 0;
+    for (size_t part = 0; part < first.size(); ++part) {
+      const auto teams = view::national_teams(w, part);
+      listed += teams.size();
+      for (size_t i = 0; i < first[part].size(); ++i)
+        expect(i < teams.size() && names.team(teams[i]) == first[part][i], where + "national team " + first[part][i] + (i < teams.size() ? ", not " + names.team(teams[i]) : ""));
+      if (part == 0) expect(!teams.empty() && names.team(teams.back()) == "WALES", where + "the last national team of Europe");
+    }
+    expect(listed == size_t(std::count_if(w.teams.begin(), w.teams.end(), [](const Team& x) { return x.national; })), where + "every national team is in one part of the world");
 
     const auto clubs = view::club_ranking(w);
     const auto nations = view::nation_ranking(w);

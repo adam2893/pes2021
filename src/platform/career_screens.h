@@ -48,6 +48,7 @@ class CareerScreens {
   std::string date(pes::ml::view::Day day) const;   // in the order of the language
   std::string club(uint32_t team) const;            // as the original's lists write it; empty without one
   bool managed(uint32_t team) const;                // by the career's manager
+  pes::screens::Manager manager(pes::ui::Library& lib, uint16_t coach) const;   // of the career's coaches
 
  private:
   const pes::ml::World& world() const { return s_.career.world; }

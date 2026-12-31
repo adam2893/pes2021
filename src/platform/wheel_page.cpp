@@ -74,10 +74,15 @@ void open_club_wheel(Pages& pages, const CareerSession& s, const CareerScreens& 
   auto found = view::club_groups(s.career.world, s.tables);
   if (wheel.leagues_only) std::erase_if(found, [](const view::ClubGroup& g) { return g.regulation < 0; });
   if (wheel.new_career) std::erase_if(found, [](const view::ClubGroup& g) { return g.regulation < 0 && g.part == Part::africa; });   // the original's page has none
+  const size_t clubs = found.size();
+  if (wheel.nations)
+    for (size_t part = 0; part < view::kWorldParts; ++part) found.push_back({.text = view::world_part_text(part), .clubs = view::national_teams(s.career.world, part)});
   const auto groups = std::make_shared<const std::vector<view::ClubGroup>>(std::move(found));
   Wheel w{.title = kSelectTeam};
   for (const view::ClubGroup& g : *groups) {
-    if (g.regulation >= 0) w.cards.push_back({Card::Kind::competition, s.names.competition_picture(g.regulation), s.names.whole_competition(g.regulation), g.country, {}});
+    const size_t i = w.cards.size();
+    if (i >= clubs) w.cards.push_back({Card::Kind::countries, uint32_t(i - clubs), pages.text(g.text), {}, {}});
+    else if (g.regulation >= 0) w.cards.push_back({Card::Kind::competition, s.names.competition_picture(g.regulation), s.names.whole_competition(g.regulation), g.country, {}});
     else w.cards.push_back({Card::Kind::clubs, g.part == Part::europe ? 0u : g.part == Part::africa ? 1u : g.part == Part::latin_america ? 3u : 4u, pages.text(g.text), {}, {}});
   }
   if (wheel.new_career)

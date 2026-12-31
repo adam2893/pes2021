@@ -356,7 +356,7 @@ DrawList club_page(Library& lib, const std::string& which, uint32_t frame, Scene
     }
     while (rows.size() < 28) row(0, "", 0, 0, 0, none);
     std::vector<PlayerResultsView::Page> pages(7, {cup ? "2022-2023  European Super Cup" : "Overall Records", rows});
-    PlayerResultsView view(lib, pages);
+    PlayerResultsView view(lib, pages, true);
     if (cup) view.turn(1), view.turn(1);
     add(team_header(lib, 173, "LIVERPOOL R").draw(kAtRest, &report));
     add(view.draw(frame, &report));

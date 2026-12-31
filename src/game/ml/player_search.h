@@ -76,6 +76,7 @@ std::vector<uint32_t> best_of_country(const World& w, const MlTables& t, int cou
 inline constexpr size_t kWorldParts = 5;                                              // Europe, Africa, North & Central America, South America, Asia & Oceania
 std::optional<size_t> world_part(int confederation);
 uint32_t world_part_text(size_t part);
+std::vector<uint32_t> national_teams(const World& w, size_t part);                    // of a part of the world, as the pages list them
 
 uint32_t special_search_text(SpecialSearch s);                                        // a text of the game; that of free_agents takes the two words it is made of
 // What the page says about an ability (by DevTables::ability_ids), a skill (by DevTables::skill_ids) and a team role.

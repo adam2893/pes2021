@@ -17,3 +17,5 @@
 0x141515300	reimplemented	behavioural	src/game/ml/career_view.cpp tie_view	decompile; captures of ties
 0x140fc4020	reimplemented	behavioural	src/game/ml/awards.cpp season manager	decompile
 0x140ba9370	reimplemented	behavioural	src/game/ml/scenes.cpp take	decompile; the first day in the lab game
+0x140b132a0	reimplemented	behavioural	src/screens/manager_info_view.cpp ManagerInfoView	capture: every place within one pixel
+0x140e6b500	reimplemented	behavioural	src/platform/career_screens.cpp manager	decompile; captures

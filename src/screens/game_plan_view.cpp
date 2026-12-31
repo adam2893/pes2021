@@ -14,7 +14,6 @@ const std::string kPage = "main/fade/singleLocatorMain", kWindow = kPage + "/win
 const std::string kPitchLeft = kWindow + "/locatorUpperPlateGameFieldLeft", kPitchMiddle = kWindow + "/locatorUpperPlateGameFieldCenter";
 const std::string kRight = kWindow + "/locatorUpperPlateMemberList", kBottom = kWindow + "/locatorBottomPlate";
 const std::string kFormationName = kWindow + "/locatorUpperPlate";
-constexpr int kDark = 0, kWhite = 1;                   // colours of the texts' palette
 constexpr std::pair<float, float> kPitchHand{33.5f, -1}, kBenchHand{471, 17};   // the hand beside a man of the pitch and of the list, measured
 
 ui::Library& opened(ui::Library& lib) {
@@ -23,15 +22,26 @@ ui::Library& opened(ui::Library& lib) {
   return lib;
 }
 
+// The frame with the page at its place. The layout has three places; every page is made for the one that stands alone.
+ui::Scene framed(ui::Library& lib, Board board) {
+  ui::Scene s(opened(lib), "gmPlanBase");
+  if (board != Board::alone) {
+    const auto boxes = s.boxes(0);
+    s.part(kPage).move = {boxes.at(board == Board::left ? "main/fade/homeLocatorMain" : "main/fade/awayLocatorMain").x0 - boxes.at(kPage).x0, 0};
+  }
+  s.part("main/blind").visible = false;
+  s.part("main/fade/homeLocatorMain").visible = s.part("main/fade/awayLocatorMain").visible = false;
+  return s;
+}
+
 }  // namespace
 
-GamePlanView::GamePlanView(ui::Library& lib, const Club& club, const std::string& title, uint32_t now) : lib_(lib), born_(now), scene_(opened(lib), "gmPlanBase") {
-  scene_.part("main/blind").visible = false;
-  scene_.part("main/fade/homeLocatorMain").visible = scene_.part("main/fade/awayLocatorMain").visible = false;
+GamePlanView::GamePlanView(ui::Library& lib, const Club& club, const std::string& title, uint32_t now, Board board) : board_(board), lib_(lib), born_(now), scene_(framed(lib, board)) {
   scene_.part(kPage).movie = "gmPlanMain";
   const auto boxes = scene_.boxes(20);                    // the page has come in from the right by then
   pitch_ = boxes.at(kPitchLeft), field_ = boxes.at(kPitchLeft + "_area"), keeper_ = boxes.at(kPitchLeft + "_areaGK"), window_ = boxes.at(kWindow), upper_ = boxes.at(kWindow + "/locatorUpperPlate");
   middle_x_ = boxes.at(kPitchMiddle).x0 - pitch_.x0;
+  moving_ = {boxes.at(kPitchLeft + "Anime").x0 - pitch_.x0, boxes.at(kPitchLeft + "Anime").y0 - pitch_.y0};
   const ui::Box emblem = boxes.at(kHead + "/emblem");
   scene_.part(kHead + "/emblem").file = team_emblem(lib, club.team, emblem.x1 - emblem.x0);
   scene_.part(kHead + "/teamHeadlineText").text = club.name;
@@ -118,8 +128,10 @@ void GamePlanView::bench(const std::vector<Man>& men) {
   for (size_t i = 0; i < kBench; ++i) show_man(kRight + "/player_" + std::to_string(i), i, i < men.size() ? men[i] : Man{}, false);
 }
 
-void GamePlanView::tiles(size_t focus, const std::string& words, uint32_t now, std::optional<size_t> preset) {
-  tile_row({"gmPlanIcon_0_" + std::to_string(preset ? *preset + 1 : 0), "gmPlanIcon_1", "gmPlanIcon_2", "gmPlanIcon_3", "gmPlanIcon_4"}, focus, words, now, preset.has_value());
+void GamePlanView::tiles(size_t focus, const std::string& words, uint32_t now, std::optional<size_t> preset, bool look) {
+  std::vector<std::string> pictures{"gmPlanIcon_0_" + std::to_string(preset ? *preset + 1 : 0), "gmPlanIcon_1", "gmPlanIcon_2", "gmPlanIcon_3", "gmPlanIcon_4"};
+  if (look) pictures.resize(3), pictures[1] = "gmPlanIcon_8";
+  tile_row(pictures, focus, words, now, preset.has_value());
 }
 void GamePlanView::simple_tiles(size_t focus, const std::string& words, uint32_t now) { tile_row({"gmPlanIcon_1", "gmPlanIcon_5", "gmPlanIcon_7"}, focus, words, now, false); }
 
@@ -161,14 +173,9 @@ void GamePlanView::bottom(const char* movie) {
 
 namespace {
 
-// The frame of one or two men: in the group below the pitch (dark words on the light page) or at the head of the pages about them.
-void two_men(ui::Scene& s, const std::string& group, const GamePlanView::Judged& left, const GamePlanView::Judged* right, bool dark) {   // 0x140910490
-  const auto ink = std::optional(dark ? kDark : kWhite);
-  for (const char* letters : {"SHT", "PAS", "PHY", "DEF", "SPD", "DRI"}) {
-    ui::Part& p = s.part(group + "/playerGraph/main/text_" + letters);
-    p.text_colour = ink;
-    p.alpha = 0.6f;
-  }
+// The frame of one or two men: in the group below the pitch or at the head of the pages about them, each with its layout's own colours.
+void two_men(ui::Scene& s, const std::string& group, const GamePlanView::Judged& left, const GamePlanView::Judged* right) {   // 0x140910490
+  for (const char* letters : {"SHT", "PAS", "PHY", "DEF", "SPD", "DRI"}) s.part(group + "/playerGraph/main/text_" + letters).alpha = 0.6f;
   for (int i = 0; i < 2; ++i) {
     const std::string at = group + "/playerInfo_" + std::to_string(i), info = at + "/playerInfoParam", set = info + "/playerInfoParamSet", face = at + "/playerInfoFace";
     const GamePlanView::Judged* m = i == 0 ? &left : right;
@@ -178,7 +185,6 @@ void two_men(ui::Scene& s, const std::string& group, const GamePlanView::Judged&
     s.part(info + "/playerName").text = m->name;
     s.part(info + "/iconAbsence").visible = s.part(info + "/suspension").visible = false;
     position_icon(s, set + "/iconPosition_0", m->position);
-    for (const std::string& words : {info + "/playerName", set + "/overall_0", set + "/overall_1"}) s.part(words).text_colour = ink;
     s.part(set + "/overall_0").text = std::to_string(m->rating);
     s.part(set + "/iconPosition_1").visible = s.part(set + "/cmnParamArrow").visible = m->new_position.has_value();
     if (m->new_position) {
@@ -188,7 +194,6 @@ void two_men(ui::Scene& s, const std::string& group, const GamePlanView::Judged&
     s.part(set + "/overall_1").text = m->new_position ? std::to_string(m->new_rating) : "-";
     s.part(face + "/player/player").file = m->picture;
     s.part(face).label = "staminaGauge_on";
-    if (dark) s.part(set + "/cmnParamChangeArrow").dye = ui::Colour{0, 0, 0, 255};
     s.part(face + "/gauge/gauge_bar").tint = ui::Colour{0, 255, 191, 255};
     s.part(face + "/gauge/gauge_bar").widen = float(m->stamina);
   }
@@ -198,11 +203,8 @@ void two_men(ui::Scene& s, const std::string& group, const GamePlanView::Judged&
 }  // namespace
 
 void GamePlanView::judged(const Judged& left, const std::optional<Judged>& right) {
-  bottom("gmPlanPlayerDetailFrame");
-  const std::string group = kBottom + "/main/window/playerInfoGroup";
-  scene_.part(kBottom + "/main/window/plate").visible = false;
-  scene_.part(group).move = {0, 3};                      // as the captures show it: 3 lower than in the layout
-  two_men(scene_, group, left, right ? &*right : nullptr, true);
+  bottom("gmPlanPlayerInfo");
+  two_men(scene_, kBottom + "/main/window/playerInfoGroup", left, right ? &*right : nullptr);
 }
 
 void GamePlanView::question(const std::string& text, const std::array<std::string, 2>& answers, size_t focus, uint32_t now) {
@@ -248,9 +250,7 @@ void GamePlanView::stored(const std::array<Stored, 3>& places, const std::string
 void GamePlanView::choosing(const Choosing& c, uint32_t now) {
   const std::string at = middle_ ? kPitchMiddle : kPitchLeft, men = at + "/window/mainPlayer", list = at + "/window/page_1", hand = kPitchLeft + "Anime";
   if (!choosing_) {
-    choosing_.emplace(lib_, "gmPlanBase");
-    choosing_->part("main/blind").visible = false;
-    choosing_->part("main/fade/homeLocatorMain").visible = choosing_->part("main/fade/awayLocatorMain").visible = false;
+    choosing_.emplace(framed(lib_, board_));
     choosing_->part(kPage).movie = "gmPlanMain";
     for (const char* own : {"/plateHeadline", "/headline", "/plateListHeader", "/titleHeadline", "/titleHeadlineB", "/plate"}) choosing_->part(kWindow + own).visible = false;
     choosing_->part(at).movie = "gmPlanMainChoiceSubstitution";
@@ -341,8 +341,10 @@ void GamePlanView::rows(const std::vector<Row>& rows, const ui::ListFocus& at, u
     scene_.part(c + "/selectorJump").visible = r.kind == Kind::opens;
     scene_.part(c + "/selector/main/text").text = scene_.part(c + "/selectorJump/main/text").text = r.value;
     for (const char* words : {"/text", "/selector/main/text", "/selectorJump/main/text"}) scene_.part(c + words).text_colour = ui::look_colour(here);
-    ui::look_arrows(scene_, c + "/selector", here, now);
-    ui::look_arrows(scene_, c + "/slider", here, now);
+    for (const char* value : {"/selector", "/slider"}) {
+      ui::look_arrows(scene_, c + value, here && !r.fixed, now);
+      scene_.part(c + value).alpha = r.fixed ? std::optional(ui::kUnavailable) : std::nullopt;
+    }
     ui::look_jump(scene_, c + "/selectorJump", here, now);
     if (r.kind == Kind::bar) scene_.part(c + "/slider").bar = ui::Part::Bar{.value = double(r.at), .most = double(r.most), .stepped = true};
   }
@@ -358,17 +360,17 @@ void GamePlanView::instructions(const std::array<std::string, 7>& words) {
 void GamePlanView::moving_picture(const std::string& movie, const std::string& title, const std::string& words, uint32_t now) {
   ui::Part& picture = scene_.part(kPitchLeft + "Anime");
   if (picture.movie != movie) picture.movie = movie, picture.since = now;
+  ui::Part& pitch = scene_.part(kPitchLeft);              // the bare pitch below the figures, at their place
+  pitch.visible = true, pitch.movie = "concept00gameField", pitch.move = moving_;
   scene_.part(kRight).movie = "gmPlanSubAnimeHelp";
   scene_.part(kRight + "/main").label = "animeHelp_on";
   scene_.part(kRight + "/main/listHeader/tacticsName").text = title;
   scene_.part(kRight + "/main/listHeader/animeHelp").text = words;
 }
 
-ui::Scene plan_details(ui::Library& lib, const PlanDetails& d) {
-  opened(lib);
+ui::Scene plan_details(ui::Library& lib, const PlanDetails& d, Board board) {
   for (const char* p : {"playerFavorFootSmall", "playerStrength", "playerPositionArea", "cmnParamNum"}) lib.open("common/menu/parts/" + std::string(p) + ".bin");
-  ui::Scene s(lib, "gmPlanBase");
-  s.part("main/blind").visible = s.part("main/fade/homeLocatorMain").visible = s.part("main/fade/awayLocatorMain").visible = false;
+  ui::Scene s = framed(lib, board);
   s.part(kPage).movie = "gmPlanMain";
   s.part(kWindow).label = "plate_playerDetail";
   s.part(kHead).visible = s.part(kWindow + "/titleHeadline").visible = false;
@@ -382,7 +384,7 @@ ui::Scene plan_details(ui::Library& lib, const PlanDetails& d) {
   s.part(who + "/main/window/plate").height = high.y1 - high.y0;   // as the captures show it: the frame of the team sheet, as high as the page
   s.part(who).alpha = s.part(page).alpha = 1;
   s.part(page).move = {0, high.y0 - low.y0};                       // both begin at the same place
-  two_men(s, who + "/main/window/playerInfoGroup", d.left.judged, d.right ? &d.right->judged : nullptr, false);
+  two_men(s, who + "/main/window/playerInfoGroup", d.left.judged, d.right ? &d.right->judged : nullptr);
   const std::array<const PlanDetails::Man*, 2> men{&d.left, d.right ? &*d.right : nullptr};
   if (d.page == 0) {
     s.part(page).movie = "gmPlanPlayerDetail";

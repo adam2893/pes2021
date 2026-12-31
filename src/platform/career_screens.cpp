@@ -35,6 +35,19 @@ bool CareerScreens::managed(uint32_t team) const {
   return team != kNoTeam && (team == m.club || team == m.nation);
 }
 
+pes::screens::Manager CareerScreens::manager(pes::ui::Library& lib, uint16_t coach) const {
+  const uint32_t id = world().coaches.at(coach).id;
+  const bool own = id == pes::ml::kManagerCoachId;
+  const auto& job = world().job;
+  pes::screens::Manager m;
+  m.name = own ? s_.manager : s_.names.coach(id).name;
+  m.own_figure = own && job.figure != 0;
+  m.picture = m.own_figure ? pes::screens::manager_picture(job.figure) : pes::screens::coach_picture(lib, id);
+  m.country = !own ? s_.names.coach(id).country : job.country == pes::ml::kNoCountry ? 0 : job.country;
+  if (m.country) m.country_name = s_.names.country(m.country);
+  return m;
+}
+
 pes::menu::CareerDay CareerScreens::day() const {
   const view::CalendarView c = view::calendar_view(world());
   const view::ManagerView m = view::manager_view(world());

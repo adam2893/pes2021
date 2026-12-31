@@ -6,6 +6,7 @@
 #include <string>
 
 #include "ui/library.h"
+#include "ui/scene.h"
 
 namespace pes::screens {
 
@@ -26,6 +27,16 @@ std::string player_picture(ui::Library& lib, uint32_t player);
 std::string manager_picture(uint32_t manager);
 // And of a club's manager by his number in the files; the original's blank one for the others.
 std::string coach_picture(ui::Library& lib, uint32_t coach);
+
+// A manager as the pages about him name him. country: 0 = none.
+struct Manager {
+  std::string name, picture;
+  bool own_figure = false;                     // the picture is of the one the career's manager was chosen as: it has a frame of its own
+  int country = 0;
+  std::string country_name;
+};
+// His portrait in the part `at`, whose layout has the two frames.
+void manager_portrait(ui::Scene& s, const std::string& at, const Manager& m);
 
 // Whether a club's colour is so light that what stands on it has to be black.
 struct ClubColour { uint8_t r = 0, g = 0, b = 0; };

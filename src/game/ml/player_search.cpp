@@ -179,6 +179,12 @@ std::optional<size_t> world_part(int confederation) {   // 0x14271F770
   }
 }
 
+std::vector<uint32_t> national_teams(const World& w, size_t part) {   // in the order of the records; their kind is the part (captured, all five)
+  std::vector<uint32_t> out;
+  for (const Team& t : w.teams) if (t.national && t.kind == part) out.push_back(t.handle);
+  return out;
+}
+
 uint32_t world_part_text(size_t part) {   // 0x140EA08E0
   static constexpr uint32_t kTexts[kWorldParts] = {6684815, 6684799, 6684941, 6684825, 6684801};
   return kTexts[part];

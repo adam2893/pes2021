@@ -121,7 +121,7 @@ int main() {
     const auto own = view::own_competitions(w);
     expect(std::find(own.begin(), own.end(), view::ListedCompetition{league, false}) != own.end(), at + "the league is among the club's competitions");
     for (const auto& c : own) expect(listed.count({c.competition, c.whole}) == 1, at + "own competition " + std::to_string(c.competition));
-    const auto results = view::player_results(w, t);
+    const auto results = view::player_results(w, t, w.user_team()->handle);
     expect(results.size() >= 3 && !results[0].competition, at + "results by competition");
     for (size_t i = 0; i < results[0].rows.size(); ++i) {
       const auto& all = results[0].rows[i];

@@ -52,11 +52,6 @@ BestElevenView::Eleven eleven(const CareerSession& s, const CareerScreens& conte
   return out;
 }
 
-std::string manager_name(const CareerSession& s, uint16_t coach) {
-  const uint32_t id = s.career.world.coaches.at(coach).id;
-  return id == ml::kManagerCoachId ? s.manager : s.names.coach(id).name;
-}
-
 void open_players_of_year(Pages& pages, const CareerSession& s, const CareerScreens& contents, Kind kind) {
   const ml::World& w = s.career.world;
   const auto& y = w.players_of_year[size_t(kind)];
@@ -75,12 +70,9 @@ void open_players_of_year(Pages& pages, const CareerSession& s, const CareerScre
 void open_manager_of_year(Pages& pages, const CareerSession& s, const CareerScreens& contents) {
   const ml::World& w = s.career.world;
   const ml::CoachOfYear::Prize& p = w.coach_of_year.published;
-  const uint32_t id = w.coaches.at(p.coach).id;
-  const bool own = id == ml::kManagerCoachId;
-  const int country = own ? w.job.country == ml::kNoCountry ? 0 : w.job.country : s.names.coach(id).country;
   const auto team = [&](uint32_t t) { return t == ml::view::kNoTeam ? std::string() : contents.club(t); };
   open_shown(pages, ManagerOfYearView(pages.lib(), pages.text(kManagerOfYear) + " " + s.names.text(kYear, {std::to_string(w.coach_of_year.year)}),
-                                      {screens::coach_picture(pages.lib(), id), manager_name(s, p.coach), country ? s.names.country(country) : "", team(p.club), team(p.national)}));
+                                      contents.manager(pages.lib(), p.coach), team(p.club), team(p.national)));
 }
 
 void open_team_of_month(Pages& pages, const CareerSession& s, const CareerScreens& contents) {
@@ -141,7 +133,7 @@ void open_titles(Pages& pages, const CareerSession& s, const CareerScreens& cont
   };
   std::optional<AwardWinner> manager;
   if (const auto m = w.season_managers.find(regulation); m != w.season_managers.end())
-    manager = {view::team_id(m->second.team), manager_name(s, m->second.coach), contents.club(m->second.team)};
+    manager = {view::team_id(m->second.team), contents.manager(pages.lib(), m->second.coach).name, contents.club(m->second.team)};
   open_shown(pages, CompetitionTitlesView(pages.lib(), {{{pages.text(view::is_plain_league(w, regulation) ? kBestOfSeason : kBestOfTournament), first(ml::award::kBestPlayer)},
                                                          {pages.text(kTopScorer), first(ml::award::kTopScorer)},
                                                          {pages.text(kTopAssists), first(ml::award::kTopAssists)},

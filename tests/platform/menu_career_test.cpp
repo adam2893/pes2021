@@ -55,6 +55,45 @@ struct Player : ButtonPlayer {
   }
   int competitions = 0;
 
+  // Team Information: the four pages about another club of the own league and about a national team, to look at only.
+  void look_at_teams() {
+    const auto at = [&](size_t depth, const char* page) { if (app.depth() != depth) throw std::runtime_error(std::string("not opened or not left: ") + page + ", depth " + std::to_string(app.depth()) + " after " + std::to_string(teams)); };
+    press({Key::right, Key::right, Key::right, Key::right, Key::take, Key::down, Key::take});
+    at(kCareer + 1, "the teams");
+    const size_t clubs = kCareer + 2, question = clubs + 1;
+    const auto pages = [&] {
+      at(question, "the question about a team");
+      press({Key::take});                                       // Game Plan
+      const size_t plan = app.depth();
+      press({Key::take, Key::down, Key::up, Key::take, Key::sort, Key::list, Key::messages, Key::page, Key::back, Key::back});   // the lineup: nobody is moved
+      at(plan, "the lineup");
+      press({Key::left, Key::take, Key::take, Key::down, Key::right, Key::right, Key::take, Key::back, Key::down, Key::take, Key::down, Key::left, Key::back, Key::back});   // the instructions: none is changed
+      at(plan, "the instructions");
+      press({Key::right, Key::right, Key::take, Key::down, Key::take, Key::right, Key::back});   // the takers
+      at(plan, "the takers");
+      press({Key::back});
+      at(clubs, "the game plan of a team");
+      press({Key::take, Key::down, Key::take});
+      at(question, "the squad of a team");
+      press({Key::down, Key::back, Key::take, Key::down, Key::down, Key::take});
+      at(question, "the manager of a team");
+      press({Key::page, Key::page, Key::back, Key::take, Key::down, Key::down, Key::down, Key::take});
+      at(question, "the records of a team");
+      press({Key::page, Key::down, Key::back});
+      at(clubs, "the pages of a team");
+    };
+    press({Key::take, Key::down, Key::down, Key::down, Key::take});
+    pages();
+    press({Key::back});                                         // the groups again
+    press(Key::down, 40);
+    press({Key::take, Key::down, Key::take});                   // the second national team of the last part of the world
+    pages();
+    press({Key::back, Key::back, Key::back, Key::left, Key::left, Key::left, Key::left});
+    at(kCareer, "the teams");
+    ++teams;
+  }
+  int teams = 0;
+
   // Squad List: all its lists and all pages of a player, put in another order, two players compared, and back to the career's page.
   void look_at_squad() {
     press({Key::right, Key::right, Key::take, Key::down, Key::take});
@@ -296,6 +335,7 @@ int main(int argc, char** argv) {
     }
     if (stops % 8 == 0) p.look_at_schedule();
     if (stops % 8 == 0) p.look_at_competitions();
+    if (stops % 8 == 4) p.look_at_teams();
     if (stops % 8 == 4) p.look_at_squad();
     if (stops % 4 == 2) p.look_at_money();
     if (stops == 1 || stops == 6) p.look_at_numbers();
@@ -328,6 +368,6 @@ int main(int argc, char** argv) {
     ++kept_days;
   }
   if (kept_days == 0) { std::printf("the schedule does not keep the days of the stops\n"); return 1; }
-  std::printf("by buttons: %d days, %d stops, %d matches, %d answers, %d looks at the schedule, %d at the competitions, %d at the mailbox, saved and loaded: %s, %d pictures\n", int(day(p) - first), stops, matches, p.answers, p.looks, p.competitions, p.letters, kept ? "yes" : "no", p.drawn);
-  return matches > 0 && p.answers > 0 && p.letters > 0 && p.squads > 0 && p.numbers == 2 && p.clubs == 2 && p.moneys > 0 && p.reports > 0 && p.managers == 2 && p.given_up == 1 && kept ? 0 : 1;
+  std::printf("by buttons: %d days, %d stops, %d matches, %d answers, %d looks at the schedule, %d at the competitions, %d at teams, %d at the mailbox, saved and loaded: %s, %d pictures\n", int(day(p) - first), stops, matches, p.answers, p.looks, p.competitions, p.teams, p.letters, kept ? "yes" : "no", p.drawn);
+  return matches > 0 && p.answers > 0 && p.letters > 0 && p.squads > 0 && p.teams > 0 && p.numbers == 2 && p.clubs == 2 && p.moneys > 0 && p.reports > 0 && p.managers == 2 && p.given_up == 1 && kept ? 0 : 1;
 }

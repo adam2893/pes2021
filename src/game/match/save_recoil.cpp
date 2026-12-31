@@ -10,6 +10,7 @@ namespace {
 
 using Arms = SaveRecoil::Arms;
 using Side = SaveRecoil::Side;
+using Leans = SaveRecoil::Leans;
 
 constexpr int32_t kLeftHand = 14, kRightHand = 18;
 constexpr float kLow = 0.25f;         // metres: head or belly this near the ground
@@ -19,14 +20,17 @@ bool hand(int32_t part) { return part == kLeftHand || part == kRightHand; }
 
 }  // namespace
 
-// shortcut: that he leans to one side when a shot is played on by somebody else needs the record of the last shot (slice E).
-void move_trunk(SaveRecoil& r, const RecoilSituation& s) {
+void move_trunk(SaveRecoil& r, const RecoilSituation& s, MatchRandom& random) {
   if (r.trunk_change < 0) return;   // it is on its way back
   if (r.trunk_change > 0 && (s.to_post < (s.wanted.reach >= 3 ? 0.8f : 0.4f) || s.behind_line || s.belly.y < kLow || s.head.y < kLow)) {
     r.trunk_change = -0.2f;
     return;
   }
-  const auto leans = [&](float change, bool less = false) { r.trunk_change = change, r.trunk_leans_less = less; };
+  const auto leans = [&](float change, Leans how = Leans::far) { r.trunk_change = change, r.leans = how; };
+  if (s.passes_him && r.trunk_change < 0.1f) {
+    const bool turns = random.below(3) != 0 && s.clip != 1558 && !within(s.clip, 1565, 1567);
+    leans(0.1f, s.clip == 1685 ? Leans::less : turns ? Leans::turning : Leans::far);
+  }
   if (s.since_touch < 2) {
     if ((s.late_block || s.kind == SaveKind::blocks) && (within(s.touched, 7, 11) || s.touched == 15)) leans(0.2f);
     if (s.kind == SaveKind::deflects && hand(s.part) && s.touched == s.part) leans(0.1f);
@@ -35,7 +39,7 @@ void move_trunk(SaveRecoil& r, const RecoilSituation& s) {
   if (one_of(s.clip, {1356, 1357, 1364, 1365, 1402, 1410, 1411}) && r.trunk_change <= 0 && (s.higher > 0.05f || s.ball_height > 2 * s.size) && soon) leans(0.2f);
   if (!s.late_block || r.trunk_change > 0 || s.clip == 1458) return;
   if (s.clip != 1526 && s.clip != 1611 && !(s.wanted.reach <= 1 && s.wanted.depth <= 1 && within(s.wanted.height, 4, 8))) return;
-  if (s.meets.z < (s.clip == 1526 ? 0.6f : s.clip == 1611 ? 0.3f : 0.0f) && soon) leans(std::clamp(1.0f / (s.rate * s.to_touch), 0.1f, 0.2f), s.wanted.reach != 0);
+  if (s.meets.z < (s.clip == 1526 ? 0.6f : s.clip == 1611 ? 0.3f : 0.0f) && soon) leans(std::clamp(1.0f / (s.rate * s.to_touch), 0.1f, 0.2f), s.wanted.reach != 0 ? Leans::less : Leans::far);
 }
 
 void move_arms(SaveRecoil& r, const RecoilSituation& s, MatchRandom& random) {
@@ -76,12 +80,14 @@ void trunk_comes_back(SaveRecoil& r, const RecoilSituation& s, int32_t left, boo
   if (back >= least || ends) r.trunk_change = -back;
 }
 
-anim::Bends next_bends(SaveRecoil& r, int32_t clip) {
+anim::Bends next_bends(SaveRecoil& r, int32_t clip, bool mirrored) {
   anim::Bends bends;
   r.trunk = std::clamp(r.trunk + r.trunk_change, 0.0f, 1.0f);
   if (r.trunk > 0) {
     if (clip != 1357) bends.hips_back = r.trunk * 5.0f;
-    bends.belly_back = bends.chest_back = std::max(0.0f, (r.trunk - 0.1f) / 0.9f) * (r.trunk_leans_less ? 10.0f : 15.0f);
+    const float share = r.trunk >= 1.0f ? 1.0f : std::max(0.0f, (r.trunk - 0.1f) / 0.9f);
+    bends.belly_back = bends.chest_back = share * (r.leans == Leans::far ? 15.0f : 10.0f);
+    if (r.leans == Leans::turning) bends.turned = share * (mirrored ? -8.0f : 8.0f);
   }
   r.arms = std::clamp(r.arms + r.arms_change, 0.0f, 1.0f);
   if (r.arms <= 0) {

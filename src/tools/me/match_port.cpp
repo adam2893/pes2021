@@ -20,6 +20,8 @@
 #include "match/lofted_pass.h"
 #include "match/match_frame.h"
 #include "match/kick_break.h"
+#include "match/save_change.h"
+#include "match/save_rise.h"
 #include "match/kick_buttons.h"
 #include "match/kick_order.h"
 #include "match/player_command.h"
@@ -1538,6 +1540,122 @@ void run_kick_break(Blocks b) {
     Memory(b[1], true)(at, result);
   }
 }
+struct RiseResult { int32_t clip, mirrored; float from, speed, fade; int32_t ends_spin, frames; float to; Vec3 place; };
+// Which movement takes over from the one a goalkeeper gets up in (save_rise_check.py).
+void run_save_rise(Blocks b) {
+  Packed in(b[0]);
+  const MoveConstants constants;
+  const auto number = [&] { return in.next<int32_t>(); };
+  const auto flag = [&] { return in.next<int32_t>() != 0; };
+  const auto real = [&] { return in.next<float>(); };
+  const auto place = [&] { return in.next<Vec3>(); };
+  for (size_t at = 0; at < b[1].size; at += sizeof(RiseResult)) {
+    BallPath ball{};
+    MoveMatch match;
+    MoveSituation s{animation(), constants, match, ball};
+    PlayerMovement p;
+    ContactMemory met;
+    RiseSituation r{.around = s, .motion = p, .contact = met};
+    const int32_t which = number();
+    s.player = number(), p.clip = number(), p.mirrored = flag(), r.left = number(), s.clip_frames = number();
+    r.kind = static_cast<SaveKind>(number()), r.holds = flag(), r.turns = flag(), r.changed = flag(), r.run_over = flag();
+    match.frame = number(), match.phase = number(), match.ball_dead = flag();
+    r.seconds = real(), p.play_speed = real(), s.kmh = real(), r.ability_22 = number(), p.position = place(), p.facing = real(), r.size = real(), match.pitch.goal.line = real();
+    for (Vec3* v : {&r.step, &r.target, &r.pelvis_moved, &r.belly, &r.left_hand, &r.right_hand, &r.left_foot, &r.right_foot, &s.head, &s.head_before, &ball.velocity}) *v = place();
+    match.rate = real(), s.kept.squared[static_cast<size_t>(s.player)] = real(), s.kept.from_ball[static_cast<size_t>(s.player)] = real();
+    match.ball_owner = number(), met.other = number(), met.frame = number(), number(), number(), r.to_other = real(), real();
+    for (MoveOpponent& o : s.opponents) o.player = number(), o.distance_squared = real(), o.way = real(), s.players[static_cast<size_t>(o.player)].position = place();
+    for (size_t n = 0; n < 64; ++n) ball.points[n].position = place();
+    const Rise rise = which == 2 ? for_loose_ball(r) : Rise{.clip = which == 0 ? when_challenged(r) : when_run_over(r)};
+    const ClipStart clip = rise.clip.value_or(ClipStart{.fade = 0, .speed = 0});
+    RiseResult result{clip.clip, clip.mirrored, clip.from, clip.speed, clip.fade, rise.ends_spin, 0, 0, p.position + rise.shift};
+    if (rise.spin) result.frames = rise.spin->frames, result.to = rise.spin->to;
+    Memory(b[1], true)(at, result);
+  }
+}
+struct ChangeResult {
+  int32_t clip, mirrored;
+  float from, speed, fade, clip_speed;
+  int32_t spin_frames;
+  float spin_to;
+  int32_t glide_frames;
+  Vec3 to, first, last;
+  float height;
+  std::array<int32_t, 3> lift;
+  std::array<int32_t, 3> ends;
+  std::array<int32_t, 3> keeps;
+  int32_t again;
+  uint32_t random;
+};
+// What a goalkeeper changes in a save while it runs (save_change_check.py).
+void run_save_change(Blocks b) {
+  Packed in(b[0]);
+  const MoveConstants constants;
+  const auto number = [&] { return in.next<int32_t>(); };
+  const auto flag = [&] { return in.next<int32_t>() != 0; };
+  const auto real = [&] { return in.next<float>(); };
+  const auto place = [&] { return in.next<Vec3>(); };
+  for (size_t at = 0; at < b[1].size; at += sizeof(ChangeResult)) {
+    BallPath ball{};
+    MoveMatch match;
+    MoveSituation s{animation(), constants, match, ball};
+    PlayerMovement p;
+    SaveMemory save;
+    ContactMemory met;
+    ChangeSituation c{.around = s, .motion = p, .save = save, .contact = met};
+    const int32_t which = number();
+    const bool after = flag();
+    s.player = number(), c.kind = static_cast<SaveKind>(number()), p.clip = number(), p.mirrored = flag(), s.clip_frames = number(), match.frame = number();
+    match.touch_kind = number(), match.touch_player = number(), match.touch_frame = number(), c.penalty = flag();
+    for (int32_t* v : {&save.wanted.reach, &save.wanted.height, &save.wanted.depth, &save.began, &save.touched, &save.start.touch, &save.start.whole, &save.before.frames, &save.late_block, &save.from_ground,
+                       &save.out_of_run, &save.hurries, &save.aimed_anew, &save.turned_once}) *v = number();
+    c.leaves_save = flag(), c.holds = flag(), met.other = number(), met.frame = number(), match.ball_owner = number();
+    c.at_ball.frame = number(), c.at_ball.touch = number(), c.opponent_time = number(), c.leaves_in = number(), c.calm = flag();
+    MatchRandom random{in.next<uint32_t>()};
+    c.seconds = real(), c.touch = real(), c.play_speed = real(), p.play_speed = real(), s.kmh = real(), c.size = real(), p.facing = real(), match.rate = real(), s.attack_side = real();
+    s.kept.squared[static_cast<size_t>(s.player)] = real();
+    save.opponent_near = number();
+    for (Vec3* v : {&p.position, &save.meets, &save.start.hands, &save.start.place, &c.last_step, &c.recent_step, &c.pelvis, &c.belly, &c.chest, &c.head, &c.pelvis_moved, &ball.velocity}) *v = place();
+    save.start.turn = real(), save.start.facing_before = real(), s.kept.from_ball[static_cast<size_t>(s.player)] = real();
+    c.at_ball.body_facing = real(), c.at_ball.to_keeper = real(), c.to_other = real();
+    match.pitch.goal.line = real(), match.pitch.half_width = real(), match.pitch.goal.half_width = real(), match.pitch.goal.height = real();
+    for (MoveOpponent& o : s.opponents) {
+      o.player = number();
+      MoveNeighbour& his = s.players[static_cast<size_t>(o.player)];
+      his.action = number(), o.distance_squared = real(), o.way = real(), his.kmh = real(), his.position = place(), his.step = place();
+      o.down = his.action == 16 || his.action == 17;
+    }
+    MoveNeighbour& own = s.players[static_cast<size_t>(s.player)];
+    own.position = p.position, own.facing = p.facing, own.step = place();
+    for (BallPoint& point : ball.points) point.position = place();
+    c.at_ball.player = at_ball(s), c.ahead = {.player = ahead_of(s, p.facing), .frame = c.at_ball.frame, .touch = c.at_ball.touch};
+    const SaveChange change = which == 0 ? aims_anew(c) : which == 1 ? scoops_anew(c) : which == 2 ? saves_again(c, after, random) : pulls_out(c) ? pulled_out(c, random) : SaveChange{};
+    const ClipStart clip = change.clip.value_or(ClipStart{.fade = 0, .speed = 0});
+    ChangeResult result{clip.clip, clip.mirrored, clip.from, clip.speed, clip.fade, change.clip_speed.value_or(-1.0f), 0, 0, 0, {}, {}, {}, 0, {}, {change.ends_spin, change.ends_glide, change.ends_lift},
+                        {save.aimed_anew != 0 || change.aimed_anew, save.hurries != 0 || change.hurries, save.turned_once != 0 || change.turned_once}, change.saves_again, random.state};
+    if (change.spin) result.spin_frames = change.spin->frames, result.spin_to = change.spin->to;
+    if (change.glide) result.glide_frames = change.glide->frames, result.to = change.glide->to, result.first = change.glide->first, result.last = change.glide->last;
+    if (change.lift) result.height = change.lift->height, result.lift = {change.lift->from, change.lift->until, change.lift->top};
+    Memory(b[1], true)(at, result);
+  }
+}
+struct LiftResult { int32_t lifts; float height; int32_t from, until, top; };
+// How far he goes up or down in a save (save_lift_check.py).
+void run_save_lift(Blocks b) {
+  Packed in(b[0]);
+  for (size_t at = 0; at < b[1].size; at += sizeof(LiftResult)) {
+    const auto kind = static_cast<SaveKind>(in.next<int32_t>());
+    SaveStart start{.clip = in.next<int32_t>(), .mirrored = in.next<int32_t>()};
+    SaveClass wanted;
+    for (int32_t* v : {&wanted.reach, &wanted.height, &wanted.depth, &start.touch, &start.jumps_from, &start.lands}) *v = in.next<int32_t>();
+    start.place.y = in.next<float>(), start.hands.y = in.next<float>(), start.reaches = in.next<int32_t>();
+    const auto body = in.next<float>();
+    const auto lift = lift_in_save(kind, wanted, start, animation().info, body, in.next<float>());
+    LiftResult result{lift.has_value(), 0, 0, 0, 0};
+    if (lift) result = {1, lift->height, lift->from, lift->until, lift->top};
+    Memory(b[1], true)(at, result);
+  }
+}
 void run_in_the_air(Blocks b) {
   Packed in(b[0]);
   for (size_t at = 0; at < b[1].size; at += 4) {
@@ -1671,7 +1789,7 @@ void next_save_situation(Packed& in, KeeperCall& call) {
   for (float* v : {&s.facing, &s.body_facing, &s.head_at.y, &s.body, &s.ball_flight, &s.from_ball, &s.from_own_goal, &s.own_goal, &s.half_length, &s.goal_half, &s.rate}) *v = in.next<float>();
   s.head_at.x = in.next<float>(), s.seen.place = in.next<Vec3>();
   const bool rival = in.next<float>() != 0.0f;
-  s.head_at.z = in.next<float>();
+  s.head_at.z = in.next<float>(), s.head_before = s.head_at;
   const auto runs = in.next<Rival>();
   if (rival) s.rival = runs;
   call.ball.velocity = in.next<Vec3>(), s.touch_place = in.next<Vec3>();
@@ -1755,9 +1873,12 @@ void run_save_trial(Blocks b) {
     call.constants = decode_save_constants({b[2].data, b[2].size});
     next_save_situation(in, call), next_save_surroundings(in, call);
     SaveTrialView view{.pitch = pitch};
-    view.pelvis = in.next<float>(), view.touch = in.next<int32_t>(), view.arm_met_ball = in.next<int32_t>() != 0, view.ball_dead = in.next<int32_t>() != 0;
+    view.pelvis = in.next<float>(), view.touch = in.next<int32_t>(), view.holds_ball = in.next<int32_t>() != 0, view.ball_dead = in.next<int32_t>() != 0;
+    SaveMemory now{.step = in.next<int32_t>(), .out_of_run = in.next<int32_t>()};
+    now.wanted.reach = in.next<int32_t>(), now.meets = in.next<Vec3>();
+    if (call.s.saving) call.s.meets_now = could_go_elsewhere(now, call.s.frame, call.s.rate);
     const SaveTrial t = try_save(call.s, view);
-    SaveTrialResult r{t.can, t.why_not, t.spare, t.frames, t.wanted, t.clip, t.step_clip, t.steps_first, t.out_of_run, t.meets_elsewhere, t.awkward, t.hands, t.ball, t.parried_to, t.speed};
+    SaveTrialResult r{t.can, t.why_not, t.spare, t.frames, t.wanted, t.clip, t.step_clip, t.steps_first.value_or(false), t.out_of_run, t.meets_elsewhere, t.awkward, t.hands, t.ball, t.parried_to, t.speed};
     Memory(b[1], true)(at, r);
   }
 }
@@ -1799,7 +1920,7 @@ SaveJudgeView next_judge_view(Packed& in, const MatchBoard& board, const SaveSit
   v.player = number(), v.last = number(), v.thorough = flag(), v.reaction = number(), v.own_touch_last = flag(), v.claims = flag(), v.steered = flag();
   v.asked_gait = number(), v.lets_come = flag(), v.marks.one_height = number(), v.marks.only_low = flag(), v.marks.only_high = flag(), v.marks.holds_line = flag();
   v.marks_before = v.marks;
-  v.sight.may_save = flag(), v.sight.behind_line = number(), v.trial.touch = number(), v.trial.arm_met_ball = flag(), v.trial.ball_dead = flag();
+  v.sight.may_save = flag(), v.sight.behind_line = number(), v.trial.touch = number(), v.trial.holds_ball = flag(), v.trial.ball_dead = flag();
   v.sight.attack_side = in.next<float>(), v.nearest_way = in.next<float>(), v.trial.pelvis = in.next<float>(), v.looks_at = in.next<Vec3>(), v.met_last = in.next<Vec3>();
   return v;
 }
@@ -2429,7 +2550,7 @@ void run_save_hands(Blocks b) {
     RecoilSituation save{.kind = of.kind, .clip = number()};
     HandsSituation s{.save = save, .ball = of.ball, .mirrored = number() != 0, .place = of.place, .facing = of.facing, .meets = of.meets};
     save.wanted = in.next<SaveClass>(), save.manner = number();
-    s.step = number(), s.since = number(), s.until = number(), s.planned = number(), s.touched = number() != 0, s.arms_way = in.next<SaveRecoil::Arms>();
+    s.step = number(), s.since = number(), s.until = number(), s.planned = number(), s.touched = number() != 0, s.arms_way = in.next<SaveRecoil::Arms>(), s.aimed_anew = number() != 0;
     SaveHands h;
     h.begun = number(), h.as_in_clip = number(), h.at_chest = number(), h.share = in.next<float>(), h.change = in.next<float>(), h.most = in.next<float>(), h.misjudged = in.next<float>();
     const pes::anim::Touch touch = animation().info.touches.at(save.clip);
@@ -3103,6 +3224,9 @@ const std::map<std::string, Entry> kFunctions{
     {"dodge", {4, run_dodge}},
     {"kick_break", {2, run_kick_break}},
     {"in_the_air", {2, run_in_the_air}},
+    {"save_change", {2, run_save_change}},
+    {"save_rise", {2, run_save_rise}},
+    {"save_lift", {2, run_save_lift}},
     {"block", {4, run_block}},
     {"save_clip", {2, run_save_clip}},
     {"save_step", {2, run_save_step}},

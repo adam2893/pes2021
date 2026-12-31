@@ -62,7 +62,7 @@ void SaveFrame::hops() {
   float turn = math::turn(motion_.facing, to(order_.move.look_at));
   const bool mirrored = turn * clip_turn(clip, false) < 0.0f;
   turn -= clip_turn(clip, mirrored);
-  const Vec3 post = turned(Vec3{sign(place.x) * goal.line, 0.0f, sign(place.z) * goal.half_width} - Vec3{place.x, 0.0f, place.z}, -wrapped_sum(motion_.facing, turn));
+  const Vec3 post = turned(Vec3{sign(place.x) * goal.line, 0.0f, sign(place.z) * goal.half_width} - Vec3{place.x, 0.0f, place.z}, against(wrapped_sum(motion_.facing, turn)));
   if (post.z > 0.0f) turn += math::turn(post.x >= 0.0f ? 90.0f : 270.0f, math::direction_degrees(post)) * 0.5f;
   starts_ready(code, mirrored, save_.start.play_speed);
   asked_.spin = {.to = wrapped_sum(motion_.facing, turn), .frames = time};
@@ -71,7 +71,7 @@ void SaveFrame::hops() {
   const float skill = math::ramp_up(traits_.keeping.ability_22, 40.0f, 99.0f), kmh = s_.kmh;
   const Vec3 step = mean_step(body_, 1);
   float most = kmh > 13.5f ? 11.0f : kmh > 8.0f ? 8.0f : 5.0f;
-  if (kmh_from(turned(step, -motion_.facing).z, rate_) < -5.0f) most = 0.0f, time /= 2;
+  if (kmh_from(turned(step, against(motion_.facing)).z, rate_) < -5.0f) most = 0.0f, time /= 2;
   const float pace = std::min(kmh, most);
   Vec3 ends = slows_to(pace, time), target = order_.move.target;
   float gets = level(place, ends);
@@ -123,7 +123,7 @@ void SaveFrame::waits_for_shot(std::optional<int32_t>& next) {
 
   const int32_t since = s_.match.frame - s_.match.touch_frame;
   if (!save_.slides && hopping && played > second / 7 && order_.move.kind == kKeepsPlace && since > 1) {
-    const Vec3 way = turned({turned(order_.move.target - place, -motion_.facing).x, 0.0f, 0.0f}, motion_.facing);
+    const Vec3 way = turned({turned(order_.move.target - place, against(motion_.facing)).x, 0.0f, 0.0f}, motion_.facing);
     if (const float far = math::length(way); far > 0.35f && far < 100.0f) {
       const int32_t quarter = second >> 2;
       Vec3 slides = scaled(math::unit(way), 0.02f * static_cast<float>(quarter));
@@ -163,7 +163,7 @@ void SaveFrame::starts_aside(int32_t since, int32_t reaction) {
   int32_t ability = traits_.keeping.quick;
   if (ability >= 40 && ability <= 90) ability = (ability - 40) * 2 / 3 + 57;
   const float quick = math::ramp_up(static_cast<float>(ability), 40.0f, 99.0f);
-  const Vec3 goes = turned(shot_goes(since, reaction, quick) - motion_.position, -motion_.facing);
+  const Vec3 goes = turned(shot_goes(since, reaction, quick) - motion_.position, against(motion_.facing));
   const float way = math::turn(0.0f, math::direction_degrees(goes)), far = std::fabs(way);
   if (std::fabs(goes.z) > 0.5f && far > 157.5f) {
     save_.until = 0;
@@ -192,7 +192,7 @@ void SaveFrame::starts_aside(int32_t since, int32_t reaction) {
   const Vec3 clips = turned(whole_way(setting_.animation, clip, way < 0.0f, size_), motion_.facing);
   Vec3 push = scaled(clips, 1.0f / static_cast<float>(whole) * 3.0f * static_cast<float>(time) * (quick * 0.4f + 0.6f));
   if (std::fabs(motion_.position.x + push.x) > s_.match.pitch.goal.line - 0.6f) {   // not into the goal
-    const Vec3 own = turned(push, -motion_.facing);
+    const Vec3 own = turned(push, against(motion_.facing));
     push = turned(own, math::wrapped_degrees(motion_.facing - 20.0f * sign(math::turn(0.0f, math::direction_degrees(own)))));
   }
   const Vec3 step = mean_step(body_, 1);

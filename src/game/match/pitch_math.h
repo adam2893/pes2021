@@ -25,6 +25,7 @@ inline float level_squared(const Vec3& a, const Vec3& b) { return square(a.z - b
 inline float level(const Vec3& a, const Vec3& b) { return std::sqrt(level_squared(a, b)); }
 inline float direction(const Vec3& from, const Vec3& to) { return math::direction_degrees(to - from); }
 inline float angle(float a, float b) { return std::fabs(math::turn(math::wrapped_degrees(a), math::wrapped_degrees(b))); }
+inline float against(float degrees) { return math::wrapped_degrees(degrees * -1.0f); }  // 0x140581CE0: the turn back
 inline void go(Vec3& place, float heading, float metres) {
   place.x = math::table_sine(heading, metres) + place.x;
   place.z = math::table_sine(heading + 90.0f, metres) + place.z;

@@ -211,7 +211,7 @@ bool DribbleRules::opponent_at_side() const {
   const float dodged = since <= 0.0f ? 1.0f : since >= soon ? 0.0f : (since - soon) / (0.0f - soon);
   const int32_t other = nearest_opponent(s.around, p.facing, dodged * 0.3f + (1.0f - strength * strength * 0.3f) * s.constants.close_metres, 0.0f, 180.0f, true);
   if (other > 21) return false;
-  const Vec3 him = math::turned(s.around.players[static_cast<size_t>(other)].position - p.position, -direction(p.position, ball_in(1)));
+  const Vec3 him = math::turned(s.around.players[static_cast<size_t>(other)].position - p.position, against(direction(p.position, ball_in(1))));
   return !(std::fabs(him.x) < 0.4f && him.z < 0.6f && him.z > 0.3f);   // not when he is at the ball already
 }
 

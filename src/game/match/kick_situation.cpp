@@ -18,7 +18,6 @@ using math::ramp_up;
 
 float root(float v) { return std::sqrt(v); }
 float in_kmh(float v, float rate) { return kmh_from(1.0f, rate) * v; }
-float against(float degrees) { return math::wrapped_degrees(degrees * -1.0f); }  // 0x140581CE0: the turn back
 
 // Metres of the kick: the user's own length and the way to the receiver, mixed by how much help he has.
 float helped_length(float distance, float gauge, float ability, int32_t help, const std::array<float, 4>& strong, const std::array<float, 4>& weak, float ability_adds, float threshold) {

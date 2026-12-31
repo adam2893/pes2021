@@ -23,6 +23,7 @@ import random
 import struct
 import sys
 
+from unicorn import UC_HOOK_CODE
 from unicorn.x86_const import UC_X86_REG_XMM1, UC_X86_REG_XMM2, UC_X86_REG_XMM3
 
 from command_check import MatchFrames, compare, into_a_frame
@@ -145,6 +146,7 @@ class Keeper:
 
     scenes = 0.3   # how often one of SCENES
     elsewhere = 0.3   # and how often the save begins somewhere else than where he is
+    in_save, fresh = 0.1, 0.0   # how often he is in another save already, and in the first frames of his movement
 
     def __init__(self, m: MatchFrames, r: random.Random) -> None:
         self.m, self.r, self.bodies = m, r, Bodies(m, r)
@@ -217,6 +219,7 @@ class Keeper:
         put(self.unit, 'Q', self.methods[kind]), put(self.unit + 8, 'i', kind)
         put(his + 8, '6f', *place, *before), put(his + 32, '3f', facing, facing, heads), put(his + 1456, '3f', *head), put(his + 1324, '3f', *head), put(his + 2784, 'H', clip), put(his + 15128, 'f', body)
         put(his + 2761, 'B', 2), put(his + 2768, 'B', self.m.read(his + 2768, 1)[0] & ~4 | near_ground << 2)
+        if self.fresh and r.random() < self.fresh: frame = r.randrange(0, 9)
         self.frame, self.able[37], self.listed, self.number = frame, pick((60, 84, 85, 95)), r.random() < 0.1, 33185 if r.random() < 0.03 else 7
         begins, begins_facing = place, facing   # where the save would begin: one planned for later begins further on, and facing another way
         if r.random() < self.elsewhere: begins = three(*(v + r.uniform(-1, 1) * w for v, w in zip(place, (pick((0.3, 1.5)), 0, pick((0.3, 1.5))))))
@@ -230,7 +233,7 @@ class Keeper:
         from_ball, from_goal, other_goal = way(beside(points[0], BALL_THEN), beside(place, PLAYERS_THEN)), way(goal, beside(place, PLAYERS_THEN)), around(0, (180,))
         put(self.lists + 149460, 'f', from_ball), put(self.lists + (141948 if side > 0 else 142436), 'f', from_goal), put(self.lists + (142436 if side > 0 else 141948), 'f', other_goal)
         for team, s in zip(self.squad, (side, -side)): put(team + 596, 'b', s)
-        saving = r.random() < 0.1
+        saving = r.random() < self.in_save
         put(self.table(6600, 0) + 1, 'B', pick((56, 58, 61, 69)) if saving else pick((2, 3, 1)))
         # opponents, the nearest first
         others = sorted(([f32((q[0] - place[0]) ** 2 + (q[2] - place[2]) ** 2), p, q] for p, q in zip(r.sample(range(12, 22), 3), [three(meets[0] + r.uniform(-1, 1) * w, 0, meets[2] + r.uniform(-1, 1) * w) for w in ((40, 40, 40) if scene == 'calm' else (pick((5, 9)), 14, 14) if scene == 'cross' else (pick((1, 3)), 8, 8))])), key=lambda o: o[0])
@@ -303,32 +306,42 @@ def search(library: str, exe: str, image: str, crt: str, count: str, seed: str, 
     return whole(library, exe, image, crt, count, seed, store)
 
 
+AFTER_TURNS = 0x14075419A                     # behind the call of 0x1407550E0
+
+
 def trial(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
     m, r = MatchFrames(exe, image, crt), random.Random(int(seed))
     into_a_frame(m)
     k, frames, seen = Keeper(m, r), [], collections.Counter()
-    k.also, put, pick = HARD_TO_LEAVE, k.bodies.put, r.choice
+    k.also, k.in_save, k.fresh, put, pick = HARD_TO_LEAVE, 0.4, 0.5, k.bodies.put, r.choice
     records = m.call(0x140A3E8A0, m.pointer(k.bodies.shared + 224)).rax
     m.replace(GOALS, lambda e: m.reg('rax', k.goals[(m.reg('rcx') - records) // PER_TEAM])), m.mu.ctl_flush_tb()
+    turns = []                                     # the answers of 0x1407550E0
+    m.mu.hook_add(UC_HOOK_CODE, lambda mu, *_: turns.append(m.reg('rax') & 0xFF), None, AFTER_TURNS, AFTER_TURNS)
     ability_35 = m.call(LIVE_OF, m.call(LIVE, k.bodies.registry, 0).rax).rax + 35   # one rule reads it from the record itself
     for _ in range(int(count)):
         s = k.make()
         more = k.surround(s)
         put(ability_35, 'B', k.able.get(35, 60))
         pelvis, touch, mark, dead = f32(r.uniform(0.2, 1.0)), pick((0, 0, 0, 1)), pick((0, 0, 0, 0, 0x20, 0x40)), r.random() < 0.05
-        put(k.order + 110, 'h', s['until'] + 1), put(k.his + 1336 + 12 * 7, '3f', 0, pelvis, 0), put(k.his + 9312, 'I', mark), put(k.his + 9305, 'B', 2), put(k.his + 9329, 'B', touch), put(k.his + 9308, 'i', 1)
-        put(k.his + 2761, 'B', pick((56, 58, 61, 69)) if s['saving'] else 2), put(k.info + 4520, 'i', dead)
+        put(k.order + 110, 'h', s['until'] + 1), put(k.his + 1336 + 12 * 7, '3f', 0, pelvis, 0), put(k.his + 9312, 'I', mark), put(k.his + 9305, 'B', 2), put(k.his + 9329, 'B', touch)
+        step, out, reach = pick((1, 2, 2, 2, 3)), int(r.random() < 0.1), pick((0, 1, 2, 3, 4, 5))
+        now = tuple(f32(v + r.uniform(-2, 2)) for v in s['place'])
+        put(k.his + 9308, 'i', step), put(k.his + 14280, 'i', reach), put(k.his + 14210, 'B', out << 6), put(k.his + 14216, '3f', *now)
+        present = pick((56, 58, 61, 69)) if s['saving'] else 2
+        put(k.his + 2761, 'B', present), put(k.info + 4520, 'i', dead)
         done = m.call(NO_TRIAL, k.out)
         done = m.call(TRIAL, k.unit, k.his, k.ball, k.order, k.out)
         if not done.ok: sys.exit('the original stopped: ' + done.stop)
         got = m.read(k.out, 104)
         i = lambda at, kind='i': struct.unpack_from('<' + kind, got, at)[0]
         seen[i(0) if not done.rax & 0xFF else 'can'] += 1
-        frames.append((s['given'] + more + struct.pack('<f3i', pelvis, touch, mark != 0, dead),
+        if turns.pop() if turns else 0: seen[f'goes elsewhere out of {present}'] += 1
+        frames.append((s['given'] + more + struct.pack('<f3i', pelvis, touch, mark != 0, dead) + struct.pack('<3i3f', step, out, reach, *now),
                        struct.pack('<13i', done.rax & 0xFF, i(0), i(4), i(32), i(24, 'h'), i(26, 'h'), i(28, 'h'), i(60), i(64), i(16), got[56], i(48), got[84]) + got[36:48] + got[68:80] + got[20:24] + got[52:56]))
     print(*(f'{n}: {seen[n]}' for n in sorted(seen, key=str)))
     sections = [open(SECTION, 'rb').read()[77664:77792], m.read(m.pointer(m.pointer(WORLD) + 0x2AA8), 88)]
-    return compare(library, 'save_trial', [frames], KEEPER + MORE + '3f' + 'f3i', '<13i8f', store, sections)
+    return compare(library, 'save_trial', [frames], KEEPER + MORE + '3f' + 'f3i3i3f', '<13i8f', store, sections)
 
 
 def start(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
@@ -475,9 +488,9 @@ def hands(library: str, exe: str, image: str, crt: str, count: str, seed: str, s
         left, right = near(then, pick((0.02, 0.4))), near(then, pick((0.02, 0.4)))
         if flip(0.4): right = near(left, 0.12)
         chest = near((place[0], 1.0, place[2]), 0.4) if flip(0.5) else near(left, 0.4)
-        own, fresh = flip(0.5), flip(0.25)
+        own, fresh, anew = flip(0.5), flip(0.25), flip(0.2)
         put(k.log, '4i', pick((8, 10, 1)), 0, 0 if own else 5, 0), put(k.log + 16, 'i', now if fresh else now - r.randrange(1, 50))
-        put(his + 14208, '512x'), put(his + 14208, 'I', 8 * s['penalty']), put(his + 14216, '3f', *meets), put(his + 14232, 'f', misjudged), put(his + 14272, 'i', now - since)
+        put(his + 14208, '512x'), put(his + 14208, 'I', 8 * s['penalty']), put(his + 14216, '3f', *meets), put(his + 14232, 'f', misjudged), put(his + 14375, 'B', anew), put(his + 14272, 'i', now - since)
         put(his + 14280, 'i', wanted[0]), put(his + 14284, 'i', wanted[2]), put(his + 14360, 'i', 0), put(his + 14364, 'i', until), put(his + 14512, 'i', manner)
         put(his + 14416, '4B', arms, 0, inside, held), put(his + 14424, 'B', begun), put(his + 14428, '3f', share, change, most)
         put(his + 14864, 'i', planned), put(his + 14908, '3f', *then), put(his + 14136, 'i', 0)
@@ -499,13 +512,13 @@ def hands(library: str, exe: str, image: str, crt: str, count: str, seed: str, s
         lead.clear()
         ask(HANDS_BEGIN, his), ask(HANDS, k.unit, his)
         after, on = m.read(his + 14416, 24), lead['on', 3]
-        frames.append((s['given'] + struct.pack('<15i21f', clip, mirrored, *wanted, manner, step, since, until, planned, own and fresh, arms, begun, inside, held, share, change, most, misjudged, seconds,
+        frames.append((s['given'] + struct.pack('<16i21f', clip, mirrored, *wanted, manner, step, since, until, planned, own and fresh, arms, anew, begun, inside, held, share, change, most, misjudged, seconds,
                                                 *then, *left, *right, *chest, palm[14], palm[18], 0, 0) + holds[14] + holds[18],
                        struct.pack('<4if', on, after[8], after[2], after[3], lead['fade']) + after[12:24]
                        + (lead['to', 3] + lead['to', 2] + struct.pack('<2f', *(min(max(lead['weight', n], 0.0), 1.0) for n in (3, 2))) if on else bytes(32))))
         seen['led' if on else 'not led', 'begins' if after[8] and not begun else '', 'as in the clip' if after[2] and not inside else '', 'chest' if after[3] and not held else ''] += 1
     print(dict(seen))
-    return compare(library, 'save_hands', [frames], KEEPER + '15i27f', '<4i12f', store, near=2e-5)
+    return compare(library, 'save_hands', [frames], KEEPER + '16i27f', '<4i12f', store, near=2e-5)
 
 
 def kick(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:

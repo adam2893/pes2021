@@ -18,7 +18,8 @@ struct SaveRecoil {
   enum class Arms : int32_t { nothing = 0, draw_in = 1, stretch = 2, give_way = 3 };
   enum class Side : int32_t { undecided = -2, none = -1, left = 0, right = 1 };
   float trunk = 0, trunk_change = 0;
-  int32_t trunk_leans_less = false;
+  enum class Leans : int32_t { far = 0, turning = 1, less = 2 };   // turning: less, and he turns to the side
+  Leans leans = Leans::far;
   Arms arms_way = Arms::nothing;
   Side side = Side::undecided;  // the arm at the ball
   float arms = 0, arms_change = 0, arms_most = 0;
@@ -36,6 +37,7 @@ struct RecoilSituation {
   int32_t touched = 0;           // and with what (BallControl::touch_part)
   float to_touch = 0;            // seconds of the movement until its touch; below 0: afterwards
   float planned = 0;             // seconds until the touch as planned at the beginning, at the present speed
+  bool passes_him = false;       // the last shot is about to fly past behind him: 0x1407606F0 lets him look round after it
   float higher = 0;              // metres by which his hands have to be higher than the movement has them (SaveStart::place)
   Vec3 head, belly;              // on the pitch
   float to_post = 0;             // metres from his head to the nearest post, over the ground
@@ -48,11 +50,11 @@ struct RecoilSituation {
   float rate = 54.0f;
 };
 
-void move_trunk(SaveRecoil& recoil, const RecoilSituation& s);
+void move_trunk(SaveRecoil& recoil, const RecoilSituation& s, MatchRandom& random);
 void move_arms(SaveRecoil& recoil, const RecoilSituation& s, MatchRandom& random);
 // After the touch. `left`: frames until his movement may end; `ends`: it does now.
 void trunk_comes_back(SaveRecoil& recoil, const RecoilSituation& s, int32_t left, bool ends);
 // Once at the end of every frame of a save.
-anim::Bends next_bends(SaveRecoil& recoil, int32_t clip);
+anim::Bends next_bends(SaveRecoil& recoil, int32_t clip, bool mirrored);
 
 }  // namespace pes::match

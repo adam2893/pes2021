@@ -44,6 +44,7 @@ constexpr float kNeverThere = 1000000.0f;
 float arrival_of(const BoardPlayer& he, int32_t soon, bool owns, const BallPath& ball, float rate);
 int32_t first_in_line(const MatchState& state, int32_t side);   // the first of a side,
 int32_t first_at_ball(const MatchState& state, int32_t side);   // and his frames
+int32_t second_at_ball(const MatchState& state, int32_t side);  // those of the one after him
 // BallPlan::listed of all players. It is not renewed in every frame: in the first and third after a touch, or after the ball has got an owner, and otherwise when the distances from the ball
 // are measured anew (`measured`, keep_ball_distances). 0x140457070
 void list_arrivals(MatchState& state, const MoveMatch& match, const PlayerSetting& setting, bool measured);

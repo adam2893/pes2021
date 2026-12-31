@@ -22,7 +22,7 @@ float apart(float a, float b) { return std::fabs(turn_between(a, b)); }
 
 // He stands between the ball and the owner, who is right behind him, and takes it. 0x140A17E50
 bool is_in_front(const BallRival& him, const BallOwner& o) {
-  const Vec3 there = math::turned(him.place - o.place, -o.facing), ball = math::turned(o.ball_next - o.place, -o.facing), from_him = math::turned(o.ball_next - him.place, -him.facing);
+  const Vec3 there = math::turned(him.place - o.place, against(o.facing)), ball = math::turned(o.ball_next - o.place, against(o.facing)), from_him = math::turned(o.ball_next - him.place, against(him.facing));
   return apart(o.facing, him.facing) < 61.875f && there.z > 0.1f && ball.z > there.z && std::fabs(there.x) < 0.3f && from_him.z > 0.0f && from_him.z < 1.0f && std::fabs(from_him.x) < 0.3f &&
          him.action == kTraps;
 }
@@ -40,7 +40,7 @@ bool loses_off_balance(const BallOwner& o, float rate) {
   if (!o.at_ball) return false;
   const float far = level(o.place, o.ball_next), his = level(o.at_ball->place, o.ball_next), to_ball = direction(o.place, o.ball_next);
   const Vec3 step = expected_step(o.step, o.facing, o.gait, rate);
-  if (kmh_from(math::turned(step, -o.facing).z, rate) < 13.5f) {
+  if (kmh_from(math::turned(step, against(o.facing)).z, rate) < 13.5f) {
     if (apart(to_ball, o.facing) > 67.5f || far > his + 0.5f || far > 2.5f) return true;
     return far > his && (o.at_ball->action == kTraps || is_open_play_kick(o.at_ball->action));
   }

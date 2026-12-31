@@ -55,6 +55,7 @@ struct SaveSituation : SaveOrder {
   Vec3 recent_step;                          // of the last two frames
   bool no_steps = false;                     // as StepSituation
   bool saving = false;                       // his action is a save already (56 to 61, 69)
+  std::optional<Vec3> meets_now;             // where he means to have the ball in that save, while its movement has only begun and could still go elsewhere
   int32_t sure = 40, quick = 40;             // his abilities 36 and 37, 40 to 99 (names a guess)
   int32_t ability_22 = 40, ability_34 = 40, ability_35 = 40, ability_44 = 40;  // 40 to 99; which they are is not established
   bool stops_penalties = false;              // personal skill 30 (name probable)
@@ -68,6 +69,7 @@ struct SaveSituation : SaveOrder {
   float ball_to_goal = 0;                    // direction from the ball to the middle of his own goal, at the beginning of the frame
   float own_goal = -52.5f;                   // x of his own goal line
   Vec3 head_at;                              // his head on the pitch
+  Vec3 head_before;                          // one frame earlier; which way he lies goes by it
   float half_length = 52.5f, goal_half = 3.66f, post = 0.12f;  // post: how thick it is (probable)
   std::optional<Rival> rival;               // the nearest opponent who stands on his feet within SaveConstants::near_angle of his front
   float far_from_ball = 0;                   // he, metres at the beginning of the frame

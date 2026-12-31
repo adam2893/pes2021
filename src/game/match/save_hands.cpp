@@ -65,8 +65,8 @@ Vec3 goal_of(SaveHands& h, const HandsSituation& s, bool with_hand) {
 }
 
 // How far he follows it from where the movement brings his hands.
-// shortcut: a save that is aimed anew (0x1407682E0) follows the whole way; add it with the new aim.
 Vec3 follow(const SaveHands& h, const HandsSituation& s, const Vec3& goal) {
+  if (s.aimed_anew) return goal;
   const RecoilSituation& save = s.save;
   Vec3 way = goal - s.hands_then;
   if (save.wanted.reach <= 1) {

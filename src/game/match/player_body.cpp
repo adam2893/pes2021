@@ -352,6 +352,8 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
   if (steers && motion.memory.steer != 0) turn_to(motion.facing, motion.facing + motion.memory.turn_scale * motion.memory.steer / performer.rate, 1, false);
   if (asked.ends_glide) body.glide = {};
   if (asked.glide) body.glide = start_glide(*asked.glide, motion.position);
+  if (asked.ends_lift) body.lift = {};
+  if (asked.lift) body.lift = BodyLift::begin(*asked.lift);
   if (asked.clip_speed) body.now.speed = body.before.speed = *asked.clip_speed;
   lead_feet(body, motion, asked, performer);
   if (asked.clip) {
@@ -370,10 +372,13 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
     clips = {}, go(clips, *asked.leads, length);
   }
   const bool led = asked.step || body.glide.frame < body.glide.frames;
-  const Vec3 glides = glide(body.glide, clips, performer.rate), step = asked.step.value_or(glides) + body.set_back;
-  body.pelvis_before = motion.position + math::turned(body.stance.pelvis, motion.facing);
+  const Vec3 glides = glide(body.glide, clips, performer.rate);
+  Vec3 step = asked.step.value_or(glides) + body.set_back;
+  const float height = body.lift.next(motion.position.y);
+  step.y = height - motion.position.y;   // a glide goes over the pitch only
+  body.pelvis_before = motion.position + math::turned(body.stance.pelvis, motion.facing), body.head_before = motion.position + math::turned(body.stance.head, motion.facing);
   motion.position_before = motion.position;
-  motion.position = {motion.position.x + step.x, motion.position.y, motion.position.z + step.z};
+  motion.position = {motion.position.x + step.x, height, motion.position.z + step.z};
   body.step = (body.step + 1) % static_cast<int32_t>(body.steps.size());
   body.steps[static_cast<size_t>(body.step)] = step;
   body.set_back = {};

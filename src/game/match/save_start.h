@@ -5,6 +5,7 @@
 
 #include <cstdint>
 
+#include "match/body_lift.h"
 #include "match/save_choice.h"
 #include "match/save_hands.h"
 #include "match/save_recoil.h"
@@ -39,9 +40,12 @@ SavePace save_pace(const SaveSituation& s, const SaveChoice& c);
 // `c`: with a movement; the step before it is SaveChoice::step.
 SaveStart start_save(const SaveSituation& s, const SaveChoice& c);
 
+// How far the whole of him goes up or down in the movement, for his hands to be as high as the ball. `body`: his size, 1 at 180 cm. 0x14075BDB0
+std::optional<LiftOrder> lift_in_save(SaveKind kind, const SaveClass& wanted, const SaveStart& start, const anim::MotionInfo& info, float body, float rate);
+
 // What he keeps of a save from frame to frame.
 struct SaveMemory {
-  int32_t step = 0;                   // 1 the step before it, 2 the movement, 3 the ball has come, 4 gets up with it, 6 lets the movement end
+  int32_t step = 0;                   // 1 the step before it, 2 the movement, 3 the ball has come, 4 gets up with it, 5 has pulled out, 6 lets the movement end
   int32_t began = 0, touched = 0;     // match frames: the save, and the last touch of the ball before it
   int32_t ended = -2;                 // match frame in which he gave it up or was through with it
   Vec3 meets;                         // where he means to have the ball
@@ -54,8 +58,10 @@ struct SaveMemory {
   // Of the search (SaveFlag), and what has happened since.
   int32_t late_block = false, found = false, at_feet = false, out_of_run = false;
   int32_t may_give_up = false, shows = false, slides = false, hurries = false;
+  int32_t changed = false, run_over = false;   // RiseSituation
+  int32_t aimed_anew = false, turned_once = false;   // SaveChange
   int32_t long_dive = false;
-  int32_t from_ground = false, close = false, no_time = false;
+  int32_t from_ground = false, close = false, no_time = false, opponent_near = false;
   int32_t late = false;               // after the touch he stays down to the end of the movement
   int32_t in_peace = false;           // no need to get up quickly: he lies as long as his movement lets him
   int32_t skill = 40;                 // save_skill()
@@ -69,7 +75,10 @@ struct SaveMemory {
   SaveRecoil recoil;
   SaveHands hands;
 };
-static_assert(sizeof(SaveMemory) == 30 * sizeof(int32_t) + sizeof(SaveRecoil) + sizeof(SaveHands) + sizeof(Vec3) + sizeof(SaveClass) + sizeof(FirstStep) + sizeof(SaveStart));
+// Where he means to have the ball, if that movement has only begun and is still open for another save. `frame`: of the movement. Of 0x1407550E0
+std::optional<Vec3> could_go_elsewhere(const SaveMemory& save, int32_t frame, float rate);
+
+static_assert(sizeof(SaveMemory) == 35 * sizeof(int32_t) + sizeof(SaveRecoil) + sizeof(SaveHands) + sizeof(Vec3) + sizeof(SaveClass) + sizeof(FirstStep) + sizeof(SaveStart));
 static_assert(sizeof(FirstStep) == 7 * sizeof(int32_t) + sizeof(Vec3) && sizeof(SaveStart) == 11 * sizeof(int32_t) + 4 * sizeof(Vec3));
 
 }  // namespace pes::match

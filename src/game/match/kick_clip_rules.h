@@ -31,6 +31,8 @@ class KickRules {
   int32_t row_of(int32_t action, int32_t type, int32_t height, bool in_run, float look_turn, bool left) const;
   int32_t clip_of(int32_t row, int32_t column, bool left) const;
   bool touch_in_jump(int32_t clip) const;
+  // How far a jump goes beyond the one of the clip, up or down, for a ball that the clip has at `made_for`. 0x14071C910
+  float jumps_further(int32_t clip, int32_t type, int32_t height, bool in_run, float ball, float made_for) const;
 
  private:
   enum class Next : uint8_t { side, frame, stop, give_up, found };

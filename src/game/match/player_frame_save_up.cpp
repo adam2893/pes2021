@@ -38,17 +38,28 @@ bool SaveFrame::ball_meets_frame(int32_t frames) const {
   return false;
 }
 
+// 0x1407516E0
+int32_t SaveFrame::ball_leaves_in() const {
+  const PitchMeasures& pitch = s_.match.pitch;
+  if (s_.match.ball_dead) return 0;
+  const int32_t sees = std::min(opponent_time(), static_cast<int32_t>(rate_));
+  for (int32_t n = 0; n < sees; ++n)
+    if (const Vec3& ball = s_.ball.point(n).position; std::fabs(ball.x) - pitch.goal.line > kBall || std::fabs(ball.z) - pitch.half_width > kBall) return n;
+  return kNever;
+}
+
+// 0x14074C930
+bool SaveFrame::may_watch(int32_t leaves_in) const {
+  if (leaves_in >= static_cast<int32_t>(rate_) || ball_meets_frame(leaves_in)) return false;
+  for (int32_t n = 0; n < leaves_in; n += 2)
+    if (const Vec3& ball = s_.ball.point(n).position; level(motion_.position, ball) < 2.0f && s_.match.pitch.goal.height + kThreeBalls > ball.y) return false;
+  return true;
+}
+
 // shortcut: the state does not tell what a restart was nor follow a shot, so the ball of a penalty counts as any other (he would not leave it, 0x14074CD60); add it with the restarts (slice E).
 SaveFrame::BallOut SaveFrame::ball_runs_out() const {
-  const PitchMeasures& pitch = s_.match.pitch;
-  const int32_t second = static_cast<int32_t>(rate_), sees = std::min(opponent_time(), second);
-  int32_t in = kNever;
-  for (int32_t n = 0; n < sees && in == kNever; ++n)
-    if (const Vec3& ball = s_.ball.point(n).position; std::fabs(ball.x) - pitch.goal.line > kBall || std::fabs(ball.z) - pitch.half_width > kBall) in = n;
-  if (s_.match.ball_dead) in = 0;
-  if (in > second / 2 || ball_meets_frame(in)) return {};
-  for (int32_t n = 0; n < in; n += 2)   // he could still reach it
-    if (const Vec3& ball = s_.ball.point(n).position; level(motion_.position, ball) < 2.0f && pitch.goal.height + kThreeBalls > ball.y) return {};
+  const int32_t in = ball_leaves_in();
+  if (in > static_cast<int32_t>(rate_) / 2 || !may_watch(in)) return {};
   return {.leaves = true, .calm = motion_.clip != 1550};
 }
 

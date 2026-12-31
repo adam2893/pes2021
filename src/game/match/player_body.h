@@ -75,6 +75,7 @@ struct PlayerBody {
     int32_t slide = 0, settle = 0, settling = 0;  // slide counts down
     float drag = 1.0f, most_change = 0;
   } glide;
+  BodyLift lift;
   struct Shown {                   // the whole pose, and where he shows it
     anim::Pose pose;
     Vec3 at;
@@ -82,7 +83,7 @@ struct PlayerBody {
     int32_t seen = 0;              // 0 until his first frame: he has not moved here from anywhere
   } shown, shown_before;           // after the last frame and after the one before
   Stance stance;                   // of `shown`
-  Vec3 pelvis_before;              // its place on the pitch one frame earlier
+  Vec3 pelvis_before, head_before; // their places on the pitch one frame earlier
   Vec3 set_back;                   // by a contact at the end of the last frame (body_push.h); his next step begins there, nobody has seen him there
   Trunk capsule;                   // his trunk as others run into it
   float trunk = 0;                 // where the lower trunk points over the pitch; the rules see it a frame later (PlayerMovement::body_facing)
@@ -111,7 +112,7 @@ static_assert(std::is_trivially_copyable_v<PlayerBody>);
 static_assert(sizeof(PlayingClip) == 6 * sizeof(float) + sizeof(Fade) + sizeof(BodyStep));
 static_assert(sizeof(BodyStep) == 3 * sizeof(float) + sizeof(anim::Pose) && sizeof(anim::Pose) == (3 + 4 * anim::kBones) * sizeof(float));
 static_assert(sizeof(PlayerBody::Shown) == sizeof(anim::Pose) + sizeof(Vec3) + sizeof(float) + sizeof(int32_t));
-static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayerBody::Shown) + sizeof(PlayerBody::Arms) + sizeof(PlayerBody::Kept) + 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 9 * sizeof(float) + sizeof(Stance) + sizeof(Vec3) + sizeof(Trunk) + sizeof(PlayerBody::Look) + sizeof(PlayerBody::Glide) + sizeof(FootLeads) + 2 * sizeof(LimbLead) + 21 * sizeof(Vec3));
+static_assert(sizeof(PlayerBody) == 2 * sizeof(PlayerBody::Shown) + sizeof(PlayerBody::Arms) + sizeof(PlayerBody::Kept) + 2 * sizeof(PlayingClip) + 6 * sizeof(LeftClip) + 9 * sizeof(float) + sizeof(Stance) + sizeof(Vec3) + sizeof(Trunk) + sizeof(PlayerBody::Look) + sizeof(PlayerBody::Glide) + sizeof(BodyLift) + sizeof(FootLeads) + 2 * sizeof(LimbLead) + 22 * sizeof(Vec3));
 static_assert(sizeof(LimbLead) == sizeof(int32_t) + 3 * sizeof(float) + sizeof(Vec3));
 static_assert(sizeof(PlayerBody::Glide) == 5 * sizeof(Vec3) + 7 * sizeof(int32_t));
 

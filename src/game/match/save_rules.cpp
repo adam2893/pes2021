@@ -18,7 +18,7 @@ constexpr float sign(float v) { return 0.0f > v ? -1.0f : 1.0f; }
 constexpr int32_t kLyingTurn = 1630, kLowDive = 1603, kRunOut = 1938;  // clips; what they show is not established
 
 // Is his head left of where he faces? 0x1407517F0
-bool head_left(const SaveSituation& s) { return turn(s.facing, direction(s.place, s.head_at)) < 0.0f; }
+bool head_left(const SaveSituation& s) { return turn(s.facing, direction(s.place, s.head_before)) < 0.0f; }
 // Two metres to his left.
 Vec3 left_of(const SaveSituation& s) {
   Vec3 at = s.place;

@@ -32,6 +32,7 @@ struct SaveClip {
 };
 std::span<const SaveClip> save_clips();
 const SaveClip* save_clip(int32_t clip);  // its first row
+int32_t save_ends(int32_t clip);          // SaveClip::ends, or what the original has for this movement instead; 8 for one that is no save
 bool is_down_clip(int32_t clip);          // a movement on the ground or up from it (probable). 0x14081FEE0
 
 // What the search has found out about the save (save_choice.h). The numbers are the original's bits; the names say how the rules use them.

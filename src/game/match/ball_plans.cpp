@@ -128,6 +128,14 @@ int32_t first_at_ball(const MatchState& state, int32_t side) {
   return static_cast<int32_t>(is_player(first) ? state.plans[static_cast<size_t>(first)].listed : kNeverThere);
 }
 
+int32_t second_at_ball(const MatchState& state, int32_t side) {
+  const int32_t first = first_in_line(state, side);
+  float second = kNeverThere;
+  for (int32_t p = 11 * side; p < 11 * side + 11; ++p)
+    if (const auto i = static_cast<size_t>(p); p != first && state.bodies[i].now.clip >= 0) second = std::min(second, state.plans[i].listed);
+  return static_cast<int32_t>(second);
+}
+
 void list_arrivals(MatchState& state, const MoveMatch& match, const PlayerSetting& setting, bool measured) {
   const BallPath& ball = state.ball_path.published;
   const int32_t owner = state.control.owner, since = is_player(owner) ? state.history.runs[0].frames : match.frame - state.control.touch_frame;

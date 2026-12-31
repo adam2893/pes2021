@@ -21,7 +21,7 @@ float size_of(const Vec3& v) { return std::sqrt(v.y * v.y + v.x * v.x + v.z * v.
 Vec3 turned_by(const Vec3& v, float degrees) { return math::turned(v, wrapped_degrees(degrees)); }   // 0x1404BCAD0
 Vec3 in_his_axes(const Vec3& v, float facing) { return turned_by(v, -1.0f * wrapped_degrees(facing)); }
 int32_t touch_frame(const SaveSituation& s, int32_t clip) { return anim::match_frames(s.animation.info.touches.at(clip).frame, 1.0f, s.rate); }
-bool head_left(const SaveSituation& s) { return 0.0f > turn(s.facing, direction(s.place, s.head_at)); }
+bool head_left(const SaveSituation& s) { return 0.0f > turn(s.facing, direction(s.place, s.head_before)); }
 
 // What a goalkeeper sees before he looks for a movement. The same for both looks.
 struct Look {
@@ -112,7 +112,7 @@ class Search {
 };
 
 StepSituation Search::step_situation() const {
-  return {.animation = s.animation, .kind = s.kind, .no_steps = s.no_steps, .place = s.place, .begins = s.begins, .step = s.step, .ball = s.meets, .head = s.head_at, .facing = s.facing, .begins_facing = s.begins_facing, .body_facing = s.body_facing,
+  return {.animation = s.animation, .kind = s.kind, .no_steps = s.no_steps, .place = s.place, .begins = s.begins, .step = s.step, .ball = s.meets, .head = s.head_before, .facing = s.facing, .begins_facing = s.begins_facing, .body_facing = s.body_facing,
           .recent_step = s.recent_step, .ahead_kmh = c.ahead_kmh, .aside_kmh = c.aside_kmh, .clip = s.clip, .body = s.body, .skill = save_skill(s, s.late_block ? 1 : 0), .half_length = s.half_length, .frames = s.until,
           .close = s.close, .other_close = s.other_close, .rate = s.rate, .wanted = c.wanted, .flags = c.flags, .turn = c.turn, .new_facing = c.wanted_facing,
           .from_start = c.ball_from_start, .from_turned = c.ball_turned};

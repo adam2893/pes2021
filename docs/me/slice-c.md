@@ -251,7 +251,11 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
 | when and with which parts he plays the ball: from the beginning, near the touch of his movement, after it | 0x14076ECB0, 0x14075FC60, 0x1406EC430, 0x1406EE3D0 | `save_touch.h`, `ball_parts.h` | 11,000 (timing and nearness), 2,700 (what lets the ball through after a touch) |
 | what of him the ball really meets, or how near it has to be; whether he holds it | 0x1406EDCE0, 0x1407536F0, 0x1406EF340 | `body_parts.h`, `player_frame_save.cpp` | the nearness: the same cases; the rest: ten recorded shots, below |
 | where a ball goes that he parries, punches, scoops out, snaps up or blocks | 0x140813010, 0x140815E00, 0x1408108C0, 0x140813330 | `save_kick.h`, `save_kick_table.cpp` | 1,700; 98.8 lines in 100 reached |
-| how the ball knocks an arm or the trunk back, an arm that is drawn in or stretched before the touch | 0x1407606F0, 0x140763FE0, 0x14074FE90, 0x140750020; the bend itself 0x141B17960 | `save_recoil.h`, `formats/anim/bends.h` | the bend compared with skeletons before and after the original; when it happens: the ten shots, below |
+| how the ball knocks an arm or the trunk back, an arm that is drawn in or stretched before the touch | 0x1407606F0, 0x140763FE0, 0x14074FE90, 0x140750020; the bend itself 0x141B17960 | `save_recoil.h`, `formats/anim/bends.h` | the bend compared with skeletons before and after the original; when it happens: the ten shots, below. Since 31 December also how he looks round after a shot that beat him |
+| the whole of him goes up or down in flight so that his hands come to a ball higher or lower than the movement has them; the same for blocks and kicks in a jump | 0x141EB3830, 0x141EB3AF0, 0x141EB2450, 0x141EB3360 | `body_lift.h` | 8,000 frames of the running original |
+| what takes him out of the movement after the touch or on the ground: a loose ball near him, an opponent who comes at him or runs into him, the post beside him | 0x140764AF0, 0x14075C320, 0x140764FA0, part of 0x140757FB0 | `save_rise.h` | 16,000; the way round the post by reading only |
+| what he changes in a save that runs: aims anew at a ball that comes otherwise than he thought, scoops up a ball that slips, throws himself at the rebound (a second save out of the first), pulls out of a high ball when an opponent is about to run into him | 0x1407682E0, 0x140766190, 0x140766520, 0x140753180 with 0x140761060, 0x14074DAC0 | `save_change.h` | aims 30,900, second save 20,000, scoops 8,000, pulls out 15,000 (six of them a runner before the jump: rarely exercised) |
+| which movement lets go of him for a save: another save, a fall, a stagger, a slide, bending down for the ball | 0x1407556C0, 0x140753AD0, 0x1407550E0 | `player_frame_save.cpp`, `save_trial.h` | 20,000 decisions, among them 1,100 with a ball that goes elsewhere than the save he is in |
 
 - The names of the six ways to save (`SaveKind`) and of some flags (`SaveFlag`) are **probable**: read from how the rules use them.
 - Left out, marked in the code: one switch of the constants (section 78, +48) that is 0 in the game's data and would leave out two groups of dives.
@@ -281,10 +285,14 @@ A stagger that comes from the trunks alone has not been seen in a recorded scene
 - **What the comparison found that the checks of single modules could not** (they set the inputs themselves): "the way he goes" in the search is the direction of his trunk (+40), not of his next step; the "mean step" (0x141EB50B0) is the last step,
   the mean of the last ten (asked for 2 to 9) or of the last twenty (asked for 10 to 19), never of two; the last step of the glide before a dive is always half (the original tests the reach of the save *before* this one, which is empty; its own bug, kept); a speed that a rule sets holds for both clips of
   a crossfade; the turn to his target comes on top of the clip's own turn in the same frame; after the glide of getting up he passes into the clip's own steps in 6 sixtieths of a second.
-- **Not there yet,** marked `shortcut:` in the code: a second save out of the first (0x140753AD0, 0x140766520), an opponent who challenges him while he holds the ball (0x140764AF0), getting up faster for a loose ball (0x140764FA0), being run into while
-  he lies (0x14075C320), the way around the post with movement 358, aiming anew in flight (0x1407682E0), a foot led to the ball (0x1407615E0), the body let down on the led legs (0x140759C90), the extra height of a jump, playing for time (needs the score,
-  slice E), the penalty shoot-out (slice E). Who is first at the ball goes by the times of arrival since 30 December.
-- To come: a held ball given up outside the penalty area.
+- **He gives up a ball in his hands** (31 December, read only): more than a metre outside his penalty area, three metres behind the goal line, or ten seconds on his feet with it (0x1406EE3D0, 0x1406E5FC0).
+- **Bending down for the ball counts as a save** where the original asks whether he may go for another one (group 0x200 of the actions, 69 as well as 56 to 61). A first reading of the port made an exception of it; 26 of 5,000 made-up decisions showed the mistake.
+- **Two rare mistakes in the choice of a save** (31 December): the mark "his steps come first" is cleared once for all saves he tries in a frame, not before each of them, and a turn is taken from the angle brought into the full circle first, not after. Both showed
+  only in a few of thousands of made-up situations. Since then 2,000 whole choices, 1,000 judgements of a shot, 2,000 searches for a way to save it and 743 frames before a shot are without a difference.
+- **Changes in flight, the second save, the ground and the lift** (`save_change.h`, `save_rise.h`, `body_lift.h`) are compared rule by rule: 9,000 frames of what he changes in flight, 14,000 on the ground, 4,000 of the lift, 0 different. **Not covered:** none of the ten recorded saves changes in
+  flight, so how these parts join in a running save is only tested in the port itself; and no scene has a kick at a ball in the air for the lift.
+- **Not there yet:** a foot led to the ball (0x1407615E0) and the hips let down by 10 to 15 cm around the touch (0x140759C90, seen in all recorded saves), both without influence on place, ball or timing in the recorded saves; a save out of his own kick, trap,
+  dribble or tackle (slice D: he then plays as an outfield player); playing for time (needs the score, slice E), the penalty shoot-out (slice E). Who is first at the ball goes by the times of arrival since 30 December.
 
 ## What is ported of C3: the goalkeeper's own way of moving (30 December)
 
@@ -631,7 +639,7 @@ A defender near a kick throws a leg, his body or, stretched out, himself into it
 - **Checked, together:** a pass at a defender (bk_pass, the passer as recorded): the port begins in the same frame with the same clip; place, facing, all followed joints, random numbers and solid parts equal in the 20
   frames recorded. A shot past a pressing defender (bk_shot), where the original does not block: neither does the port. All other recorded scenes play as before.
 - **`practice_test`:** eight kicks at a defender 2.5 to 6 m in front, four of them blocked, none from behind the kicker; put back in the middle of a block the scene goes on bit for bit.
-- **Not there:** the small extra height with which a jump reaches a ball above the clip's own (0x141EB3830; kicks and headers use it, too); a block out of a duel; for team mates of a user without full help the rule that they
+- **Not there:** a block out of a duel; for team mates of a user without full help the rule that they
   block only from close by (the port knows the setting for the steered player only); what the hit ball does to him
   and the entry in the log of touches.
 
@@ -885,6 +893,12 @@ Measured by following the calls of his classes in the program, each function onc
 - **Needed first:** nothing of slice D for the movements. The decisions need the times of arrival of ball and players; they are there since 30 December.
 - **Material.** 35 recorded matches (380 minutes) hold about 160 saves and catches of goalkeepers with his place, movement and the ball in every frame (code 78 with clips such as 1370, 1436 and 1437: 82 times; code 67 with 1370, 1890 and 1916: 81 times; which code is
   which kind of save is **probable**, from the clips). They serve for choice, place and requests. The seven steps need the game's full memory: shots at the original's goalkeeper are recorded in the emulator from `trap_90`.
+
+## State of slice C on 31 December, measured
+
+156,000 instructions of the original are ported against 120,400 estimated on 29 December (the table below); about 20,000 are open. In the 43 hours since that estimate the time went into reading (13.3 h), checking (13.5), writing (7.2), building and
+committing (4.0) and taking up the thread again (4.8). Done: the ball that hits a player, the choice of a save, the seven steps with landing and second save, the goalkeeper's own steps, what he does before a shot and after a catch, throw, punt and drop, his decisions in open play.
+Open, in this order: penalties (criterion C-10 names them, so they count to this slice), a tackle out of pressing, the remaining dodges and the way round a man, then demonstration, planted faults, stored rows and the full pass.
 
 ## What is left of slice C (29 December, at the pace measured so far)
 

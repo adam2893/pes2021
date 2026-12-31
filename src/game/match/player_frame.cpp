@@ -171,7 +171,7 @@ MoveSituation situation(const MatchState& state, int player, const PlayerOrder& 
   s.heads_for = order.move.target;
   s.recent_step = mean_step(body, 10);
   const auto placed = [&](const Vec3& joint) { return motion.position + math::turned(joint, motion.facing); };
-  s.left_foot = placed(body.stance.left_foot), s.right_foot = placed(body.stance.right_foot), s.head = placed(body.stance.head);
+  s.left_foot = placed(body.stance.left_foot), s.right_foot = placed(body.stance.right_foot), s.head = placed(body.stance.head), s.head_before = body.head_before;
   look_around(s, state);
   return s;
 }
@@ -189,12 +189,14 @@ void count_from_here(PlayerAction& left) {
 
 void begin_action(PlayerAction& action, int32_t kind, PlayerMovement& motion, PlayerBody& body, const MoveSituation& s) {
   const bool by_table = kind == kTableDribble;
-  if (by_table != (action.by_table != 0) || (!by_table && kind != action.kind)) {   // 0x1406EEBB0: an action that begins anew has not been left
+  // 0x1406EEBB0: an action that begins anew has not been left, but for most saves.
+  const bool anew = !by_table && !action.by_table && kind == action.kind;
+  if (by_table != (action.by_table != 0) || (!by_table && kind != action.kind) || (anew && one_of(kind, {56, 58, 60, 61}))) {
     count_from_here(action);
     if (action.by_table) action.table.feints = false, action.table.trick = kNoTrick;   // 0x1407F56F0
     let_go(body.feet, s.match.rate);
     body.glide = {}, body.spin_frames = 0, motion.spins = false;
-    action.before = action.kind, action.before_by_table = action.by_table;
+    if (!anew) action.before = action.kind, action.before_by_table = action.by_table;
     action.kind = by_table ? action.table.shown_as : kind, action.by_table = by_table, action.frames = 0, action.parts = {};
     action.foot = foot_after(s.animation, motion.clip, motion.mirrored, s.clip_frames, s.match.rate);
   }
@@ -334,12 +336,12 @@ bool take_action(PlayerAction& action, const PlayerOrder& order, PlayerMovement&
     }
     return false;
   }
-  if (action.kind == kTackles || slides(action.kind) || saves_or_picks_up(action.kind)) return false;
   if (order.save && parts.save && parts.save->begins()) {
     end_action(action, motion, s, parts);
     begin_action(action, static_cast<int32_t>(order.save->kind), motion, body, s);
     return false;
   }
+  if (action.kind == kTackles || slides(action.kind) || saves_or_picks_up(action.kind)) return false;
   if (asked == kPicksUp) {
     if (parts.save && parts.save->begins_pick_up()) end_action(action, motion, s, parts), begin_action(action, kPicksUp, motion, body, s);
     return false;
@@ -525,7 +527,7 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
   const Vec3 last_step = mean_step(body, 1);
   const Performer performer = traits.performer(setting.animation, match.rate);
   const bool left_hands = action.caught.leaves != 0;
-  if (action.caught.leaves) action.caught.hand = 0, action.caught.leaves = false;   // the last frame still launched the ball from there
+  if (action.caught.leaves || (action.caught.hand != 0 && s.goalkeeper && gives_up_ball(action.kind, motion.position, match))) action.caught.hand = 0, action.caught.leaves = false;   // the last frame still launched the ball from there
   action.in_the_air = is_in_the_air(setting.animation.info, motion, action, s.clip_frames, match.rate);
   Parts parts(state, order, traits, s, setting, hit != nullptr);
   action.task = order.move.kind, action.target = order.move.target, action.pace = order.move.speed;

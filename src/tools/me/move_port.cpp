@@ -660,6 +660,12 @@ void run_kick_choice(Blocks b) {
   Memory(b[4], true)(0, g.random.state);
 }
 
+// 1: a lift begins, 2: one is ended.
+void lift(Row& out, const BodyOrder& asked) {
+  const LiftOrder begins = asked.lift.value_or(LiftOrder{});
+  out.put<int32_t>(asked.lift ? 1 : asked.ends_lift ? 2 : 0), out.put(begins.height), out.put(begins.from), out.put(begins.until), out.put(begins.top), out.put<int32_t>(begins.curved);
+}
+
 // The action of a kick: looking for a movement, or one frame. Blocks: 0 to 20 and 22, 23 as for the whole search, with the request in 1 and room for the results in 5; 21 the
 // action's own data; 24 which of the two, whether a command comes in this frame, how long the clip has played and how fast, DribbleSituation::frames_since, his step 3/60 s ago.
 void run_kick_action(Blocks b) {
@@ -689,7 +695,7 @@ void run_kick_action(Blocks b) {
     out.put<int32_t>(r.clip.has_value()), out.put(c.clip), out.put<int32_t>(c.mirrored), out.put(c.fade), out.put(c.speed), out.put(c.from), out.put(c.start);
     out.put<int32_t>(r.spin.has_value()), out.put(spin.to), out.put(spin.frames), out.put<int32_t>(spin.long_way);
     out.put<int32_t>(r.glide.has_value()), out.put(glide.to), out.put(glide.frames), out.put(glide.first), out.put(glide.last), out.put(glide.slide), out.put(glide.settle), out.put(glide.most_change);
-    out.maybe(r.facing), out.maybe(r.way), out.maybe(r.leaves_for), out.maybe(r.speed_class), out.put<int32_t>(r.meets);
+    out.maybe(r.facing), out.maybe(r.way), out.maybe(r.leaves_for), out.maybe(r.speed_class), lift(out, r), out.put<int32_t>(r.meets);
   }
   kick_memory(Memory(b[21], true), Memory(b[0], true), k);
   Memory(b[4], true)(0, g.random.state);
@@ -820,7 +826,7 @@ void run_trap_action(Blocks b) {
   out.put<int32_t>(r.clip.has_value()), out.put(c.clip), out.put<int32_t>(c.mirrored), out.put(c.fade), out.put(c.speed), out.put(c.from), out.put(c.start);
   out.put<int32_t>(r.spin.has_value()), out.put(spin.to), out.put(spin.frames), out.put<int32_t>(spin.long_way);
   out.put<int32_t>(r.glide.has_value()), out.put(glide.to), out.put(glide.frames), out.put(glide.first), out.put(glide.last), out.put(glide.slide), out.put(glide.settle), out.put(glide.most_change);
-  out.maybe(r.facing), out.maybe(r.way), out.maybe(r.leaves_for), out.maybe(r.speed_class), out.put<int32_t>(r.touches), out.put<int32_t>(r.meets), out.maybe(r.touch);
+  out.maybe(r.facing), out.maybe(r.way), out.maybe(r.leaves_for), out.maybe(r.speed_class), lift(out, r), out.put<int32_t>(r.touches), out.put<int32_t>(r.meets), out.maybe(r.touch);
   trap_memory(Memory(b[9], true), Memory(b[0], true), m);
   Memory(b[4], true)(0, g.random.state);
 }
@@ -971,6 +977,7 @@ void run_skill_action(Blocks b) {
   out.put<int32_t>(r.glide.has_value()), out.put(glide.to), out.put(glide.frames), out.put(glide.first), out.put(glide.last), out.put(glide.slide), out.put(glide.settle), out.put(glide.most_change);
   out.maybe(r.facing), out.maybe(r.way), out.maybe(r.leaves_for);
   out.maybe(r.leaves_for ? std::optional(pes::match::speed_class_after(m)) : std::nullopt);
+  lift(out, r);
   out.put<int32_t>(r.meets), out.put<int32_t>(r.touches), out.maybe(r.touch), out.put<int32_t>(r.kick.has_value());
   if (KickRecord kick = r.kick.value_or(KickRecord{}); r.kick) {
     kick_record(Memory(b[0], true).at(9672), kick);
@@ -1473,7 +1480,7 @@ void run_contact_follow(Blocks b) {
     Trunk& body = state->bodies[i].capsule;
     trunk(0, body.middle), trunk(12, body.turned);
     ContactMemory& met = state->contacts[i];
-    contact.as<int16_t>(0, met.other), contact.as<uint8_t>(81, met.pushed), contact(4, met.place), contact(44, met.depth), contact(48, met.away), contact(60, met.shift), acts(92, met.room), object(0x2820, met.balance), object(9356, met.carried);
+    contact.as<int16_t>(0, met.other), contact.as<uint8_t>(81, met.pushed), contact(4, met.place), contact(44, met.depth), contact(48, met.away), contact(60, met.shift), contact(72, met.frame), acts(92, met.room), object(0x2820, met.balance), object(9356, met.carried);
     state->bodies[i].pelvis_before = state->motion[i].position;
     if (state->actions[i].caught.hand != 0) state->held_ball = {.player = both[k], .held = true, .place = {state->ball.now.position, state->ball.now.rotation}};
   };

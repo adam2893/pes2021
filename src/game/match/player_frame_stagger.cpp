@@ -48,6 +48,8 @@ void StaggerFrame::begin(const StaggerSituation& hit) {
   motion_.clip = start.clip, motion_.mirrored = start.mirrored, motion_.play_speed = start.speed;
   asked_.clip = ClipStart{.clip = start.clip, .mirrored = start.mirrored, .fade = start.fade, .speed = start.speed};
   if (start.turns) asked_.spin = {.to = start.turns_to, .frames = frames_of(12, s_.match.rate)};
+  // Hit in the air, he comes down while the clip of his fall does.
+  asked_.lift = LiftOrder{.height = motion_.position.y, .until = anim::match_frames(setting_.animation.info.jumps.at(start.clip).to, 1.0f, s_.match.rate)};
   move_body(body_, motion_, asked_, false, performer_);
 }
 
@@ -75,7 +77,7 @@ bool StaggerFrame::rises_into_steps(const PlayerOrder& order) const {
 }
 
 void StaggerFrame::get_up(const PlayerOrder& order) {
-  const float head = math::turn(motion_.facing, direction(motion_.position, s_.head));
+  const float head = math::turn(motion_.facing, direction(motion_.position, s_.head_before));
   const int32_t row = (action_.stagger.place == 4 ? kGetsUpAfterBlock : kGetsUp) + (head < 0.0f);
   const float way = direction(motion_.position, order.move.target);
   const anim::ClipChoices& choices = setting_.animation.choices;

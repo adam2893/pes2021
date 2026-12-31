@@ -38,7 +38,7 @@ from port_check import by_goal, pitch_block, write_calls
 LOOK, CHANGE, STEP, OWN = 0x140724CC0, 0x1407253D0, 0x140719F20, 128
 OPPONENTS_DECIDED, FLAGS, MEETS = 0x14071B98B, 9312, 0x200      # behind the call of 0x140718950: 2 when an opponent is in the kick's way
 TOUCH_IN, BEND, WAY = 88, 108, -14          # in the block of KickCase.more_facts; in the packed kick of open_kick_blocks
-RESULT = struct.Struct('<iiiifffiifiii3fi3f3fiifififiiiii')
+RESULT = struct.Struct('<iiiifffiifiii3fi3f3fiifififiiiiif4ii')
 OWNED = ((8, 'f', 'aim x'), (12, 'f', 'aim y'), (16, 'f', 'aim z'), (24, 'f', 'power before'), (32, 'i', 'run-up clip'), (36, 'i', 'run-up frames'), (40, 'f', 'run-up facing'),
          (44, 'B', 'replaces'), (45, 'B', 'replaced'), (48, 'f', 'power taken'), (52, 'i', 'frames final'), (56, 'B', 'changes'), (57, 'B', 'since change'), (60, 'i', 'begun in'), (64, 'i', 'first frame'),
          (68, 'i', 'looked in'), (72, 'f', 'place x'), (76, 'f', 'place y'), (80, 'f', 'place z'), (84, 'f', 'step after x'), (88, 'f', 'step after y'), (92, 'f', 'step after z'), (96, 'h', 'frames'),
@@ -78,6 +78,9 @@ class Asked(KickCase):
         note(0x141EB3AC0, 1064, lambda: asked.update({'most change': 1.0}))
         note(0x141EB56D0, 0, lambda: asked.update(facing=self.f(m.reg('rdx'))))
         note(0x141EB5760, 0, lambda: asked.update(facing=x(UC_X86_REG_XMM1)))
+        note(0x141EB3830, 1176, lambda: asked.update(lift=(x(UC_X86_REG_XMM1), m.reg('r8') & 0xffffffff, m.reg('r9') & 0xffffffff, stack(4, 'i'), False)))
+        note(0x141EB2540, 1176, lambda: asked.update(lift=(*asked['lift'][:4], True)))
+        note(m.pointer(m.pointer(action + 1176) + 8), 1176, lambda: asked.update(lift='ends'))
         note(0x1406EEBB0, 0, lambda: asked.update(leaves=m.reg('rdx') & 0xffffffff))
         def decided(e) -> None:
             if m.reg('rax') & 0xffffffff == 2: asked['broken off'] = True
@@ -112,7 +115,8 @@ def ours(data: bytes) -> dict[str, object]:
     if v[28]: out['way'] = v[29]
     if v[30]: out['leaves'] = v[31]
     if v[30] and v[32]: out['speed class'] = v[33]
-    out['meets'] = v[34] != 0
+    if v[34]: out['lift'] = 'ends' if v[34] == 2 else (*v[35:39], bool(v[39]))
+    out['meets'] = v[40] != 0
     return out
 
 

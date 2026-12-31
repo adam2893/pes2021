@@ -437,8 +437,8 @@ class Play final : public KeeperPlans {
                              .stands = keeper_.move.style, .busy = action_.save.ended == board_.frame - 1, .no_steps = match_.staged, .ability_22 = traits_.keeping.ability_22, .trunk_facing = motion_.body_facing, .attack_side = attack_side_};
   SaveJudgeView look_{.board = board_,
                       .player = player_,
-                      .trial = {.pitch = match_.pitch, .pelvis = state_.bodies[static_cast<size_t>(player_)].stance.belly.y, .touch = action_.touch, .ball_dead = match_.ball_dead},
-                      .sight = {.place = motion_.position, .facing = motion_.facing, .body = traits_.size(), .pitch = match_.pitch, .attack_side = attack_side_, .may_save = may_begin_save(state_, player_, traits_.performer(setting_.animation, match_.rate)),
+                      .trial = {.pitch = match_.pitch, .pelvis = state_.bodies[static_cast<size_t>(player_)].stance.belly.y, .touch = action_.touch, .holds_ball = state_.control.held_by(player_), .ball_dead = match_.ball_dead},
+                      .sight = {.place = motion_.position, .facing = motion_.facing, .body = traits_.size(), .pitch = match_.pitch, .attack_side = attack_side_, .may_save = action_.kind <= 1 || may_begin_save(state_, player_, SaveKind::catches, traits_.performer(setting_.animation, match_.rate)),
                                 .behind_line = keeper_.behind_line},
                       .nearest_way = around_.opponents[0].way,
                       .reaction = keeper_.reaction,

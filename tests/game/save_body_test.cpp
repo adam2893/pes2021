@@ -54,7 +54,7 @@ void arms_give_way() {
   int frames = 0;
   s.since_touch = 1;
   do {
-    const pes::anim::Bends bends = next_bends(r, s.clip);
+    const pes::anim::Bends bends = next_bends(r, s.clip, false);
     CHECK(bends.arms[0].ahead == 0 && bends.arms[0].closed == 0 && bends.arms[1].ahead <= 0);
     most = std::max(most, -bends.arms[1].ahead);
     move_arms(r, s, random);
@@ -65,12 +65,12 @@ void arms_give_way() {
   slow.since_touch = 0, slow.ball_kmh = 10.0f;
   SaveRecoil still{.side = Side::none};
   move_arms(still, slow, random);
-  CHECK(next_bends(still, s.clip).arms[1].ahead == 0 || still.arms_most == 0);
+  CHECK(next_bends(still, s.clip, false).arms[1].ahead == 0 || still.arms_most == 0);
 }
 
 void trunk_leans() {
   RecoilSituation s{.kind = SaveKind::blocks, .part = kChest, .since_touch = 0, .touched = kChest, .head = {50, 1.7f, 0}, .belly = {50, 1, 0}, .to_post = 3, .rate = kRate};
-  const auto after = [](const RecoilSituation& of) { SaveRecoil r; move_trunk(r, of); return r.trunk_change; };
+  const auto after = [](const RecoilSituation& of) { SaveRecoil r; MatchRandom random{1}; move_trunk(r, of, random); return r.trunk_change; };
   CHECK(after(s) == 0.2f);
   s.touched = kRight;
   CHECK(after(s) == 0);                 // a block with the hand
@@ -79,12 +79,27 @@ void trunk_leans() {
   CHECK(after(s) == 0);
   s.since_touch = 0;
   SaveRecoil r;
-  move_trunk(r, s);
-  const pes::anim::Bends bends = next_bends(r, 1400);
+  MatchRandom random{1};
+  move_trunk(r, s, random);
+  const pes::anim::Bends bends = next_bends(r, 1400, false);
   CHECK(bends.hips_back == 1.0f && bends.belly_back > 0 && bends.belly_back == bends.chest_back);
   s.head.y = 0.2f;                      // so near the ground he stops leaning back
-  move_trunk(r, s);
+  move_trunk(r, s, random);
   CHECK(r.trunk_change == -0.2f);
+
+  // A shot flies past behind him: he looks round after it, mirrored to the other side.
+  RecoilSituation late{.kind = SaveKind::deflects, .wanted = {3, 8, 1}, .clip = 1563, .late_block = true, .head = {50, 1.7f, 0}, .belly = {50, 1, 0}, .to_post = 3, .passes_him = true, .rate = kRate};
+  int turning = 0;
+  for (int i = 0; i < 300; ++i) {
+    SaveRecoil of;
+    move_trunk(of, late, random);
+    CHECK(of.trunk_change == 0.1f);
+    of.trunk = 1;
+    const float right = next_bends(of, late.clip, false).turned, left = next_bends(of, late.clip, true).turned;
+    CHECK(right == -left && (right == 0 || right == 8.0f));
+    turning += right != 0;
+  }
+  CHECK(turning > 150 && turning < 250);   // two times of three
 }
 
 void misjudges() {

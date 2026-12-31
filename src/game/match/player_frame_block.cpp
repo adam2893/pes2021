@@ -1,5 +1,6 @@
 #include "match/player_frame_block.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include "anim/animation_data.h"
@@ -83,9 +84,15 @@ void BlockFrame::begin() {
                          .slower = limits.slower, .to_left = limits.to_left, .to_right = limits.to_right, .sideways_slower = limits.sideways_slower};
   const ReachResult reach = reach_ball(wanted, {motion_.position, motion_.facing, situation_.step, traits_.size(), rate}, data);
   // His last step on the way goes where the clip has it from the way he faces now, not from the one he turns to.
-  // shortcut: a ball above the one of the clip lifts him a little further in a jump (0x141EB3830), which kicks and headers do too and the port does not know yet; add it with the headers.
   asked_.glide = BodyOrder::Glide{.to = reach.place, .frames = frames + 1, .first = situation_.step, .last = math::turned(step_at_touch(data, move.clip, move.mirrored, 0, 1.0f, traits_.size(), rate), motion_.facing)};
   asked_.spin = {.to = math::wrapped_degrees(motion_.facing + move.turn), .frames = frames + 1};
+  if (const auto jumps = data.info.jumps.of(move.clip); !jumps.empty()) {   // a ball above the one of the clip: he jumps further
+    const int32_t leaves = anim::match_frames(jumps[0].from, 1.0f, rate), lands = anim::match_frames(jumps[0].to, 1.0f, rate);   // of the whole clip, also when it begins later
+    const float higher = chosen_.aim.y - ball_from_body(data, move.clip, move.mirrored, 0, traits_.size()).y;
+    const int32_t steps = std::min(frames + 1 - leaves, lands - (frames + 1) + 1);
+    if (frames > leaves && frames < lands && higher > 0.0f && steps > 0)
+      asked_.lift = LiftOrder{.height = std::min(higher, static_cast<float>(steps) * 0.02f * traits_.size()), .from = leaves, .until = lands, .top = frames + 1};
+  }
   move_body(body_, motion_, asked_, false, performer_);
 }
 

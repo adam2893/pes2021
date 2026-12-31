@@ -34,6 +34,9 @@ ArmsOrder walk_with_ball(CaughtBall& caught, const PlayerBody& body, const Playe
 // `from_line`: how much farther than the ball itself he stays away from the goal line.
 std::optional<BodyOrder::Glide> stays_in_area(const PlayerAction& action, const PlayerMovement& motion, const Vec3& ball, const PitchMeasures& pitch, float from_line);
 
+// A goalkeeper keeps the ball no longer than his next step begins: out of his penalty area with it by more than a metre (or behind the goal line by three), or on his feet with it for ten seconds. 0x1406EE3D0, 0x1406E5FC0
+bool gives_up_ball(int32_t action, const Vec3& place, const MoveMatch& match);
+
 // At the end of every frame of a player: where the ball that he holds is now.
 void carry_ball(MatchState& state, int player, const PlayerTraits& traits, const anim::AnimationData& animation, float rate);
 

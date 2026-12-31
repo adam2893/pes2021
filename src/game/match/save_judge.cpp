@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 #include "match/action_groups.h"
 #include "match/body_height.h"
@@ -304,9 +305,10 @@ bool Judge::others_in_the_way(int32_t n) {
 
 bool Judge::ask(SaveKind kind, int32_t n, bool close_by, bool other) {
   s.kind = kind, s.meets = ball(n), s.until = n - 1, s.close = close_by, s.other_close = other;
-  const bool before = trial.awkward;
-  trial = try_save(s, v.trial);
-  trial.awkward |= before;   // the original never takes this mark back while he looks
+  const SaveTrial before = std::exchange(trial, try_save(s, v.trial));
+  // As the original, which has one record for all tries of a look: this mark stays, and what a try does not tell is still what an earlier one said.
+  trial.awkward |= before.awkward;
+  if (!trial.steps_first) trial.steps_first = before.steps_first;
   return trial.can;
 }
 
@@ -467,7 +469,7 @@ bool Judge::parry_at(int32_t n, bool no_scoop, bool no_parry) {
   if (trial.spare < 0 || v.reaction > 0) return false;
   const int32_t before = p.frame;
   const bool waited = parry_waits;
-  p.frame = n - start, parry_waits = trial.spare > 1 || trial.steps_first;
+  p.frame = n - start, parry_waits = trial.spare > 1 || trial.steps_first.value_or(false);
   if (parry_waits) return false;
   if (trial.awkward) return parry_closed = true;
   // Between him and the post on that side: from where he can still wait until the ball is nearer.
@@ -722,7 +724,7 @@ bool others_first(const SaveSituation& s, const SaveJudgeView& view) { return Ju
 
 SeenBall seen_ball(const KeeperSight& he, const Vec3& ball) {
   const PitchMeasures& pitch = he.pitch;
-  SeenBall seen{.place = math::turned(ball - he.place, -he.facing), .part = 0};
+  SeenBall seen{.place = math::turned(ball - he.place, against(he.facing)), .part = 0};
   while (seen.part < static_cast<int32_t>(kBodyHeights.size()) && !(kBodyHeights[static_cast<size_t>(seen.part)] * he.body + kBallRadius > ball.y)) ++seen.part;
   const bool past_post = std::fabs(ball.z) > pitch.goal.half_width;
   if (!he.may_save || (he.behind_line == 1 && past_post) || (he.behind_line == 2 && pitch.goal.half_width > std::fabs(ball.z))) seen.why_not = 9;

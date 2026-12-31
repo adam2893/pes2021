@@ -15,14 +15,17 @@ Rotation about(const Point& axis, float degrees) {
 
 Pose bent(Pose pose, const Skeleton& skeleton, const Bends& bends) {
   constexpr Point kBack{-1, 0, 0};
+  constexpr float kFront = 0.0824f;                     // the spine's bones do not stand quite upright at rest
+  constexpr Point kUp{0, 1, 0}, kAlong{0, 0.9966f, kFront};
   const auto turn = [&](size_t bone, const Point& axis, float degrees) {
     if (degrees != 0) pose.turns[bone] = after(about(axis, degrees), pose.turns[bone]);
   };
   const Rotation hips = pose.turns[0];
   turn(0, kBack, bends.hips_back);
-  if (bends.hips_back != 0) pose.turns[kPelvis] = after(after(inverse(pose.turns[0]), hips), pose.turns[kPelvis]);
-  turn(kBelly, kBack, bends.belly_back);
-  turn(kChest, kBack, bends.chest_back);
+  turn(0, kUp, bends.turned);
+  if (bends.hips_back != 0 || bends.turned != 0) pose.turns[kPelvis] = after(after(inverse(pose.turns[0]), hips), pose.turns[kPelvis]);
+  turn(kBelly, kBack, bends.belly_back), turn(kBelly, kAlong, bends.turned);
+  turn(kChest, kBack, bends.chest_back), turn(kChest, kAlong, bends.turned);
   for (const bool left : {true, false}) {
     const Bends::Arm& arm = bends.arms[left ? 0 : 1];
     const size_t upper = (left ? kLeftCollar : kRightCollar) + 1, fore = upper + 1;

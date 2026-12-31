@@ -11,6 +11,7 @@
 
 #include "formats/anim/bends.h"
 #include "match/ball_path.h"
+#include "match/body_lift.h"
 #include "match/foot_lead.h"
 #include "match/kept_distances.h"
 #include "match/limb_lead.h"
@@ -230,6 +231,7 @@ struct MoveSituation {
   Vec3 heads_for;               // the end of the way his decision has planned
   Vec3 recent_step;             // the mean of his last ten steps
   Vec3 left_foot, right_foot, head;  // head: joint 10 (name probable)
+  Vec3 head_before;                  // one frame earlier; which way he lies goes by it
   std::array<MoveNeighbour, 22> players{};
   std::array<MoveOpponent, 11> opponents{};
   MoveContact contact;
@@ -255,6 +257,8 @@ struct BodyOrder {
   };
   std::optional<Glide> glide;
   bool ends_glide = false;
+  std::optional<LiftOrder> lift;   // it goes on when an action ends
+  bool ends_lift = false;
   std::optional<Vec3> step;        // of this frame, in the place of the clips' own and of a glide
   std::optional<float> leads;      // in this frame he goes this way, with steps as long as the clips' own. 0x141EB26F0
   std::optional<Vec3> turns_to_see;  // he turns his upper body to this place, slowly

@@ -162,6 +162,7 @@ void Trapping::take_movement() {
   m.placed = false;
   const Vec3 step = math::turned(step_at_touch(s.animation, clip, chosen.mirrored, 0, m.play_speed, body, rate()), wrapped_sum(m.turns_from, m.turn)), off = m.step - step;
   const float change = kmh_from(std::sqrt(off.x * off.x + off.y * off.y + off.z * off.z), rate());
+  result.ends_lift = true;
   result.glide = {.to = place, .frames = in + 1, .first = now.last_step(), .last = m.step, .settle = static_cast<int32_t>(rate() * (change / 20.0f))};
 
   // Where in the clip the body turns: with the clip's own turn when there is time for it before the touch.

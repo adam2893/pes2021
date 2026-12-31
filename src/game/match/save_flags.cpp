@@ -164,7 +164,7 @@ float save_facing(const SaveSituation& s) {
   } else {
     // Towards where the ball comes from, but never so far that the post on his side would be ahead of him.
     facing = wrapped_sum(s.ball_flight, 180.0f);
-    const Vec3 post = math::turned({sign(s.begins.x) * s.half_length - s.begins.x, 0.0f - s.begins.y, sign(s.begins.z) * s.goal_half - s.begins.z}, -facing);
+    const Vec3 post = math::turned({sign(s.begins.x) * s.half_length - s.begins.x, 0.0f - s.begins.y, sign(s.begins.z) * s.goal_half - s.begins.z}, against(facing));
     if (post.z > 0.0f) facing = wrapped_sum(facing, turn_between(post.x < 0.0f ? 270.0f : 90.0f, math::direction_degrees(post)));
   }
   if (!s.own_touch) return facing;

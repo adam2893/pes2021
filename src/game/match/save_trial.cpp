@@ -204,12 +204,12 @@ bool lets_go(const SaveSituation& s, const SaveTrialView& v, const SaveChoice& c
   }
   if (s.restart == 6 && down) leaves = true;
   if (!leaves) return true;
-  if (v.arm_met_ball) return false;
+  if (v.holds_ball) return false;
   if (down && has(c.flags, turns_away) && s.clip != 2987) return true;
 
   // On his feet again after a movement: he has to stand high enough for the ball, and still.
   const auto stands = [&] {
-    if (std::fabs(kmh_from(turned(s.step, -s.facing).z, s.rate)) > 11.0f) return false;
+    if (std::fabs(kmh_from(turned(s.step, against(s.facing)).z, s.rate)) > 11.0f) return false;
     if (low(0.6f, 0.4f)) return height <= 3 && reach >= 1;
     return !low(0.8f, 0.5f) || height <= 6;
   };
@@ -279,15 +279,14 @@ bool into_goal(const SaveSituation& s, const PitchMeasures& pitch, const SaveCho
 
 }  // namespace
 
-// shortcut: out of the step before another save he can, too; add it with the second save of a rebound.
 bool breaks_off_run(const SaveSituation& s) {
-  if (s.saving) return false;
   const Vec3 step = turned(s.step, -s.begins_facing);
-  const float aside = kmh_from(std::fabs(step.x), s.rate), ahead = kmh_from(std::fabs(step.z), s.rate);
+  const float aside = kmh_from(std::fabs(step.x), s.rate), ahead = kmh_from(std::fabs(step.z), s.rate), least = ahead > 13.5f ? 90.0f : 105.0f;
+  if (s.saving) return s.meets_now && angle(direction(s.begins, *s.meets_now), direction(s.begins, s.meets)) >= least;
   if (!(aside >= 8.0f) && !(s.late_block && ahead >= 13.5f)) return false;
   const float way = math::direction_degrees(s.step), across = std::fabs(math::turn(s.begins_facing, way));
   if (!(across < 135.0f) || !(across > (s.late_block ? 40.0f : 45.0f))) return false;
-  return angle(way, direction(s.begins, s.meets)) >= (ahead > 13.5f ? 90.0f : 105.0f);
+  return angle(way, direction(s.begins, s.meets)) >= least;
 }
 
 SaveTrial try_save(const SaveSituation& s, const SaveTrialView& v) {
@@ -350,7 +349,7 @@ SaveTrial try_save(const SaveSituation& s, const SaveTrialView& v) {
     t.parried_to = wrapped_degrees(wrapped_degrees(turned_to + (start.mirrored != 0 ? way.side * -1.0f : way.side)));   // twice in the original, too
     if (into_goal(s, v.pitch, c, start, pace, t.parried_to)) t.can = false, t.why_not = kNoSuchSave;
   }
-  t.speed = pace.wanted, t.steps_first = c.wanted.reach >= 5 && c.step.clip != anim::kNoClip;
+  t.speed = pace.wanted, t.steps_first = c.wanted.reach >= 5 ? std::optional(c.step.clip != anim::kNoClip) : std::nullopt;
   t.awkward = t.can && ((steps > 0 && std::fabs(c.turn) > 165.0f && steps == c.step.least) || has(c.flags, from_ground) || save_clip(c.clip)->group == 34);
   return t;
 }

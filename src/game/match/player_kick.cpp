@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "match/ball_reach.h"
 #include "match/body_height.h"
 #include "match/kick_break.h"
 #include "match/kick_choice.h"
@@ -250,15 +251,17 @@ void Kicking::draw_to_ball(bool enters) {
 
   glide_to_plan(plan.frames + 1, plan.step_after);
   BodyOrder::Glide& glide = *result.glide;
+  const KickRules rules(KickSituation{}, p, view, random);
+  const bool jumps = rules.touch_in_jump(chosen);
+  const auto from_now = [&](int32_t frame) {
+    return std::max(static_cast<int32_t>(static_cast<float>(frame_of(frame) - static_cast<int32_t>(rate() * plan.skipped + 0.5f)) / speed + 0.5f), 0);
+  };
+  const int32_t lands = jumps ? from_now(animation.info.jumps.at(chosen).to) : 0;
   if (animation.info.touches.of(chosen).size() <= 1) {
-    const KickRules rules(KickSituation{}, p, view, random);
-    const bool jumps = rules.touch_in_jump(chosen);
     glide.drag = 0.99f;
     if (type().technique == 7 || (in(k.type, 132, 133) && !jumps)) {
       glide.slide = frames(10), glide.settle = frames(10);
     } else if (jumps) {
-      const int32_t skipped = static_cast<int32_t>(rate() * plan.skipped + 0.5f);
-      const int32_t lands = std::max(static_cast<int32_t>(static_cast<float>(frame_of(animation.info.jumps.at(chosen).to) - skipped) / speed + 0.5f), 0);
       glide.slide = lands - plan.frames, glide.settle = frames(10);
     } else if (type().contact_group <= 1 && type().technique == 9) {
       glide.settle = frames(20);
@@ -269,6 +272,11 @@ void Kicking::draw_to_ball(bool enters) {
     } else {
       glide.most_change = 1.0f;
     }
+  }
+  if (jumps && !plan.nearly) {   // to the ball, as high as the jump allows
+    const float ball = ball_in(plan.frames + 1).y, clips = ball_from_body(animation, chosen, plan.mirrored != 0, 0, s.height / 180.0f).y;
+    const float most = rules.jumps_further(chosen, k.type, k.height, k.in_run != 0, ball, clips);
+    result.lift = LiftOrder{.height = ball - clips > most ? most : std::max(-most, ball - clips), .from = from_now(animation.info.jumps.at(chosen).from) + 1, .until = lands + 1, .top = plan.frames + 1, .curved = true};
   }
   const float turns = math::turn(0.0f, math::wrapped_degrees(animation.info.touches.at(chosen).body_angle * (plan.mirrored ? -1.0f : 1.0f)));
   const float rest = math::turn(p.facing, plan.facing);

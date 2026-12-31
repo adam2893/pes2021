@@ -47,12 +47,25 @@ Margins margins(const SaveQuery& q, int32_t reach) {
   }
 }
 
+// Movements whose end is not the one of their row in the table of saves. 0x14344F640, 0x1425EF4F0
+struct End { int32_t clip, how; };
+constexpr End kEnds[] = {{1715, 2}, {2012, 5}, {2013, 5}, {2014, 5}, {2016, 5}, {2018, 5}, {2022, 5}, {2015, 5}, {2017, 2}, {2019, 5}, {2020, 5}, {2023, 3}, {2021, 5}, {2043, 5}, {2038, 5},
+                         {1949, 2}, {1350, 3}, {1310, 7}, {2050, 5}, {2051, 5}, {2052, 5}, {2053, 5}, {2054, 5}, {2055, 5}, {3245, 5}, {3246, 5}, {3243, 5}, {3244, 5}, {3216, 5}, {3220, 5},
+                         {358, 5}, {3223, 5}, {1823, 5}};
+
 }  // namespace
 
 const SaveClip* save_clip(int32_t clip) {
   const auto rows = save_clips();
   const auto row = std::ranges::find(rows, clip, &SaveClip::clip);
   return row == rows.end() ? nullptr : &*row;
+}
+
+int32_t save_ends(int32_t clip) {
+  const auto other = std::ranges::find(kEnds, clip, &End::clip);
+  if (other != std::end(kEnds)) return other->how;
+  const SaveClip* const row = save_clip(clip);
+  return row != nullptr ? row->ends : 8;
 }
 
 bool is_down_clip(int32_t clip) {

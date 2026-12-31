@@ -256,4 +256,51 @@ SavePace save_pace(const SaveSituation& s, const SaveChoice& c) {
 
 SaveStart start_save(const SaveSituation& s, const SaveChoice& c) { return Start(s, c).run(); }
 
+std::optional<LiftOrder> lift_in_save(SaveKind kind, const SaveClass& wanted, const SaveStart& start, const anim::MotionInfo& info, float body, float rate) {
+  constexpr float kMuch = 0.434743732f, kHalf = 0.217371866f;   // metres
+  const int32_t clip = start.clip, touch = start.touch, soon = static_cast<int32_t>(rate) / 4;
+  const auto touches = info.touches.of(clip);
+  const int32_t part = touches.empty() ? 1 : touches[0].part;   // 1: as the original has it
+  const bool foot = one_of(part, {2, 5}), arm = (part >= 12 && part <= 14) || (part >= 16 && part <= 18);
+  const float up = start.place.y;
+  bool special = false;   // a hand that could reach the ball anyway: only what the arm cannot do
+  if (arm && start.hands.y < (kind == SaveKind::punches ? 0.0f : kBodyHeights[10] * body * body * 0.95f)) {   // his size counts twice in the original
+    special = start.hands.y > kBodyHeights[7] * body * body || wanted.reach >= 4 || (wanted.height >= 6 && wanted.reach >= 3) || one_of(clip, {1455, 1487, 1665, 1490, 1612, 1648, 1604});
+    if (!special) return std::nullopt;
+  }
+  LiftOrder lift{.from = start.jumps_from, .until = start.lands != 0 ? start.lands - 1 : 0, .top = touch + 2};
+  if (start.jumps_from < touch && touch < start.lands) {
+    if (special) {
+      lift.height = wanted.height >= 8 ? limited(up, -0.1f, 0.15f) : limited(up, -0.05f, 0.1f);
+    } else {
+      lift.height = limited(up, clip == 1525 ? -0.2f : wanted.height >= 8 ? -0.15f : -0.1f, wanted.height >= 10 ? kMuch : kHalf);
+      if (clip == 1325 && up > 0.0f) lift.height = up * 0.7f;
+    }
+    if (clip == 1595) lift.height += body * 0.03f;
+    if (std::abs(lift.until - touch) > soon) lift.until = touch + soon;
+    return lift;
+  }
+  if (start.reaches == 0 && wanted.height < 10 && !special) return std::nullopt;
+  const SaveClip* const row = save_clip(clip);
+  const float most = (wanted.height >= 10 && row != nullptr && row->height >= 10 ? kMuch : foot || clip == 1461 ? 0.2f : 0.15f) * body;
+  lift.height = limited(up, -most, most);
+  if (one_of(part, {1, 2, 4, 5})) lift.height -= body * 0.04f;
+  if (clip == 1535 && wanted.height >= 10) lift.height += body * 0.05f;
+  const auto cancels = info.cancels.of(clip);
+  const auto frames = [&](int32_t of_clip) { return anim::match_frames(of_clip, 1.0f, rate); };
+  const int32_t first = cancels.empty() ? 0 : frames(cancels[0].frame), out = frames(info.ends.at(clip).blend_out);
+  if (one_of(save_ends(clip), {5, 8})) lift.until = touch + 2;
+  else if (first != 0) lift.until = first - 1;
+  else if (out != 0) lift.until = out - 1;
+  lift.from = std::min(lift.from, touch - 2);
+  if (std::abs(lift.until - touch) > soon) lift.until = touch + soon;
+  if (lift.from == 0) lift.from = touch / 2;
+  return lift;
+}
+
+std::optional<Vec3> could_go_elsewhere(const SaveMemory& save, int32_t frame, float rate) {
+  if (save.step != 2 || save.out_of_run || save.wanted.reach == 0 || frame > static_cast<int32_t>(rate * 8.0f / 60.0f + 0.5f)) return {};
+  return save.meets;
+}
+
 }  // namespace pes::match

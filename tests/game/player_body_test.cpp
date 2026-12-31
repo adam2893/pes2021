@@ -125,6 +125,31 @@ int main() {
   move_body(reaching, motion, {}, false, kPlayer);
   CHECK(near(motion.position.x, motion.position_before.x) && near(motion.position.z - motion.position_before.z, 1 / kRate));
 
+  // A jump that goes further than the clip's: up until `top`, on the ground again in the frame `until`, however high he then was.
+  PlayerBody jumping;
+  motion = {};
+  asked = {};
+  asked.clip = ClipStart{.clip = 0};
+  asked.lift = LiftOrder{.height = 0.4f, .from = 2, .until = 7, .top = 4};
+  for (const float height : {0.0f, 0.2f, 0.4f, 0.3f, 0.2f, 0.1f, 0.0f, 0.0f}) {
+    move_body(jumping, motion, asked, false, kPlayer);
+    CHECK(near(motion.position.y, height));
+    asked = {};
+  }
+  asked.lift = LiftOrder{.height = 0.4f, .from = 1, .until = 5, .top = 3, .curved = true};
+  for (const float height : {0.0f, 0.3f, 0.4f, 0.3f, 0.0f}) {
+    move_body(jumping, motion, asked, false, kPlayer);
+    CHECK(near(motion.position.y, height));
+    asked = {};
+  }
+  asked.lift = LiftOrder{.height = 0.4f, .from = 0, .until = 9, .top = 1};
+  move_body(jumping, motion, asked, false, kPlayer);
+  asked = {};
+  asked.ends_lift = true;
+  motion.position.y = 0.3f;
+  move_body(jumping, motion, asked, false, kPlayer);
+  CHECK(motion.position.y == 0);
+
   // Over the pitch: 90 degrees is along x; tall players step further, up to a limit.
   PlayerBody tall;
   motion = {};

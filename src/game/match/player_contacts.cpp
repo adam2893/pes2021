@@ -308,7 +308,7 @@ void PlayerContacts::push(MatchState& state) const {
     }
     if (met.other != kNoPlayer) {
       state.bodies[me].set_back = set_back_by_contact(state, me);
-      met.pushed = 1, met.room = memory.room, met.balance = memory.balance;
+      met.frame = match_.frame, met.pushed = 1, met.room = memory.room, met.balance = memory.balance;
       memory = met;
     } else {
       memory.pushed = 0;   // the rest stays until he meets the next one

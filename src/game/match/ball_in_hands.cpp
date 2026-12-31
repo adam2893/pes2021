@@ -80,6 +80,13 @@ std::optional<BodyOrder::Glide> stays_in_area(const PlayerAction& action, const 
   return BodyOrder::Glide{.to = motion.position + Vec3{out * side, 0, across * (ball.z < 0 ? -1.0f : 1.0f)}, .frames = 1};
 }
 
+bool gives_up_ball(int32_t action, const Vec3& place, const MoveMatch& match) {
+  const PitchMeasures& pitch = match.pitch;
+  const float x = std::fabs(place.x), z = std::fabs(place.z);
+  if (match.phase_frames != 0 && pitch.half_width - 1.0f > z && (pitch.penalty_area_x - 1.0f > x || z > pitch.penalty_area_half_width + 1.0f || x > pitch.goal.line + 3.0f)) return true;
+  return (action == 0 || action == 2 || action == 3) && match.frame - match.touch_frame > 10 * static_cast<int32_t>(match.rate);   // none, moves, watches
+}
+
 void carry_ball(MatchState& state, int player, const PlayerTraits& traits, const anim::AnimationData& animation, float rate) {
   const size_t i = static_cast<size_t>(player);
   const PlayerBody& body = state.bodies[i];

@@ -11,6 +11,7 @@ namespace pes::anim {
 // Each about an axis of the part at rest; the name says where a positive angle takes it.
 struct Bends {
   float hips_back = 0, belly_back = 0, chest_back = 0;  // the legs stay when the hips lean
+  float turned = 0;           // hips, belly and chest each about his length, positive to his right
   struct Arm {
     float ahead = 0, up = 0;  // the upper arm
     float closed = 0;         // the elbow; it does not open beyond the straight arm

@@ -19,30 +19,20 @@ constexpr float kNear = 1.0f, kFar = 6.25f;   // square metres
 constexpr float kLine = 0.2f;         // metres that he stays inside the goal line
 constexpr bool within(int32_t v, int32_t from, int32_t to) { return v >= from && v <= to; }
 
-// Movements whose end is not the one of their row in the table of saves. 0x14344F640, 0x1425EF4F0
-struct End { int32_t clip, how; };
-constexpr End kEnds[] = {{1715, 2}, {2012, 5}, {2013, 5}, {2014, 5}, {2016, 5}, {2018, 5}, {2022, 5}, {2015, 5}, {2017, 2}, {2019, 5}, {2020, 5}, {2023, 3}, {2021, 5}, {2043, 5}, {2038, 5},
-                         {1949, 2}, {1350, 3}, {1310, 7}, {2050, 5}, {2051, 5}, {2052, 5}, {2053, 5}, {2054, 5}, {2055, 5}, {3245, 5}, {3246, 5}, {3243, 5}, {3244, 5}, {3216, 5}, {3220, 5},
-                         {358, 5}, {3223, 5}, {1823, 5}};
-
 }  // namespace
 
-bool SaveFrame::head_to_left() const { return math::turn(motion_.facing, to(s_.head)) < 0.0f; }   // 0x1407517F0
+bool SaveFrame::head_to_left() const { return math::turn(motion_.facing, to(s_.head_before)) < 0.0f; }   // 0x1407517F0
 
 // 0 to 2: he lies, the ball safe under him (2) or not yet; 3, 4: he is still on his way; 5 and more: he is on his feet or comes to them by himself. 0x14081FC20
 int32_t SaveFrame::ending() const {
-  const int32_t clip = motion_.clip, now = s_.clip_frames;
-  const SaveClip* const row = save_clip(clip);
-  int32_t how = row != nullptr ? row->ends : 8;
-  for (const End& e : kEnds)
-    if (e.clip == clip) how = e.how;
+  const int32_t clip = motion_.clip, now = played();
   const size_t cancels = info_.cancels.of(clip).size();
   int32_t stage = 0;
   if (now >= blend_out(clip) - 2) stage = 3;
   else if (cancels >= 2 && now >= cancel(clip, cancels - 1) - 2) stage = 2;
   else if (cancels > 0 && cancel(clip, 0) > 0 && now > cancel(clip, 0)) stage = 1;
   const int32_t lying = action_.kind == static_cast<int32_t>(SaveKind::catches) && stage < 3 ? 1 : 0;
-  switch (how) {
+  switch (save_ends(clip)) {
     case 0: return 4;
     case 1: return stage != 0 ? 5 : 4;
     case 2: return lying;
@@ -105,9 +95,10 @@ Vec3 SaveFrame::slows_to(float kmh, int32_t frames) const {
 }
 
 // 0x140757FB0
-// shortcut: an opponent who challenges him while he holds it (0x140764AF0), the way around the post with movement 358, a second save of the rebound (0x140766520) and the hands that follow the ball are not ported.
+// shortcut: a foot led to the ball (0x1407615E0) is not ported; add it with the planted feet of goalkeepers (ME-B2).
 void SaveFrame::after_touch(std::optional<int32_t>& next) {
-  const int32_t clip = motion_.clip, now = s_.clip_frames, reach = save_.wanted.reach;
+  int32_t clip = motion_.clip, now = s_.clip_frames;
+  const int32_t reach = save_.wanted.reach;
   const bool holds = holds_ball(), falls = action_.kind == static_cast<int32_t>(SaveKind::snaps_under);
   const SaveClip* const row = save_clip(clip);
   const BallOut out = holds ? BallOut{} : ball_runs_out();
@@ -124,12 +115,20 @@ void SaveFrame::after_touch(std::optional<int32_t>& next) {
     if (cancels > 1 && now > until + 1) until = cancel(clip, cancels - 1);
   }
   const RecoilSituation gives = recoil();
-  move_trunk(save_.recoil, gives);
+  move_trunk(save_.recoil, gives, state_.random[static_cast<size_t>(s_.player)]);
   slides_on((late && cancels > 0 ? cancel(clip, 0) : until) - now);
   int32_t left = until - now;
-  if (((!holds && one_of(clip, {1380, 1382, 1384, 1386, 1393, 1408})) || (clip == 1483 && cancels < 2)) && left != 0) left -= static_cast<int32_t>(rate_ * 0.2f + 0.5f);
+  const bool soon = clip == 1678 && (opponent_time() < static_cast<int32_t>(rate_) || second_at_ball(state_, team_of(s_.player)) <= static_cast<int32_t>(rate_));
+  if (((!holds && one_of(clip, {1380, 1382, 1384, 1386, 1393, 1408})) || ((soon || clip == 1483) && cancels < 2)) && left != 0) left -= (1 + soon) * static_cast<int32_t>(rate_ * 0.2f + 0.5f);
 
   move_arms(save_.recoil, gives, state_.random[static_cast<size_t>(s_.player)]);
+  if (challenged(left) || (!save_.hurries && takes_over(round_the_post(rising(left))))) {
+    save_.hurries = true;
+    trunk_comes_back(save_.recoil, gives, left, true);
+    save_.step = 6, save_.waits = -1;
+    return;
+  }
+  if (takes(saves_again(changing(seconds()), true, state_.random[static_cast<size_t>(s_.player)]))) clip = motion_.clip, now = played();
 
   const int32_t end = ending();
   const bool on_feet = holds && end >= 5 && !late;
@@ -209,6 +208,31 @@ void SaveFrame::restart() {
   if (save_.turn_frames > 0) asked_.spin = {.to = save_.turn_to, .frames = save_.turn_frames, .with_clip = true};
 }
 
+RiseSituation SaveFrame::rising(int32_t left) const {
+  const size_t me = static_cast<size_t>(s_.player);
+  const Stance& pose = body_.stance;
+  const ContactMemory& met = state_.contacts[me];
+  return {.around = s_, .motion = motion_, .contact = met, .kind = static_cast<SaveKind>(action_.kind), .seconds = seconds(), .left = left, .size = size_,
+          .to_other = on_pitch(met.other) ? to(state_.motion[static_cast<size_t>(met.other)].position) : 0.0f, .step = mean_step(body_, 1), .target = order_.move.target,
+          .meets = save_.meets, .reach = save_.wanted.reach, .opponent_time = opponent_time(), .pelvis_moved = on_pitch_at(pose.pelvis) - body_.pelvis_before, .belly = on_pitch_at(pose.belly),
+          .left_hand = on_pitch_at(pose.left_hand), .right_hand = on_pitch_at(pose.right_hand), .left_foot = on_pitch_at(pose.left_foot), .right_foot = on_pitch_at(pose.right_foot),
+          .ability_22 = traits_.keeping.ability_22, .holds = holds_ball(), .turns = body_.spin_frame < body_.spin_frames, .changed = save_.changed != 0, .run_over = save_.run_over != 0};
+}
+
+bool SaveFrame::takes_over(const Rise& rise) {
+  motion_.position = motion_.position + rise.shift;
+  if (rise.spin) asked_.spin = rise.spin;
+  if (rise.glide) asked_.glide = rise.glide;
+  if (rise.ends_spin) asked_.ends_spin = true;
+  if (rise.clip) asked_.clip = rise.clip;
+  return rise.clip.has_value();
+}
+
+bool SaveFrame::challenged(int32_t left) {
+  if (!takes_over({.clip = when_challenged(rising(left))})) return false;
+  return save_.changed = true;
+}
+
 // 0x14074DD30
 void SaveFrame::up_with_ball(std::optional<int32_t>& next) {
   if (save_.waits > 0) {
@@ -237,6 +261,7 @@ void SaveFrame::up_with_ball(std::optional<int32_t>& next) {
     asked_.clip = ClipStart{.clip = 2001, .mirrored = motion_.mirrored, .fade = 0.2f, .from = 0.3f};
     return;
   }
+  if (challenged(last - now)) return;
   if (now > last) stops(next), asked_.clip_speed = 0.5f;
   turn_to_target(now);
 }
@@ -267,8 +292,7 @@ void SaveFrame::plays_on(int32_t last, int32_t left) {
 }
 
 // 0x1407706A0
-// shortcut: he does not get up faster for a loose ball near him (0x140764FA0), nor does somebody who runs into him push him over (0x14075C320); after a penalty (slice E)
-// he lies as after any other shot.
+// shortcut: after a penalty (slice E) he lies as after any other shot.
 void SaveFrame::lies(std::optional<int32_t>& next) {
   if (save_.waits > 0) {
     --save_.waits;
@@ -284,7 +308,7 @@ void SaveFrame::lies(std::optional<int32_t>& next) {
   bool early = match.phase == 1 || (match.phase == 2 && !save_.hurries);
   if (within(clip, 1366, 1368) && (match.pitch.penalty_area_x + 0.3f > std::fabs(motion_.position.x) || std::fabs(motion_.position.z) > match.pitch.penalty_area_half_width - 0.3f)) early = false;
   if (order_.move.kind == 17 && (within(clip, 1985, 1987) || within(clip, 2008, 2010))) early = false;
-  if (match.phase == 1 && clip == 1986 && turned(order_.move.target - motion_.position, -motion_.facing).z > 2.0f) early = false;
+  if (match.phase == 1 && clip == 1986 && turned(order_.move.target - motion_.position, against(motion_.facing)).z > 2.0f) early = false;
   if (within(clip, 2050, 2051) && (cancels.size() < 2 || now > cancel(clip, 1) || angle(motion_.facing, out_of_goal()) > 120.0f)) early = false;
   if (end == 5 && (size_ * 0.5f > s_.head.y || size_ * 0.7f > belly || clip == 1618 || clip == 1375)) early = false;
   if (down && match.phase != 2 && within(clip, 1978, 1980) && order_.move.speed == kInHurry && angle(to(order_.move.target), math::direction_degrees(mean_step(body_, 1))) < 30.0f) early = false;
@@ -305,6 +329,15 @@ void SaveFrame::lies(std::optional<int32_t>& next) {
     if (!holds && clip == 1409 && s_.head.y >= size_ * 1.2f) last -= static_cast<int32_t>(rate_ * 0.4f + 0.5f);
   }
   int32_t left = last - now;
+  const RiseSituation here = rising(left);
+  if (takes_over(for_loose_ball(here))) {
+    save_.changed = true;
+    return;
+  }
+  if (takes_over({.clip = when_run_over(here)})) {
+    save_.run_over = true;
+    return;
+  }
   if (const int32_t rest = blend_out(clip) - now; clip == 2015 && body_.spin_frame >= body_.spin_frames && rest > 0 && rest < static_cast<int32_t>(rate_) / 2)
     asked_.spin = {.to = turned_towards(motion_.facing, s_.kept.to_ball(s_.player), 48.0f / rate_ * static_cast<float>(2 * rest)), .frames = rest, .with_clip = true};
   if (left > 0) plays_on(last, left);

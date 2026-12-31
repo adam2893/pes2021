@@ -32,6 +32,7 @@ struct HandsSituation {
   int32_t until = 0;             // frames from there until he meets the ball, as the order had it,
   int32_t planned = 0;           // and as the movement has it
   bool touched = false;          // he has played the ball in this frame
+  bool aimed_anew = false;       // SaveMemory::aimed_anew
   bool mirrored = false;
   float touch = 0;               // of the movement, seconds from its beginning
   SaveRecoil::Arms arms_way = SaveRecoil::Arms::nothing;

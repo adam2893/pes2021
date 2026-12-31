@@ -36,6 +36,7 @@ struct Draw {
   std::vector<Vertex> vertices;         // three per triangle
   float mul[4] = {1, 1, 1, 1}, add[4] = {0, 0, 0, 0};
   Mask mask = Mask::none;
+  bool softens = false;                 // shows, blurred, what has been drawn so far (ui/blur.h); without picture and mask
   std::string node;                     // the named layout element it belongs to
 };
 using DrawList = std::vector<Draw>;

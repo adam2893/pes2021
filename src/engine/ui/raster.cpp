@@ -5,16 +5,18 @@
 #include <map>
 
 #include "formats/afp/afp.h"
+#include "ui/blur.h"
 
 namespace pes::ui {
 namespace {
 
 struct Pixels { int width, height; std::vector<uint8_t> rgba; };
 
-void sample(const Pixels& t, double u, double v, double out[4]) {
-  const double fx = std::clamp(u * t.width - 0.5, 0.0, t.width - 1.0), fy = std::clamp(v * t.height - 0.5, 0.0, t.height - 1.0);
-  const int x0 = int(fx), y0 = int(fy), x1 = std::min(x0 + 1, t.width - 1), y1 = std::min(y0 + 1, t.height - 1);
-  const double ax = fx - x0, ay = fy - y0;
+// `round`: beyond an edge the picture goes on at its other side; otherwise the edge itself goes on.
+void sample(const Pixels& t, double u, double v, double out[4], bool round = false) {
+  const double fx = std::floor(u * t.width - 0.5), fy = std::floor(v * t.height - 0.5), ax = u * t.width - 0.5 - fx, ay = v * t.height - 0.5 - fy;
+  const auto on = [&](double at, int size) { return round ? int(at - std::floor(at / size) * size) : int(std::clamp(at, 0.0, size - 1.0)); };
+  const int x0 = on(fx, t.width), x1 = on(fx + 1, t.width), y0 = on(fy, t.height), y1 = on(fy + 1, t.height);
   const auto px = [&](int x, int y, int k) { return t.rgba[(size_t(y) * t.width + x) * 4 + k] / 255.0; };
   for (int k = 0; k < 4; ++k)
     out[k] = (px(x0, y0, k) * (1 - ax) + px(x1, y0, k) * ax) * (1 - ay) + (px(x0, y1, k) * (1 - ax) + px(x1, y1, k) * ax) * ay;
@@ -55,6 +57,34 @@ template <class F> void triangle(const Vertex* t, float s, const Canvas& cv, F&&
     }
 }
 
+// The second picture of ui/blur.h, in 8 bits after each step as on a graphics card.
+Pixels second_picture(const Canvas& screen, float s) {
+  Canvas opaque = screen;
+  for (size_t k = 3; k < opaque.rgba.size(); k += 4) opaque.rgba[k] = 1;
+  const Pixels from{screen.width, screen.height, opaque.rgba8()};
+  Canvas to(screen.width, screen.height);
+  for (const BlurStep& b : kBlurSteps) {
+    const Pixels& read = b.of_screen ? from : Pixels{to.width, to.height, to.rgba8()};
+    const auto t = corners(b);
+    for (size_t i = 0; i < t.size(); i += 3)
+      triangle(&t[i], s, to, [&](size_t at, const double w[3]) {
+        const double u = w[0] * t[i].u + w[1] * t[i + 1].u + w[2] * t[i + 2].u, v = w[0] * t[i].v + w[1] * t[i + 1].v + w[2] * t[i + 2].v;
+        double c[4], sum[4];
+        sample(read, u, v, sum);
+        if (!b.of_screen) {
+          for (double& x : sum) x *= kBlurOwnShare;
+          for (const BlurPoint& p : kBlurPoints)
+            for (const float side : {-p.away, p.away}) {
+              sample(read, u + side * b.step_u, v + side * b.step_v, c, true);
+              for (int k = 0; k < 4; ++k) sum[k] += c[k] * p.share;
+            }
+        }
+        for (int k = 0; k < 4; ++k) to.rgba[at * 4 + size_t(k)] = float(sum[k]);
+      });
+  }
+  return {to.width, to.height, to.rgba8()};
+}
+
 }  // namespace
 
 std::vector<uint8_t> pixels(const Image& i) {
@@ -80,9 +110,13 @@ void rasterise(const DrawList& list, Canvas& cv, float scale) {
       if (p.rgba.empty()) p = {d.image->width, d.image->height, pixels(*d.image)};
       picture = &p;
     }
+    Pixels second;
+    std::vector<Vertex> panel;
+    if (d.softens) { second = second_picture(cv, scale); panel = softened(d.vertices); picture = &second; }
+    const std::vector<Vertex>& vertices = d.softens ? panel : d.vertices;
     if (d.mask == Mask::close) { std::fill(mask.begin(), mask.end(), uint8_t(0)); continue; }
-    for (size_t i = 0; i + 2 < d.vertices.size(); i += 3) {
-      const Vertex* t = &d.vertices[i];
+    for (size_t i = 0; i + 2 < vertices.size(); i += 3) {
+      const Vertex* t = &vertices[i];
       triangle(t, scale, cv, [&](size_t at, const double w[3]) {
         if (d.mask == Mask::open) { mask[at] = 1; return; }
         if (d.mask == Mask::inside && !mask[at]) return;

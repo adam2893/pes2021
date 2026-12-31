@@ -27,6 +27,7 @@ MainMenuView::MainMenuView(ui::Library& lib, menu::MainMenu& menu, Background ba
     : lib_(with_packages(lib)), menu_(menu), notice_(notice), background_(background), menu_scene_(lib, "topModeSelectDMM"), below_(lib, "topModeSelectDMM_belowMenu") {
   show_background(now);
   menu_scene_.part("main/window/dmmFooterSet").visible = false;
+  menu_scene_.part("main/blurBg/blurRound").softens = true;
   for (size_t i = 0; i < 8; ++i) menu_scene_.part(kTop + "/choiceGroup_topMenu/c_topMenu_" + std::to_string(i) + "/topMenuIcon/topMenuIcon").label = "topMenuIcon_" + std::to_string(i);
   below_.part("window/pageGroup_0_4/iconNewAlert").visible = false;
   for (int i = 1; i < 10; ++i) below_.part(std::string("window/pageGroup_") + (i < 5 ? "0_4" : "5_9") + "/p_belowMenu_" + std::to_string(i)).visible = false;

@@ -56,3 +56,4 @@
 0x140e28580	reimplemented	behavioural	src/screens/game_plan_view.cpp above_lines	decompile; captures of the lab game
 0x140e28110	reimplemented	behavioural	src/engine/ui/text.cpp layout_text	decompile; captures of the lab game
 0x140e26690	reimplemented	behavioural	src/engine/ui/shared_parts.cpp pad_text	decompile; captures of the lab game
+0x140e94800	reimplemented	behavioural	src/engine/ui/raster.cpp rasterise	captures of the lab game; screenshot

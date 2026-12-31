@@ -154,6 +154,11 @@ class Player {
         if (!(box || type.rfind("uirIcon", 0) == 0) || !icon(p->picture)) picture(*l.package, p->picture, m, t, path);
         return;
       }
+      if (p && p->softens) {
+        quad({nullptr, kPart, kPart, 0, 0, 1, 1}, m, kPart, kPart, t, path);
+        if (out_) out_->back().softens = true;
+        return;
+      }
       if (type == "uirSlider") {
         const bool stepped = p && p->bar && p->bar->stepped, adjustable = stepped || (set && afp::number(*set, "Control", 1) == 0);
         if (p && p->bar) slider(*l.package, *p, stepped || (set && afp::number(*set, "Divide", 0) != 0), adjustable, at, size.w, t, path);

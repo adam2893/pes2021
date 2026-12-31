@@ -182,6 +182,16 @@ int main() {
              quad(nullptr, 3, 1, 1, 1)}, m);
   px = m.rgba8();
   CHECK(at(0, 0, 3) == 0 && at(1, 0, 3) == 255 && at(2, 0, 3) == 0 && at(3, 1, 3) == 255 && at(0, 1, 3) == 0);
+  // A panel that blurs, over the lower half of a screen that is white at the left and black at the right.
+  Canvas blurred(480, 270);
+  DrawList halves{quad(nullptr, 0, 0, 1920, 1080), quad(nullptr, 960, 0, 960, 1080), quad(nullptr, 0, 540, 1920, 540)};
+  halves[1].mul[0] = halves[1].mul[1] = halves[1].mul[2] = 0;
+  halves[2].softens = true;
+  rasterise(halves, blurred, 0.25f);
+  px = blurred.rgba8();
+  const auto grey = [&](int x, int y) { return int(px[size_t(y * 480 + x) * 4]); };
+  CHECK(grey(239, 100) == 255 && grey(240, 100) == 0);
+  CHECK(grey(230, 200) == 255 && grey(239, 200) < 250 && grey(239, 200) > 128 && grey(240, 200) < 127 && grey(240, 200) > 5 && grey(249, 200) == 0);
   std::printf(failures ? "ui unit: FAILED\n" : "ui unit: ok\n");
   return failures ? 1 : 0;
 }

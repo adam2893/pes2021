@@ -1003,6 +1003,7 @@ void write_png(const std::string& path, const Canvas& c) {
 void write_draws(std::ofstream& f, const DrawList& list, size_t layer) {
   static const char* const kMask[] = {"none", "open", "inside", "close"};
   for (const Draw& d : list) {
+    if (d.softens) continue;   // the lists of the captures leave out the original's blur too: it is another shader
     f << "{\"layer\": " << layer << ", \"node\": \"" << d.node << "\", \"mask\": \"" << kMask[int(d.mask)] << "\", \"tex\": ";
     if (d.image) f << '[' << d.image->width << ", " << d.image->height << ", \"" << d.image->name << "\"]"; else f << "null";
     const auto four = [&](const char* n, const float* v) { f << ", \"" << n << "\": [" << v[0] << ", " << v[1] << ", " << v[2] << ", " << v[3] << ']'; };
@@ -1232,8 +1233,8 @@ int main(int argc, char** argv) {
     std::printf("draws %zu, unresolved %zu, too wide %zu, missing letters %d\n", all.size(), report.unresolved.size(), report.too_wide.size(), report.missing_letters);
     for (const auto& u : report.unresolved) std::printf("  unresolved %s\n", u.c_str());
     for (const auto& u : report.too_wide) std::printf("  too wide %s\n", u.c_str());
-    if (!list.empty()) trial::write_list(list, all);
     if (!png.empty()) { Canvas c(int(1920 * scale + 0.5f), int(1080 * scale + 0.5f)); for (size_t k = 3; k < c.rgba.size(); k += 4) c.rgba[k] = 1; rasterise(all, c, scale); write_png(png, c); }
+    if (!list.empty()) { std::erase_if(all, [](const Draw& d) { return d.softens; }); trial::write_list(list, all); }   // the trials' form has no blur
     return 0;
   } catch (const std::exception& e) { std::fprintf(stderr, "ui_screen: %s\n", e.what()); return 1; }
 }

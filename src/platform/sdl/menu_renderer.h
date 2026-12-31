@@ -40,10 +40,14 @@ class MenuRenderer {
   void bring_pictures(const ui::DrawList& list);
   void bring_corners(SDL_GPUCommandBuffer* commands, const ui::DrawList& list);
   void match_size(uint32_t width, uint32_t height);
+  void match_second_pictures(uint32_t width, uint32_t height);
+  SDL_GPURenderPass* begin(SDL_GPUCommandBuffer* commands, SDL_GPUTexture* target, const StagePlace& at, bool fresh);
+  void make_second_picture(SDL_GPUCommandBuffer* commands, const StagePlace& at);
 
   SDL_GPUDevice* device_;
   SDL_GPUGraphicsPipeline* pipelines_[4] = {};   // by ui::Mask
-  SDL_GPUSampler* sampler_ = nullptr;
+  SDL_GPUGraphicsPipeline* blur_ = nullptr;      // one step of ui/blur.h
+  SDL_GPUSampler *sampler_ = nullptr, *round_ = nullptr;   // round_: beyond an edge comes the other side
   Texture white_{};                              // for plain colours
   bool takes_bc3_ = false;                       // many phones are said not to: then pictures are unpacked for the card
   std::map<std::weak_ptr<const ui::Image>, Texture, std::owner_less<>> pictures_;
@@ -53,6 +57,10 @@ class MenuRenderer {
   SDL_GPUTextureFormat mask_format_;
   SDL_GPUTexture* mask_ = nullptr;
   uint32_t width_ = 0, height_ = 0;              // of the mask
+  SDL_GPUTextureFormat format_;
+  // For a list that blurs, of the stage's size: what is drawn (it must be read, a window's own picture cannot be), and the second picture with its copy.
+  SDL_GPUTexture *stage_ = nullptr, *second_[2] = {};
+  uint32_t stage_width_ = 0, stage_height_ = 0;
   std::vector<ui::Vertex> corners_;
   SDL_GPUBuffer* corner_buffer_ = nullptr;
   SDL_GPUTransferBuffer* corner_upload_ = nullptr;

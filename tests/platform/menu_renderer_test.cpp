@@ -61,6 +61,9 @@ static ui::DrawList made_up() {
   list.push_back({}), list.back().mask = ui::Mask::close;
   list.push_back(quad(packed, 1700, 900, 400, 400));   // over the stage's edge: what is outside stays unseen
   list.back().add[0] = 0.25f;
+  list.push_back(quad(nullptr, 150, 420, 1500, 640, ui::Mask::none, 0.8f));   // a panel that blurs what lies under it
+  list.back().softens = true;
+  list.push_back(quad(plain, 400, 800, 200, 100));
   return list;
 }
 

@@ -53,6 +53,7 @@ struct Part {
   std::vector<std::pair<float, float>> outline;   // of a clip: an area drawn over it, in its own units, in the colour `area`
   Colour area{0, 0, 0, 0};
   bool flat = false;                    // an emblem drawn as a plain picture, not on its flat model: whole pixels by rounding
+  bool softens = false;                 // a uirBlurRound whose page blurs what lies under it (Draw::softens)
   bool visible = true;
 };
 

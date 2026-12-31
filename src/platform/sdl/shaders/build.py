@@ -1,5 +1,5 @@
-# Makes menu_shaders.h from the two .hlsl files' compiled form, so that one source serves Metal and Vulkan.
-# usage: python3 -I build.py <folder with v_menu.dxbc and p_menu.dxbc> <folder with dxbc_compiler and spirv-cross> <menu_shaders.h>
+# Makes menu_shaders.h from the .hlsl files' compiled form, so that one source serves Metal and Vulkan.
+# usage: python3 -I build.py <folder with the .dxbc of each> <folder with dxbc_compiler and spirv-cross> <menu_shaders.h>
 # The .dxbc come from Windows' own compiler (src/tools/ui_trial/hlsl_compile.cpp); versions and build of the two tools: src/tools/ui_trial/README.md.
 import os
 import struct
@@ -32,8 +32,8 @@ def for_sdl(code, vertex):
 
 def main():
     source, tools, out = sys.argv[1:]
-    text = ['// Made by shaders/build.py from v_menu.hlsl and p_menu.hlsl; not edited by hand.', '#pragma once', '#include <cstdint>', '', 'namespace pes::platform::shaders {', '']
-    for name in ('v_menu', 'p_menu'):
+    text = ['// Made by shaders/build.py from v_menu.hlsl, p_menu.hlsl and p_blur.hlsl; not edited by hand.', '#pragma once', '#include <cstdint>', '', 'namespace pes::platform::shaders {', '']
+    for name in ('v_menu', 'p_menu', 'p_blur'):
         spv = os.path.join(source, name + '.spv')
         subprocess.run([os.path.join(tools, 'dxbc_compiler'), '--no-colors', '--no-debug', '--spv', spv, os.path.join(source, name + '.dxbc')], check=True, stdout=subprocess.DEVNULL)
         with open(spv, 'rb') as f:

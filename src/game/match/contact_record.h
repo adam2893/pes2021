@@ -15,6 +15,7 @@ struct BodyTouch {
   int32_t own_part = kTrunkPart, other_part = kTrunkPart;  // of legs: 2 left shin, 3 left foot, 5 right shin, 6 right foot
   Overlap with;
   bool other_reaches = false, other_slides = false;  // Collider::reaches; he slides in
+  bool both_plain = false;                           // neither of the two has the finer body
 };
 
 class ContactRecord {

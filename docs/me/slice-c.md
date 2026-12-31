@@ -610,14 +610,18 @@ The slider's leg brings the man with the ball down; so does a tackler's, and run
 
 | Part | Where | Checked against the original |
 |---|---|---|
-| Which of the contacts of a frame counts, how deep, which part of whom | `contact_record.h` | 12,000 made-up lists of trunk and leg contacts, 0 different |
+| Which of the contacts of a frame counts, how deep, which part of whom | `contact_record.h` | 12,000 made-up lists of trunk and leg contacts of plain and finer bodies, with contacts among them that must not count: 0 different |
 | Where shins and feet are, how deep they overlap | `player_contacts.cpp`, `clip.cpp` | the geometry on the original's own poses: all 11 contacts of legs in scenes b and d, no missed and no extra one, depth within 3 mm |
 
-- Whoever has an opponent within 1.7 m gets a finer body from the original (0x1404644D0): the 16 capsules of a ragdoll. Its legs are shins (radius 6.35 cm, from 3 to 98 percent of the way from
+- Three players at a time who have somebody within 1.7 m get a finer body from the original (0x1404644D0): the 16 capsules of a ragdoll. Its legs are shins (radius 6.35 cm, from 3 to 98 percent of the way from
   knee to ankle) and feet (radius 6.35 cm, 16.8 cm long, 1.8 cm under the ankle). Nothing of a physics simulation is needed for the contacts: they are the plain overlap of the capsules.
-- The legs hold the pose of the frame before. They meet the other's legs in that same pose and his trunk in the new one.
+- The finer legs hold the pose of the frame before. They meet the other's legs in that same pose and his trunk in the new one.
+- **Everybody else has the plain body: a trunk and two shins, no feet** (0x1437F2190: radius 7.5 cm, 32.5 cm long, in the new pose). Which of the other man's parts count follows from the body he has: of a
+  finer one shins and feet, of a plain one only his shins, the trunk always (0x1408C3FA0, 0x1408C31C0). Two plain bodies must be 10 cm in each other before a leg counts, else 1 cm. Until 1 January the port gave
+  everybody near the finer legs. Found in a live scene (11131): the feet of both men lay exactly where the original has them, and the port still saw a leg in a trunk, 9 cm too deep. With the rule it is 1 mm.
 - A leg on a leg counts 0.46 m deeper than it is, a leg on a trunk 0.23 m. The last contact asked nearly always stays, however deep: the original compares with the bare depth of the one before
-  (kept as it is). The order is that of its lists: other trunks first, then pairs of legs, right ones before left ones, feet before shins. **Probable** for more than two players.
+  (kept as it is). The order is that of its lists: pairs of legs first, right ones before left ones, feet before shins, then the other trunks (seen in 14 frames of a duel for the man with the higher number;
+  **probable** for the other one and for more than two players).
 - For trunks the record keeps the push after it was turned aside, as the original does; the port kept the unturned way until now.
 - **Why the victim fell a frame early:** his running legs were 7 to 25 cm away from the original's from the first frame of a dribble step on, until his foot had touched the ball. The original
   leads his feet there; the port does so now, see "Feet that are led". In scene d he now falls in the
@@ -627,8 +631,8 @@ The slider's leg brings the man with the ball down; so does a tackler's, and run
   of a later contact of the same leg; the first contact is not touched by it. Not ported (register, ME-C4).
 - **Nor do arms.** The same ragdoll holds an arm off the man it meets. **Confirmed** by an experiment in the emulator (31 December): in a recorded duel the owner's right hand leaves its clip by
   17 cm in one frame, and with the ragdoll's pass over the pose (0x141B2EEA0) switched off it does not. The man who leans on him lets go when the owner's hands
-  or feet are out of his reach, so a duel can end earlier than in the original: by 7 frames in that recording. With the ragdoll off the original lets go in the same frame as the port. A physics solver for rigid bodies would be needed; the gain is small, so it stays open.
-- **Not there:** only three players at a time have the finer body in the original, the others meet with shins 7.5 cm thick (`shortcut:`, matters in a crowd); chests and shoulders of two finer
+  or feet are out of his reach, so a duel can end earlier than in the original: by 7 frames in that recording. With the ragdoll off the original lets go in the same frame as the port. A physics solver for rigid bodies would be needed. How much it matters is measured in "How deep the bodies overlap" below; it stays open (register, ME-C4).
+- **Not there:** chests and shoulders of two finer
   bodies; that the radius might follow the size of the body (both players of the scenes are of normal size).
 
 ## The ball meets bodies
@@ -1049,9 +1053,24 @@ slice D) and those in which he only acts as goalkeeper. A start needs ten frames
 
 On the first evening 381 and 125 stretches stayed within 5 cm. These are distributions, no proof for every situation: two recordings of one player's settings on one pitch.
 
-**How deep the bodies overlap (C-1)**, from ten frames after a start on and as long as both sides show the same movement in the same place (1 cm): 377 frames of 20 cuts in which the trunks touch. The other man is the original's in all of them. The depth is
-within 1 mm in 279 (74 %), within 5 mm in 309 and within 2 cm in 344. 104 of the frames belong to two cuts in which the bodies lean on each other for a second after a tackle; without these it is 241 of 273 (88 %) within 1 mm. There the original's ragdoll
-moves the trunk, which the port leaves out (ME-C4).
+**How deep the bodies overlap (C-1)**, from ten frames after a start on and as long as both sides show the same movement in the same place (1 cm): 570 frames of 26 cuts, contacts of trunks and of legs (measured
+again on 1 January with the plain body's legs and with depths to a thousandth of a millimetre; the figure before, 279 of 377, was of trunks only and rounded). The other man is the original's in all of them. The depth is within 1 mm in 417 (73 %; **99 % is asked for and stays the target**), within 5 mm in 486, within
+2 cm in 529. By kind of frame:
+
+| Kind | Frames | Within 1 mm | Within 5 mm |
+|---|---|---|---|
+| trunks, hands and feet with the clip, both men's place within 2 mm | 272 | 255 (94 %) | 272 |
+| trunks, hands and feet with the clip, place 2 to 10 mm off | 128 | 106 (83 %) | 124 |
+| trunks, a hand or foot of the original 5 cm or more away from its clip | 138 | 56 (41 %) | 90 |
+| the original counts a leg, or the port does and the original does not | 22 | 0 | 0 |
+| a third man, whose legs are not in the recording | 10 | 0 | 0 |
+
+- **The rule of the overlap is exact.** Fed with the trunks as the original itself has them in the two recordings, it gives the original's depth in 5,248 of 5,250 cases within 0.1 mm, in 5,244 within 0.01 mm. So a wrong depth in play is always a body that stands or leans otherwise, or a leg.
+- **What the ragdoll does to it, confirmed in the emulator:** the same scene of a presser and a man with the ball was played by the original twice, once with the ragdoll's step (0x141B2EEA0) switched off. Same clips in both, depth equal to the last digit for the first eleven frames of the contact;
+  then it differs by 11 to 214 mm. Against its clip the right hand is up to 69 cm off with the ragdoll and 3 cm without, the right foot 75 cm and 2 mm, belly and chest up to 5 cm and 0. One scene, and one more of 31 December with an arm only.
+- **In the running game it is probable, not confirmed**, for the third and fourth kind above: the feet and the belly lie on the clip while an arm is 40 to 87 cm away from it and the chest follows by 1.5 to 3 cm (cut 01677, 52 of the 82 misses of the third kind); legs of the original that touch are apart again in the
+  next frame (cut 08972, 20 of 22 of the fourth). The ragdoll cannot be switched off there.
+- **Not explained by it:** 17 misses of the first kind, up to 3.4 mm, five of them at the beginning of a duel (06455) and five in a run (11451), and 22 of the second, where the place was off before.
 
 **A fault of the comparison, found on 1 January:** a man who is led by the recording had no heels and no toes, because these are not in it, so no leg of the port's man could meet his foot. Now they stand to his ankle as the port's own pose of his clips has them. In one scene (18304) a
 tackler's foot brings the dribbler down in the original; the port let him dodge on, and with the foot there he stumbles and falls with the same movements in the same frames, within 6 cm for 24 frames. In two starts of one other scene the feet now touch a frame early: the gap there is

@@ -304,6 +304,15 @@ std::optional<BodyJoint> joint_of(const PlayerBody::Shown& shown, int32_t part, 
 
 Vec3 palm_of(const PlayerBody::Shown& shown, bool left, const Performer& performer) { return joint_of(shown, left ? 14 : 18, performer)->with({0.2f, 0, left ? 0.05f : -0.05f}); }
 
+std::array<Rod, 2> plain_shins(const PlayerBody::Shown& shown, const Performer& performer) {
+  constexpr float kMiddle = 0.24053f, kHalf = 0.1625f, kRadius = 0.075f;   // metres along the bone
+  const auto shin = [&](int32_t part, float aside) {
+    const BodyJoint knee = *joint_of(shown, part, performer);
+    return Rod{knee.with({kMiddle - kHalf, -0.00644f - 0.00368f * kHalf, aside}), knee.with({kMiddle + kHalf, -0.00644f + 0.00368f * kHalf, aside}), kRadius};
+  };
+  return {shin(2, -0.01f), shin(5, 0.01f)};
+}
+
 std::optional<TouchPlace> touch_place(const PlayerBody::Shown& shown, const PlayerMovement& motion, int32_t touch, const Vec3& spot, const Performer& performer) {
   const anim::MotionInfo& info = performer.animation.info;
   if (static_cast<size_t>(touch) >= info.touches.of(motion.clip).size()) return {};

@@ -137,7 +137,7 @@ def pushes(library: str, exe: str, image: str, crt: str, count: str, seed: str, 
     return compare(library, 'pushes', [frames], '<' + BODY + '2if' + 3 * (BODY + '4f'), '<3f', store)
 
 
-TOUCH = '5i7f'
+TOUCH = '6i7f'
 
 
 def set_back(library: str, exe: str, image: str, crt: str, count: str, seed: str, store: str | None = None) -> int:
@@ -185,7 +185,7 @@ def record(library: str, exe: str, image: str, crt: str, count: str, seed: str, 
     lists, out, about, flag = (m.synthetic(name, 2048) for name in ('contacts', 'push', 'record', 'gives way'))
     for at in (lists, out, about, flag): m.define(at, bytes(2048), 'made-up contacts', 'made-up contacts of his trunk and legs and the room for the result')
     match = m.pointer(bodies.registry + 624)
-    put(m.pointer(bodies.shared + 184), '22f', *(0.0,) * 22)   # everybody near has the finer body
+    shins = {part: m.call(0x14081D900, m.pointer(player + 2032), part).rax + 16 for part in (2, 5)}   # of his plain body
     others = [p for p in range(22) if p % 11 and p != own]
     for _ in range(int(count)):
         met, on_trunk, on_legs = r.sample(others, 3), r.choice((0, 0, 1, 2, 3)), r.choice((0, 1, 2, 3, 5))
@@ -196,18 +196,27 @@ def record(library: str, exe: str, image: str, crt: str, count: str, seed: str, 
             if p != own: bodies.body(p, 0)
             act = m.pointer(bodies.registry + 6600 + 40 * p)
             put(act + 1, 'B', 11 + (p & 1) if slides else r.choice((2, 4, 13, 16))), put(act + 8, 'Q', 0x8000 * reaches)
-        given, heads = struct.pack('<3i', marks[own][0], on_trunk, on_trunk + on_legs), [0, 0]
+        plain = [r.random() < 0.5 for _ in range(22)]
+        put(m.pointer(bodies.shared + 184), '22f', *map(float, plain))
+        own_legs = sorted(r.choice((2, 5) if plain[own] else (2, 3, 5, 6)) for _ in range(8))
+        given, chains = struct.pack('<3i', marks[own][0], on_trunk, on_trunk + on_legs), {'trunk': [], 2: [], 5: [], 'legs': []}
         for i in range(8):
             leg, p = i >= on_trunk, r.choice(met)
-            mine, his = r.choice((2, 3, 5, 6)) if leg else 7, r.choice((7, 2, 3, 5, 6))
+            mine, his = own_legs[i] if leg else 7, r.choice((7, 2, 5) if plain[p] else (7, 2, 3, 5, 6))
             depth, place, away = struct.unpack('<f', struct.pack('<f', r.choice((r.uniform(0, 0.05), r.uniform(0, 0.3), r.uniform(0.2, 0.6)))))[0], [r.uniform(-1, 1) for _ in 'xyz'], [r.uniform(-1, 1) for _ in 'xyz']
-            given += struct.pack('<' + TOUCH, p, mine, his, *marks[p], depth, *place, *away)
+            given += struct.pack('<' + TOUCH, p, mine, his, *marks[p], plain[own] and plain[p], depth, *place, *away)
             if i >= on_trunk + on_legs: continue
-            node, contact = lists + 128 * i, lists + 128 * i + 32
-            last = i + 1 == (on_trunk + on_legs if leg else on_trunk)
-            m.write(node, struct.pack('<QQQ', contact, 0, 0 if last else node + 128)), m.write(contact, struct.pack('<hh4Bf3f3f', own, p, 5 if his == 7 else 7, his, 0, 9 + mine if leg else 0, depth, *place, *away))
-            heads[leg] = heads[leg] or node
-        put(trunk, 'Q', heads[0]), put(legs, 'Q', heads[1])
+            chain = chains['trunk' if not leg else mine if plain[own] else 'legs']
+            real = (5 if his == 7 else 3 if plain[p] else 7, his)
+            kinds = [real]
+            if r.random() < 0.2 and (leg or not plain[p]): kinds.insert(r.randrange(2), (7, r.choice((2, 3, 5, 6))) if plain[p] else r.choice(((3, 2), (3, 5), (7, 4), (7, 1))))   # of the body that he does not have, or a thigh
+            for kind, part in kinds:
+                chain.append(lists + 64 * sum(map(len, chains.values())))
+                m.write(chain[-1] + 24, struct.pack('<hh4Bf3f3f', own, p, kind, part, 0, 9 + mine if leg and not plain[own] else 0, depth if (kind, part) == real else 0.7, *place, *away))
+        for at, chain in ((trunk, chains['trunk']), (legs, chains['legs']), (shins[2], chains[2]), (shins[5], chains[5])):
+            put(at, 'Q', chain[0] if chain else 0)
+            if at in shins.values(): put(at + 8, 'i', len(chain))
+            for node, after in zip(chain, (*chain[1:], 0)): m.write(node, struct.pack('<QQQ', node + 24, 0, after))
         m.write(out, bytes(12)), m.write(about, struct.pack('<i16xi52xi8x', 255, 20, 20)), m.write(flag, bytes(1))
         for done in (m.call(PUSH, player, out, about, flag), m.call(0x1408C3D10, player, about)):
             if not done.ok: sys.exit('the original stopped: ' + done.stop)

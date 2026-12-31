@@ -3346,7 +3346,7 @@ void run_record(Blocks b) {  // what touches him: first his trunk, then his legs
     const auto on_trunk = in.next<int32_t>(), all = in.next<int32_t>();
     for (int32_t i = 0; i < 8; ++i) {
       BodyTouch t{.other = in.next<int32_t>(), .own_part = in.next<int32_t>(), .other_part = in.next<int32_t>()};
-      t.other_reaches = in.next<int32_t>() != 0, t.other_slides = in.next<int32_t>() != 0;
+      t.other_reaches = in.next<int32_t>() != 0, t.other_slides = in.next<int32_t>() != 0, t.both_plain = in.next<int32_t>() != 0;
       t.with.depth = in.next<float>(), t.with.place = in.next<Vec3>(), t.with.away = in.next<Vec3>();
       if (i < on_trunk) record.on_trunk(t);
       else if (i < all) record.on_leg(t);

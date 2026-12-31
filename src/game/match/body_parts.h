@@ -52,6 +52,9 @@ bool has_joint(int32_t part);                  // 0x14351E540: the original keep
 std::optional<BodyJoint> joint_of(const PlayerBody::Shown& shown, int32_t part, const Performer& performer);
 Vec3 palm_of(const PlayerBody::Shown& shown, bool left, const Performer& performer);   // 0x1406EAEB0
 
+// The shins of a player without the finer body, left and right, as other players meet them; wider than the ball meets them. 0x1437F2190
+std::array<Rod, 2> plain_shins(const PlayerBody::Shown& shown, const Performer& performer);
+
 // Where the body as it is shown has the ball at one of its clip's touches. `spot`: from the joint of the part that plays it, metres, in the joint's axes; in a
 // mirrored clip z goes the other way. Nothing if the clip has no such touch.
 struct TouchPlace {

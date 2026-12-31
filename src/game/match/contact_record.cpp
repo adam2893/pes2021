@@ -4,7 +4,7 @@ namespace pes::match {
 namespace {
 
 constexpr float kInTrunk = 0.23f;  // metres: a trunk is this much wider than the body in it; added once for each side that is no trunk
-constexpr float kDeep = 0.46f, kBarely = 0.01f, kNever = 1000.0f;
+constexpr float kDeep = 0.46f, kBarely = 0.01f, kBarelyPlain = 0.1f, kNever = 1000.0f;
 
 int32_t shin_of(int32_t part) { return part == 3 ? 2 : part == 6 ? 5 : part; }
 
@@ -34,7 +34,7 @@ void ContactRecord::on_leg(const BodyTouch& touch) {
   } else if (trunk_touched_) {
     least = kNever;
   }
-  const float room = (trunk ? kInTrunk : 0.0f) + (touch.other_reaches || reaches_ ? 0.0f : kBarely);
+  const float room = (trunk ? kInTrunk : 0.0f) + (touch.other_reaches || reaches_ ? 0.0f : touch.both_plain ? kBarelyPlain : kBarely);
   if (!(touch.with.depth > room)) return;
   met_.legs |= 1 | (touch.own_part == 2 ? 2 : touch.own_part == 5 ? 4 : 0);
   const float depth = touch.with.depth + kInTrunk + (trunk ? 0.0f : kInTrunk);

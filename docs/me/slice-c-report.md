@@ -57,7 +57,7 @@ original's receiver. These are distributions from one player on one pitch, no pr
 
 | | State | Evidence |
 |---|---|---|
-| C-1 overlap | **not met** | beside the running game the other man is always the right one, but the depth is within 1 mm in only 279 of 377 frames (74 %; asked for were 99 %), within 2 cm in 344. Most of the rest are two scenes in which the original's ragdoll moves the trunk of men who lean on each other; the search for contacts itself agrees within 0.1 mm on the original's capsules |
+| C-1 overlap | **not met** | beside the running game the other man is always the right one, but the depth is within 1 mm in only 417 of 570 frames (73 %; **99 % stays the target**), within 5 mm in 486, within 2 cm in 529. The rule itself is exact; see "The overlap of bodies" |
 | C-2 push and share | met | bit for bit on made-up and recorded pairs |
 | C-3 actions | met for the single rules | made-up and recorded inputs, exceptions listed by name in `slice-c.md` |
 | C-4 goalkeeper | rules met; whole saves: kind of touch, its frame and the owner afterwards are equal in ten of ten shots, **the ball's new speed is not** | ball within 2 cm in his hands, 0 to 9 cm off after a parry |
@@ -68,6 +68,48 @@ original's receiver. These are distributions from one player on one pitch, no pr
 | C-9 planted faults | being measured | |
 | C-10 demonstration | **open** | the user's tests V2 and V3 |
 | C-11 production rules | met | no platform code, no address as data; checked by `light_checks.sh` |
+
+## The overlap of bodies (C-1)
+
+Criterion: the depth within 1 mm in 99 % of the frames. Reached: 73 %. What is known about the rest, with the confidence it has:
+
+1. **Our rule is not the cause (confirmed).** Fed with the original's own trunks from the two recordings of the running game, it returns the original's depth in 5,248 of 5,250 cases within 0.1 mm. A miss means that a body stands or leans otherwise, or that a leg is somewhere else.
+2. **The original's physics step changes the overlap (confirmed in the emulator).** One scene was played twice by the original itself, once with the ragdoll's step (0x141B2EEA0) switched off. For eleven frames of contact the depth is the same to the last digit, then it differs by 11 to 214 mm. With the step a hand is
+   up to 69 cm away from its clip and a foot 75 cm; without it 3 cm and 2 mm. This is a controlled comparison: nothing of the port is in it.
+3. **It is probably the main cause in the running game (probable).** Of the 153 misses, 82 are in frames in which the original holds a hand or foot 5 cm or more off its clip, and 22 in frames where a leg counts for only one of the two sides. Where the limbs follow the clip and both men stand right,
+   255 of 272 are within 1 mm and all within 5 mm. 52 of the 82 come from one single duel, so the share is not a reliable number. The ragdoll cannot be switched off in the running game.
+4. **49 misses are not explained by it:** 22 where a man's place was off before, 17 of 1 to 3.4 mm without a known cause, 10 with a third man whose legs the recording does not have.
+
+A first attribution had been too generous to the port. Looking at the misses one by one brought up a fault of our own: the original gives the finer body with shins and feet to three players at a time, everybody else has two plain shins and needs 10 cm of overlap. The port gave
+everybody the finer one. In one scene that was 9 cm; now it is 1 mm. With 22 players it would have mattered in every crowd. The check now covers it with 12,000 made-up lists of both kinds of bodies, 0 different.
+
+**What follows.** The target is not waived, and nothing here shows that the physics is not needed. The step is ME-C4 in the register, now ranked as an open target instead of a cosmetic gap. The physics engine is third-party code inside the game; its own shape data and joints would have to be read and a
+solver written that gives the same poses.
+
+## What is open, by its weight for slice D
+
+**Affects slice D.** To be done in it or watched from its first match on:
+
+| What | Why it matters with eleven a side | Register |
+|---|---|---|
+| The ragdoll | computer players start duels and shoves all the time; how long they last, who keeps the ball | ME-C4 |
+| Being led to the ball | without it nobody receives a pass as in the original; first sample of slice D | ME-B7 |
+| Who is first at the ball | a stand-in now, named as one; every decision of a team begins with it | ME-C2 |
+| Eyes on the ball while running | every man without the ball asks it; 50 of 502 frames differ | ME-C10 |
+| Slide, press helps, time limits, reaction time | orders that only the computer gives | ME-C8 |
+| Facts nobody fills | named in the code, filled by the team's decisions | ME-C12 |
+| Bones and form of running of each player | 22 different bodies; reach and contact by centimetres | ME-C5 |
+| Receivers of passes, crosses and throws | a pass has no receiver now | ME-B8, ME-C1 |
+
+**Can wait for a later pass on fidelity**, because it changes neither who gets the ball nor what a player decides, as far as it was measured:
+
+| What | Register |
+|---|---|
+| Neck and head (1 to 4 cm; matters for headers with an opponent close by) | ME-C3 |
+| Three ways of a goalkeeper's feet | ME-C6 |
+| Small branches, wet pitch, gestures | ME-C7, ME-C11 |
+| Reactions of restarts and of the referee (slice E) | ME-C9 |
+| Single differences without a known cause; the 17 misses of 1 to 3.4 mm above | ME-C13 |
 
 ## Limits
 

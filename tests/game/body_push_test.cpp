@@ -45,6 +45,14 @@ int main() {
   CHECK(legs.met().other == kNoPlayer && legs.met().legs == 0);
   legs.on_leg(leg(3, 6, 0.05f, true)), legs.on_leg(leg(5, 2, 0.005f, true));
   CHECK(legs.met().other == 4 && legs.met().part == 5 && legs.met().other_part == 2 && legs.met().legs == 5 && near(legs.met().depth, 0.465f));
+  // Two plain bodies: shins count from 10 cm on.
+  ContactRecord shins(false);
+  BodyTouch shin = leg(2, 5, 0.08f, false);
+  shin.both_plain = true;
+  shins.on_leg(shin);
+  CHECK(shins.met().other == kNoPlayer && shins.met().legs == 0);
+  shin.with.depth = 0.12f, shins.on_leg(shin);
+  CHECK(shins.met().other == 4 && shins.met().part == 2 && shins.met().other_part == 5 && near(shins.met().depth, 0.58f));
   // Trunks that press on each other leave no room for legs.
   ContactRecord press(false);
   press.on_trunk({4, kTrunkPart, kTrunkPart, {0.5f, {}, {}}}), press.on_leg(leg(2, 2, 0.2f, false));

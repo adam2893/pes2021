@@ -3,10 +3,10 @@
 // A frame: everybody is judged by the contact that the last frame left and acts; then the bodies that overlap in their new poses push each other.
 // fidelity: the rules as their headers say. Behavioural here: how far the joints are carried off counts as the push itself (the original's physics adds up to
 // half of it in the frames after the first). Not ported: referee, goal frame and boards.
-// Legs: the original gives players near an opponent a finer body with shins and feet; it holds the pose of the frame before and meets the other's
-// finer body in the same pose, but his trunk in the new one. On its poses all 11 contacts that were compared agree within 3 mm (docs/me/slice-c.md).
-// shortcut: here everybody near enough has that body, the original gives it to three players at a time and lets the others' shins (1 cm thicker) meet;
-// arms, shoulders and chests that touch (end of 0x1408C31C0) are missing. Matters in a crowd.
+// Legs: three players at a time who are close to somebody have a finer body with shins and feet (MatchState::finer_body); it holds the pose of the frame
+// before and meets the other's finer body in the same pose, but his trunk in the new one. Everybody else has two shins, 1 cm thicker, in the new pose. On the
+// original's poses all 11 contacts of finer legs that were compared agree within 3 mm, and those of plain shins within 4 mm (docs/me/slice-c.md).
+// shortcut: shoulders and chests of two finer bodies that touch (end of 0x1408C31C0) are missing. Matters in a crowd.
 #pragma once
 
 #include <array>
@@ -52,7 +52,8 @@ class PlayerContacts {
   Reach reach(size_t player, size_t other) const;
   ContactStance stance(const MatchState& state, size_t player) const;
   BodyInContact body(size_t player) const;
-  std::array<Rod, 4> legs(size_t player) const;
+  struct Limb { int32_t part; Rod rod; };
+  std::vector<Limb> legs(const MatchState& state, size_t player) const;
   // How far the contact of the frame before moves him back along his way, before anybody is pushed in this one.
   Vec3 set_back_by_contact(const MatchState& state, size_t player) const;
   ContactRecord meet(const MatchState& state, size_t player, std::span<const TrunkContact> trunks) const;

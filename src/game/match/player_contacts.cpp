@@ -20,7 +20,6 @@ constexpr int32_t kStaggers = 16, kFalls = 17, kDodges = 21;
 constexpr int32_t kNoPart = 20;           // of a blow that did not push him
 constexpr float kFreeDepth = 0.46f;       // bodies this deep in each other come apart at once
 constexpr float kPushSpeed = 10.0f;       // km/h, else
-constexpr std::array<int32_t, 4> kLegParts{2, 3, 5, 6};  // left shin and foot, right shin and foot
 constexpr float kLegRadius = 0.0635f;     // metres, of shins and feet
 constexpr float kNoPush = 0.000001f;     // square metres in a frame
 constexpr float kLegsMeet = 1.7f, kTeamMatesApart = 1.5625f;  // metres between two places, and square metres more for one of his own; 0x140463DB0, 0x140463E80
@@ -237,15 +236,20 @@ BodyInContact PlayerContacts::body(size_t player) const {
   return b;
 }
 
-// Shins and feet over the pitch at the end of the last frame, before he was pushed.
-std::array<Rod, 4> PlayerContacts::legs(size_t player) const {
+// What others meet of his legs. The finer body: shins and feet (2 and 3 left, 5 and 6 right) at the end of the last frame, before he was pushed. The plain one: only
+// shins, where they are now.
+std::vector<PlayerContacts::Limb> PlayerContacts::legs(const MatchState& state, size_t player) const {
+  if (state_.finer_body[player] <= 0) {
+    const std::array<Rod, 2> shins = plain_shins(state.bodies[player].shown, traits_[player].performer(setting_.animation, match_.rate));
+    return {{2, shins[0]}, {5, shins[1]}};
+  }
   constexpr float kFromKnee = 0.0346f, kToAnkle = 0.9785f;  // how far a shin reaches from knee to ankle
   const Stance& s = state_.bodies[player].stance;
   const ContactMemory& contact = state_.contacts[player];
   const Vec3 pushed = contact.pushed ? Vec3{contact.shift.x, 0, contact.shift.z} : Vec3{};
   const auto line = [&](const Vec3& from, const Vec3& to) { return Rod{joint(player, from) - pushed, joint(player, to) - pushed, kLegRadius}; };
   const auto shin = [&](const Vec3& knee, const Vec3& ankle) { return line(knee + kFromKnee * (ankle - knee), knee + kToAnkle * (ankle - knee)); };
-  return {shin(s.left_knee, s.left_foot), line(s.left_heel, s.left_toes), shin(s.right_knee, s.right_foot), line(s.right_heel, s.right_toes)};
+  return {{2, shin(s.left_knee, s.left_foot)}, {3, line(s.left_heel, s.left_toes)}, {5, shin(s.right_knee, s.right_foot)}, {6, line(s.right_heel, s.right_toes)}};
 }
 
 // Whatever of the others touches him, in the original's order.
@@ -257,29 +261,31 @@ ContactRecord PlayerContacts::meet(const MatchState& state, size_t me, std::span
     record.on_trunk({c.player, kTrunkPart, kTrunkPart, c.with, collider(p).reaches, slides(state_.actions[p].kind)});
   }
   std::array<bool, kPlayers> near{};
-  std::array<std::array<Rod, 4>, kPlayers> leg{};
+  std::array<std::vector<Limb>, kPlayers> leg;
+  const bool plain = state_.finer_body[me] <= 0;
   const auto touch = [&](size_t p, int32_t own_part, int32_t part, const Rod& own, const Rod& his) -> std::optional<BodyTouch> {
     const std::optional<Overlap> with = overlap(own, his);
     if (!with) return {};
-    return BodyTouch{static_cast<int32_t>(p), own_part, part, *with, collider(p).reaches, slides(state_.actions[p].kind)};
+    return BodyTouch{static_cast<int32_t>(p), own_part, part, *with, collider(p).reaches, slides(state_.actions[p].kind), plain && state_.finer_body[p] <= 0};
   };
   for (size_t p = 0; p < kPlayers; ++p) {
     near[p] = p != me && plays(p) && legs_meet(state, me, p);
     if (!near[p]) continue;
-    leg[p] = legs(p);
-    for (size_t limb = 0; limb < kLegParts.size(); ++limb)
-      if (const auto met = touch(p, kTrunkPart, kLegParts[limb], own_trunk, leg[p][limb])) record.on_trunk(*met);
+    leg[p] = legs(state, p);
+    for (const Limb& his : leg[p])
+      if (const auto met = touch(p, kTrunkPart, his.part, own_trunk, his.rod)) record.on_trunk(*met);
   }
-  const std::array<Rod, 4> own = legs(me);
+  const std::vector<Limb> own = legs(state, me);
+  // Pairs of legs from the last to the first, by those of the one with the lower number and then the other's; the trunks after them.
   for (size_t p = kPlayers; p-- > 0;)
-    for (size_t limb = own.size(); near[p] && limb-- > 0;)
-      if (const auto met = touch(p, kLegParts[limb], kTrunkPart, own[limb], rod(state.bodies[p].capsule))) record.on_leg(*met);
-  // Pairs of legs from the last to the first, by those of the one with the lower number and then the other's.
-  for (size_t p = kPlayers; p-- > 0;)
-    for (size_t pair = own.size() * own.size(); near[p] && pair-- > 0;) {
-      const size_t lower = pair / own.size(), higher = pair % own.size(), mine = me < p ? lower : higher, theirs = me < p ? higher : lower;
-      if (const auto met = touch(p, kLegParts[mine], kLegParts[theirs], own[mine], leg[p][theirs])) record.on_leg(*met);
+    for (size_t pair = near[p] ? own.size() * leg[p].size() : 0; pair-- > 0;) {
+      const size_t inner = me < p ? leg[p].size() : own.size(), lower = pair / inner, higher = pair % inner;
+      const Limb &mine = own[me < p ? lower : higher], &his = leg[p][me < p ? higher : lower];
+      if (const auto met = touch(p, mine.part, his.part, mine.rod, his.rod)) record.on_leg(*met);
     }
+  for (size_t p = kPlayers; p-- > 0;)
+    for (size_t limb = near[p] ? own.size() : 0; limb-- > 0;)
+      if (const auto met = touch(p, own[limb].part, kTrunkPart, own[limb].rod, rod(state.bodies[p].capsule))) record.on_leg(*met);
   return record;
 }
 

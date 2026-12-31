@@ -29,11 +29,30 @@ class Page {
   // What the original has behind it: a picture of its own, the moving background, that and the game's name, or the page below.
   enum class Behind : uint8_t { own, moving, named, page };
   virtual Behind behind() const { return Behind::named; }
+  virtual std::shared_ptr<const ui::Scene> backdrop() const { return nullptr; }   // instead of the usual moving background
+};
+
+// A page with a head of its own, which may bring its background with it; without one it has the game's name.
+class HeadedPage : public Page {
+ public:
+  explicit HeadedPage(std::optional<ui::PageHead> head) : head_(std::move(head)) {}
+  Behind behind() const override { return head_ ? Behind::moving : Behind::named; }
+  std::shared_ptr<const ui::Scene> backdrop() const override { return head_ ? head_->backdrop : nullptr; }
+
+ protected:
+  ui::DrawList under_head(const ui::DrawList& page, uint32_t now) const {
+    ui::DrawList out = head_ ? head_->scene.draw(now) : ui::DrawList{};
+    out.insert(out.end(), page.begin(), page.end());
+    return out;
+  }
+
+ private:
+  std::optional<ui::PageHead> head_;
 };
 
 class Pages {
  public:
-  explicit Pages(ui::Library& lib) : lib_(lib), background_(ui::moving_background(lib)), header_(ui::header(lib)) {}
+  explicit Pages(ui::Library& lib) : lib_(lib), background_(std::make_shared<ui::Scene>(ui::moving_background(lib))), header_(ui::header(lib)) {}
 
   ui::Library& lib() { return lib_; }
   std::string text(uint32_t number) const { return std::string(lib_.text(number).value_or("")); }
@@ -67,7 +86,7 @@ class Pages {
  private:
   using Stack = std::vector<std::shared_ptr<Page>>;
   // A picture in the layers that move by themselves, from back to front. `veil` and `dialog`: of the topmost page, if it lies over another one.
-  struct Layers { Page::Behind behind = Page::Behind::own; ui::DrawList header, page, veil, dialog, footer; };
+  struct Layers { Page::Behind behind = Page::Behind::own; std::shared_ptr<const ui::Scene> backdrop; ui::DrawList header, page, veil, dialog, footer; };
   // From one picture at rest to the next. Times are pictures; what does not happen has its time at `begin`.
   struct Change {
     Layers from;
@@ -79,10 +98,11 @@ class Pages {
   static size_t lowest(const Stack& s);        // the page that the topmost one lies over, or itself
   Layers layers(const Stack& s, uint32_t now) const;
   void change(Layers from, const Stack& before, uint32_t now);
-  ui::DrawList background(uint32_t now) const;
+  ui::DrawList background(const ui::Scene& backdrop, uint32_t now) const;
 
   ui::Library& lib_;
-  ui::Scene background_, header_;
+  std::shared_ptr<const ui::Scene> background_;
+  ui::Scene header_;
   Stack stack_;
   std::optional<Change> change_;
   std::string notice_;

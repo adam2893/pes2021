@@ -48,6 +48,8 @@ LeagueInfo league_info(const World& w, int league);
 // The leagues a new manager may take a club to that plays in none (0x140C6A540 before a career): of each country of its part of the world the league of the
 // clubs' first division. Empty for a club that has a league.
 std::vector<int> leagues_to_join(const World& w, uint32_t club);
+int scored_in(const World& w, const ListedCompetition& c);    // the regulation whose scorers "Goal Ranking" shows
+int awarded_in(const World& w, const MlTables& t, const ListedCompetition& c);   // the one that holds the season's awards; -1: none has them
 int ranking_of(const World& w, const ListedCompetition& c);   // the regulation whose table "Rankings" shows; -1: none
 
 }  // namespace pes::ml::view

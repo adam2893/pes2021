@@ -178,7 +178,7 @@ DrawList round_page(Library& lib, const std::string& which, uint32_t frame, Scen
   const bool results = which == "results", fixtures = which == "fixtures", before = which == "table_before";
   DrawList made = moving_background(lib).draw(0, &report);
   const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
-  add(competition_header(lib, kLeague, before ? "Jupiler Pro League" : "Regular season").draw(kAtRest, &report));
+  add(competition_head(lib, kLeague, before ? "Jupiler Pro League" : "Regular season").scene.draw(kAtRest, &report));
   if (results) {
     std::vector<ResultsView::Match> matches;
     for (const auto& [home, away, h, a] : std::initializer_list<std::tuple<uint32_t, uint32_t, const char*, const char*>>{{kAnderlecht, kGent, "0", "4"}, {1195, kCharleroi, "3", "1"},

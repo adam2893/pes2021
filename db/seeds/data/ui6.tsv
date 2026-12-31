@@ -1,0 +1,7 @@
+0x142668d20	table	CompetitionRules_StandingsTexts	probable	no	texts of the orders of a table (stage UI-6)
+0x142668ec0	table	CompetitionRules_YellowTexts	probable	no	texts of the eight card rules, cautions (stage UI-6)
+0x142668ee0	table	CompetitionRules_RedTexts	probable	no	texts of the eight card rules, dismissals (stage UI-6)
+0x14268e0f8	table	ModeCompeLineupList_Sides	probable	no	two pairs: kind of competition, team id (103: 5129, 97: 4971) (stage UI-6)
+0x14269ae80	table	TournamentTree_EmptyPlaces	probable	no	places of the tree without a club, one of the tables by the number of clubs (stage UI-6)
+0x1429802b0	table	TeamKind_AreaTexts	probable	no	name of a team kind's league or part of the world (stage UI-6)
+0x1434c0ff0	table	CompeMenu_Backgrounds	probable	no	background of a competition's pages (stage UI-6)

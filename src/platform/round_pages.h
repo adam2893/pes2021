@@ -14,7 +14,14 @@ void open_round(Pages& pages, const CareerSession& session, const CareerScreens&
 // A round as the schedule opens it: a few matches at a time, turned with the shoulder buttons, left with the button for "return".
 void open_fixtures(Pages& pages, const CareerSession& session, const CareerScreens& contents, const pes::ml::view::RoundView& round);
 
+// A competition's group stage, left the same way; it opens on the manager's own group. False: it has none that the page can show.
+bool open_groups(Pages& pages, const CareerSession& session, const CareerScreens& contents, int competition, ui::PageHead head);
+
 // The table of a competition, left with the button for "return". False: it is a group's small one, whose page is not built yet (UI-P12).
-bool open_table(Pages& pages, const CareerSession& session, const CareerScreens& contents, int competition);
+// shown: how the page names the competition, when that is not the part's own name.
+bool open_table(Pages& pages, const CareerSession& session, const CareerScreens& contents, int competition, const screens::CompetitionName* shown = nullptr);
+// The squad of the special side of one of the two yearly matches; false: neither side is one.
+bool open_participants(Pages& pages, const CareerSession& session, const CareerScreens& contents, const ml::view::ListedCompetition& competition);
+void open_scorers(Pages& pages, const CareerSession& session, const CareerScreens& contents, int competition, bool assists, const screens::CompetitionName& shown);
 
 }  // namespace pes::platform

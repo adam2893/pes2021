@@ -26,7 +26,7 @@ uint32_t bit_field(const uint8_t* rec, size_t rec_size, size_t bit, unsigned wid
 
 constexpr size_t kPlayerSize = 312, kTeamSize = 1532, kCompetitionSize = 36,
                  kEntrySize = 12, kKindSize = 88, kRegulationSize = 2352, kDerbySize = 12,
-                 kAssignmentSize = 16, kCountrySize = 1420, kSpecialAssignmentSize = 16, kTacticSize = 12, kTacticSlotSize = 12;
+                 kAssignmentSize = 16, kCountrySize = 1420, kCoachSize = 100, kSpecialAssignmentSize = 16, kTacticSize = 12, kTacticSlotSize = 12;
 
 struct Player {  // Player.bin record, 312 bytes
   uint32_t home_club = 0;      // +0x00, a club team id, 0 = none -> record +0x14C as id << 14 (Pesdb_LoadPlayerRecord 0x1414F8420; 17,289 of 17,289, probe 64)
@@ -146,6 +146,12 @@ struct TacticSlot {
   uint8_t kind = 0;        // dword +8 bits 20-21
 };
 
+struct Coach {  // Coach.bin record, 100 bytes (677 of them): a manager
+  uint32_t id = 0;            // +0
+  uint16_t country = 0;       // +4 bits 0..8, as Country::id
+  std::string name;           // +0x36, UTF-8 (a Japanese one stands before it)
+};
+
 struct Country {  // Country.bin record, 1420 bytes (214 records)
   uint16_t id = 0;            // bits 10..18: the country id Team.bin bit 562 and Player.bin bit 233 use (probable: 102 of 102 nations)
   uint16_t place = 0;         // bits 0..9: its place in the original's lists
@@ -196,6 +202,7 @@ std::vector<CompetitionKind> parse_kinds(const uint8_t* data, size_t size);
 std::string regulation_name(const CompetitionRegulation& r, const std::string& language);
 std::vector<CompetitionRegulation> parse_regulations(const uint8_t* data, size_t size);
 std::vector<Country> parse_countries(const uint8_t* data, size_t size);
+std::vector<Coach> parse_coaches(const uint8_t* data, size_t size);
 std::vector<SpecialPlayerAssignment> parse_special_assignments(const uint8_t* data, size_t size);
 std::vector<Tactic> parse_tactics(const uint8_t* data, size_t size);
 std::vector<TacticSlot> parse_tactic_slots(const uint8_t* data, size_t size);

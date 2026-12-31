@@ -3,8 +3,11 @@
 #include <algorithm>
 #include <utility>
 
+#include "award_pages.h"
+#include "knockout_pages.h"
 #include "ml/competition_view.h"
 #include "round_pages.h"
+#include "rules_page.h"
 
 namespace pes::platform {
 namespace {
@@ -34,6 +37,30 @@ class CompetitionPage : public Page {
   const view::ListedCompetition& here() const { return list_[view_.focus()]; }
   void teams() { if (!list_.empty()) view_.teams(contents_.teams(view::competition_teams(s_.career.world, here()))); }
 
+  bool open(const view::CompetitionEntry& entry, uint32_t now) {
+    using To = view::CompetitionPage;
+    const ml::World& w = s_.career.world;
+    const screens::CompetitionName& name = names_[view_.focus()];
+    const auto head = [&] { return screens::competition_head(pages_.lib(), name.competition, name.name); };
+    switch (entry.page) {
+      case To::rankings: return open_table(pages_, s_, contents_, view::ranking_of(w, here()), &name);
+      case To::group_stage: return open_groups(pages_, s_, contents_, here().competition, head());
+      case To::win_loss: return open_playoffs(pages_, s_, contents_, here(), head());
+      case To::fixtures: return open_knockout(pages_, s_, contents_, here(), name);
+      case To::goals: case To::assists: open_scorers(pages_, s_, contents_, view::scored_in(w, here()), entry.page == To::assists, name); return true;
+      case To::titles: case To::team: {
+        const int held = view::awarded_in(w, s_.tables, here());
+        if (held < 0) return false;
+        if (entry.page == To::titles) open_titles(pages_, s_, contents_, held, head());
+        else open_season_eleven(pages_, s_, contents_, held, head(), entry.text);
+        return true;
+      }
+      case To::regulations: open_rules(pages_, s_, here(), head(), now); return true;
+      case To::players: return open_participants(pages_, s_, contents_, here());
+      default: return false;
+    }
+  }
+
   void ask(uint32_t now) {
     std::vector<view::CompetitionEntry> entries = view::competition_entries(s_.career.world, s_.tables, here());
     screens::Question q;
@@ -42,10 +69,9 @@ class CompetitionPage : public Page {
     const auto first = std::find_if(entries.begin(), entries.end(), [](const auto& e) { return e.available; });
     q.focus = first == entries.end() ? 0 : size_t(first - entries.begin());
     const size_t none = entries.size();
-    pages_.ask(std::move(q), [this, entries = std::move(entries)](size_t answer, uint32_t) {
+    pages_.ask(std::move(q), [this, entries = std::move(entries)](size_t answer, uint32_t at) {
       if (answer >= entries.size() || !entries[answer].available) return;
-      if (entries[answer].page == view::CompetitionPage::rankings && open_table(pages_, s_, contents_, view::ranking_of(s_.career.world, here()))) return;
-      pages_.missing(pages_.text(entries[answer].text));
+      if (!open(entries[answer], at)) pages_.missing(pages_.text(entries[answer].text));
     }, none, now);
   }
 

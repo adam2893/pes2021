@@ -23,11 +23,6 @@ constexpr const char* kClubs[] = {"clublEurope", "clubAfrica", "", "clubLatinAme
 std::string small(int place) { return kChoice + (place < kAbove ? "/listItems_0" : "/listItems_1") + "/listItem_" + std::to_string(place); }
 
 std::string group_picture(const char* name, float width) { return std::string("common/render/symbol/other/emblemOther-") + name + (width > 256.5f ? "_ll.png" : "_l.png"); }
-std::string flag_picture(uint32_t country, float width) {
-  char name[16];
-  std::snprintf(name, sizeof name, "flag_%03u", unsigned(country));
-  return std::string("common/render/symbol/flag/") + name + (width <= 100 ? ".png" : width <= 256.5f ? "_l.png" : "_ll.png");
-}
 
 ui::Library& with(ui::Library& lib) {
   for (const char* p : {"general/teamSelectSingle", "parts/cmnTeamSelect"}) lib.open(std::string("common/menu/") + p + ".bin");

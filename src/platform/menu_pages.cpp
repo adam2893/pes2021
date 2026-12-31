@@ -83,6 +83,8 @@ Pages::Layers Pages::layers(const Stack& s, uint32_t now) const {
   if (s.empty()) return out;
   const size_t first = lowest(s), top = s.size() - 1;
   out.behind = s[first]->behind();
+  out.backdrop = s[first]->backdrop();
+  if (!out.backdrop) out.backdrop = background_;
   if (out.behind == Page::Behind::named) out.header = header_.draw(now + 1000);   // at rest from the start
   for (size_t i = first; i <= top; ++i) {
     ui::DrawList d = s[i]->draw(now, i < top);
@@ -138,12 +140,11 @@ void Pages::change(Layers from, const Stack& before, uint32_t now) {
   change_ = std::move(c);
 }
 
-ui::DrawList Pages::background(uint32_t now) const {
-  ui::Scene s = background_;
-  ui::Part& shapes = s.part("main");
+ui::DrawList Pages::background(const ui::Scene& backdrop, uint32_t now) const {
+  ui::Scene s = backdrop;
   if (change_ && change_->pages && now < change_->end) {
-    if (now >= change_->page_comes) shapes.label = "bg_fadeIn", shapes.since = change_->page_comes;
-    else if (now >= change_->page_gone) shapes.label = "bg_fadeOut", shapes.since = change_->page_gone;
+    if (now >= change_->page_comes) s.play("bg_wait", "bg_fadeIn", change_->page_comes);
+    else if (now >= change_->page_gone) s.play("bg_wait", "bg_fadeOut", change_->page_gone);
   }
   return s.draw(now);
 }
@@ -161,7 +162,7 @@ ui::DrawList Pages::draw(uint32_t now) const {
     const ui::Movement way = c->back ? ui::Movement::back_out : ui::Movement::out;
     const ui::Place page = now < c->page_goes ? ui::Place{} : ui::movement_place(lib_, way, age);
     const ui::Place dialog = c->dialog_goes ? ui::movement_place(lib_, way, now - c->begin, true) : ui::Place{};
-    if (f.behind != Page::Behind::own) add(background(now));
+    if (f.behind != Page::Behind::own) add(background(*f.backdrop, now));
     add(ui::put(f.header, stack_[lowest(stack_)]->behind() == Page::Behind::named ? ui::Place{} : gone(after, kHeaderFade)));
     for (const ui::Draw& d : f.page) add(ui::put({d}, f.behind == Page::Behind::own && d.node.starts_with(kOwnPicture) ? gone(age, kOwnFade) : page));
     add(ui::put(f.veil, c->veil_stays ? ui::Place{0, 0, page.strength} : gone(now - c->begin, kVeilFade)));
@@ -170,7 +171,7 @@ ui::DrawList Pages::draw(uint32_t now) const {
     return out;
   }
   Layers l = layers(stack_, now);
-  if (l.behind != Page::Behind::own) add(background(now));
+  if (l.behind != Page::Behind::own) add(background(*l.backdrop, now));
   const ui::Movement way = c && c->back ? ui::Movement::back_in : ui::Movement::in;
   if (c && c->pages) {
     const uint32_t age = now - c->page_comes;

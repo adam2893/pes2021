@@ -1,5 +1,6 @@
 // The parts of a screen that the original's program arranges itself, the same way on every menu.
 #pragma once
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -31,7 +32,9 @@ DrawList footer(Library& lib, const std::vector<ButtonHint>& hints, SceneReport*
 constexpr uint32_t kFooterFade = 12;   // pictures in which the original's comes in (cmnFooter)
 
 // What the original puts behind most of its menus: the moving coloured background, and the game's name at the top left.
-Scene moving_background(Library& lib);
+Scene moving_background(Library& lib, int set = 0);   // set: of its pictures and its ground's colour, 0 to 3
+struct PageHead { Scene scene; std::shared_ptr<const Scene> backdrop; };   // what a page has instead of the usual: its head and, if not null, the background
+Scene picture_background(Library& lib, const std::string& name);   // a picture in its place, of the game's folder for these
 Scene header(Library& lib);
 
 // The bar at the top right of a career's page (movie cmnInformationParts): the date where there is one, then at most three amounts, the last one at the right edge.
@@ -71,6 +74,8 @@ void typed_room(Scene& s, const std::string& part, float width);
 void look(Scene& s, const std::string& part, bool here, uint32_t now);
 void look_arrows(Scene& s, const std::string& selector, bool here, uint32_t now);
 void look_jump(Scene& s, const std::string& jump, bool here, uint32_t now);
+// The plate of a choice in a list: its glow begins again when the focus comes.
+void choice_plate(Scene& s, const std::string& choice, bool here, uint32_t now);
 inline std::optional<int> look_colour(bool here) { return here ? std::optional(kFocusedText) : std::nullopt; }
 
 // The bar beside a list (uirScroll): `total` rows, `visible` of them on the page, `first` the one on top. Without more rows than places there is none.

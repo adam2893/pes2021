@@ -1,0 +1,19 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x140a9b130	reimplemented	behavioural	src/game/ml/rules_view.cpp cards	decompile; pages of the lab game
+0x140a9be80	reimplemented	behavioural	src/game/ml/rules_view.cpp qualifying	decompile
+0x140a9b310	reimplemented	behavioural	src/game/ml/rules_view.cpp league	decompile; capture of a league
+0x140a9d190	reimplemented	behavioural	src/game/ml/rules_view.cpp knockout	decompile; capture of a cup
+0x140a9d9e0	reimplemented	behavioural	src/game/ml/rules_view.cpp all	decompile; headings of four captured pages
+0x140a9bf90	reimplemented	behavioural	src/game/ml/rules_view.cpp promotion	decompile; page of the lab game
+0x140ead9f0	reimplemented	behavioural	src/game/ml/competition_view.cpp competition_categories	decompile; the list in January and in May
+0x14150c3c0	reimplemented	behavioural	src/game/ml/competition_view.cpp current_part	decompile
+0x140b196c0	reimplemented	behavioural	src/game/ml/transfer_news.cpp kind_of	decompile; captures of the news
+0x140ca6d40	reimplemented	behavioural	src/game/ml/knockout_view.cpp column_of	decompile; 1,081 ties of three captured careers meet in the tree
+0x140ca8f60	reimplemented	behavioural	src/game/ml/knockout_view.cpp column_of	decompile; the same ties
+0x140ca8bc0	reimplemented	behavioural	src/game/ml/knockout_view.cpp tree_view	decompile
+0x140caad90	reimplemented	behavioural	src/game/ml/knockout_view.cpp knockout_rounds	decompile; captures of two rounds
+0x140af89d0	reimplemented	behavioural	src/game/ml/knockout_view.cpp playoff_rounds	decompile; capture of the playoffs
+0x140af9810	reimplemented	behavioural	src/game/ml/knockout_view.cpp rounds_of_their_own	decompile; pages of the lab game
+0x141515300	reimplemented	behavioural	src/game/ml/career_view.cpp tie_view	decompile; captures of ties
+0x140fc4020	reimplemented	behavioural	src/game/ml/awards.cpp season manager	decompile
+0x140ba9370	reimplemented	behavioural	src/game/ml/scenes.cpp take	decompile; the first day in the lab game

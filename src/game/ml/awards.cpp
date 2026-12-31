@@ -27,12 +27,6 @@ constexpr int kNoPlace = 14;
 int parent_of(const World::RegWords& r) { return r.w76; }
 bool carries_on(const World::RegWords& r) { return (r.w304 & 1u) != 0; }  // +0x304 bit 0: the stage's statistics go on in the next stage
 
-std::vector<int> children_of(const World& w, int reg) {
-  std::vector<int> out;
-  for (const auto& [id, r] : w.reg_words) if (id != reg && r.w76 == reg) out.push_back(id);
-  return out;  // id order (0x141548B00 sorts them)
-}
-
 // The regulation before this one in its competition (row +0x7A); a group's is its parent's.
 int previous_stage(const World& w, int reg) {
   const int top = regulation_parent_or_self(w, reg);
@@ -100,7 +94,7 @@ std::vector<int> award_stages(const World& w, int reg) {
   if (r.next < 0 && previous_stage(w, reg) < 0) return {reg};
   std::vector<int> chain;  // with every stage's groups in its place
   for (const int s : stage_chain(w, r.kind)) {
-    const std::vector<int> groups = children_of(w, s);
+    const std::vector<int> groups = regulation_children(w, s);
     if (groups.empty()) chain.push_back(s); else chain.insert(chain.end(), groups.begin(), groups.end());
   }
   return counted_stages(w, chain);
@@ -222,24 +216,17 @@ std::vector<Rated> select(const World& w, const TeamSlots& slots, const World::R
   return out;
 }
 
-// The order in which a competition's regulations are read for its rounds (0x1414CE390, by period).
-constexpr std::array<int, 36> kPeriodOrder = {1,  2,  3,  4,  5,  6,  12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 26, 28,
-                                              30, 31, 32, 33, 34, 35, 36, 37, 39, 40, 42, 44, 46, 48, 49, 50, 52, 23};
-
 // The matches the competition's winner has played (0x140FC26C0).
 int season_rounds(const World& w, int reg) {
   const Team* winner = w.team_of(leader_or_winner(w, reg));
   if (!winner) return 0;
-  std::vector<int> l;
-  for (const int period : kPeriodOrder)
-    for (const auto& [id, n] : w.regs)
-      if (const World::RegWords* r = reg_of(w, id); r && r->kind == reg_of(w, reg)->kind && period_of(*r) == period) l.push_back(id);
+  const std::vector<int> l = competition_regulations(w, reg_of(w, reg)->kind);
   int rounds = 0;
   for (const int id : l) {
     if (!carries_on(*reg_of(w, id)) && id != l.back()) continue;
     int at = id;
     if (reg_of(w, id)->type == 2)
-      for (const int c : children_of(w, id))
+      for (const int c : regulation_children(w, id))
         if (const auto& ts = teams_of(w, c); std::find(ts.begin(), ts.end(), winner->handle) != ts.end()) { at = c; break; }
     if (const auto* s = competition_slot(*winner, at)) rounds += s->played;
   }
@@ -283,7 +270,7 @@ int month_over(World& w) {
   for (const Match* m : detail::todays_matches(w)) {
     const World::RegWords* r = reg_of(w, m->reg);
     const World::RegWords* top = reg_of(w, regulation_parent_or_self(w, m->reg));
-    if (!r || !top || !(is_league_type(period_of(*r)) || is_league_type(period_of(*top))) || !children_of(w, m->reg).empty()) continue;
+    if (!r || !top || !(is_league_type(period_of(*r)) || is_league_type(period_of(*top))) || !regulation_children(w, m->reg).empty()) continue;
     if (r->live_teams() == 0 || !r->may_enter()) continue;
     const auto& teams = teams_of(w, m->reg);
     if (std::none_of(teams.begin(), teams.end(), [&](uint32_t h) { return is_user_team(w, h); })) continue;
@@ -452,6 +439,10 @@ void awards_day(World& w, const MlTables& t) {
       if (w.scene_active) add_progress(w, a.player, 10);
     }
     w.awards[reg] = std::move(table);
+    // The best manager: whose team has won (0x140FC4020).
+    const uint32_t best = leader_or_winner(w, reg);
+    if (const Team* winner = w.team_of(best); winner && winner->coach != kNoCoach) w.season_managers[reg] = {winner->coach, best};
+    else w.season_managers.erase(reg);
   }
 }
 

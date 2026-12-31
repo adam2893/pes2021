@@ -53,6 +53,8 @@ OWNERS = {
     "stored_plans": "ml/game_plan.cpp",
     "simple_plan": "ml/game_plan.cpp",
     "preferences": "ml/general_settings.cpp",
+    "season_managers": "ml/awards.cpp",
+    "transfer_news": "ml/transfer_news.cpp",
     "messages": "ml/ml_day.cpp",
     "treble_noted": "ml/messages.cpp ml/ml_day.cpp",  # messages.cpp; the day step forgets it when a post was taken
     "scenes": "ml/scenes.cpp",

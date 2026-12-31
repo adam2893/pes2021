@@ -29,7 +29,7 @@ static_assert(sizeof(PassDeal) == 44, "PassDeal changed: save the new field and 
 static_assert(sizeof(CalendarSlot) == 8, "CalendarSlot changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(PendingEvent) == 44, "PendingEvent changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(ManagerLineupSlot) == 16, "ManagerLineupSlot changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World) == 15040, "World changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World) == 15096, "World changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Coach) == 544, "Coach changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachMove) == 16, "CoachMove changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachOfYear) == 40, "CoachOfYear changed: save the new field and raise kWorldSaveVersion");
@@ -190,6 +190,8 @@ template <class A> void f(A& a, World::PlayerOfYear::Place& e) { fields(a, e.pla
 template <class A> void f(A& a, World::PlayerOfYear::Candidate& e) { fields(a, e.player, e.points, e.reg); }
 template <class A> void f(A& a, World::PlayerOfYear& e) { fields(a, e.year, e.published, e.decided, e.noted); }
 template <class A> void f(A& a, World::Preferences& p) { fields(a, p.currency, p.weekly_salaries, p.match_level, p.match_minutes, p.attire); }
+template <class A> void f(A& a, World::SeasonManager& m) { fields(a, m.coach, m.team); }
+template <class A> void f(A& a, World::TransferNews& n) { fields(a, n.player, n.from, n.to, n.fee, n.date, n.state_before, n.loan); }
 template <class A> void f(A& a, World::StoredPlan& p) { fields(a, p.used, p.team, p.blocks, p.players, p.named, p.takers, p.joins, p.captain, p.support); }
 template <class A> void f(A& a, Coach& c) { fields(a, c.id, c.favoured, c.tactics, c.slots, c.captain); }
 template <class A> void f(A& a, SquadMeter::Row& r) { fields(a, r.player, r.value); }
@@ -325,6 +327,8 @@ template <class A> void f(A& a, World& w) {
   since<48>(a, w.stored_plans);
   since<48>(a, w.simple_plan);
   since<49>(a, w.preferences);
+  since<49>(a, w.transfer_news);
+  since<49>(a, w.season_managers);
   if (a.session) fields(a, w.objective_latch, w.renew_thr, w.renew_thr_set, w.agents.index, w.agents.plans);
 }
 template <class A> void f(A& a, WorldSave& s) {

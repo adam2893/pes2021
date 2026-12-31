@@ -426,20 +426,10 @@ bool two_weeks_before_winter(const Context& c) {
   return passed(c.today) && !(c.w.duty_from && passed(c.w.duty_from));
 }
 
-// The group stage of the continental cup his club plays in (0x140F44000, 0x14150AF30 with 2): of the regulations of its competition that stand for
-// themselves or first for their parent, the first of type 2 but the qualifying ties. -1 when none.
+// The group stage of the continental cup his club plays in (0x140F44000). -1 when none.
 int continental_groups(const Context& c) {
   const int code = category(c);
-  std::vector<int> parents;
-  for (const auto& [id, teams] : c.w.regs) {
-    const World::RegWords* r = reg_of(c.w, id);
-    if (code == 0 || !r || r->kind != code) continue;
-    const int parent = r->w76 == -1 ? id : r->w76;
-    if (std::find(parents.begin(), parents.end(), parent) != parents.end()) continue;
-    parents.push_back(parent);
-    if (r->type == 2 && !is_preliminary_type(period_of(*r))) return id;
-  }
-  return -1;
+  return code == 0 ? -1 : competition_stage(c.w, code, 2);
 }
 
 bool post_at_risk(const Context& c, int id, SceneOutcome& o) {

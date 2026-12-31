@@ -1,8 +1,10 @@
 // What a career's records are called: names from the user's own game files, and the game's texts with their values filled in.
 // Nothing is kept here of the files' content beyond the running program.
 #pragma once
+#include <array>
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -36,6 +38,8 @@ class CareerNames {
   struct Country { int id = 0, confederation = 0; };
   const std::vector<Country>& countries() const { return country_list_; }   // in the original's order
   std::string stadium(int id) const;
+  struct Coach { std::string name; int country = 0; };   // a manager by his number in the files
+  Coach coach(uint32_t id) const;
   uint32_t competition_picture(int reg) const;  // the number its emblem has; 0 = none
   // The name of the whole competition that a phase ("Regular Season") belongs to: that of its first regulation.
   std::string whole_competition(int reg) const;
@@ -53,9 +57,12 @@ class CareerNames {
   std::string line(const pes::ml::World& w, const pes::ml::TextLine& l, const std::string& manager, const std::vector<uint64_t>& players = {}) const;
 
  private:
+  std::optional<std::string> game_text(uint32_t number) const;   // with the names of the four cups that a text may hold a code for (0x11, "n", "a" to "d")
   std::string value(const pes::ml::World& w, const pes::ml::TextValue& v, const std::string& manager, const std::vector<uint64_t>& players) const;
   std::unordered_map<uint32_t, std::string> players_, listed_players_, teams_, competitions_, countries_;
   std::unordered_map<uint32_t, uint32_t> competition_pictures_;
+  std::unordered_map<uint32_t, Coach> coaches_;
+  std::array<std::string, 4> cups_;
   std::vector<Country> country_list_;
   std::map<int, std::string> stadiums_;
   std::vector<std::pair<uint32_t, std::string>> clubs_;

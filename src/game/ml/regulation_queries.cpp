@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <bit>
+#include <span>
 
 namespace pes::ml {
 
@@ -37,6 +38,36 @@ int first_league_regulation(const World& w, uint32_t team) {
 int regulation_parent_or_self(const World& w, int reg) {
   const World::RegWords* r = reg_of(w, reg);
   return r && r->w76 != -1 ? r->w76 : reg;
+}
+
+std::vector<int> regulation_children(const World& w, int reg) {
+  std::vector<int> out;
+  for (const auto& [id, r] : w.reg_words) if (id != reg && r.w76 == reg) out.push_back(id);
+  return out;
+}
+
+std::vector<int> competition_regulations(const World& w, int code, bool groups) {
+  static constexpr int kStages[] = {1, 2, 3, 4, 5, 6, 12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 26, 28, 30, 31, 32, 33, 34, 35, 36, 37, 39, 40, 42, 44, 46, 48, 49, 50, 52, 23};
+  static constexpr int kParts[] = {1, 2, 3, 4, 5, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 19, 21, 22, 25, 27, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 41, 43, 45, 47, 48, 49, 51, 52, 23};
+  std::vector<int> out;
+  for (const int period : groups ? std::span<const int>(kParts) : std::span<const int>(kStages))
+    for (const auto& [id, _] : w.regs)
+      if (const World::RegWords* r = reg_of(w, id); r && r->kind == code && period_of(*r) == period) out.push_back(id);
+  return out;
+}
+
+int competition_stage(const World& w, int code, int which) {
+  std::vector<int> parents;
+  for (const auto& [id, _] : w.regs) {
+    const World::RegWords* r = reg_of(w, id);
+    if (!r || r->kind != code) continue;
+    const int parent = regulation_parent_or_self(w, id);
+    if (std::find(parents.begin(), parents.end(), parent) != parents.end()) continue;
+    parents.push_back(parent);
+    const bool qualifying = is_preliminary_type(r->period());
+    if (which == 0 ? qualifying : which == 2 ? r->type == 2 && !qualifying : r->type == which) return id;
+  }
+  return -1;
 }
 
 int last_country_regulation(const World& w, int country, int period) {

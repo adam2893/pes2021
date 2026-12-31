@@ -31,12 +31,6 @@ const char* category_picture(int category) {
   return "interClub";
 }
 
-// A row's plate: its glow begins again when the focus comes.
-void show_plate(ui::Scene& s, const std::string& row, bool here, uint32_t now) {
-  const std::string label = here ? "cursorOver" : "cursorOut";
-  if (auto& plate = s.part(row + "/plate"); plate.label != label) plate.label = label, plate.since = now;
-}
-
 void show_text(ui::Scene& s, const std::string& part, const std::string& words, bool here) {
   s.part(part).text = words;
   s.part(part).text_colour = here ? std::optional(ui::kFocusedText) : std::nullopt;
@@ -62,7 +56,7 @@ void CategoryListView::show(uint32_t now) {
     const size_t row = at_.first + i;
     const bool there = row < rows_.size(), here = there && row == at_.focus;
     scene_.part(c).visible = there;
-    show_plate(scene_, c, here, now);
+    ui::choice_plate(scene_, c, here, now);
     if (!there) continue;
     scene_.part(c + "/loaderTex").picture = std::string("compeCategory-") + category_picture(rows_[row].category);
     show_text(scene_, c + "/text", rows_[row].name, here);
@@ -110,7 +104,7 @@ void CompetitionListView::show(uint32_t now) {
     const size_t row = at_.first + i;
     const bool there = row < rows_.size(), here = there && row == at_.focus;
     scene_.part(c).visible = there;
-    show_plate(scene_, c, here, now);
+    ui::choice_plate(scene_, c, here, now);
     if (!there) continue;
     scene_.part(c + "/emblemCompe").file = competition_emblem(lib_, rows_[row].competition, kRowEmblem, Ground::light);
     show_text(scene_, c + "/listName", rows_[row].name, here);

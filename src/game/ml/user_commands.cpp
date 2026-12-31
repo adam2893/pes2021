@@ -155,7 +155,8 @@ void execute_deal(World& w, const MlTables& t, const std::vector<uint16_t>& ids,
     m.contract_end = pc->end;
     m.wage = pc->wage;
     m.offer_value = pc->offer_value;
-    if (tc && !team_contract_includes(*tc, pc->subject)) m.fee = tc->fee;  // an exchange player's record keeps 0
+    m.exchanged = tc && team_contract_includes(*tc, pc->subject);
+    if (tc && !m.exchanged) m.fee = tc->fee;  // an exchange player's record keeps 0
     moves.push_back(m);
     contracts.push_back(pc->id);
   }

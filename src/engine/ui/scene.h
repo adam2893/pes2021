@@ -69,6 +69,8 @@ class Scene {
   Scene(Library& library, std::string movie);   // throws std::runtime_error if no opened package has the movie
   // The caller's say over a part, by its path of names from the movie's root. Unknown paths have no effect.
   Part& part(const std::string& path) { return parts_[path]; }
+  void play(const std::string& instead_of, const std::string& label, uint32_t since) { for (auto& [_, p] : parts_) if (p.label == instead_of) p.label = label, p.since = since; }
+  void pictures(std::string from, std::string to) { pictures_ = {std::move(from), std::move(to)}; }   // those whose names begin with `from`: the ones with `to` instead
   void restart(const std::string& label, uint32_t now) { for (auto& [_, p] : parts_) if (p.label == label) p.since = now; }   // every part that plays it
   DrawList draw(uint32_t frame, SceneReport* report = nullptr) const;
   // Where the named parts lie at a frame, by path: the part's point on the screen and the size of what it holds in its first frame.
@@ -78,6 +80,7 @@ class Scene {
   Library& library_;
   std::string movie_;
   std::map<std::string, Part> parts_;
+  std::pair<std::string, std::string> pictures_;
 };
 
 // Where a clip is `age` frames after it was told to play `label` ("" or a label it does not have = its first frame): it plays on

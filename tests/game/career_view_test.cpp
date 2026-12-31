@@ -192,8 +192,11 @@ int main() {
       if (words == w.reg_words.end()) continue;
       ++rounds;
       const bool super_cup = words->second.period() == 3 || words->second.period() == 31;
-      expect(r.matches.front().match == m.record && (r.title.text != 0 || super_cup || words->second.type == 4 || words->second.kind == 103), at + "round of match " + std::to_string(m.record));
-      for (const view::MatchView& other : r.matches) expect(!other.over || other.day <= r.matches.front().day, at + "a later result in the round of match " + std::to_string(m.record));
+      expect((r.ties.front().teams[0] == m.home || r.ties.front().teams[1] == m.home) && (r.title.text != 0 || super_cup || words->second.type == 4 || words->second.kind == 103), at + "round of match " + std::to_string(m.record));
+      size_t told = 0, over = 0;
+      for (const view::TieView& t : r.ties) told += t.legs.size();
+      for (const Match& x : w.matches) over += x.reg == m.reg && x.round == m.round && (x.played || x.recorded) && day_number(x.date) <= day_number(m.date);
+      expect(told == over, at + "round of match " + std::to_string(m.record) + ": " + std::to_string(told) + " results against " + std::to_string(over));
       if (words->second.type != 1) continue;
       int played = 0, by_then = 0;
       for (const auto& row : r.table.rows) played += row.played;

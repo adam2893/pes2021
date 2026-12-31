@@ -16,11 +16,16 @@ std::string team_emblem(ui::Library& lib, uint32_t team, float width, Ground gro
 // `competition`: the emblem's number (of the competition's record), 0 = none.
 std::string competition_emblem(ui::Library& lib, uint32_t competition, float width, Ground ground = Ground::dark);
 
+// A country's flag.
+std::string flag_picture(uint32_t country, float width);
+
 // A player's portrait by his number; a player the career has made shows the one of the player he is made from, one without a portrait the original's
 // picture for that (0x140E6C600).
 std::string player_picture(ui::Library& lib, uint32_t player);
 // The same of one of the managers a new career offers.
 std::string manager_picture(uint32_t manager);
+// And of a club's manager by his number in the files; the original's blank one for the others.
+std::string coach_picture(ui::Library& lib, uint32_t coach);
 
 // Whether a club's colour is so light that what stands on it has to be black.
 struct ClubColour { uint8_t r = 0, g = 0, b = 0; };

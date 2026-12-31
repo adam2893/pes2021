@@ -4,13 +4,16 @@
 #include <optional>
 #include <utility>
 
+#include "award_pages.h"
 #include "calendar_page.h"
 #include "career_screens.h"
 #include "club_pages.h"
 #include "competition_page.h"
+#include "database_pages.h"
 #include "deadline_page.h"
 #include "game_plan_pages.h"
 #include "mail_page.h"
+#include "ml/award_view.h"
 #include "ml/career_texts.h"
 #include "ml/career_view.h"
 #include "ml/deadline_day.h"
@@ -103,12 +106,13 @@ class CareerPage : public Page {
     view_.emplace(pages_.lib(), *menu_, contents_.menu(), now);
   }
 
-  // Of the conditions the original has for its entries (0x140F0F9C0) those of the club's money; the other pages say themselves when there is nothing to do.
+  // Of the conditions the original has for its entries (0x140F0F9C0) those of the club's money and the awards; the other pages say themselves when there is nothing to do.
   bool available(uint8_t entry) const {
     const ml::World& w = s_.career.world;
     switch (entry) {
       case CareerEntry::account: case CareerEntry::budget_settings: return w.user_team() != nullptr;
       case CareerEntry::budget_report: return w.user_team() && ml::view::budget_report_available(w);
+      case CareerEntry::individual_titles: return ml::view::any_award_shown(w);
       default: return true;
     }
   }
@@ -151,6 +155,10 @@ class CareerPage : public Page {
       case CareerEntry::management_career: open_management(pages_, s_, contents_, now); return;
       case CareerEntry::favourite_players: open_favourites_list(pages_, s_, contents_, now); explain_page(ml::Explained::favourites, now); return;
       case CareerEntry::competition_info: open_competitions(pages_, s_, contents_, now); return;
+      case CareerEntry::club_ranking: open_club_ranking(pages_, s_, contents_); return;
+      case CareerEntry::nation_ranking: open_nation_ranking(pages_, s_, contents_); return;
+      case CareerEntry::individual_titles: open_award_list(pages_, s_, contents_, now); return;
+      case CareerEntry::transfer_news: open_transfer_news(pages_, s_); return;
       case CareerEntry::general_settings:
         open_general_settings(pages_, ml::general_settings(s_.career.world), {[this](const ml::GeneralSettings& changed) {
           ml::change_settings(s_.career.world, changed);
@@ -215,7 +223,7 @@ class CareerPage : public Page {
       if (match && !round && e.stage == ml::RunStage::AfterDay) round = ml::view::round_view(w, match->match);
     });
     if (r.steps) s_.unsaved = true;
-    if (round && round->matches.front().over) {
+    if (round && round->over) {
       build(now);
       open_round(pages_, s_, contents_, *round, [this, r, from](uint32_t then) { arrive(r, from, then); }, now);
       return;

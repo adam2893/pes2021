@@ -114,10 +114,22 @@ DrawList footer(Library& lib, const std::vector<ButtonHint>& hints, SceneReport*
   return s.draw(kAtRest, report);
 }
 
-Scene moving_background(Library& lib) {
-  for (const char* p : {"", "_0_tex"}) lib.open("common/menu/system/systemBgAnime" + std::string(p) + ".bin");
+Scene moving_background(Library& lib, int set) {
+  const std::string number = std::to_string(set);
+  for (const std::string& p : {std::string(), "_" + number + "_tex"}) lib.open("common/menu/system/systemBgAnime" + p + ".bin");
   Scene s(lib, "systemBgAnime");
+  s.pictures("wave_0_", "wave_" + number + "_");
   s.part("main").label = "bg_wait";
+  s.part("main/areafillBg").label = "systemBg_" + number;
+  return s;
+}
+
+Scene picture_background(Library& lib, const std::string& name) {
+  lib.open("common/menu/system/systemBgTexture.bin");
+  lib.open("common/menu/system/systemBg_tex/" + name + ".bin");
+  Scene s(lib, "systemBgTexture");
+  s.part("").label = "bg_wait";
+  s.part("bg").picture = name;
   return s;
 }
 
@@ -256,6 +268,11 @@ void look_arrows(Scene& s, const std::string& selector, bool here, uint32_t now)
 void look_jump(Scene& s, const std::string& jump, bool here, uint32_t now) {
   look(s, jump + "/main/jump", here, now);
   look(s, jump + "/main/jump/jump/flip/state/arrow", here, now);
+}
+
+void choice_plate(Scene& s, const std::string& choice, bool here, uint32_t now) {
+  const char* label = here ? "cursorOver" : "cursorOut";
+  if (Part& plate = s.part(choice + "/plate"); plate.label != label) plate.label = label, plate.since = now;
 }
 
 void scroll_bar(Scene& s, const std::string& part, size_t total, size_t visible, size_t first) {

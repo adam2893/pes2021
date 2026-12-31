@@ -10449,7 +10449,7 @@ a guess; the order of mails of one day beyond 32 of them; the page of another la
 
 **Categories (0x140ACCCE0, 0x140ACD3F0, 0x140ACD560; read).** 0x140EAD9F0 keeps those that have a competition, in the order of table 0x1427D5760; 0x1415787C0 and 0x1414CDBE0 give the name: a text, or the country's name from `Country.bin` (slots of 0x46 bytes, one for
 each language). 0x1415789C0 collects a category's competitions, by country with 0x1414CE270; 0x1414CF160 says which categories list a competition part by part. Left out are regulations of period 34 (0x1414CFB20)
-and the numbers 149, 150, 157 and 158 (0x141547070). The pictures' names are the original's (0x1426770C0).
+and the numbers 149, 150, 157 and 158 (0x141547070). (31 December: "Off-Season Match" joins during a season, see the section on "Database".) The pictures' names are the original's (0x1426770C0).
 
 **Competitions (0x140C6A540, 0x140C6BB50, 0x140B08B70, 0x140C6BC30, 0x140C6C590, 0x140C6BDD0, 0x140B08CB0; read).** Sorted by 0x140EAE260: the part that stands for a competition (0x1415177E0), then category, confederation (0x1427D5810) and period (0x1427D5840) by 0x140EADAE0,
 the parts of one competition in the order of their chain (0x140EADCA0). On the right (0x140B09410, 0x140B08E20) the teams in the order of the competition's own list, 34 on a page (0x140B08D90, 0x140B08DD0); none: a help text.
@@ -10849,3 +10849,71 @@ Static source: the Windows binary, where the pages were also walked through and 
 - **Tests:** `game_plan_unit` (rules), `career_view` (a changed plan, saved, loaded and handed to the match, in every captured career), `menu_game_plan` (the buttons and the typed commands give the same save at 19 stops), `ui_screens_golden` (103 pictures, nine of the game plan with counted gaps), `menu_input` (stick, holding), `world_save_versions` with a sample of version 48.
 
 **Cross-platform coverage.** Windows only: the pages were captured and tried in the Windows game, and its code was clear. No PS4 pass.
+
+## 2026-12-31: the start of a career by buttons (stage UI-6, Tracks B and C)
+
+Gameplay: a career can be started without typing: "Master League", "New", choice of the line-up type, league and club, "General Settings", the manager's appearance, name and country, his attire, the scenes of the first day and the letter that greets him. The settings can be opened again in a running career.
+
+Static source: the Windows binary; the pages were walked through and captured in the lab copy. Code: `src/platform/career_start_pages.{h,cpp}`, `settings_page.{h,cpp}`, `wheel_page.{h,cpp}`, `src/screens/general_settings.{h,cpp}`, `competition_lists.{h,cpp}`; the job of a new career `src/platform/creation_job.{h,cpp}`.
+
+- **"General Settings" (confirmed in the lab game).** Rows wrap up and down, values wrap left and right. A new career opens with the focus on "OK"; what was changed stays after "Return" to the pages before, but a start that was given up begins with the defaults again. In a running career there is no "OK", the focus begins on the first row, and the two rows that are fixed then (transfers in the first window, currency) are passed over.
+- **The way back (confirmed in the lab game).** "Return" on the page of the appearance asks whether to go back to the top menu, "No" first. From the leagues it leads to the line-up type and from there to the menu without a question. A manager who is chosen anew loses his name, country and attire. The managers to choose from stand by class, then by id (0x140B4AB40).
+- **What a league's page tells (0x140C6CCB0, probable):** up to six cups its clubs can play in and its two divisions. A manager of a club without a league chooses one of those his part of the world has (0x140B3BA40, 0x140C6A540, 0x140C6B380).
+- **The scenes of a stop stand in a pile (probable, 0x140BA9370; the order of the first day confirmed in the lab game).** The event manager hands out the last one first; a scene that is added while the others run is shown after them.
+- **Tests:** `menu_start` (a career begun with the buttons equals the one begun with the typed command, save for save), `scene_career`.
+
+## 2026-12-31: how one page follows another (stage UI-6, Tracks B and C; UI-P10)
+
+Gameplay: pages slide in and out, the shapes behind them fade and drift, dialogs grow over a darkening page, with the original's timing.
+
+Measured on films of the lab copy taken picture by picture, and read out of the layouts' own scripts (`cmnFrameAnime`, `cmnFrameAnimeDialog`, `cmnBgAnime`). Code: `src/platform/menu_pages.{h,cpp}`, `src/engine/ui/shared_parts.{h,cpp}`, `scene.{h,cpp}`.
+
+- **From page to page (confirmed by eight captured moments, positions of the shapes equal to 0.001):** the old page leaves in 8 pictures. Then its footer (12), its header (10) and the shapes (31) fade together; the footer is cut after 2 pictures, with its page. When the shapes have gone the new page comes in 11 pictures and its shapes in 31, the footer 12 pictures after the page began.
+- **A dialog (confirmed by films):** it comes and goes in about 8 pictures, the veil fades over 10. The footer is cut when it opens and fades in when it has come; when it closes the footer of the page fades in from the same moment as the veil goes.
+- **Keys that are pressed during a change are ignored (confirmed in the lab game).**
+- **Named differences:** the pauses while the original loads are left out; footer and header differ by at most 2 of 127 steps of brightness; the career menu's submenu fades faster than its page. **Not compared picture by picture:** the slide of a page itself, seen in films only.
+
+## 2026-12-31: the pages of "Database" (stage UI-6, Tracks B and C; UI-P15)
+
+Gameplay: every entry of "Database" but "Team Information" opens as in the original: the competitions with groups, tables, scorers, titles, teams of the season and rules; the news of the transfer market; the individual titles of the year; the rankings of clubs and national teams.
+
+Static source: the Windows binary, for every page together with captures of the lab copy. Code: `src/game/ml/transfer_news.{h,cpp}`, `ranking_view.{h,cpp}`, `award_view.{h,cpp}`, `competition_view.{h,cpp}`, `career_view.{h,cpp}`; `src/screens/long_lists.{h,cpp}`, `award_pages.{h,cpp}`, `competition_pages.{h,cpp}`; `src/platform/database_pages.{h,cpp}`, `award_pages.{h,cpp}`, `round_pages.{h,cpp}`, `competition_page.cpp`.
+
+- **What a career keeps for them (probable; save version 49).** Two things only these pages read: the last hundred moves of players (0x140F12FF0 writes them; a move is noted for a player of reputation 3 or more; the older guess that this was a record of loans is withdrawn) and the manager of a league's season (0x140FC4020: the one of the club that has won).
+- **Transfer Market News (0x140B19E90, 0x140B1A7F0):** newest first, with X by fee. Three kinds: loan, full transfer, contract; the last for a player without a club or with a contract about to end (0x140B196C0). **Not built:** a player with the mark of a legend shows his value in the place of the fee.
+- **The rankings (0x140B10780, 0x140B110A0):** a club without a league shows the part of the world of its table (0x1429802B0). X goes to the manager's team, which then stands ninth where the list allows it (0x140B10C70).
+- **Scorers (0x140B17790)** belong to the part of the competition that is being played (0x14150C3C0). When every part is over that function gives the last stage, for the European cups the knockout rounds. **A mistake of our reading, found on 31 December on the original's screen:** we had the entry grey for a finished cup, because our list of parts held the groups too. The list (0x14150B860) goes through a sort by period (0x1414CE390) that keeps the stages only, or with its other order the groups in the place of the group stage; run in the emulator on a dump of June 2021 it gives 5 and 6 for the Masters Cup, and the function 6. Confirmed: the finished Masters Cup of the lab career (final 3-0) offers both tables. The rule stood twice in our program already; now it stands once (`competition_regulations`).
+- **Individual titles and teams (0x140B11970, 0x140B1B280, 0x140B02630, 0x140B07D00):** the awards of a year are shown from the day they are given until the next ones' nominees are named (0x140F0F9C0, calendar events 27 to 30 and 42 to 46). A league of several parts names the "Best Tournament Player", one of a single part the best of the season.
+- **Whether a competition's clubs are known** is a bit of its record in the original (0x1413AC1B7). Our careers never set it during a season, so the pages look for fixtures. **Open:** five rules read the same bit; to be checked at the next migration of the reference careers.
+- **"Off-Season Match" (0x140EAD9F0, 0x1415789C0; confirmed on screen for the farewell match).** The second category appears during a season: the farewell match once the calendar's event 18 has begun (6 March), the match against the World Selection for the club that has won the Club International Cup. An earlier note here said the original leaves this category out; that holds only for the first part of a season.
+- **"Participating Players" (0x140B0D950, 0x140B0DBF0, 0x140B0DD80):** always the special side, team 4971 for the competition of kind 97 and team 5129 for kind 103 (table 0x14268E0F8), in the order of its squad, with position, rating and club.
+- **Compared with captures:** club ranking 513 of 526 parts, nations 343 of 356, individual titles 185 of 198, the farewell match's rules 179 of 183; the parts left are the shapes moving behind the page and the title of the music. The others show another career's names on the same layout.
+- **Not built:** the layout of the Asian cup's groups of eight.
+- **Tests:** `database_views` (three captured careers: rankings, groups, trees, rounds and rules of all 91 competitions each, scorers of the finished European cups; the news by hand-made moves), `career_view`, `awards_probe77`.
+
+## 2026-12-31: the pages of the knockout rounds (stage UI-6, Tracks B and C; UI-P12)
+
+Gameplay: a cup is shown as a tree with its results, the European cups as a page for each round, two-legged ties with both results, away goals, extra time and penalties.
+
+Static source: the Windows binary, with captures of the lab copy. Code: `src/game/ml/knockout_view.{h,cpp}`, `career_view.{h,cpp}` (`tie_view`), `src/screens/tournament_view.{h,cpp}`, `src/platform/knockout_pages.{h,cpp}`.
+
+- **Which page (0x140AF9810, probable):** fourteen kinds of competition, the super cups and the clubs' world cup have a page for each round (0x140CAAD90), all others a tree: up to 32 clubs 0x140CA5EA0, more 0x140CA75C0.
+- **The pages of rounds** hold up to eight ties, turn in a ring (0x140CA1A60) and open on the latest round whose clubs are all known. Their title is the round, for super cups and the two yearly matches "Fixtures" (0x140CAAA70). The qualifying ties of the European cups have such pages too (0x140AF89D0).
+- **How a tie ended (0x141515300, probable):** normal, away goals, extra time, extra time and away goals, penalties. After the first leg its result stands alone.
+- **The tree (0x140CA6D40, 0x140CA6610):** a club has a fixed place among 32, by a table for each number of clubs (0x14269AE80 and those before it). A tie of column c is the place divided by 2^(c+1). Clubs with a free round stand where their first tie is. In the three captured careers all 1,081 ties of 68 trees meet in one point of it.
+- **More than 32 clubs (0x140CA8F60, 0x140CA8BC0, 0x140CAA130):** the tree begins with the second round, and two pages before it hold the halves of the first one. Kept as in the original: it opens on the second half one tie too late, and a single match decided by penalties stands there with the result after 90 minutes (0x140CA7C20).
+- **Compared with a capture of a finished cup of 16:** the lines, places and cards are the same; results and names are of another career.
+- **Tests:** `database_views`, `career_view` (the ties of a round).
+
+## 2026-12-31: the page "Regulations" (stage UI-6, Tracks B and C)
+
+Gameplay: each competition explains its format, the order of a table, cautions, promotion and what its places are worth, with the numbers and competitions of the career.
+
+Static source: 0x140A9D430 with its parts, read in the Windows binary; captures of a league, a cup, the farewell match and a promotion playoff. Code: `src/game/ml/rules_view.{h,cpp}`, `src/screens/rules_view.{h,cpp}`, `src/platform/rules_page.{h,cpp}`.
+
+- **The headings (0x140A9D9E0, probable)** are put together by one function for each: a league 0x140A9B310, a group stage 0x140A9B6D0, knockout rounds 0x140A9D190, qualifying ties 0x140A9BE80, the order of a table 0x140A9C3F0, cards 0x140A9B130, promotion 0x140A9BF90, eligibility 0x140A9BBB0. The rule for cards is a number of the competition in the game's file, 0 to 7 (tables 0x142668EC0, 0x142668EE0).
+- **Kept as in the original:** the second half of a split season is told with the first half's rounds; the first sentence about reserve clubs is lost where there are any; the European Super Cup has a heading for cards with nothing under it.
+- **Compared with captures:** league 491 of 511 parts, cup 202 of 222, farewell match 179 of 183; the rest is moving shapes, footer and the title of the music.
+- **Tests:** `database_views`.
+
+**Cross-platform coverage of these five parts.** Windows only: all pages could be opened and captured in the Windows game, and the code was clear. The class names come from the Windows type information. No PS4 pass.

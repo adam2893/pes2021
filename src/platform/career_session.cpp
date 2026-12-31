@@ -26,6 +26,7 @@ CareerSession::CareerSession(const std::string& data_dir, const std::string& sav
   if (!tables.complete()) throw std::runtime_error("PES2021.exe beside the Data folder is missing or not version 1.01.00");
   tables.competitions.derbies = read_derbies(data);
   tables.competitions.grounds = read_grounds(data);
+  tables.competitions.card_rules = read_card_rules(vfs);
   read_scout_countries(vfs, tables.transfers.scout);
   read_fixed_fields(vfs, tables.development);
   career.play_match = [this](const pes::match::Setup& s) { return pes::match::stand_in_match(s, tables.development.rating); };

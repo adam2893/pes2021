@@ -74,6 +74,8 @@ std::string fold_name(std::string_view name) {
   return out;
 }
 
+constexpr uint32_t kFirstCup = 2;   // the European Club Championship, then the European Masters Cup, the European Super Cup and the South American Championship
+
 CareerNames::CareerNames(const pes::vfs::Vfs& vfs, const std::string& language) {
   const auto file = [&](const char* name) { return vfs.read(std::string("common/etc/pesdb/") + name); };
   {
@@ -101,6 +103,10 @@ CareerNames::CareerNames(const pes::vfs::Vfs& vfs, const std::string& language) 
     }
   }
   {
+    const auto b = file("Coach.bin");
+    for (auto& c : pes::pesdb::parse_coaches(b.data(), b.size())) coaches_.emplace(c.id, Coach{std::move(c.name), c.country});
+  }
+  {
     const auto b = file("Country.bin");
     auto countries = pes::pesdb::parse_countries(b.data(), b.size());
     std::sort(countries.begin(), countries.end(), [](const auto& a, const auto& c) { return std::pair(a.place, a.id) < std::pair(c.place, c.id); });   // 0x140C9DEE0
@@ -116,6 +122,8 @@ CareerNames::CareerNames(const pes::vfs::Vfs& vfs, const std::string& language) 
   }
   const auto b = vfs.read(language + "/string/all.str");
   texts_.add(b.data(), b.size());
+  for (const auto& [regulation, competition] : competition_pictures_)
+    if (const size_t which = competition - kFirstCup; competition >= kFirstCup && which < cups_.size() && cups_[which].empty()) cups_[which] = whole_competition(int(regulation));
 }
 
 std::string CareerNames::player_by_id(uint32_t id) const {
@@ -144,8 +152,21 @@ std::string CareerNames::team(uint32_t handle) const {
 }
 
 std::string CareerNames::text(uint32_t number, const std::vector<std::string>& values) const {
-  const auto t = texts_.find(number);
+  const auto t = game_text(number);
   return t ? fill_places(*t, values) : std::string();
+}
+
+std::optional<std::string> CareerNames::game_text(uint32_t number) const {
+  const auto t = texts_.find(number);
+  if (!t) return std::nullopt;
+  std::string out(*t);
+  for (size_t at = 0; (at = out.find("\x11n", at)) != std::string::npos;) {
+    const size_t which = at + 2 < out.size() ? size_t(uint8_t(out[at + 2]) - 'a') : cups_.size();
+    if (which >= cups_.size()) { at += 2; continue; }
+    out.replace(at, 3, cups_[which]);
+    at += cups_[which].size();
+  }
+  return out;
 }
 
 uint32_t CareerNames::competition_picture(int reg) const {
@@ -171,6 +192,10 @@ std::string CareerNames::country(int id) const {
   return it == countries_.end() || it->second.empty() ? "country " + std::to_string(id) : it->second;
 }
 
+CareerNames::Coach CareerNames::coach(uint32_t id) const {
+  const auto c = coaches_.find(id);
+  return c == coaches_.end() ? Coach{} : c->second;
+}
 std::string CareerNames::stadium(int id) const {
   const auto it = stadiums_.find(id);
   return it == stadiums_.end() || it->second.empty() ? "stadium " + std::to_string(id) : it->second;
@@ -233,7 +258,7 @@ std::string CareerNames::line(const pes::ml::World& w, const pes::ml::TextLine& 
   std::vector<std::string> values;
   for (const TextValue& v : l.values) values.push_back(value(w, v, manager, players));
   if (l.text == 0 && values.size() == 1) return values.front();  // a name by itself
-  const auto text = texts_.find(l.text);
+  const auto text = game_text(l.text);
   if (!text) return "[text " + std::to_string(l.text) + "]";
   return fill_places(*text, values);
 }

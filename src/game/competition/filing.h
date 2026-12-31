@@ -20,6 +20,7 @@ struct KickoffRow {
   bool awards = false;      // row +0x29: the competition gives season awards (0x1414CFB90)
   int promoted = 0, relegated = 0;  // row +0x30 / +0x34: clubs that go up from / down out of the league (0x1414CE140 / 0x1414CCBD0)
   uint32_t title = 0xFFFFFFFFu;     // row +0x40: a text of the game, what the competition's own page is called (0x1414CB830)
+  uint32_t format = 0xFFFFFFFFu, eligibility = 0xFFFFFFFFu;  // row +0x44 / +0x48: texts of the game, how a league is played (0x1414CB630) and what its places give a right to (0x1414CB860)
   std::map<int, std::vector<int>> lists;
   std::vector<int> prizes;  // row +0x18 pointer / +0x20 count: the stage prize list (units of 100 EUR), best first
   std::vector<int> links;   // row +8 pointer / +0x10 count: u16 regulation ids (0x1414CA4C0 takes the first live one of type 6)

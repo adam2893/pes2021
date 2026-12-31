@@ -341,6 +341,13 @@ struct World {
   // competition's two season entries Competition_Runtime_IndexRow 0x14159ECD0 takes the newest one whose objects are all finished). Empty at creation. Not part
   // of EditData: nullopt for a World loaded from a capture, which cannot tell.
   std::optional<std::map<int, std::array<uint32_t, 2>>> last_results;
+  // The best manager of each competition's last finished season, by regulation (award table +0x734): shown by a page, read by no rule.
+  struct SeasonManager {
+    uint16_t coach = 0xFFFF;   // World::coaches
+    uint32_t team = 0xFFFFFFFFu;
+    bool operator==(const SeasonManager&) const = default;
+  };
+  std::map<int, SeasonManager> season_managers;
   // One entry of a competition's award table (runtime object +0x1130, 92 entries of 20 bytes) or of the eleven of the month; kinds: ml/awards.h.
   struct Award {
     int kind = 0;
@@ -531,6 +538,16 @@ struct World {
     Attire attire = Attire::suit;
     bool operator==(const Preferences&) const = default;
   } preferences;
+  // Moves of known players, the oldest first (TransferManager's data +0x48, records of 48 bytes): shown by a page, read by no rule (ml/transfer_news.h).
+  struct TransferNews {
+    uint32_t player = 0, from = 0xFFFFFFFFu, to = 0xFFFFFFFFu;
+    int32_t fee = 0;
+    uint32_t date = 0;
+    uint8_t state_before = 0;   // record +0x13C bits 0 to 3 before he moved
+    bool loan = false;
+    bool operator==(const TransferNews&) const = default;
+  };
+  std::vector<TransferNews> transfer_news;
   bool simple_plan = false;       // beside them (+0x56): "Game Plan" opens with the simple settings
   uint32_t explained = 0;         // what the staff has explained (ml/explained.h), a bit each; set where a person looks at the pages, read by no rule
   bool signing_explained = false;  // EditData +0x1824470: mail 5 has been sent, once in a career
@@ -1101,7 +1118,8 @@ struct Move {
   // The PlayerContract's offer value (payload +0x10): AddToTeam writes record +0x144 bit 30 = (value > 0) with the wage. No default: a
   // contract move without it leaves the bit and is reported.
   std::optional<int32_t> offer_value;
-  int32_t fee = 0;                      // move record +0x14: the TeamContract's fee (none: 0); only the messages read it
+  int32_t fee = 0;                      // move record +0x14: the TeamContract's fee (none: 0); only the messages and the news read it
+  bool exchanged = false;               // he goes the other way in another player's deal: no news of his own
 };
 // TransferManager_ExecuteDeal_Mode0's moves: every removal (MLTransfer_Player_RemoveFromTeam), then every addition (AddToTeam), each
 // followed by MLTransfer_PhaseAfterMove and the loan terms. Mode 0 checks no squad size: Team_Squad_AddPlayer refuses a 41st player, but

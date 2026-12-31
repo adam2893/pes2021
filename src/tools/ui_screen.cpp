@@ -6,6 +6,7 @@
 //     first match), career_list (the same with the first tab's list open),
 //     career_question (the question that "Skip Match" asks), load, save, save_again (the lists of saves),
 //     mail (the mailbox on the first day), negotiations (its six tiles), negotiation_sale, negotiation_bid (its lists "My Team" and "Other Teams"), negotiation_menu (a player's menu in the first), negotiation_policy, negotiation_refused, negotiation_role (its windows), offer_transfer, offer_renewal (the conditions of an offer), schedule, schedule_match (the season by day, on 1 August and on the first match day), fixtures (that round before it is played),
+//     promotion (clubs that change places between two divisions; --frame is the moment)
 //     calendar (the days from 27 to 29 August going by; --frame is the moment)
 //     categories, competitions (the lists of competitions), competitions_question, competitions_league (the second with its question),
 //     results (a round's matches), table, table_before (the league's table after the round and before it)
@@ -36,6 +37,7 @@
 #include "screens/career_menu_view.h"
 #include "screens/competition_pages.h"
 #include "screens/club_pages_view.h"
+#include "screens/promotion_view.h"
 #include "screens/dialog_view.h"
 #include "screens/emblems.h"
 #include "screens/lineup_type_view.h"
@@ -912,6 +914,17 @@ DrawList searching(Library& lib, const std::string& which, uint32_t frame, Scene
   return made;
 }
 
+// The clubs of the English leagues that changed places on 30 June 2021 of a captured career.
+DrawList promotion(Library& lib, uint32_t frame, SceneReport& report) {
+  const pes::screens::PromotionView view(lib, {{{9, {{104, "LEEDS W"}, {377, "BRIGHTON WB"}, {4194, "SHEFFIELD RB"}}}, {66, {{4071, "BOURNEMOUTH RB"}, {388, "NORWICH YG"}, {379, "CARDIFF B"}}}}}, 0);
+  DrawList made = moving_background(lib).draw(0, &report);
+  const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
+  add(header(lib).draw(kAtRest, &report));
+  add(view.draw(frame, &report));
+  if (view.over(frame)) add(footer(lib, {{kConfirmButton, "Confirm"}}, &report));
+  return made;
+}
+
 // The mailbox of the captured career on its first day: five of the six mails, all of them new, and the text of the first.
 DrawList mail_page(Library& lib, uint32_t frame, SceneReport& report) {
   std::vector<pes::screens::MailRow> rows{{"Training Regimes", "Assistant Coach"}, {"Scouting Activities", "Scout"}, {"Managing the Budget", "Executive Officer"},
@@ -1225,6 +1238,7 @@ int main(int argc, char** argv) {
     else if (a[0] == "load" || a[0] == "save" || a[0] == "save_again") made = saves(lib, a[0], frame, report);
     else if (a[0] == "results" || a[0] == "fixtures" || a[0] == "table" || a[0] == "table_before") made = round_page(lib, a[0], frame, report);
     else if (a[0].rfind("categories", 0) == 0 || a[0].rfind("competitions", 0) == 0) made = competitions_page(lib, a[0], frame, report);
+    else if (a[0] == "promotion") made = promotion(lib, frame, report);
     else if (a[0] == "mail") made = mail_page(lib, frame, report);
     else if (a[0] == "offer_transfer" || a[0] == "offer_renewal") made = offer(lib, a[0] == "offer_renewal", frame, report);
     else if (a[0].starts_with("plan_")) made = game_plan(lib, a[0], frame, report);

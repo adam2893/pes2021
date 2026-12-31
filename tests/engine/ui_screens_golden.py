@@ -30,7 +30,8 @@ import tempfile
 root = pathlib.Path(__file__).resolve().parents[2]
 private = pathlib.Path(os.environ.get('PES_PRIVATE', '/nonexistent'))
 study, career, club = private / 'ui-study-20261228/renderdoc/plain', private / 'ui3/cap', private / 'ui4/cap'
-if not os.environ.get('PES_DATA') or not study.is_dir() or not career.is_dir() or not club.is_dir():
+last_stage = private / 'ui6/cap'
+if not os.environ.get('PES_DATA') or not study.is_dir() or not career.is_dir() or not club.is_dir() or not last_stage.is_dir():
     print('ui_screens_golden: skipped (needs PES_DATA and the captures in PES_PRIVATE)')
     sys.exit(77)
 failed = 0
@@ -128,7 +129,8 @@ for screen, capture, frame, paired, quads, drawn, may in (
         ('plan_attack', 'c18294', 99, 333, 360, 338, r'/(enemy|player)_\d+/(enemy|player)Model$|/cursor_slice_4$|/selector/main/arrow_\d/'),
         ('plan_range', 'c20480', 65, 303, 324, 303, r'/(enemy|player)_\d+/(enemy|player)Model$|/slider/main/arrow_1/'),
         ('development', career / 'c28874', 40, 165, 418, 165, None),   # the panel alone; the ratings of the curves are the only whole numbers that give the captured lines
-        ('development_talks', 'c351707', 12, 255, 713, 262, r'/p_teamRole/(d_personality_|influence_|teamRole_value)|/p_player/|headline')):
+        ('development_talks', 'c351707', 12, 255, 713, 262, r'/p_teamRole/(d_personality_|influence_|teamRole_value)|/p_player/|headline'),
+        ('promotion', last_stage / 'c102939', 400, 221, 221, 221, None)):
     with tempfile.TemporaryDirectory() as tmp:
         ours = os.path.join(tmp, 'ours.jsonl')
         built = subprocess.run([sys.argv[1], screen, '--frame', str(frame), '--jsonl', ours], capture_output=True, text=True)

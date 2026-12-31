@@ -10,6 +10,7 @@
 #include "ml/award_view.h"
 #include "ml/awards.h"
 #include "ml/coaches.h"
+#include "letter_page.h"
 #include "ml/player_card.h"
 #include "screens/award_pages.h"
 #include "screens/emblems.h"
@@ -29,7 +30,7 @@ using Kind = ml::World::PlayerOfYear::Kind;
 // Texts of the game.
 constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029, kTitles = 39321602;
 constexpr uint32_t kManagerOfYear = 1639022, kTeamOfMonth = 1704500, kTeamOfMonthNamed = 1704558, kPlace = 1966360, kYear = 6750208, kYears = 1638891, kJanuary = 1638812;
-constexpr uint32_t kBestOfSeason = 42008669, kBestOfTournament = 42008671, kTopScorer = 1638574, kTopAssists = 1638573, kBestManager = 1639018;
+constexpr uint32_t kBestOfSeason = 42008669, kBestOfTournament = 42008671, kTopScorer = 1638574, kTopAssists = 1638573, kBestManager = 1639018, kSeasonEleven = 42008673, kElevenAnnounced = 18219278;
 uint32_t name_of(Kind k) {
   switch (k) {
     case Kind::Uefa: return 60948528;
@@ -118,6 +119,26 @@ class AwardListPage : public Page {
   NameListView view_;
 };
 
+class AnnouncedEleven : public HeadedPage {
+ public:
+  AnnouncedEleven(Pages& pages, BestElevenView view, ui::PageHead head, std::function<void(uint32_t)> done)
+      : HeadedPage(std::move(head)), pages_(pages), view_(std::move(view)), done_(std::move(done)) {}
+
+  void act(const MenuInput& in, uint32_t now) override {
+    if (!in.confirm) return;
+    const auto done = done_;   // closing ends this page
+    pages_.close(now);
+    done(now);
+  }
+  ui::DrawList draw(uint32_t now, bool) const override { return view_.draw(now); }
+  std::vector<ui::ButtonHint> hints() const override { return {{ui::kConfirmButton, pages_.text(kConfirm)}}; }
+
+ private:
+  Pages& pages_;
+  BestElevenView view_;
+  std::function<void(uint32_t)> done_;
+};
+
 }  // namespace
 
 void open_award_list(Pages& pages, const CareerSession& session, const CareerScreens& contents, uint32_t now) {
@@ -142,6 +163,13 @@ void open_titles(Pages& pages, const CareerSession& s, const CareerScreens& cont
 
 void open_season_eleven(Pages& pages, const CareerSession& session, const CareerScreens& contents, int regulation, ui::PageHead head, uint32_t title) {
   open_shown(pages, BestElevenView(pages.lib(), pages.text(title), eleven(session, contents, session.career.world.awards.at(regulation))), std::move(head));
+}
+
+void announce_season_eleven(Pages& pages, const CareerSession& s, const CareerScreens& contents, int regulation, std::function<void(uint32_t)> done) {
+  const std::string name = s.names.whole_competition(regulation);
+  pages.open(std::make_shared<AnnouncedEleven>(pages, BestElevenView(pages.lib(), pages.text(kSeasonEleven), eleven(s, contents, s.career.world.awards.at(regulation))),
+                                               screens::competition_head(pages.lib(), s.names.competition_picture(regulation), name), std::move(done)));
+  open_staff_note(pages, s, s.names.text(kElevenAnnounced, {name}));
 }
 
 }  // namespace pes::platform

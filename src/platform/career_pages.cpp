@@ -30,6 +30,7 @@
 #include "money_pages.h"
 #include "negotiation_pages.h"
 #include "round_pages.h"
+#include "season_pages.h"
 #include "save_pages.h"
 #include "schedule_page.h"
 #include "settings_page.h"
@@ -143,7 +144,7 @@ class CareerPage : public Page {
       return;
     }
     switch (t.entry) {
-      case CareerEntry::next:
+      case CareerEntry::next: case CareerEntry::next_season:
         ask_first(ml::GoingOn::day, [this](uint32_t then) { if (s_.career.world.deadline_hours) end_deadline_day(then); else go_on(then); }, now);
         return;
       case CareerEntry::skip_hour:
@@ -238,17 +239,33 @@ class CareerPage : public Page {
     // The round of his match is looked at as the day's step ends: the same call may go on into the next season, where its matches are gone.
     const auto match = ml::view::calendar_view(s_.career.world).match;
     std::optional<ml::view::RoundView> round;
+    std::optional<ml::view::SeasonTurn> turn;
+    int eleven = -1;
+    if (contents_.day().kind == menu::CareerDay::Kind::season_end && s_.career.world.manager_club != ml::view::kNoTeam)
+      turn = ml::view::season_turn(s_.career.world, s_.tables.competitions, s_.career.world.manager_club);
     const uint32_t from = s_.career.world.date;
     const ml::RunReport r = ml::career_next(s_.career, s_.tables, kFar, [&](const ml::RunEvent& e, const ml::World& w, const auto&) {
-      if (match && !round && e.stage == ml::RunStage::AfterDay) round = ml::view::round_view(w, match->match);
+      if (e.stage != ml::RunStage::AfterDay) return;
+      if (match && !round) round = ml::view::round_view(w, match->match);
+      if (e.step_from == from && eleven < 0) eleven = ml::view::season_eleven_due(w, w.manager_club, from);
     });
     if (r.steps) s_.unsaved = true;
+    const auto end_season = [this, r, from, turn](uint32_t then) {
+      if (!turn) { arrive(r, from, then); return; }
+      build(then);
+      open_season_turn(pages_, s_, contents_, *turn, [this, r, from](uint32_t after) { arrive(r, from, after); }, then);
+    };
+    const auto next = [this, eleven, end_season](uint32_t then) {
+      if (eleven < 0) { end_season(then); return; }
+      build(then);
+      announce_season_eleven(pages_, s_, contents_, eleven, end_season);
+    };
     if (round && round->over) {
       build(now);
-      open_round(pages_, s_, contents_, *round, [this, r, from](uint32_t then) { arrive(r, from, then); }, now);
+      open_round(pages_, s_, contents_, *round, next, now);
       return;
     }
-    arrive(r, from, now);
+    next(now);
   }
 
   // Before the menu comes back after a stop, the career is saved if it does so by itself. The original shows the icon while it writes; ours is written at

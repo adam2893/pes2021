@@ -15,4 +15,8 @@ inline bool any_award_shown(const World& w) {
 // Whether a competition is a league of one part, whose best player is the one of the season and not of the tournament.
 bool is_plain_league(const World& w, int regulation);
 
+// The league whose team of the season the original shows by itself after `day` (0x14130E080): the club's, when that day had a match of its last round and it is
+// over. A league divided late counts the rounds after the division, one with opening and closing halves each half. -1: nothing is shown.
+int season_eleven_due(const World& w, uint32_t club, uint32_t day);
+
 }  // namespace pes::ml::view

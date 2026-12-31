@@ -63,3 +63,10 @@
 0x140ccc5d0	reimplemented	behavioural	src/platform/player_screens.cpp development	capture 28874, ui_screens_golden
 0x140b58920	reimplemented	behavioural	src/platform/negotiation_screens.cpp	capture 351707, ui_screens_golden
 0x141508690	reimplemented	behavioural	src/game/ml/morale.cpp after_match_morale and after_match_loan	decompile; the part for players on loan has no capture
+0x1412ed3f0	reimplemented	behavioural	src/game/ml/season_turn_view.cpp division_exchange	season_run_test: 40 league turns of three seasons, each club plays where the page says
+0x140afe3f0	reimplemented	behavioural	src/game/ml/season_turn_view.cpp division_exchange	the same; capture 102939
+0x140afe780	reimplemented	behavioural	src/game/ml/season_turn_view.cpp division_exchange	the same; capture 102939
+0x140afec80	reimplemented	behavioural	src/screens/promotion_view.cpp	capture 102939, ui_screens_golden
+0x140b0e1b0	reimplemented	behavioural	src/platform/season_pages.cpp season_text	seen once in the lab without a change of league
+0x14130e080	reimplemented	behavioural	src/game/ml/award_view.cpp season_eleven_due	decompile
+0x140b1be50	reimplemented	behavioural	src/platform/award_pages.cpp announce_season_eleven	decompile

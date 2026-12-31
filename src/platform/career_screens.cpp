@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "ml/calendar.h"
 #include "ml/career_view.h"
 #include "ml/mailbox.h"
 
@@ -26,6 +27,7 @@ CareerScreens::CareerScreens(const CareerSession& session) : s_(session) {
   for (size_t i = 0; i + 16 <= b.size(); i += 16) colours_[uint32_t(b[i] | b[i + 1] << 8)] = {b[i + 4], b[i + 5], b[i + 6]};
 }
 
+std::string CareerScreens::month_name(int month, int year) const { return s_.names.text(kJanuary + uint32_t(month) - 1) + " " + std::to_string(year); }   // the order in other languages: UI-P13
 std::string CareerScreens::date(view::Day d) const { return d ? s_.names.text(kDate, {std::to_string(d.year), std::to_string(d.month), std::to_string(d.day)}) : ""; }
 
 std::string CareerScreens::club(uint32_t team) const { return team == kNoTeam ? "" : s_.names.team(team); }
@@ -52,7 +54,9 @@ pes::menu::CareerDay CareerScreens::day() const {
   const view::CalendarView c = view::calendar_view(world());
   const view::ManagerView m = view::manager_view(world());
   pes::menu::CareerDay d;
-  if (c.match) d.kind = pes::menu::CareerDay::Kind::match_day;
+  constexpr uint16_t kSeasonEnds = 25;   // an event of the calendar; it goes before a match (0x140C907F0)
+  if (pes::ml::calendar_has_event(world(), kSeasonEnds, world().date)) d.kind = pes::menu::CareerDay::Kind::season_end;
+  else if (c.match) d.kind = pes::menu::CareerDay::Kind::match_day;
   d.transfer_deadline = c.deadline_hours > 0;
   d.nation_only = m.club == kNoTeam && m.nation != kNoTeam;
   return d;
@@ -166,7 +170,7 @@ std::vector<pes::screens::ScheduleDay> CareerScreens::schedule(const std::vector
   for (const view::ScheduleDayView& x : season) {
     Day& d = out.emplace_back();
     d.day = x.day.day;
-    d.month = s_.names.text(kJanuary + uint32_t(x.day.month) - 1) + " " + std::to_string(x.day.year);   // the order in other languages: UI-P13
+    d.month = month_name(x.day.month, x.day.year);
     if (x.match) {
       d.kind = Day::Kind::match;
       d.icon = Day::Icon::competition;
@@ -232,7 +236,7 @@ pes::screens::CalendarContent CareerScreens::calendar(uint32_t from, uint32_t to
       d.icon = shown[size_t(at)].icon;
       d.competition = shown[size_t(at)].competition;
     }
-    d.title = shown[ring(at)].month;
+    d.title = month_name(v.day.month, v.day.year + (at >= n) - (at < 0));   // the days around the season's own are of the seasons beside it
     if (v.window) d.title += " / " + s_.names.text(kTransferWindow);
   }
   c.first = picture(first);

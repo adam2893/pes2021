@@ -56,11 +56,15 @@ void open_letter(Pages& pages, const screens::StaffReport& content, Read read) {
   pages.open(std::make_shared<DealLetter>(pages, content, std::move(read)));
 }
 
+void open_staff_note(Pages& pages, const CareerSession& s, const std::string& text, Read read) {
+  pages.open(std::make_shared<Explanation>(pages, ui::pad_text(text), ml::view::team_id(s.career.world.manager_club), std::move(read)));
+}
+
 void explain_once(Pages& pages, CareerSession& s, ml::Explained what, uint32_t now, Read read) {
   if (ml::was_explained(s.career.world, what)) { read(now); return; }
   ml::set_explained(s.career.world, what);
   s.unsaved = true;
-  pages.open(std::make_shared<Explanation>(pages, ui::pad_text(pages.text(ml::explanation_text(what))), ml::view::team_id(s.career.world.manager_club), std::move(read)));
+  open_staff_note(pages, s, pages.text(ml::explanation_text(what)), std::move(read));
 }
 
 }  // namespace pes::platform

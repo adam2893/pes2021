@@ -93,6 +93,8 @@ bool is_promoted(const World& w, const CompetitionTables& t, int league, uint32_
 
 // sub_1415718E0 on Competition_Team_GetLeagueRegulation(team, mode 0): the team's first league regulation is 19 or 80 (false without a team).
 bool league_regulation_19_or_80(const World& w, uint32_t team);
+// Team_IsParentPairInLeague19or80 (0x1415719D0): a reserve side in league 19 or 80 whose parent club plays in one of them too.
+bool reserve_pair(const World& w, uint32_t team);
 // Player_YoungOrRegulatedLeague (sub_1415717F0): age <= 24, or the team slot's league regulation is 19 or 80, or (on loan) the loan club's.
 bool player_young_or_regulated(const World& w, uint32_t player);
 

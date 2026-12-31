@@ -214,6 +214,11 @@ bool league_regulation_19_or_80(const World& w, uint32_t team) {
   return r == 19 || r == 80;
 }
 
+bool reserve_pair(const World& w, uint32_t team) {
+  const Team* t = w.team_of(team);
+  return t && t->parent != pes::competition::kInvalidTeamHandle && league_regulation_19_or_80(w, team) && league_regulation_19_or_80(w, t->parent);
+}
+
 bool player_young_or_regulated(const World& w, uint32_t player) {
   const Player& pl = w.players[player];
   if ((pl.age & 0xFF) <= 24) return true;

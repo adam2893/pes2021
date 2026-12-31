@@ -30,6 +30,25 @@ The typed career never saves by itself, also when Auto-save is switched on in th
 
 Reading the game's files takes some seconds. Then type `help` at any time for the list of commands.
 
+## The same with the original's menus
+
+`--menu` in place of `--career` opens the window with the original's screens, built from your own game files. Both programs read and write the same saves.
+
+| Keyboard | Controller | What it does |
+|---|---|---|
+| arrows | cross, left stick | go through a page |
+| Enter, X, Space | A | confirm |
+| Escape, D | B | return |
+| A | X | the button named at the foot, such as "Sort" |
+| W | Y | the mailbox in the career's menu, else what the foot says |
+| Q, E | LB, RB | turn pages |
+| Z, C | LT, RT | turn lists |
+| B | View | Help, where the foot names it |
+| comma, full stop | right stick to the left and right | the other formation in the game plan |
+| R | right stick pressed | automatic line-up in the game plan |
+
+A choice that this program does not have yet is answered in the title of the window.
+
 ## A first career
 
 ```
@@ -168,6 +187,7 @@ hour pass without doing anything, `next` ends the day.
 | Command | What it shows |
 |---|---|
 | `status` | date, club, money, next match |
+| `settings [setting=value ...]` | the general settings of the career; with some of `transfers`, `negotiation`, `budget`, `salaries`, `level`, `minutes`, `stops` it changes them. Transfers in the first window and the currency are fixed when the career begins |
 | `squad [club]` | the players of your club or another one |
 | `tactics [club]` | the coach's three sets of three formations with their settings, and the six set-piece takers. Settings and roles are numbers here; the pages of the game plan name them |
 | `plan [change] [tactics=1..3] [formation=1..3]` | your game plan: the eleven, the bench, the support settings; with one change of it (`plan help` names them: swap, list, place, fluid, style, instruct, switch, slider, captain, taker, join, choose, support, auto, copy, store, load, default). The same rules as the pages. The tactics do not change a match yet; the eleven and the bench do |
@@ -295,7 +315,7 @@ does not know, or something the original's menus would not offer. `not possible 
 Known faults in careers whose matches are simulated (none you play here): the players miss the training progress a match gives, and an injured player can start. What your players do in
 a match does not raise abilities yet.
 
-Followers won or lost by results, releasing a player, the emergency list, squad numbers and line-ups by hand, a match you play yourself, and the menus.
+Followers won or lost by results, the emergency list, the squad of a national team, and a match you play yourself.
 
 Your matches are decided by a stand-in with the line-up the game picks: the rules the original has for matches between two computer clubs, without tactics,
 substitutions, set-piece takers, weather, referees, cards and injuries, and without the minutes of the goals.

@@ -125,7 +125,7 @@ void MenuButtons::take(const SDL_Event& e) {
 MenuInput MenuButtons::next(uint64_t now_ms) {
   ui::DirectionRepeat::Buttons held;
   for (size_t i = 0; i < held.size(); ++i) held[i] = keys_.held[i] || cross_.held[i] || stick_.held[i] || pressed_[i];   // a short tap counts too
-  MenuInput in{repeat_.step(now_ms, held, pressed_), std::exchange(confirm_, false), std::exchange(back_, false), std::exchange(y_, false), std::exchange(turn_, 0), std::exchange(trigger_, 0), std::exchange(x_, false), std::exchange(typed_, {}), std::exchange(erase_, false), confirming_[0] || confirming_[1], lean_, std::exchange(flick_, 0), std::exchange(stick_pressed_, false), std::exchange(help_, false)};
+  MenuInput in{repeat_.step(now_ms, held, pressed_), std::exchange(confirm_, false), std::exchange(back_, false), std::exchange(y_, false), std::exchange(turn_, 0), std::exchange(trigger_, 0), std::exchange(x_, false), std::exchange(typed_, {}), std::exchange(erase_, false), confirming_[0] || confirming_[1], lean_, std::exchange(flick_, 0), std::exchange(stick_pressed_, false), std::exchange(help_, false), held};
   pressed_ = {};
   return in;
 }

@@ -205,3 +205,6 @@
 0x14157c680	Awards_OfRegulation	probable	no	the table of awards a regulation holds; decompile (stage UI-6)
 0x1412f7180	StaffReport_PostDeadlineLines	probable	no	sends the event behind the staff's report on two kinds of day; read in part; decompile (stage UI-6)
 0x140c907f0	CareerMenu_BuildAdvanceEntries	probable	no	entries of "Advance Time" by the day: the season's last day first, then a match, then an ordinary day; decompile (stage UI-6)
+0x140b5dc80	NegotiationPage_FillSeasonFigures	probable	no	season figures on a player's page in the negotiations: of a player in the manager's squad the sums kept with his row of the squad statistics, of any other the sums of 0x140B4EDD0; rating = sum / 10 / rated matches (decompile) (stage UI-6)
+0x140b4edd0	Player_SumSeasonMatches	probable	no	(out: matches, goals, assists, rated matches, sum of ratings; player): goes through the 13,000 match records for his team's matches between the first and the last day of its season, without the regulations of Finance_BonusExclusionB, and adds up his entries (decompile) (stage UI-6)
+0x140ac5fc0	PlayerList_CreateForNumbers	probable	no	CreateObjectMLUniformSelClub: the common player list in kind 45, opened by "Player Info" of the page Edit Player Number (decompile, table of page names) (stage UI-6)

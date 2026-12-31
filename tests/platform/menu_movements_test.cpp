@@ -11,6 +11,7 @@
 #include "engine/vfs/vfs.h"
 #include "platform/menu_pages.h"
 #include "screens/career_menu_view.h"
+#include "screens/schedule_view.h"
 
 namespace {
 
@@ -94,6 +95,42 @@ MenuInput key(char k) {
   return in;
 }
 
+// The schedule of a season from 1 July to 30 June, as the original's went on 1 January 2027 (FINDINGS "the schedule moves").
+void schedule(ui::Library& lib) {
+  std::vector<screens::ScheduleDay> days;
+  for (const int length : {31, 31, 30, 31, 30, 31, 31, 28, 31, 30, 31, 30}) for (int d = 1; d <= length; ++d) days.push_back({.day = d});
+  constexpr size_t may_31 = 334, april_1 = 274, march_1 = 243, june_30 = 364;
+  screens::ScheduleView view(lib, days, may_31);
+  const auto month = [&](bool later, size_t should) { view.month(later); check("schedule, month", uint32_t(should), int(view.focus()), int(should)); };
+  month(false, may_31 - 30);   // 1 May
+  month(false, april_1);
+  month(false, march_1);
+  month(true, april_1);
+  for (const size_t at : {may_31 - 30, june_30 - 29, june_30, june_30}) month(true, at);
+  view.hold(true, false, 0);
+  month(false, may_31 - 2);    // from 29 June to 29 May
+  for (const uint32_t now : {100, 200}) view.hold(false, false, now), view.hold(false, true, now);
+  month(true, 0);              // from 31 May round to 1 July
+  month(false, 0);
+
+  // Held: at once, after 18 pictures, then every second one; the small rows are a third of a row late in the picture of a step and in place in the next.
+  view.hold(false, false, 300);
+  const auto row = [&](uint32_t now) {
+    float y = 0;
+    for (const ui::Draw& d : view.draw(now)) if (d.node.find("listItem_8") != d.node.npos && !d.vertices.empty()) y = std::max(y, d.vertices.front().y);
+    return int(std::lround(y));
+  };
+  const int rest = row(300);
+  int days_on = 0;
+  for (uint32_t i = 0; i < 40; ++i) {
+    const bool stepped = view.hold(false, true, 301 + i);
+    check("schedule, held", i, stepped, i == 0 || (i >= 18 && i % 2 == 0));
+    days_on += stepped;
+    check("schedule, rows", i, row(301 + i) - rest, stepped ? 15 : 0);
+  }
+  check("schedule, days", 40, int(view.focus()), days_on);
+}
+
 }  // namespace
 
 int main() try {
@@ -144,6 +181,7 @@ int main() try {
   check("entry taken, buttons", 8, look(pages, now + 8).buttons, 127);
   check("entry taken, buttons", 10, look(pages, now + 10).footer, 0);
 
+  schedule(lib);
   std::printf("menu movements: %d failures\n", fails);
   return fails != 0;
 } catch (const std::exception& e) {

@@ -993,6 +993,17 @@ DrawList walk(const char* data, const std::string& saves, const std::string& key
       now -= kKey;
       continue;
     }
+    if (k.starts_with("film:")) {   // "film:prefix:count": so many pictures without a key, the draws of each in prefix_<n>
+      const size_t at = k.rfind(':');
+      for (uint32_t n = 0; n < uint32_t(std::stoul(k.substr(at + 1))); ++n) {
+        const uint32_t shown = now - kKey + n;
+        if (!app.act({}, shown)) throw std::runtime_error("the program has ended in the film");
+        std::ofstream out(k.substr(5, at - 5) + "_" + std::to_string(n));
+        write_draws(out, app.draw(shown), 0);
+      }
+      now += uint32_t(std::stoul(k.substr(at + 1))) - kKey;
+      continue;
+    }
     pes::platform::MenuInput in;
     if (k == "take") in.confirm = true;
     else if (k == "hold") in.confirm = held = true;
@@ -1010,6 +1021,7 @@ DrawList walk(const char* data, const std::string& saves, const std::string& key
     else if (k.starts_with("type:")) in.typed = k.substr(5);
     else if (k != "wait") in.step = Step{k == "up" ? Direction::up : k == "down" ? Direction::down : k == "left" ? Direction::left : k == "right" ? Direction::right : throw std::runtime_error("no such key: " + k), true};
     in.held = held;
+    if (in.step) in.down[size_t(in.step->direction)] = true;
     if (!app.act(in, now)) throw std::runtime_error("the program has ended at: " + k);
   }
   std::printf("%s\n", app.title().c_str());

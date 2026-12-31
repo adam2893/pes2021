@@ -79,6 +79,9 @@ class Pages {
   // close_to.
   void choose(screens::ListDialog d, std::function<void(size_t row, uint32_t now)> taken, uint32_t now);
 
+  // The folder at the bottom right of whatever is shown, while a file is written: from one picture until another, and a little longer.
+  void writes(uint32_t from, uint32_t until);
+
   // Not a message of the original: it stands outside its picture, in the window's title (placeholder PH-6).
   void notice(std::string text);
   void missing(const std::string& what) { notice("\"" + what + "\" is not available in this program yet"); }
@@ -110,6 +113,7 @@ class Pages {
     uint32_t sheet_goes = 0, page_goes = 0, page_gone = 0, page_comes = 0, window_at = 0, footer_at = 0, taken_from = 0, end = 0;
   };
 
+  ui::DrawList draw_pages(uint32_t now) const;
   static size_t lowest(const Stack& s);        // the page that the topmost one lies over, or itself
   Layers layers(const Stack& s, uint32_t now) const;
   void change(Layers from, const Stack& before, bool confirmed, uint32_t now);
@@ -121,6 +125,8 @@ class Pages {
   ui::Scene header_;
   Stack stack_;
   std::optional<Change> change_;
+  std::optional<ui::Scene> folder_;
+  uint32_t writes_from_ = 0, writes_until_ = 0;
   std::string notice_;
   bool over_ = false;
 };

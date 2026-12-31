@@ -57,6 +57,29 @@ class EmptyPage : public Page {
   Behind behind() const override { return Behind::moving; }
 };
 
+// Before the menu comes back after a stop: nothing but the folder, while a career that does so by itself is saved. The original's times, as filmed on
+// 1 January 2027 (FINDINGS "a career is saved"); ours is written at once.
+class SavesItselfPage : public EmptyPage {
+ public:
+  SavesItselfPage(Pages& pages, std::function<void(uint32_t)> then) : pages_(pages), then_(std::move(then)) {}
+  void act(const MenuInput&, uint32_t now) override {
+    if (now < comes_ + kStays) return;
+    const auto then = then_;   // closing ends this page
+    pages_.close(now);
+    then(now);
+  }
+  void arrives(uint32_t at) override {
+    comes_ = at;
+    pages_.writes(at, at + kWrites);
+  }
+
+ private:
+  static constexpr uint32_t kStays = 17, kWrites = 41;
+  Pages& pages_;
+  std::function<void(uint32_t)> then_;
+  uint32_t comes_ = 0;
+};
+
 class CareerPage : public Page {
  public:
   CareerPage(Pages& pages, CareerSession& session, uint32_t now) : pages_(pages), s_(session), contents_(session) { build(now); }
@@ -73,12 +96,7 @@ class CareerPage : public Page {
     if (menu_->entry() && !pages_.seen(*this)) view_->back(now);   // who comes back from a page finds the list closed, as in the original
   }
   ui::DrawList draw(uint32_t now, bool covered) const override {
-    ui::DrawList out = view_->draw(now, nullptr, covered);
-    if (saved_ && now - saved_at_ < kIconStays) {
-      ui::DrawList icon = saved_->draw(now - saved_at_);
-      out.insert(out.end(), std::make_move_iterator(icon.begin()), std::make_move_iterator(icon.end()));
-    }
-    return out;
+    return view_->draw(now, nullptr, covered);
   }
   std::vector<ui::ButtonHint> hints() const override { return view_->hints(); }
   std::pair<std::vector<ui::ButtonHint>, float> footer(uint32_t now) const override { return view_->footer(now); }
@@ -88,7 +106,12 @@ class CareerPage : public Page {
   // Shows the scenes of this stop one by one. A plain question in the place of the original's film and conversation (placeholder PH-7).
   void scenes(uint32_t now) {
     const int id = ml::career_scene(s_.career, s_.tables);
-    if (id < 0) { build(now); save_itself(now); explain(now); return; }
+    if (id < 0) {
+      build(now);
+      if (std::exchange(arrived_, false) && s_.save_itself()) pages_.open(std::make_shared<SavesItselfPage>(pages_, [this](uint32_t then) { explain(then); }));
+      else explain(now);
+      return;
+    }
     const ml::World& w = s_.career.world;
     const auto lines = ml::scene_lines(w, s_.tables, id, w.scenes[size_t(id)]);
     const auto said = [&](std::initializer_list<int> which) {
@@ -268,16 +291,6 @@ class CareerPage : public Page {
     next(now);
   }
 
-  // Before the menu comes back after a stop, the career is saved if it does so by itself. The original shows the icon while it writes; ours is written at
-  // once, so the icon stays for a second.
-  void save_itself(uint32_t now) {
-    if (!std::exchange(arrived_, false) || !s_.save_itself()) return;
-    pages_.lib().open("common/menu/system/cmnPartsHud.bin");
-    saved_.emplace(pages_.lib(), "cmnBgAutoSave");
-    saved_->part("main").label = "bgAutoSave_show";
-    saved_at_ = now;
-  }
-
   // Common/AutoSave: to switch it on is to save the career, in the place it goes on using.
   void ask_auto_save(uint32_t now) {
     pages_.open(std::make_shared<EmptyPage>());
@@ -317,9 +330,6 @@ class CareerPage : public Page {
   CareerScreens contents_;
   size_t depth_ = 0;   // of this page, when an entry was taken
   bool arrived_ = false;   // at a stop whose scenes are not all shown yet
-  static constexpr uint32_t kIconStays = 60;
-  std::optional<ui::Scene> saved_;   // the icon of a career that saves itself
-  uint32_t saved_at_ = 0;
   std::optional<menu::CareerMenu> menu_;
   std::optional<screens::CareerMenuView> view_;
 };

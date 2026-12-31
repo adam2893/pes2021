@@ -23,6 +23,8 @@
 
 namespace {
 
+constexpr size_t kSaving = 240;   // pictures until the two windows of a save have gone
+
 struct Player : ButtonPlayer {
   // The schedule, from the career's page and back to it: nothing is typed for it, so it must not change the career.
   void look_at_schedule() {
@@ -65,6 +67,7 @@ struct Player : ButtonPlayer {
     press({Key::right, Key::take});
     if (on) {
       press({Key::take, Key::take, Key::right, Key::take});   // the notice, the place last used, and written over
+      wait(kSaving);
       typed << "save 2\n";
     }
     if (app.depth() != kCareer || career().world.auto_save != on) throw std::runtime_error("Auto-save was not switched, depth " + std::to_string(app.depth()));
@@ -369,7 +372,9 @@ int main(int argc, char** argv) {
   bool kept = false;
   while (day(p) < last) {
     if (!kept && matches > 0) {   // once, after the first match: into the second place, out of the career and in again
-      p.press({right, right, right, right, right, take, take, down, take, back, right, take});
+      p.press({right, right, right, right, right, take, take, down, take});
+      p.wait(kSaving);
+      p.press({back, right, take});
       p.typed << "save 2\n";
       if (p.app.depth() != 1) { std::printf("the career was not left\n"); return 1; }
       p.press({take, down, down, take, take});   // Master League has the focus still; the list stands on the place last used

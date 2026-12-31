@@ -26,6 +26,7 @@ struct MenuInput {
   int flick = 0;                                             // the right stick to the left (-1) or right (1); comma and full stop on the keyboard
   bool stick_pressed = false;                                // the right stick pushed in; R on the keyboard
   bool help = false;                                         // the small button left of the middle; B on the keyboard
+  ui::DirectionRepeat::Buttons down{};                       // the directions held now: for the pages that repeat in a time of their own
 };
 
 struct MenuWindow {

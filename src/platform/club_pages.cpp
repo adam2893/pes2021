@@ -19,6 +19,7 @@
 #include "screens/club_pages_view.h"
 #include "screens/competition_pages.h"
 #include "screens/emblems.h"
+#include "squad_page.h"
 
 namespace pes::platform {
 namespace {
@@ -36,7 +37,7 @@ constexpr uint32_t kNationalTeam = 1704187, kReleased = 1704619, kRetires = 3997
 class ShirtNumbersPage : public Page {
  public:
   ShirtNumbersPage(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t now)
-      : pages_(pages), s_(session), head_(club_head(pages, session, contents)), view_(pages.lib(), holders(), now) {}
+      : pages_(pages), s_(session), contents_(contents), head_(club_head(pages, session, contents)), view_(pages.lib(), holders(), now) {}
 
   void act(const MenuInput& in, uint32_t now) override {
     if (in.step) { view_.move(*in.step, now); return; }
@@ -46,7 +47,10 @@ class ShirtNumbersPage : public Page {
       else pages_.close(now);
       return;
     }
-    if (in.x) { if (players_.contains(view_.number())) pages_.missing(pages_.text(kPlayerInfo)); return; }
+    if (in.x) {
+      if (const auto p = players_.find(view_.number()); p != players_.end()) open_number_player(pages_, s_, contents_, p->second, now);
+      return;
+    }
     if (!in.confirm || !view_.can_confirm()) return;
     if (!view_.picked()) { view_.pick(view_.number(), now); return; }
     exchange(view_.picked(), view_.number(), now);
@@ -88,6 +92,7 @@ class ShirtNumbersPage : public Page {
 
   Pages& pages_;
   CareerSession& s_;
+  const CareerScreens& contents_;
   std::map<uint16_t, uint32_t> players_;   // who has a number
   ui::Scene head_;
   screens::ShirtNumbersView view_;

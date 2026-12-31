@@ -40,6 +40,7 @@ struct ButtonPlayer {
       else if (k == Key::page) in.turn = 1;
       else if (k == Key::help) in.help = true;
       else in.step = pes::ui::Step{k == Key::down ? Direction::down : k == Key::up ? Direction::up : k == Key::right ? Direction::right : Direction::left, true};
+      if (in.step) in.down[size_t(in.step->direction)] = true;
       const uint32_t told = explained();
       if (!app.act(in, now)) throw std::runtime_error("the program has ended");
       no_fault();
@@ -50,6 +51,10 @@ struct ButtonPlayer {
     }
   }
   void press(Key key, size_t times) { while (times--) press({key}); }
+  void wait(size_t pictures) {   // for what goes on by itself
+    while (pictures--) if (!app.act({}, now++)) throw std::runtime_error("the program has ended");
+    no_fault();
+  }
   void type(const std::string& text) {   // into a page that takes letters
     MenuInput in;
     in.typed = text;

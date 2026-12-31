@@ -44,8 +44,9 @@ CompetitionTitlesView::CompetitionTitlesView(ui::Library& lib, const std::array<
 
 BestElevenView::BestElevenView(ui::Library& lib, std::string title, const Eleven& eleven) : scene_(with(lib, "general/bestEleven"), "bestEleven") {
   ui::headline(scene_, kWindow + "/headline", std::move(title), kWide, true);
+  constexpr std::array<int, 11> kPlace{0, 3, 1, 2, 4, 6, 5, 8, 7, 9, 10};   // the part of the layout for each (0x1434ADDB0)
   for (size_t i = 0; i < eleven.size(); ++i) {
-    const std::string c = kPage + "/choice_" + std::to_string(i);
+    const std::string c = kPage + "/choice_" + std::to_string(kPlace[i]);
     winner(lib, scene_, c + "/emblem", c + "/text_0", c + "/text_1", eleven[i]);
   }
 }

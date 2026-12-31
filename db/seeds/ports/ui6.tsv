@@ -70,3 +70,4 @@
 0x140b0e1b0	reimplemented	behavioural	src/platform/season_pages.cpp season_text	seen once in the lab without a change of league
 0x14130e080	reimplemented	behavioural	src/game/ml/award_view.cpp season_eleven_due	decompile
 0x140b1be50	reimplemented	behavioural	src/platform/award_pages.cpp announce_season_eleven	decompile
+0x140b4edd0	reimplemented	behavioural	src/game/ml/negotiation_view.cpp season_figures	decompile; test career_view (goals of 40 clubs never above those of their matches)

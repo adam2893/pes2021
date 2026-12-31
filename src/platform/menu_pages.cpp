@@ -196,7 +196,26 @@ ui::DrawList Pages::background(const ui::Scene& backdrop, uint32_t now) const {
   return s.draw(now);
 }
 
+void Pages::writes(uint32_t from, uint32_t until) {
+  lib_.open("common/menu/system/cmnPartsHud.bin");
+  folder_.emplace(lib_, "cmnBgAutoSave");
+  folder_->part("main").label = "bgAutoSave_show";
+  writes_from_ = from;
+  writes_until_ = until;
+}
+
 ui::DrawList Pages::draw(uint32_t now) const {
+  constexpr uint32_t kStays = 8, kGoes = 6;   // 0x140E84390, and the length of "bgAutoSave_hide"
+  ui::DrawList out = draw_pages(now);
+  if (!folder_ || now < writes_from_ || now >= writes_until_ + kStays + kGoes) return out;
+  ui::Scene folder = *folder_;
+  if (now >= writes_until_ + kStays) folder.play("bgAutoSave_show", "bgAutoSave_hide", writes_until_ + kStays - writes_from_);
+  ui::DrawList icon = folder.draw(now - writes_from_);
+  out.insert(out.end(), std::make_move_iterator(icon.begin()), std::make_move_iterator(icon.end()));
+  return out;
+}
+
+ui::DrawList Pages::draw_pages(uint32_t now) const {
   ui::DrawList out;
   if (stack_.empty()) return out;
   const auto add = [&](ui::DrawList d) { out.insert(out.end(), std::make_move_iterator(d.begin()), std::make_move_iterator(d.end())); };

@@ -41,16 +41,21 @@ class ScheduleView {
  public:
   ScheduleView(ui::Library& lib, std::vector<ScheduleDay> days, size_t focus);
 
-  bool move(ui::Step step);               // up and down by days; false: nothing moved
+  // Both say false when nothing moved.
+  // To be told for every picture whether up and down are held: a day at once, and after 300 ms one more each time the rows have come to rest.
+  bool hold(bool earlier, bool later, uint32_t now);
+  bool month(bool later);                 // to the same day of the month before or after, in the first and the last month to the season's end
   size_t focus() const { return focus_; }
   void opponent(const std::optional<Opponent>& o);   // of the day in the focus; to be told after every move
   ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr) const { return scene_.draw(now, report); }
 
  private:
   void show();
+  bool to(size_t day);
   ui::Library& lib_;
   std::vector<ScheduleDay> days_;
   size_t focus_;
+  std::optional<uint32_t> held_, moved_;  // since when up or down is held, and the small rows glide
   ui::Scene scene_;
 };
 

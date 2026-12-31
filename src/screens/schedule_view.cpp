@@ -13,6 +13,7 @@ const std::string kWindow = "main/window", kList = kWindow + "/page/choice", kSi
 constexpr int kRows = 18, kFocusRow = 7;   // the first and the last row lie outside the window until the list moves
 constexpr float kWidth = 1134, kSideWidth = 558;
 constexpr float kSmallEmblem = 38, kFocusEmblem = 75, kOpponentEmblem = 200;
+constexpr uint32_t kHeld = 18, kGlide = 2;  // pictures: 300 ms, and the film of the rows
 constexpr int kLargeDate = 25;              // the font of the day in the enlarged row, and its size
 constexpr float kLargeDateScale = 0.79f;
 constexpr float kGripRoom = 747.07f;        // the grip of the scroll bar has its lowest place this far down
@@ -98,16 +99,35 @@ void ScheduleView::show() {
   scene_.part(kWindow + "/fakeScroll/scroll/scroll_pinch").move.second = down;
 }
 
-bool ScheduleView::move(ui::Step step) {
-  if (days_.empty()) return false;
-  using enum ui::Direction;
-  size_t to = focus_;
-  if (step.direction == up) to = focus_ ? focus_ - 1 : 0;
-  else if (step.direction == down) to = std::min(focus_ + 1, days_.size() - 1);
-  if (to == focus_) return false;
-  focus_ = to;
+bool ScheduleView::to(size_t day) {
+  if (day == focus_) return false;
+  focus_ = day;
   show();
   return true;
+}
+
+bool ScheduleView::hold(bool earlier, bool later, uint32_t now) {
+  if (!earlier && !later) { held_.reset(); return false; }
+  if (!held_) held_ = now;
+  else if (now - *held_ < kHeld) return false;
+  if (moved_ && now - *moved_ < kGlide) return false;
+  later = !earlier;
+  if (days_.empty() || !to(later ? std::min(focus_ + 1, days_.size() - 1) : focus_ ? focus_ - 1 : 0)) return false;
+  ui::Part& list = scene_.part(kList);
+  list.label = later ? "scroll_up" : "scroll_down";
+  list.since = now - 1;   // the picture of the press shows the film's second one already
+  moved_ = now;
+  return true;
+}
+
+bool ScheduleView::month(bool later) {
+  if (days_.empty()) return false;
+  const size_t first = focus_ - std::min(focus_, size_t(days_[focus_].day - 1));
+  if (!later) return to(first ? focus_ - size_t(days_[first - 1].day) : 0);
+  size_t last = focus_;
+  while (last + 1 < days_.size() && days_[last + 1].day != 1) ++last;
+  // By the length of the month in the focus, and the season is a ring: 31 May leads to its first day.
+  return to(last + 1 == days_.size() ? last : (focus_ + size_t(days_[last].day)) % days_.size());
 }
 
 void ScheduleView::opponent(const std::optional<Opponent>& o) {

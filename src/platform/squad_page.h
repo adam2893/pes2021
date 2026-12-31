@@ -16,6 +16,8 @@ namespace pes::platform {
 void open_squad_list(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t now);
 // "Squad List" of another team, to look at only. False, and nothing opens, for a team without players.
 bool open_team_list(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t team, uint32_t now);
+// "Player Info" of the page "Edit Player Number": that player alone, to look at only.
+void open_number_player(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t player, uint32_t now);
 // Neither list may be empty when it opens. `day_over`: see ActionCalls. `found`: who a scout or the search has found; it is asked again after something was done.
 void open_found_players(Pages& pages, CareerSession& session, const CareerScreens& contents, std::function<std::vector<uint32_t>()> found, bool by_scout, std::function<void(uint32_t now)> day_over, uint32_t now);
 void open_listed_players(Pages& pages, CareerSession& session, const CareerScreens& contents, std::function<void(uint32_t now)> day_over, uint32_t now);

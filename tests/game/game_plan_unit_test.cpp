@@ -97,7 +97,7 @@ static void formations() {
   CHECK(b.positions(2) == b.positions(0) && b.place(1, 1) == b.place(0, 1));   // not fluid: the same three times
   {
     TacticBlock x = b;
-    CHECK(ml::plan::exchange_places(x, 0, 1, 9) && x.position(0, 1) == b.position(0, 9) && x.place(2, 9) == b.place(0, 1));
+    CHECK(ml::plan::exchange_places(x, 0, 1, 9) && x.position(0, 1) == b.position(0, 9) && x.place(0, 9) == b.place(0, 1) && x.place(2, 9) == b.place(2, 9));
     CHECK(!ml::plan::exchange_places(x, 0, 0, 9) && !ml::plan::exchange_places(x, 0, 3, 11));
     x.set_fluid(true);
     CHECK(ml::plan::exchange_places(x, 1, 2, 3) && x.positions(0) != x.positions(1));
@@ -168,6 +168,21 @@ static void eleven() {
   CHECK(q.tactics.blocks[0].option(0) == 0 && q.tactics.blocks[0].option(2) == 16);
 }
 
+static void dragged() {
+  team::TacticBlock b;
+  team::apply_formation_preset(b, 0, 0);
+  std::array<int, 3> men{};
+  for (const uint8_t p : b.positions()) if (p) ++men[p < 4 ? 0 : p < 9 ? 1 : 2];
+  const uint8_t back = 1, middle = 5, front = 12;
+  CHECK(ml::plan::lines_allow(b, 0, back, 2) && ml::plan::lines_allow(b, 0, back, middle) == (men[0] > 2 && men[1] < 6));
+  while (men[2] > 1) {   // the last forward stays one
+    for (size_t s = 0; s < 11; ++s)
+      if (b.position(0, s) >= 9) { b.set_slot(0, s, 4, 20, 50); break; }
+    --men[2];
+  }
+  CHECK(!ml::plan::lines_allow(b, 0, front, middle) && ml::plan::lines_allow(b, 0, front, 9));
+}
+
 static void kept() {
   World w = make_world();
   const auto r = rating();
@@ -217,6 +232,7 @@ static void kept() {
 int main() {
   formations();
   eleven();
+  dragged();
   kept();
   std::printf("game_plan_unit: %d failures\n", fails);
   return fails ? 1 : 0;

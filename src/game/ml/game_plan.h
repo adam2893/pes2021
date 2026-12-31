@@ -24,8 +24,12 @@ Positions positions_at(const pes::team::TacticBlock& block, size_t formation, si
 // Moves a slot; false for the goalkeeper's, a place off the pitch's part for field players, or a position the place does not allow. In a block that is not
 // fluid the three formations stay the same.
 bool place_slot(pes::team::TacticBlock& block, size_t formation, size_t slot, uint8_t depth, uint8_t across, uint8_t position);
-// Two slots other than the goalkeeper's change their places and positions: one is dropped upon the other.
+// Two slots other than the goalkeeper's change their places and positions: one is dropped upon the other. In this formation alone, also in a block that is
+// not fluid: the original leaves the hidden two as they were (seen in the running game when "Fluid Formation" was switched on after it).
 bool exchange_places(pes::team::TacticBlock& block, size_t formation, size_t a, size_t b);
+
+// Whether a man may go from a position to another by the lines that are left: 2 to 5 defenders, 1 to 6 midfielders, 1 to 5 forwards.
+bool lines_allow(const pes::team::TacticBlock& block, size_t formation, uint8_t from, uint8_t to);
 
 // "4-2-3-1": the lines of the defenders, holding and other midfielders and forwards, without empty ones. whole: as the list has it, "4-5-1 ( 4-2-3-1 )".
 std::string formation_text(const pes::team::TacticBlock& block, size_t formation, bool whole = false);
@@ -83,5 +87,6 @@ void restore_default(const World& w, Team& plan, const Team& stored, const pes::
 namespace pes::ml {
 // Writes the plan into his club's record. False, and nothing changes, when it is not his club's, or not a plan of its squad.
 bool set_game_plan(World& w, const Team& plan);
+void set_simple_plan(World& w, bool simple);
 bool store_game_plan(World& w, size_t place, const Team& plan);   // into one of his three places
 }  // namespace pes::ml

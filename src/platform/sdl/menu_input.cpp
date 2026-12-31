@@ -1,5 +1,6 @@
 #include "menu_input.h"
 
+#include <algorithm>
 #include <cstdlib>
 #include <utility>
 
@@ -39,12 +40,15 @@ void MenuButtons::take(const SDL_Event& e) {
         case SDL_SCANCODE_RETURN:
         case SDL_SCANCODE_KP_ENTER:
         case SDL_SCANCODE_X:
-        case SDL_SCANCODE_SPACE: confirm_ |= down; break;
+        case SDL_SCANCODE_SPACE: confirm_ |= down; confirming_[0] = down; break;
         case SDL_SCANCODE_ESCAPE:
         case SDL_SCANCODE_D:
         case SDL_SCANCODE_BACKSPACE: back_ |= down; break;
         case SDL_SCANCODE_W: y_ |= down; break;
         case SDL_SCANCODE_A: x_ |= down; break;
+        case SDL_SCANCODE_COMMA: if (down) flick_ = -1; break;
+        case SDL_SCANCODE_PERIOD: if (down) flick_ = 1; break;
+        case SDL_SCANCODE_R: stick_pressed_ |= down; break;
         case SDL_SCANCODE_Q:
         case SDL_SCANCODE_PAGEUP: if (down) turn_ = -1; break;
         case SDL_SCANCODE_E:
@@ -66,10 +70,11 @@ void MenuButtons::take(const SDL_Event& e) {
         case SDL_GAMEPAD_BUTTON_DPAD_DOWN: press(cross_, Direction::down, down); break;
         case SDL_GAMEPAD_BUTTON_DPAD_LEFT: press(cross_, Direction::left, down); break;
         case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: press(cross_, Direction::right, down); break;
-        case SDL_GAMEPAD_BUTTON_SOUTH: confirm_ |= down; break;
+        case SDL_GAMEPAD_BUTTON_SOUTH: confirm_ |= down; confirming_[1] = down; break;
         case SDL_GAMEPAD_BUTTON_EAST: back_ |= down; break;
         case SDL_GAMEPAD_BUTTON_NORTH: y_ |= down; break;
         case SDL_GAMEPAD_BUTTON_WEST: x_ |= down; break;
+        case SDL_GAMEPAD_BUTTON_RIGHT_STICK: stick_pressed_ |= down; break;
         case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: if (down) turn_ = -1; break;
         case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: if (down) turn_ = 1; break;
         default: break;
@@ -84,8 +89,15 @@ void MenuButtons::take(const SDL_Event& e) {
         held = now;
         break;
       }
+      if (e.gaxis.axis == SDL_GAMEPAD_AXIS_RIGHTX) {
+        const int value = e.gaxis.value, to = std::abs(value) > (leant_ ? kStickOff : kStickOn) ? (value > 0 ? 1 : -1) : 0;
+        if (to && to != leant_) flick_ = to;
+        leant_ = to;
+        break;
+      }
       if (e.gaxis.axis != SDL_GAMEPAD_AXIS_LEFTX && e.gaxis.axis != SDL_GAMEPAD_AXIS_LEFTY) break;
       const bool level = e.gaxis.axis == SDL_GAMEPAD_AXIS_LEFTX;
+      lean_[level ? 0 : 1] = std::max(-1.0f, float(e.gaxis.value) / 32767);
       const Direction less = level ? Direction::left : Direction::up, more = level ? Direction::right : Direction::down;
       const auto beyond = [&](Direction d, int value) { return value > (stick_.held[size_t(d)] ? kStickOff : kStickOn); };
       press(stick_, less, beyond(less, -int(e.gaxis.value)));
@@ -99,8 +111,11 @@ void MenuButtons::take(const SDL_Event& e) {
       if (controller_ && SDL_GetGamepadID(controller_) == e.gdevice.which) SDL_CloseGamepad(std::exchange(controller_, nullptr));
       cross_ = stick_ = {};   // nothing stays pressed
       pulled_ = {};
+      lean_ = {};
+      leant_ = 0;
+      confirming_[1] = false;
       break;
-    case SDL_EVENT_WINDOW_FOCUS_LOST: keys_ = {}; break;   // the releases go to another window
+    case SDL_EVENT_WINDOW_FOCUS_LOST: keys_ = {}; confirming_[0] = false; break;   // the releases go to another window
     default: break;
   }
 }
@@ -108,7 +123,7 @@ void MenuButtons::take(const SDL_Event& e) {
 MenuInput MenuButtons::next(uint64_t now_ms) {
   ui::DirectionRepeat::Buttons held;
   for (size_t i = 0; i < held.size(); ++i) held[i] = keys_.held[i] || cross_.held[i] || stick_.held[i] || pressed_[i];   // a short tap counts too
-  MenuInput in{repeat_.step(now_ms, held, pressed_), std::exchange(confirm_, false), std::exchange(back_, false), std::exchange(y_, false), std::exchange(turn_, 0), std::exchange(trigger_, 0), std::exchange(x_, false), std::exchange(typed_, {}), std::exchange(erase_, false)};
+  MenuInput in{repeat_.step(now_ms, held, pressed_), std::exchange(confirm_, false), std::exchange(back_, false), std::exchange(y_, false), std::exchange(turn_, 0), std::exchange(trigger_, 0), std::exchange(x_, false), std::exchange(typed_, {}), std::exchange(erase_, false), confirming_[0] || confirming_[1], lean_, std::exchange(flick_, 0), std::exchange(stick_pressed_, false)};
   pressed_ = {};
   return in;
 }

@@ -154,6 +154,12 @@ uint32_t style_key_text(size_t key) {   // 0x140EA67B0
   return key < 22 ? kNames[key] : kDash;
 }
 
+bool playing_style_active(const pes::team::TrainingTables& t, int style, int position) {   // 0x1414C0460, the groups 0x141E53880, the table 0x1429791F0
+  static constexpr int kGroup[13] = {0, 1, 2, 2, 3, 4, 5, 5, 6, 8, 8, 7, 9};
+  static constexpr uint32_t kStyles[10] = {3145728, 790528, 229376, 30720, 15872, 3488, 3620, 1574, 480, 30};
+  const int key = style < 0 || size_t(style) >= t.style_keys.size() ? 0 : t.style_keys[size_t(style)];
+  return key <= 0 || (key < 22 && position >= 0 && position < 13 && (kStyles[kGroup[position]] >> key & 1));
+}
 uint32_t playing_style_text(const pes::team::TrainingTables& t, int style) {
   const int key = style < 0 || size_t(style) >= t.style_keys.size() ? 0 : t.style_keys[size_t(style)];
   return style_key_text(key < 0 ? 0 : size_t(key));

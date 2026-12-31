@@ -13,7 +13,7 @@ namespace {
 const std::string kPage = "main/fade/singleLocatorMain", kWindow = kPage + "/window", kHead = kWindow + "/headline";
 const std::string kPitchLeft = kWindow + "/locatorUpperPlateGameFieldLeft", kPitchMiddle = kWindow + "/locatorUpperPlateGameFieldCenter";
 const std::string kRight = kWindow + "/locatorUpperPlateMemberList", kBottom = kWindow + "/locatorBottomPlate";
-constexpr size_t kTiles = 5;
+const std::string kFormationName = kWindow + "/locatorUpperPlate";
 constexpr int kDark = 0, kWhite = 1;                   // colours of the texts' palette
 constexpr std::pair<float, float> kPitchHand{33.5f, -1}, kBenchHand{471, 17};   // the hand beside a man of the pitch and of the list, measured
 
@@ -31,6 +31,7 @@ GamePlanView::GamePlanView(ui::Library& lib, const Club& club, const std::string
   scene_.part(kPage).movie = "gmPlanMain";
   const auto boxes = scene_.boxes(20);                    // the page has come in from the right by then
   pitch_ = boxes.at(kPitchLeft), field_ = boxes.at(kPitchLeft + "_area"), keeper_ = boxes.at(kPitchLeft + "_areaGK"), window_ = boxes.at(kWindow), upper_ = boxes.at(kWindow + "/locatorUpperPlate");
+  middle_x_ = boxes.at(kPitchMiddle).x0 - pitch_.x0;
   const ui::Box emblem = boxes.at(kHead + "/emblem");
   scene_.part(kHead + "/emblem").file = team_emblem(lib, club.team, emblem.x1 - emblem.x0);
   scene_.part(kHead + "/teamHeadlineText").text = club.name;
@@ -40,10 +41,14 @@ GamePlanView::GamePlanView(ui::Library& lib, const Club& club, const std::string
   scene_.part(kWindow + "/titleHeadlineB").visible = false;
 }
 
-std::pair<float, float> GamePlanView::point(size_t slot, std::array<uint8_t, 2> place) const {   // 0x1408ED270
+std::pair<float, float> GamePlanView::point(size_t slot, Place place) const {   // 0x1408ED270
   if (slot == 0) return {keeper_.x0 - pitch_.x0, keeper_.y0 - pitch_.y0};
-  const float x = (float(place[1]) - 5) / 94, y = 1 - (float(place[0]) - 4) / 43;
+  const float x = (place[1] - 5) / 94, y = 1 - (place[0] - 4) / 43;
   return {field_.x0 - pitch_.x0 + x * (field_.x1 - field_.x0), field_.y0 - pitch_.y0 + y * (field_.y1 - field_.y0)};
+}
+
+GamePlanView::Place GamePlanView::moved(Place from, float right, float down) const {
+  return {std::clamp(from[0] - down * 43 / (field_.y1 - field_.y0), 4.0f, 47.0f), std::clamp(from[1] + right * 94 / (field_.x1 - field_.x0), 5.0f, 99.0f)};
 }
 
 void GamePlanView::show_man(const std::string& at, size_t i, const Man& m, bool on_pitch) {
@@ -58,7 +63,16 @@ void GamePlanView::show_man(const std::string& at, size_t i, const Man& m, bool 
   if (on_pitch) scene_.part(name + "/player/playerImage").file = m.picture;
   scene_.part(condition).visible = icons_ == Icons::condition;
   scene_.part(position).visible = icons_ == Icons::position;
-  if (icons_ == Icons::condition) return;
+  if (icons_ == Icons::condition) {
+    ui::Part& icon = scene_.part(condition + "/iconCondition");
+    if (on_pitch) icon.movie = "gmPlanPartsIconCondition", icon.label = "condition_" + std::to_string(m.condition);
+    else icon.picture = "cmnIconCondition-" + std::to_string(m.condition);
+    ui::Part& bar = scene_.part(condition + "/gauge_bar");
+    bar.tint = ui::Colour{0, 255, 191, 255};
+    bar.widen = float(m.stamina);
+    if (!on_pitch) scene_.part(condition + "/iconAbsence").visible = scene_.part(condition + "/cmnIconRatingUpdate").visible = false;
+    return;
+  }
   const std::string number = std::to_string(m.rating);
   if (on_pitch) {
     scene_.part(position).label = m.ability ? "setPlay" : "pitchFigure";
@@ -74,7 +88,16 @@ void GamePlanView::pitch(const Pitch& p) {
   const std::string &at = p.middle ? kPitchMiddle : kPitchLeft, figure = at + "/parts";
   middle_ = p.middle, places_ = p.places;
   scene_.part(at).movie = "gmPlanPitchFigure";
-  scene_.part(at).label = "multiFormationIcon_off";
+  scene_.part(at).label = p.fluid && p.fluid->stacked ? "multiFormationIcon_" + std::to_string(p.fluid->shown) : "multiFormationIcon_off";
+  ui::Part& name = scene_.part(kFormationName);
+  name.movie = p.fluid ? "gmPlanMainTacticsName" : "";
+  name.move = {pitch_.x0 - upper_.x0 + (p.middle ? middle_x_ : 0), pitch_.y0 - upper_.y0};
+  name.alpha = 1;
+  if (p.fluid) {
+    scene_.part(kFormationName + "/tactics").label = p.fluid->turns ? "changableFormation_on" : "changableFormation_off";
+    scene_.part(kFormationName + "/tactics/tacticsNameText").text = p.fluid->name;
+    scene_.part(kFormationName + "/tactics/indicator").label = p.fluid->turns ? "pageIcon_" + std::to_string(p.fluid->shown) : "pageIcon_none";
+  }
   scene_.part(figure + "/gmPlanTeamSpirit").visible = scene_.part(figure + "/gmPlanTeamSpiritValue").visible = false;
   for (int i = 0; i < 3; ++i) scene_.part(figure + "/gmPlanSquareCursor_" + std::to_string(i)).visible = false;
   scene_.part(figure + "/gmPlanPitchFormation/formation").text = p.formation;
@@ -95,15 +118,22 @@ void GamePlanView::bench(const std::vector<Man>& men) {
   for (size_t i = 0; i < kBench; ++i) show_man(kRight + "/player_" + std::to_string(i), i, i < men.size() ? men[i] : Man{}, false);
 }
 
-void GamePlanView::tiles(size_t focus, const std::string& words, uint32_t now) {
-  static constexpr const char* kPictures[kTiles] = {"gmPlanIcon_0_0", "gmPlanIcon_1", "gmPlanIcon_2", "gmPlanIcon_3", "gmPlanIcon_4"};
+void GamePlanView::tiles(size_t focus, const std::string& words, uint32_t now, std::optional<size_t> preset) {
+  tile_row({"gmPlanIcon_0_" + std::to_string(preset ? *preset + 1 : 0), "gmPlanIcon_1", "gmPlanIcon_2", "gmPlanIcon_3", "gmPlanIcon_4"}, focus, words, now, preset.has_value());
+}
+void GamePlanView::simple_tiles(size_t focus, const std::string& words, uint32_t now) { tile_row({"gmPlanIcon_1", "gmPlanIcon_5", "gmPlanIcon_7"}, focus, words, now, false); }
+
+void GamePlanView::tile_row(const std::vector<std::string>& pictures, size_t focus, const std::string& words, uint32_t now, bool presets) {
   const std::string page = kBottom + "/main/window/page";
   bottom("gmPlanMainChoiceIconMenu");
-  scene_.part(page).label = "setNumChoices_5";
-  for (size_t i = 0; i < kTiles; ++i) {
+  scene_.part(page).label = "setNumChoices_" + std::to_string(pictures.size());
+  for (size_t i = 0; i < pictures.size(); ++i) {
     const std::string tile = page + "/iconBtn_" + std::to_string(i);
-    scene_.part(tile + "/icon").label = kPictures[i];
-    scene_.part(tile + "/multiFormationIcon").label = "tacticsPlan_off";
+    scene_.part(tile + "/icon").label = pictures[i];
+    const bool turns = i == 0 && presets && focus == 0;
+    scene_.part(tile + "/multiFormationIcon").label = turns ? "tacticsPlan_on" : "tacticsPlan_off";
+    if (turns) for (const char* arrow : {"/multiFormationIcon/arrowUp", "/multiFormationIcon/arrowDown"}) ui::look(scene_, tile + arrow + "/flip/state/arrow", true, now);
+    scene_.part(tile + "/multiFormationIcon/arrowDown/flip").label = "flip_down";
     scene_.part(tile + "/cmnIconNewMiddle").visible = false;
     ui::look(scene_, tile, i == focus, now);
   }
@@ -153,7 +183,7 @@ void two_men(ui::Scene& s, const std::string& group, const GamePlanView::Judged&
     s.part(set + "/iconPosition_1").visible = s.part(set + "/cmnParamArrow").visible = m->new_position.has_value();
     if (m->new_position) {
       position_icon(s, set + "/iconPosition_1", *m->new_position);
-      s.part(set + "/cmnParamArrow/main").label = m->new_rating > m->rating ? "paramArrow_up" : m->new_rating < m->rating ? "paramArrow_down" : "paramArrow_keep";
+      s.part(set + "/cmnParamArrow/iconStatus").label = m->new_rating > m->rating ? "paramArrow_up" : m->new_rating < m->rating ? "paramArrow_down" : "paramArrow_keep";
     }
     s.part(set + "/overall_1").text = m->new_position ? std::to_string(m->new_rating) : "-";
     s.part(face + "/player/player").file = m->picture;
@@ -262,7 +292,7 @@ void GamePlanView::choosing(const Choosing& c, uint32_t now) {
   static constexpr const char* kHands[] = {"memberChange_NG", "memberChange_OK", "gmPlanPointer_0", "gmPlanPointer_1", "gmPlanPointer_2"};
   pointer.movie = "gmPlanPointer";
   const auto [px, py] = c.on_bench ? std::pair(kBenchHand.first, kBenchHand.second + 42 * float(c.at)) : point(c.at, places_[c.at]);
-  pointer.spot = {pitch_.x0 - window_.x0 + px + (c.on_bench ? 0 : kPitchHand.first), pitch_.y0 - window_.y0 + py + (c.on_bench ? 0 : kPitchHand.second), {}, 0};
+  pointer.spot = {pitch_.x0 - window_.x0 + (middle_ ? middle_x_ : 0) + px + (c.on_bench ? 0 : kPitchHand.first), pitch_.y0 - window_.y0 + py + (c.on_bench ? 0 : kPitchHand.second), {}, 0};
   s.part(hand + "/main/pointer").label = kHands[size_t(*c.hand)];
   s.part(hand + "/main").label = c.hint.empty() ? "padDescription_off" : "padDescription_on";
   s.part(hand + "/main/hold/decide_action").text = c.hint;
@@ -386,7 +416,12 @@ ui::Scene plan_details(ui::Library& lib, const PlanDetails& d) {
         s.part(at + "/abilityNumber_" + std::to_string(k)).visible = men[k] != nullptr;
         if (men[k]) ability_number(s, at + "/abilityNumber_" + std::to_string(k), men[k]->abilities.at(i).value, men[k]->abilities[i].good);
       }
-      s.part(at + "/loaderSwf").visible = s.part(at + "/changeNumber").visible = s.part(at + "/parenthesesLeft").visible = s.part(at + "/parenthesesRight").visible = false;
+      for (const char* p : {"/loaderSwf", "/changeNumber", "/parenthesesLeft", "/parenthesesRight"}) s.part(at + p).visible = d.right.has_value();
+      if (!d.right) continue;
+      const int more = std::stoi(d.right->abilities.at(i).value) - std::stoi(d.left.abilities.at(i).value);
+      s.part(at + "/loaderSwf").movie = "cmnParamArrowSmall";
+      s.part(at + "/loaderSwf/iconStatus").label = more > 0 ? "paramArrow_up" : more < 0 ? "paramArrow_down" : "paramArrow_keep";
+      s.part(at + "/changeNumber").text = std::to_string(std::abs(more));
     }
     return s;
   }

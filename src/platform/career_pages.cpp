@@ -9,6 +9,7 @@
 #include "club_pages.h"
 #include "competition_page.h"
 #include "deadline_page.h"
+#include "game_plan_pages.h"
 #include "mail_page.h"
 #include "ml/career_texts.h"
 #include "ml/career_view.h"
@@ -121,6 +122,7 @@ class CareerPage : public Page {
       case CareerEntry::messages: open_mailbox(pages_, s_, contents_, now); return;
       case CareerEntry::negotiations: open_negotiations(pages_, s_, contents_, [this, here = pages_.depth()](uint32_t then) { pages_.close_to(here, then); go_on(then); }, now); return;
       case CareerEntry::schedule: open_schedule(pages_, s_, contents_); return;
+      case CareerEntry::game_plan: open_game_plan(pages_, s_, contents_, now); return;
       case CareerEntry::squad_list: open_squad_list(pages_, s_, contents_, now); return;
       case CareerEntry::training: open_training_list(pages_, s_, contents_, false, now); explain_page(ml::Explained::training, now); return;
       case CareerEntry::youth_training: open_training_list(pages_, s_, contents_, true, now); return;

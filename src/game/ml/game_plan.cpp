@@ -102,8 +102,17 @@ bool exchange_places(TacticBlock& block, size_t formation, size_t a, size_t b) {
   const uint8_t position = block.position(formation, a);
   block.set_slot(formation, a, block.position(formation, b), block.place(formation, b)[0], block.place(formation, b)[1]);
   block.set_slot(formation, b, position, place[0], place[1]);
-  same_formations(block, formation);
   return true;
+}
+
+bool lines_allow(const TacticBlock& block, size_t formation, uint8_t from, uint8_t to) {   // 0x1408EE030
+  static constexpr int kFewest[3] = {2, 1, 1}, kMost[3] = {5, 6, 5};
+  const auto line = [](uint8_t p) { return p == kGoalkeeper || p >= kNoPosition ? -1 : p < 4 ? 0 : p < 9 ? 1 : 2; };
+  const int a = line(from), b = line(to);
+  if (a == b) return true;
+  std::array<int, 3> men{};
+  for (const uint8_t p : block.positions(formation)) if (line(p) >= 0) ++men[size_t(line(p))];
+  return (a < 0 || men[size_t(a)] > kFewest[a]) && (b < 0 || men[size_t(b)] < kMost[b]);
 }
 
 std::string formation_text(const TacticBlock& block, size_t formation, bool whole) {   // 0x14150F220, 0x1408E95B0
@@ -347,6 +356,8 @@ bool set_game_plan(World& w, const Team& plan) {
   club->captain = plan.captain;
   return true;
 }
+
+void set_simple_plan(World& w, bool simple) { w.simple_plan = simple; }
 
 bool store_game_plan(World& w, size_t place, const Team& plan) {
   if (place >= w.stored_plans.size()) return false;

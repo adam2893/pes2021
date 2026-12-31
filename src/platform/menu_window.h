@@ -1,6 +1,7 @@
 // A window with one live screen of the original's menus: what the user presses goes in, a list of triangles comes out. No type of a graphics
 // or input library: sdl/menu_window.cpp, or no_window.cpp in a build without SDL3.
 #pragma once
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <optional>
@@ -20,6 +21,10 @@ struct MenuInput {
   bool x = false;                                            // the left button; A on the keyboard
   std::string typed;                                         // UTF-8, while MenuWindow::types says so
   bool erase = false;                                        // the same: the last letter goes
+  bool held = false;                                         // the confirm button is down
+  std::array<float, 2> stick{};                              // the left stick to the right and down, each -1 to 1
+  int flick = 0;                                             // the right stick to the left (-1) or right (1); comma and full stop on the keyboard
+  bool stick_pressed = false;                                // the right stick pushed in; R on the keyboard
 };
 
 struct MenuWindow {

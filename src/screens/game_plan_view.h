@@ -26,12 +26,15 @@ class GamePlanView {
     std::optional<int> ability;          // of a role, in place of position and rating: its colour, 0 to 3
   };
   enum class Icons : uint8_t { position, condition };
+  using Place = std::array<float, 2>;                       // depth 0 to 47, across 0 to 104; not whole while a man is dragged
   struct Pitch {
     std::array<Man, 11> men;                                // an empty name: nobody
-    std::array<std::array<uint8_t, 2>, 11> places{};        // depth 0 to 47, across 0 to 104
+    std::array<Place, 11> places{};
     std::string formation;                                  // "4-2-3-1"
     std::optional<size_t> captain;
     bool middle = false;                                    // in the middle of the page, with nothing at its right
+    struct Fluid { std::string name; size_t shown = 0; bool turns = true, stacked = true; };   // which of three formations; whether another can be shown here
+    std::optional<Fluid> fluid;
   };
   struct Club { uint32_t team = 0; std::string name, manager; };
 
@@ -41,7 +44,9 @@ class GamePlanView {
   void pitch(const Pitch& p);
   void bench(const std::vector<Man>& men);                  // the first kBench are shown
   enum class Tile : uint8_t { tactics, team_sheet, players, support, data };
-  void tiles(size_t focus, const std::string& words, uint32_t now);
+  void tiles(size_t focus, const std::string& words, uint32_t now, std::optional<size_t> preset = {});   // preset: which one the first tile stands for, if there are several
+  // The three of "Simple Settings": the line-up, the tactics, back to the usual page.
+  void simple_tiles(size_t focus, const std::string& words, uint32_t now);
 
   // The seven instructions in words: style, build up, zone, positioning; style, containment area, pressure.
   void instructions(const std::array<std::string, 7>& words);
@@ -98,17 +103,20 @@ class GamePlanView {
 
   ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr) const;
   // Where the point of a place of the pitch lies, inside the pitch's own picture.
-  std::pair<float, float> point(size_t slot, std::array<uint8_t, 2> place) const;
+  std::pair<float, float> point(size_t slot, Place place) const;
+  Place moved(Place from, float right, float down) const;   // by so much of the picture, kept inside the field players' part of the pitch
 
  private:
   void show_man(const std::string& at, size_t i, const Man& m, bool on_pitch);
+  void tile_row(const std::vector<std::string>& pictures, size_t focus, const std::string& words, uint32_t now, bool presets);
 
   void bottom(const char* movie);                           // changes what stands below; the old parts are forgotten
 
   Icons icons_ = Icons::position;
   bool middle_ = false;                                     // where the pitch is
+  float middle_x_ = 0;                                      // how far to the right of the usual place
   std::optional<ui::Scene> choosing_;                       // its dark parts lie below the men, the frames and the hand above everything
-  std::array<std::array<uint8_t, 2>, 11> places_{};
+  std::array<Place, 11> places_{};
   ui::Library& lib_;
   uint32_t born_ = 0;                                       // the names' own clock begins with the page
   ui::Scene scene_;

@@ -957,10 +957,16 @@ DrawList walk(const char* data, const std::string& saves, const std::string& key
   pes::platform::MenuApp app({data, saves, "use", {}, 1});
   uint32_t now = 60;
   std::stringstream all(keys);
+  bool held = false;   // "hold" presses the confirm button and keeps it down, "let" lets it go
   for (std::string k; std::getline(all, k, ','); now += 60) {
     if (k[0] == '=') { std::ofstream out(k.substr(1)); write_draws(out, app.draw(now - 60 + frame), 0); now -= 60; continue; }
     pes::platform::MenuInput in;
     if (k == "take") in.confirm = true;
+    else if (k == "hold") in.confirm = held = true;
+    else if (k == "let") held = false;
+    else if (k == "rs") in.stick_pressed = true;
+    else if (k == "flick") in.flick = 1;
+    else if (k == "turnback") in.turn = -1;
     else if (k == "back") in.back = true;
     else if (k == "y") in.y = true;
     else if (k == "turn") in.turn = 1;
@@ -969,6 +975,7 @@ DrawList walk(const char* data, const std::string& saves, const std::string& key
     else if (k == "erase") in.erase = true;
     else if (k.starts_with("type:")) in.typed = k.substr(5);
     else if (k != "wait") in.step = Step{k == "up" ? Direction::up : k == "down" ? Direction::down : k == "left" ? Direction::left : k == "right" ? Direction::right : throw std::runtime_error("no such key: " + k), true};
+    in.held = held;
     if (!app.act(in, now)) throw std::runtime_error("the program has ended at: " + k);
   }
   std::printf("%s\n", app.title().c_str());
@@ -1025,7 +1032,8 @@ DrawList game_plan(Library& lib, const std::string& which, uint32_t frame, Scene
   const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
   std::vector<pes::ui::ButtonHint> hints{{pes::ui::kHelpButton, "Help"}, {kConfirmButton, words(0x6C0023)}, {kReturnButton, words(0x6C0029)},
                                           {pes::ui::kLeftTrigger, words(4063263), pes::ui::kRightTrigger}};
-  View view(lib, {kAnderlecht, "ANDERLECHT", "GUARDIOLA"}, which == "plan_main" ? "Game Plan" : which == "plan_tactics" ? "Preset Tactics" : which == "plan_attack" ? "Attacking Instructions" : which == "plan_range" ? "Attacking Instructions"
+  if (which == "plan_fluid" || which == "plan_presets") hints.push_back({pes::ui::kRightStick, words(4063264)}), hints.push_back({pes::ui::kRightStickPressed, words(3932273)});
+  View view(lib, {kAnderlecht, "ANDERLECHT", "GUARDIOLA"}, which == "plan_main" || which == "plan_presets" ? "Game Plan" : which == "plan_tactics" || which == "plan_fluid" ? "Preset Tactics" : which == "plan_attack" ? "Attacking Instructions" : which == "plan_range" ? "Attacking Instructions"
                                                               : which == "plan_defence" ? "Defensive Instructions" : which == "plan_advanced" ? "Advanced Instructions" : which == "plan_formation" ? "Formation Change" : which == "plan_sheet" || which == "plan_taken" || which == "plan_position" ? "Team Sheet/Edit Position" : which == "plan_save" ? "Save" : which == "plan_default" ? "Default" : "Support Settings", 0);
   const std::string face = pes::screens::player_picture(lib, 0);
   View::Pitch pitch{.men = {{{"VAN CROMBRUGGE", face, 0, 78}, {"V. KOMPANY", face, 1, 79}, {"M. KANA", face, 1, 71}, {"M. MURILLO", face, 3, 73}, {"E. COBBAUT", face, 2, 74}, {"A. LOKONGA", face, 4, 74},
@@ -1034,10 +1042,12 @@ DrawList game_plan(Library& lib, const std::string& which, uint32_t frame, Scene
   using Kind = View::Row::Kind;
   const bool pictured = which == "plan_attack" || which == "plan_range" || which == "plan_defence";
   pitch.middle = which == "plan_formation";
+  if (which == "plan_condition") view.icons(View::Icons::condition);
+  if (which == "plan_fluid") pitch.fluid = View::Pitch::Fluid{words(1114133), 0};
   if (!pictured) view.pitch(pitch);
   if (pictured) hints.pop_back();
-  if (which == "plan_tactics" || which == "plan_advanced") view.instructions({"Possession Game", "Short Pass", "Center", "Flexible", "All-out Defense", "Wide", "Aggressive"});
-  if (which == "plan_tactics") view.rows({{"Formation Change", ""}, {"Attacking Instructions", ""}, {"Defensive Instructions", ""}, {"Advanced Instructions", ""}, {"Fluid Formation", "Off", Kind::choice}}, {}, 0);
+  if (which == "plan_tactics" || which == "plan_fluid" || which == "plan_presets" || which == "plan_advanced") view.instructions({"Possession Game", "Short Pass", "Center", "Flexible", "All-out Defense", "Wide", "Aggressive"});
+  if (which == "plan_tactics" || which == "plan_fluid") view.rows({{"Formation Change", ""}, {"Attacking Instructions", ""}, {"Defensive Instructions", ""}, {"Advanced Instructions", ""}, {"Fluid Formation", "Off", Kind::choice}}, {}, 0);
   if (which == "plan_advanced")
     view.rows({{"Offense1", "Wing Rotation", Kind::opens, 0, 10, 0}, {"Offense2", "Off", Kind::opens, 0, 10, 1}, {"Defense1", "Wingback", Kind::opens, 0, 10, 2}, {"Defense2", "Off", Kind::opens, 0, 10, 3}}, {}, 0);
   if (which == "plan_formation") view.rows({{"4-5-1 ( 4-2-3-1 ) Default", ""}, {"4-5-1 ( 4-2-3-1 )", ""}, {"4-5-1 ( 4-1-4-1 )", ""}, {"4-5-1 ( 4-3-2-1 )", ""}, {"4-4-2", ""}}, {}, 0);
@@ -1048,8 +1058,10 @@ DrawList game_plan(Library& lib, const std::string& which, uint32_t frame, Scene
   if (which == "plan_support") view.rows({{"Go to Simple Settings", ""}, {"Auto-Select Lineup", "Unedited", Kind::choice}, {"Switch Preset Tactics", "Off", Kind::choice}, {"Auto change Attack/Defense Level", "Off", Kind::choice}, {"", ""}, {"", ""}, {"", ""}}, {}, 0);
   const std::vector<View::Man> first_twelve{{"D. ROEF", "", 0, 72}, {"K. SARDELLA", "", 3, 70}, {"E. KAYEMBE", "", 4, 69}, {"S. DEWAELE", "", 4, 72}, {"S. NASRI", "", 8, 75}, {"Y. VERSCHAEREN", "", 8, 76}, {"A. EL HADJ", "", 8, 64},
               {"Z. BAKKALI", "", 9, 74}, {"L. DIMATA", "", 12, 77}, {"F. BOECKX", "", 0, 70}, {"R. VERCAUTEREN", "", 0, 61}, {"L. LISSENS", "", 1, 64}};
-  if (which == "plan_main" || which == "plan_support") view.bench(first_twelve);
+  if (which == "plan_main" || which == "plan_support" || which == "plan_condition" || which == "plan_simple") view.bench(first_twelve);
+  if (which == "plan_simple") view.simple_tiles(1, words(64881207), 0);
   if (which == "plan_main") view.tiles(1, "Team Sheet/Edit Position", 0);
+  if (which == "plan_presets") view.tiles(0, "Preset Tactics 2: Defensive", 0, 1);
   if (which == "plan_sheet" || which == "plan_taken") pitch.places[9][0] = 33, view.pitch(pitch);
   if (which == "plan_sheet") {   // the hand at the goalkeeper, nobody taken
     view.bench(first_twelve);

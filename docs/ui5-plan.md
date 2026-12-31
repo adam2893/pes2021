@@ -51,8 +51,8 @@ Fifty captures `private-reference/ui4/cap/c13802` to `c84826`; pictures `private
 | 2 | Preset Tactics | complete | |
 | 3 | Formation Change | complete | |
 | 4 | Attacking and Defensive Instructions | partly | the figures' kit colours (UI-P28) |
-| 5 | Advanced Instructions | partly | marking an opponent, which needs a match; the mark "New" (UI-P27) |
-| 6 | Explanation of the first visit | not built | proposed for UI-6 with "Help" (UI-P27) |
+| 5 | Advanced Instructions | partly | marking an opponent, which needs a match (UI-P29); the mark "New" (UI-P27) |
+| 6 | Explanation of the first visit | not built | assigned to UI-6 with "Help" (UI-P27) |
 | 7 | Team Sheet / Edit Position | complete but for row 1's gap | |
 | 8 | Player Details, four pages | complete | |
 | 9 | Player Settings | complete | |

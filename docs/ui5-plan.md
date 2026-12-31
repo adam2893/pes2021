@@ -64,4 +64,4 @@ Seven complete, four partly, one not built, no placeholder. "Help" is missing on
 
 The estimate also named a player's two pages "Offensive Tactic" and "Defensive Tactic". They stay a placeholder (PH-6, UI-P16) until the migration that brings the use of the players for the tactics (S1b-M4).
 
-Acceptance: 1 met but for the named gaps. 2 met; the 22 formations come from the program's tables. 3 met (`menu_game_plan`, 19 stops). 4 met (`career_view`). 5: nine pictures pinned with counted gaps, the other pages compared in walks through the career; the differences are named. 6: see the verification log. 7 met (S1E-4a, S1E-10, command `plan`). 8 is the owner's test (`docs/playtests.md`). 9 this table.
+Acceptance: 1 met but for the named gaps. 2 met; the 22 formations come from the program's tables. 3 met (`menu_game_plan`, 19 stops). 4 met (`career_view`). 5: nine pictures pinned with counted gaps, the other pages compared in walks through the career; the differences are named. 6 met: pass s161b. 7 met (S1E-4a, S1E-10, command `plan`). 8 met: all ten tasks passed (`docs/playtests.md`). 9 this table.

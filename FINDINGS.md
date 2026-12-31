@@ -10392,7 +10392,7 @@ goes to the right ends at the box's edge; a letter that is a picture keeps its w
 **Cross-platform coverage.** PS4: the table of the events' pictures at RVA 0x32B9ACC, used by the function 0xDAECB0; five captured pictures of Windows agree with it. Everything else was read on Windows, where the captures are from; no other PS4 mapping was tried.
 
 **Not verified.** The order of month and year in other languages; the schedule of a manager with a national team; the events 40, 54 and 55; a round with four matches or fewer; what the shoulder buttons do on the schedule itself; how the list moves from day to day
-(it changes at once here, the original scrolls).
+(built on 1 January 2027: "the schedule moves").
 
 
 ## 2026-12-29: the mailbox (stage UI-3, Tracks B and C)
@@ -11075,7 +11075,31 @@ Track B and C, stage UI-6. Closer to running in the host: yes, a season now ends
 - **Team of the season (0x14130E080, 0x140B1B210, 0x140B1B280, 0x140B1B8A0, 0x140B1BE50; probable):** after the results of the day it comes by itself when the club's league is over (0x14151C300) and that day had a match of its last round. The staff's words lie over it. Leagues with opening and closing halves (0x1414CF210) and leagues divided late have rules of their own. Page and awards (0x14157C680, kinds 0x142692768) are those already built for the competitions' question; the class is 0x142692508.
 - **Ours:** `src/game/ml/season_turn_view.cpp` and `season_eleven_due` in `src/game/ml/award_view.cpp` decide, `src/screens/promotion_view.cpp` draws, `src/platform/season_pages.cpp` and `award_pages.cpp` open the pages. The calendar named the wrong year for days of the season before; corrected.
 - **Compared:** "Promotion/Relegation" 221 of 221 pieces, at most 0.04 pixel apart (`ui_screens_golden`); entry, question, page before and after the change, window and calendar seen equal in pictures. `season_run_test`: at 40 turns of leagues in three seasons (12 in summer, 28 steps in December) each club plays next where the page says, and no other club moves.
-- **Save page of the original (seen in the lab):** 20 places, the list stops at its ends and opens on the place last used; an empty place answers nothing when loading; overwriting asks with "No" in focus. Ours was built on these assumptions and is equal. After saving the original shows a window while it writes; ours writes at once and shows none.
+- **Save page of the original (seen in the lab):** 20 places, the list stops at its ends and opens on the place last used; an empty place answers nothing when loading; overwriting asks with "No" in focus. Ours was built on these assumptions and is equal. The windows while it writes: next section but one, "a career is saved".
 - **Limits:** the window's lines for promotion and relegation were not seen on screen; a manager of a national team only sees no window here, because the original's text for that case was not read.
 
 **Cross-platform coverage of this part.** Windows only: the flow files are the same data on every platform; order and appearance come from the lab copy. No PS4 pass.
+
+## 2027-01-01: the schedule moves (stage UI-6, Tracks B and C; UI-P14)
+
+Track B and C, stage UI-6. Closer to running in the host: yes, the schedule of a season now glides from day to day and jumps by month as in the original. Windows executable 1.01.00 and two films of the lab copy (60 pictures a second).
+
+- **A step (0x140B05A50 a day later, 0x140B05C70 a day earlier; confirmed on film):** the focus stays in its row and the list runs under it with the films "scroll_up" and "scroll_down" of the layout. In the picture of the step the rows stand a third of a row away, in the next one they are at rest.
+- **A held direction (0x140B05D20; confirmed on film):** after 300 ms a new step begins as soon as both films of the last one have ended. On film 69 days went by in 140 pictures, two pictures for a day.
+- **Left and right (0x140B05B10, 0x140B05BC0 with the table 0x1429807C0 of month, first and last day; day 0 is 1 August; confirmed on film for the end of May, else probable):** a month earlier or later. The month is worked out anew each time from the day in the focus. From the last month it goes to the last day of the season, from the first month to its first day; 31 May and right gives 1 July 2022.
+- **Mailbox and squad list (seen in the lab):** they jump by whole rows. Ours did so already; the register was wrong to say that the original's mailbox scrolls.
+- **Ours:** `src/screens/schedule_view.cpp` (`hold`, `month`), test `menu_movements` (months, ring, rhythm of a held key, place of the rows in the picture of the step).
+
+## 2027-01-01: a career is saved (stage UI-6, Tracks B and C; UI-P11, UI-P24, UI-P30)
+
+Track B and C, stage UI-6. Closer to running in the host: yes, saving by hand and by itself now looks and lasts as in the original. Windows executable 1.01.00, five films of the lab copy, one English career.
+
+- **By hand (confirmed on film):** the list of places leaves to the left. A window names the file ("Master League 08") and says "Saving. Please do not turn off your system." for about 61 pictures. After about 23 empty pictures a second window does the same for "System Data". Then the career's menu is back with its list closed. An empty place is saved without a question, a used one asks "Do you want to overwrite this data?".
+- **By itself (confirmed on film):** the menu gives way to the moving background with a folder icon at the edge for about 55 pictures, then the menu comes in.
+- **The folder (0x140E84300, 0x140E84390; confirmed on film):** it stays 8 pictures longer than the writing and leaves with its closing film.
+- **Limit, how long the windows stay:** the original's time is that of the machine that writes. Ours writes at once and shows the times filmed on the test machine. The windows by hand agree with the film within one or two pictures; the automatic save was built from the film's numbers and not compared picture by picture.
+- **Team of the season (seen in the lab, closes a part of UI-P30):** the results of the day, the table, the staff's words "The English League Best Eleven has been announced.", the page with "Confirm" as its only hint; then promotion and the window about the new season. The places of the eleven in the layout are those of 0x1434ADDB0 (read by 0x140B1B8A0); ours had some players of one line exchanged, corrected.
+- **"Player Info" from Edit Player Number:** the common player list in kind 45 (0x140AC5FC0), built and compared with a capture.
+- **Ours:** `src/platform/save_pages.cpp` (`WritesWindow`), `src/platform/career_pages.cpp` (`SavesItselfPage`), `src/platform/menu_pages.cpp` (`writes`), `src/screens/award_pages.cpp`, `src/platform/squad_page.cpp`; test `menu_career`.
+
+**Cross-platform coverage of both parts.** Windows only: what counts is what the films show; the layouts are the same data on every platform. No PS4 pass.

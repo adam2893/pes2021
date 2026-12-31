@@ -59,7 +59,7 @@ Also assigned: UI-P12 (rest), UI-P19, UI-P21 (lost key presses), UI-P24, UI-P25,
 | Game Plan | 1 | | 1 | | | team spirit, heat map (UI-P26), marking (UI-P29) |
 | Negotiations | 27 | 19 | 7 | 1 | | comments, share of a resale (UI-P24); legends of myClub need Konami's server |
 | Training, Skill Training, Youth Team Training | 8 | 6 | | | 2 | |
-| Edit Player Number | 2 | 1 | | 1 | | "Player Info" from that page |
+| Edit Player Number | 2 | 2 | | | | |
 | National Teams, Club Team, their numbers and records | 23 | | | 23 | | the squad of a national team has no rule and no command in the career yet (S1E-9) |
 | Schedule | 2 | 1 | 1 | | | UI-P13 |
 | Squad List | 2 | | 2 | | | tactic pages (S1b-M4), nicknames, 3D player (UI-P16) |
@@ -72,9 +72,9 @@ Also assigned: UI-P12 (rest), UI-P19, UI-P21 (lost key presses), UI-P24, UI-P25,
 | Team Info, Transfer Market News, Individual Titles, both rankings | 17 | 15 | | | 2 | |
 | Save, Auto-save, General Settings | 6 | 6 | | | | |
 | Save Team Data, Import a myClub Player | 2 | | | 2 | | a mode this program does not have; Konami's server |
-| **Together** | **207** | **99** | **20** | **66** | **22** | |
+| **Together** | **207** | **100** | **20** | **65** | **22** | |
 
-Of the 185 pages that can appear, 99 work fully, 20 partly, 66 are not there. Of those 66, 36 belong to the match, its statistics and settings that mostly matter with it, 23 to national teams, 3 are films; four are single pages.
+Of the 185 pages that can appear, 100 work fully, 20 partly, 65 are not there. Of those 65, 36 belong to the match, its statistics and settings that mostly matter with it, 23 to national teams, 3 are films; three are single pages.
 
 **The start of a career** (from the main menu, 31 December): kind of line-up with its notice, choice of the club, choice of a league, choice of the manager with his settings, General Settings, the last question: all there; the manager's figure is a 3D picture and missing (graphics milestone), so his page counts as partly.
 

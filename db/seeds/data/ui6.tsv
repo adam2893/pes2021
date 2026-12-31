@@ -31,3 +31,5 @@
 0x14268e850	table	ModeTextEvent_Vtable	probable	no	class MenuModeTextEvent by RTTI (stage UI-6)
 0x142692508	table	BestEleven_Vtable	probable	no	class BestEleven by RTTI (stage UI-6)
 0x142692768	table	BestEleven_Kinds	probable	no	the kinds of award 3 to 13, one for each place of the eleven; read from the pinned exe (stage UI-6)
+0x1429807c0	table	Schedule_Months	probable	no	twelve rows of month, first and last day of the season, day 0 = 1 August; read from the pinned exe (stage UI-6)
+0x1434addb0	table	BestEleven_LayoutPlaces	probable	no	the part of the layout for each of the eleven places: 0, 3, 1, 2, 4, 6, 5, 8, 7, 9, 10; read from the pinned exe (stage UI-6)

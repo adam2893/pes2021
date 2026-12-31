@@ -71,3 +71,10 @@
 0x14130e080	reimplemented	behavioural	src/game/ml/award_view.cpp season_eleven_due	decompile
 0x140b1be50	reimplemented	behavioural	src/platform/award_pages.cpp announce_season_eleven	decompile
 0x140b4edd0	reimplemented	behavioural	src/game/ml/negotiation_view.cpp season_figures	decompile; test career_view (goals of 40 clubs never above those of their matches)
+0x140b05a50	reimplemented	behavioural	src/screens/schedule_view.cpp ScheduleView::hold	film of 1 January 2027; test menu_movements
+0x140b05c70	reimplemented	behavioural	src/screens/schedule_view.cpp ScheduleView::hold	film of 1 January 2027; test menu_movements
+0x140b05d20	reimplemented	behavioural	src/screens/schedule_view.cpp ScheduleView::hold	film of 1 January 2027; test menu_movements
+0x140b05bc0	reimplemented	behavioural	src/screens/schedule_view.cpp ScheduleView::month	film of 1 January 2027; test menu_movements
+0x140b05b10	reimplemented	behavioural	src/screens/schedule_view.cpp ScheduleView::month	film of 1 January 2027; test menu_movements
+0x140e84300	reimplemented	behavioural	src/platform/menu_pages.cpp Pages::writes	film of 1 January 2027
+0x140e84390	reimplemented	behavioural	src/platform/menu_pages.cpp Pages::writes	film of 1 January 2027

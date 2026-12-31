@@ -151,6 +151,10 @@ struct Player : ButtonPlayer {
     if (!one && !two) throw std::runtime_error("nobody has the number 1 or 2");
     press({Key::right, Key::take, Key::down, Key::down, Key::down, Key::down, Key::down, Key::take});
     if (app.depth() != kCareer + 1) throw std::runtime_error("the numbers were not opened");
+    press({Key::sort});
+    if (app.depth() != kCareer + 2) throw std::runtime_error("the player was not opened from the numbers");
+    press({Key::back});
+    if (app.depth() != kCareer + 1) throw std::runtime_error("the player was not left for the numbers");
     press({Key::take, Key::page, Key::page, Key::back, Key::up});                    // picked and given up
     for (int n = 0; n < 8; ++n) press({Key::page});
     press({Key::take, Key::right, Key::take});

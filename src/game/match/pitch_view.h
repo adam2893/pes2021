@@ -19,21 +19,21 @@ constexpr float attack_sign(int32_t player) { return team_of(player) == 0 ? 1.0f
 struct PlayerMotion {
   float kmh = 0, direction = 0;     // of the movement; degrees
   bool runs = false;                // free to run where he wants
-  bool in_special_action = false;   // a group of actions with a fixed movement. Meaning not established
-  bool sprints = false;             // above 22 km/h
+  bool in_special_action = false;   // on_his_feet() of his action
+  bool sprints = false;             // he is sent at more than 22 km/h
   uint16_t frames = 0;              // since the movement began
-  float first_touch = 0;            // seconds from its beginning to the first touch of the ball; 0: has none
-  Vec3 step_at_touch;               // metres of one frame at that moment. From the animation
+  float may_leave = 0;              // seconds from its beginning to the first frame out of which another may follow (0x1406AFA00); 0: there is none
+  Vec3 step_when_leaving;           // metres of one frame at that moment (0x141AFDF10). From the animation
 };
 
 struct PitchPlayer {
   Vec3 position, velocity;     // metres, metres per frame
-  Vec3 wants_to_go;            // metres, from the own position
+  Vec3 wants_to_go;            // metres, from the own position: BallPlan::stops
   float facing = 0;            // degrees
   int32_t gait = 0;            // MoveNeighbour::gait
   bool takes_part = true;      // is on the pitch
   bool in_midfield = false;    // of the formation
-  bool cannot_reach = false;   // cannot go for a ball at the moment. Which actions do that is not established
+  bool cannot_reach = false;   // he staggers or falls and cannot go for a ball
   uint8_t height = 0;          // centimetres
   PlayerMotion motion;
 

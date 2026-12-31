@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "anim/animation_data.h"
+#include "match/action_groups.h"
 #include "match/ball_reach.h"
 #include "match/player_dribble.h"
 #include "match/player_frame_stagger.h"
@@ -36,9 +37,9 @@ void BlockFrame::look(BlockSituation& b) const {
   b.owner = on_pitch(match.ball_owner) ? match.ball_owner : 255, b.goalkeeper = match.goalkeepers[static_cast<size_t>(own)];
   b.step = motion_.position - motion_.position_before, b.recent_step = mean_step(body_, 20), b.target = action_.target;
   b.gait = s_.players[static_cast<size_t>(s_.player)].gait, b.work = s_.runner.work;
-  b.steered = traits_.help.by_user, b.reaction = traits_.reaction, b.height = traits_.height;
+  b.steered = traits_.help.by_user, b.defensive_awareness = traits_.defensive_awareness, b.height = traits_.height;
   b.side = s_.attack_side, b.own_ball = s_.team_has_ball;
-  b.close_only = traits_.help.by_user && traits_.help.level < 3;   // shortcut: it counts for his whole team, but only his own frame knows of the user; tell the others when they defend by themselves
+  b.close_only = match.user_plays(static_cast<size_t>(own));
   b.phase = match.phase, b.frame = match.frame, b.rate = match.rate;
   b.touch_kind = match.touch_kind, b.touch_team = on_pitch(match.touch_player) ? team_of(match.touch_player) : 2, b.touch_frame = match.touch_frame;
   b.run_frames = on_pitch(match.ball_owner) ? state_.history.runs.front().frames : match.frame - match.touch_frame;
@@ -52,7 +53,7 @@ bool BlockFrame::begins() {
     const TackleBody him = tackle_body(state_, s_, setting_, static_cast<int32_t>(p));
     const PlayerAction& action = state_.actions[p];
     players_[p] = {.action = him.action, .frame = him.frame, .touch = him.touch, .began = s_.match.frame - action.frames, .ball_use = s_.players[p].ball_use,
-                   .feints = him.action == kSkill && action.skill.number == kKickFeint, .facing = him.facing, .kick_way = him.kick_way, .place = him.place, .expected = him.expected};
+                   .feints = him.action == kSkill && action.skill.number == kKickFeint, .facing = him.facing, .kick_way = sends_ball(him.action) ? him.kick_way : s_.players[p].action_way, .place = him.place, .expected = him.expected};
   }
   look(situation_);
   const std::optional<Block> found = choose_block(situation_, random_);

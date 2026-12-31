@@ -83,6 +83,7 @@ float TableDribble::start_fade() const {
 void TableDribble::start(bool by_skill) {
   m.feints_now = m.feints;
   m.feints = m.by_skill = false, m.trick = 151;
+  m.since = s.around.match.frame;
   m.bent = 0.0f, m.with_ball = m.holds_on = m.keeps_row = false, m.turns_at = -1;
   if (m.goes_along) {
     m.goes_along = false;
@@ -90,7 +91,7 @@ void TableDribble::start(bool by_skill) {
   }
   const float way = m.wish.way, way_now = m.facing + m.turn, way_after = wrapped_sum(m.facing, m.turn);
   const int32_t column = turn_class(turn_between(way_after, way));
-  m.by_skill = (by_skill || t.skill_waits) && m.to == 0;
+  m.by_skill = (by_skill || t.skill_waits) && m.to == 0, m.counts_as_standing = m.may_leave_early;
   const anim::Touch touch = animation.info.touches.at(m.clip, static_cast<size_t>(m.touch));
   d.turn_class = static_cast<int8_t>(column), d.meant_way = t.asked_way = way, d.way_before_step = t.way_before = way_now;
   m.way_at_touch = way_now, m.facing_at_touch = way_now + (m.mirrored ? -touch.body_angle : touch.body_angle);
@@ -513,6 +514,7 @@ void TableDribble::frame() {
   }
   if (!m.feints && t.feint_waits && t.trick >= 0 && t.trick <= 25 && (kFeints >> t.trick & 1) != 0 && m.step != TableStep::entering && (m.to == 0 || m.touch < t.touch))
     m.feints = true, m.trick = t.trick, m.trick_way = t.trick_way;
+  if (m.counts_as_standing && t.touch > m.touch) m.counts_as_standing = false;
   if (m.step == TableStep::entering) return start(false);
   const bool followed = m.step == TableStep::following;
   if (!followed) {
@@ -545,13 +547,27 @@ bool TableDribble::begin(const TableBegin& how) {
   const bool looks_back = !how.stops_at_first && w.faces && angle(s.around.to_line, how.way) >= 150.0f && apart(p.facing, how.way) >= 150.0f && self.kmh >= 18.4f;
   if (looks_back) w.looks = 1, w.kind = 0, w.facing = p.facing;
   else if (kind == 0 && !how.also_slow) return false;
+  if (!takes(w)) return false;
+  take_over();
+  return true;
+}
 
+bool TableDribble::leads_on(float way) {
+  TableWish w = wish(way, facing_wanted(), o.move.speed, faces_by_work());
+  w.begins = w.feints = true;
+  return takes(w);
+}
+
+bool TableDribble::takes(const TableWish& w) {
   int32_t left = -1;
   if (!t.in_action && t.touch + 1 <= touches())
     if (const int32_t meets = touch_frame(p.clip, t.touch); played() < meets) left = static_cast<int32_t>(static_cast<float>(meets - played()) / p.play_speed + 0.5f);
   const TableRules::Found found = look_for(w, false, left);
-  if (!found.found) return false;
-  m.shown_as = found.shown_as();
+  if (found.found) m.shown_as = found.shown_as();
+  return found.found;
+}
+
+void TableDribble::take_over() {
   m.step = m.step_before = TableStep::entering, m.bent = 0.0f;
   m.holds_on = m.may_change = m.with_ball = m.has_stopped = false;
   t.in_action = true;
@@ -559,7 +575,6 @@ bool TableDribble::begin(const TableBegin& how) {
     m.keeps_row = m.goes_along = false;
     follow(std::fabs(column_angle(d.turn_class)) < 5.0f, true);
   }
-  return true;
 }
 
 DribbleResult table_dribble(const TableOrder& order, TableDribbleMemory& memory, DribbleMemory& dribble, const PlayerMovement& motion, const TableSituation& situation) {
@@ -568,10 +583,27 @@ DribbleResult table_dribble(const TableOrder& order, TableDribbleMemory& memory,
   return frame.result;
 }
 
+bool turns_by_table(const TableDribbleMemory& m) {
+  if (m.step == TableStep::following) return !m.follows_ball;
+  if (m.step != TableStep::playing || m.turns_itself || m.from != m.to) return false;
+  const float off = std::fabs(stance_angle(m.to));
+  return off >= 30.0f && off <= 150.0f;
+}
+
 std::optional<DribbleResult> begin_table_dribble(const TableOrder& order, const TableBegin& how, TableDribbleMemory& memory, DribbleMemory& dribble, const PlayerMovement& motion,
                                                  const TableSituation& situation) {
   TableDribble frame(order, memory, dribble, motion, situation);
   if (!frame.begin(how)) return {};
+  return frame.result;
+}
+
+bool leads_on_by_table(const TableOrder& order, float way, TableDribbleMemory& memory, DribbleMemory& dribble, const PlayerMovement& motion, const TableSituation& situation) {
+  return TableDribble(order, memory, dribble, motion, situation).leads_on(way);
+}
+
+DribbleResult take_over_by_table(const TableOrder& order, TableDribbleMemory& memory, DribbleMemory& dribble, const PlayerMovement& motion, const TableSituation& situation) {
+  TableDribble frame(order, memory, dribble, motion, situation);
+  frame.take_over();
   return frame.result;
 }
 

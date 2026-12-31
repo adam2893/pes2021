@@ -216,7 +216,7 @@ RiseSituation SaveFrame::rising(int32_t left) const {
           .to_other = on_pitch(met.other) ? to(state_.motion[static_cast<size_t>(met.other)].position) : 0.0f, .step = mean_step(body_, 1), .target = order_.move.target,
           .meets = save_.meets, .reach = save_.wanted.reach, .opponent_time = opponent_time(), .pelvis_moved = on_pitch_at(pose.pelvis) - body_.pelvis_before, .belly = on_pitch_at(pose.belly),
           .left_hand = on_pitch_at(pose.left_hand), .right_hand = on_pitch_at(pose.right_hand), .left_foot = on_pitch_at(pose.left_foot), .right_foot = on_pitch_at(pose.right_foot),
-          .ability_22 = traits_.keeping.ability_22, .holds = holds_ball(), .turns = body_.spin_frame < body_.spin_frames, .changed = save_.changed != 0, .run_over = save_.run_over != 0};
+          .gk_awareness = traits_.keeping.awareness, .holds = holds_ball(), .turns = body_.spin_frame < body_.spin_frames, .changed = save_.changed != 0, .run_over = save_.run_over != 0};
 }
 
 bool SaveFrame::takes_over(const Rise& rise) {
@@ -285,7 +285,7 @@ void SaveFrame::plays_on(int32_t last, int32_t left) {
   const bool in_air = !down && save_.start.jumps_from < now && now < save_.start.lands;
   if (!in_air && order_.move.speed == kInHurry && (!hurries || clip == 1997)) {
     const bool fast = (last > 2 * static_cast<int32_t>(rate_) && !s_.match.ball_dead) || (left <= part_of_second(6) && down && s_.kmh > 11.0f);
-    return plays_at((fast ? kFast : 1.0f) + math::ramp_up(static_cast<float>(traits_.keeping.ability_22), 40.0f, 99.0f) * 0.3f, 2);
+    return plays_at((fast ? kFast : 1.0f) + math::ramp_up(static_cast<float>(traits_.keeping.awareness), 40.0f, 99.0f) * 0.3f, 2);
   }
   if ((clip == 1471 || (hurries && !in_air)) && s_.kept.metres(s_.player) < 10.0f) return plays_at(kFast, 2);
   plays_at(1.0f, std::max(1, std::min(left, static_cast<int32_t>(rate_ * 0.3f + 0.5f))));

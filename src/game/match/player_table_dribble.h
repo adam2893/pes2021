@@ -20,10 +20,14 @@ using TableStance = int32_t;
 struct TableOrder {
   const MoveOrder& move;
   const DribbleOrder& ball;
-  bool slides = false, more_ways = false;   // TableWish; only the computer's decisions for a dribble set them
+  bool slides = false, more_ways = false;   // TableWish
   float asked_way = -1.0f;   // the way of the stick or of the decision; below 0: none is asked for
   float next_way = -1.0f;    // the same as a touch sees it: below 0 also while a feint waits
 };
+
+// Whether his way turns off with a movement of the table, as a skill move out of it sees it. 0x1407FB9B0
+struct TableDribbleMemory;
+bool turns_by_table(const TableDribbleMemory& memory);
 
 // What he wants from the table. 0x1407FD110
 struct TableWish {
@@ -60,6 +64,8 @@ struct TableDribbleMemory {
   int32_t mirrored = false;
   float play_speed = 1.0f;
   int32_t start_frame = 0;     // match frame of the clip with which it begins
+  int32_t since = 0;           // match frame in which that was
+  int32_t counts_as_standing = false;   // may_leave_early of the row, until its touch: for a skill move he starts out of it
   int32_t frames = 0;          // until the touch, and
   int32_t frames_to_touch = 0; // the same as the search counted them: one more where he comes out of another action
   float turn = 0;              // of the body until then, degrees
@@ -97,7 +103,7 @@ struct TableDribbleMemory {
   int32_t shown_as = 4;          // the number of the action that all others see: 4, or 5 while he stands across the ball's way (2: PlayerAction::kind)
 };
 static_assert(std::is_trivially_copyable_v<TableDribbleMemory>);
-static_assert(sizeof(TableDribbleMemory) == 45 * sizeof(int32_t) + 2 * sizeof(Vec3) + sizeof(TableWish));
+static_assert(sizeof(TableDribbleMemory) == 47 * sizeof(int32_t) + 2 * sizeof(Vec3) + sizeof(TableWish));
 
 // Around a player who dribbles so.
 struct TableSituation {
@@ -147,9 +153,12 @@ struct TableEntry {
 
 // One frame. DribbleResult::leaves_for 4: in this same frame the dribble of single steps begins and takes over.
 DribbleResult table_dribble(const TableOrder& order, TableDribbleMemory& memory, DribbleMemory& dribble, const PlayerMovement& motion, const TableSituation& situation);
-// Whether a row of the table fits, and then the plan of it in the memory: it is played from the next frame on. Out of a skill move he may go along with the
-// ball at once. Nothing when none fits.
+// Whether a row of the table fits, and then the plan of it in the memory: it is played from the next frame on. Nothing when none fits.
 std::optional<DribbleResult> begin_table_dribble(const TableOrder& order, const TableBegin& how, TableDribbleMemory& memory, DribbleMemory& dribble, const PlayerMovement& motion, const TableSituation& situation);
+// The same for a feint that leads out of a skill move to where the stick points; the action does not begin yet.
+bool leads_on_by_table(const TableOrder& order, float way, TableDribbleMemory& memory, DribbleMemory& dribble, const PlayerMovement& motion, const TableSituation& situation);
+// The frame in which the action takes over from a skill move, TableSituation::other_action: without such a feint he goes along with the ball at once.
+DribbleResult take_over_by_table(const TableOrder& order, TableDribbleMemory& memory, DribbleMemory& dribble, const PlayerMovement& motion, const TableSituation& situation);
 // Whether another action may take over now.
 bool may_leave_table_dribble(int32_t action, const TableOrder& order, const TableDribbleMemory& memory, const DribbleMemory& dribble, const PlayerMovement& motion, const TableSituation& situation);
 

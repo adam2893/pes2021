@@ -515,7 +515,7 @@ int32_t soonest_tackle(const Vec3& step, float facing, const TackleConstants& co
 
 bool choose_tackle(const TackleSituation& situation, Tackle& tackle) { return Search(situation, tackle).run(); }
 
-bool may_tackle_by_himself(const TackleSituation& s, float sends_way, bool somebody_between, Tackle& tackle) {
+bool may_tackle_by_himself(const TackleSituation& s, float sends_way, const std::function<bool(float half_width)>& somebody_between, Tackle& tackle) {
   constexpr int32_t kNotFromThere = 3, kTooHigh = 8, kOthersThere = 16, kDuel = 72;   // as Tackle::reason
   constexpr float kOverhead = 2.0f, kForFeet = 0.3260578f, kNextForFeet = 0.9781734f;   // metres
   const TackleConstants& c = s.constants;
@@ -529,7 +529,7 @@ bool may_tackle_by_himself(const TackleSituation& s, float sends_way, bool someb
     const float from = direction(him.place, s.own.place), sends = him.action != kDuel && him.touch != 0 && him.frame >= him.touch >> 1 ? sends_way : him.facing;
     const bool past_him = c.past_him && math::ramp_up(static_cast<float>(s.ball_winning), 79.0f, 95.0f) * 22.5f + 112.5f > std::fabs(turn(from, direction(him.place, ball)));
     if ((std::fabs(turn(him.facing, wrapped_degrees(from))) > limit || std::fabs(turn(sends, wrapped_degrees(from))) > limit) && !past_him) return tackle.reason = kNotFromThere, false;
-    if (ball.y < kOverhead && somebody_between) return tackle.reason = kOthersThere, false;
+    if (ball.y < kOverhead && somebody_between(s.aggressive == 1 ? 0.4f : s.aggressive == 2 ? 0.3f : 0.5f)) return tackle.reason = kOthersThere, false;
   }
   choose_tackle(s, tackle);
   if (!hold(tackle.row) && tackle.row != 2414 && tackle.row != 2425 && (tackle.ball.y > kForFeet || ball.y > kNextForFeet)) tackle.reason = kTooHigh;

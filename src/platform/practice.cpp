@@ -66,6 +66,9 @@ void Practice::place(int player, const Vec3& place, float facing, const PlayerTr
   state_->bodies[i] = {}, state_->actions[i] = {}, state_->commands[i] = {}, state_->contacts[i] = {}, state_->plans[i] = {}, state_->distances = {};
   motion.position = motion.position_before = place, motion.facing = motion.body_facing = motion.way = facing;
   motion.state = MoveState::standing;
+  // Who shows no clip is not on the pitch, and that is asked before his first movement: he begins in the pose of a man who is ready.
+  constexpr int32_t kReadyRow = 1441, kFacingColumn = 9;   // of the clip table, as in player_move_stand.cpp
+  state_->bodies[i].now.clip = motion.clip = animation_.choices.at(kReadyRow, kFacingColumn).clip;
 }
 
 void Practice::place_player(const Vec3& where, float facing) {
@@ -110,6 +113,7 @@ PlayerFrame Practice::frame(const Pad& pad, PlayerOrder* order, const Pad* secon
   MoveMatch match = match_;
   match.frame = match.phase_frames = static_cast<int32_t>(state_->frame);
   match.level[1] = second ? 0 : kLevel;
+  match.user_setting = {MoveMatch::kUsualSetting, second ? MoveMatch::kUsualSetting : MoveMatch::kNoUser};
   if (const int32_t does = state_->actions[kPlayer].kind; does == kWaitsAtPenalty || (does == kPenalty && state_->control.touch_player != kPlayer))
     match.phase = 3, match.restart = kPenaltyRestart, match.restart_side = 0, match.taker = kPlayer;
   else if (state_->control.touch_restart != 0) match.phase_frames = match.frame - state_->control.touch_frame + 1;   // play began with that touch
@@ -135,6 +139,7 @@ PlayerFrame Practice::frame(const Pad& pad, PlayerOrder* order, const Pad* secon
   settle_side(*state_, match);
   settle_claims(*state_, match, setting_);
   *published_ = *state_;
+  ground_.around.last_touch = last_touch_of(*state_);
   const PlayerContacts contacts(*published_, traits_, match, setting_);
   PlayersInTurn turns(*state_);
   PlayerFrame played;
@@ -154,9 +159,7 @@ PlayerFrame Practice::frame(const Pad& pad, PlayerOrder* order, const Pad* secon
   for (const int player : kAll) {
     if (!plays(player)) continue;
     const size_t i = static_cast<size_t>(player);
-    const PlayerMovement& motion = state_->motion[i];
-    ground_.around.players[i] = {.may_touch = true, .x = motion.position.x, .z = motion.position.z, .height = traits_[i].height / 100.0f, .action = static_cast<uint8_t>(state_->actions[i].kind),
-                                 .limb = static_cast<int8_t>(limb_at_ball(setting_.animation.info, motion, state_->actions[i].touch))};
+    ground_.around.players[i] = player_at_ball(*state_, i, traits_[i], setting_, match.rate);
     ground_.around.limbs[i] = limbs_of(state_->bodies[i]);
     ground_.around.hips[i] = hips_of(state_->bodies[i], traits_[i].performer(setting_.animation, match.rate));
   }

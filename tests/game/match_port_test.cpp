@@ -1,6 +1,6 @@
 // The match engine's ports (src/tools/me/match_port.cpp) against recorded calls of the original functions: the memory each call got and the
 // memory it left behind, compared byte for byte. Recorded in the emulation oracle by src/tools/me/port_check.py.
-// usage: match_port_test [calls.bin...]; default every *.bin in $PES_PRIVATE/me/port and me/port-b, skips (77) without one.
+// usage: match_port_test [calls.bin...]; default every *.bin in $PES_PRIVATE/me/port, port-b and port-c, skips (77) without one.
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -102,12 +102,14 @@ void replay(const std::string& path, std::map<std::string, Count>& counts) {
 
 int main(int argc, char** argv) try {
   std::vector<std::string> files(argv + 1, argv + argc);
-  // port-b, port-c: calls of functions that master's older test does not know (slices B and C)
+  // port-b, port-c: slices B and C. A file takes the place of an older folder's file of the same name: the same calls, stored again after their layout changed.
+  std::map<std::string, std::string> stored;
   if (const char* folder = std::getenv("PES_PRIVATE"); folder && files.empty())
     for (const char* part : {"/me/port", "/me/port-b", "/me/port-c"})
       if (std::filesystem::is_directory(std::string(folder) + part))
         for (const auto& f : std::filesystem::directory_iterator(std::string(folder) + part))
-          if (f.path().extension() == ".bin") files.push_back(f.path().string());
+          if (f.path().extension() == ".bin") stored[f.path().filename().string()] = f.path().string();
+  for (const auto& [name, path] : stored) files.push_back(path);
   if (files.empty()) {
     std::puts("SKIP: no recorded calls ($PES_PRIVATE/me/port*/*.bin)");
     return 77;

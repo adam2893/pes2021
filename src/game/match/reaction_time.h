@@ -28,7 +28,7 @@ struct ReactionScene {
   bool cross = false;                        // and it is a cross
   bool ball_placed = false;                  // FlightCause::Placed
   Vec3 ball_before;                          // Ball::last_velocity
-  std::array<bool, 2> helped{};              // a user who lets the game help him plays the side; meaning not established
+  std::array<bool, 2> helped{};              // a user plays the side, with a setting up to 2 (MoveMatch::user_setting)
   std::array<bool, 2> expects_cross{}, expects_through_pass{};   // it has the marks 11 and 12 on the common board (meanings probable, by what they speed up)
   struct AtBall {
     int32_t trap = 0;                        // kind of his trap
@@ -43,7 +43,7 @@ struct ReactionView {
   int32_t left = 0;                          // what he still had to wait for
   bool goalkeeper = false, user = false;     // a user steers him
   bool dips = false;                         // shot_dips(), or the shot's record has one of the marks 13, 14, 15 and 17
-  int32_t ability_20 = 40, ability_21 = 40, ability_22 = 40;   // 40 to 99; by their place among the abilities probably his awareness in attack, in defence and as a goalkeeper
+  int32_t offensive_awareness = 40, defensive_awareness = 40, gk_awareness = 40;   // 40 to 99
   int32_t waited = 0;                        // match frames that his work has been the same
 };
 

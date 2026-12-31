@@ -32,7 +32,7 @@ struct SaveKickSituation {
   SaveClass wanted;
   bool drawn = false;            // the ball has been drawn to the part (KickRecord::contested); otherwise it has hit it
   float size = 1.0f;             // height / 180 cm
-  int32_t ability_34 = 40, ability_35 = 40;
+  int32_t catching = 40, clearing = 40;
   // The keeper in this frame,
   Vec3 place, step;
   float facing = 0;
@@ -61,7 +61,7 @@ struct SaveWayQuery {
   bool early = false;            // the ball has come before the touch of the movement he is in
   Vec3 place;                    // of the keeper
   float facing = 0, to_own_goal = 0, to_other_goal = 0;
-  int32_t ability_35 = 40;
+  int32_t clearing = 40;
   float rate = 54.0f;
 };
 SaveWay way_of_save(const SaveWayQuery& s);

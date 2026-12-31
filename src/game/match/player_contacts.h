@@ -22,6 +22,7 @@
 namespace pes::match {
 
 // The part of him that is to touch the ball in his clip, the last one stays when it is over; 19: none.
+inline constexpr int32_t kNoLimb = 19;
 int32_t limb_at_ball(const anim::MotionInfo& info, const PlayerMovement& motion, int32_t touch);
 // He reaches out with a leg that brings others down. `frame`: of his clip.
 bool reaches_out(const anim::MotionInfo& info, const PlayerMovement& motion, const PlayerAction& action, int32_t frame, float rate);
@@ -50,6 +51,7 @@ class PlayerContacts {
   ContactStance stance(const MatchState& state, size_t player) const;
   BodyInContact body(size_t player) const;
   std::array<Rod, 4> legs(size_t player) const;
+  // How far the contact of the frame before moves him back along his way, before anybody is pushed in this one.
   Vec3 set_back_by_contact(const MatchState& state, size_t player) const;
   ContactRecord meet(const MatchState& state, size_t player, std::span<const TrunkContact> trunks) const;
 

@@ -29,6 +29,7 @@ class Decision {
   bool stands_right() const;            // for it to come off
   bool better_waits() const;
   bool looks_the_way() const;           // of a user's player only
+  bool may_take_it() const;
   int32_t kind() const { return own_.work == kMovesOn || (own_.work == kWaitsToKick && s_.steered) ? 5 : 0; }
   const Vec3& aim() const { return aim_; }
 
@@ -43,7 +44,6 @@ class Decision {
   bool may_wait_for_mates(const Vec3& own) const;
   bool kick_comes_first(const Vec3& own) const;
   bool mate_is_there() const;
-  bool may_take_it() const;
 
   const SelfTackleSituation& s_;
   const MatchBoard& b_;
@@ -161,7 +161,7 @@ bool Decision::stands_right() const {
   return !kick_comes_first(own) && !mate_is_there();
 }
 
-// 0x1409F9600: whether he could get hold of the ball without a tackle, when it comes to that.
+// 0x1409F9600
 bool Decision::may_take_it() const {
   if (!is_player(s_.opponent) || side_of(s_.opponent) == side_of(s_.player)) return false;
   const Vec3& now = ball(0);
@@ -225,7 +225,7 @@ bool Decision::better_waits() const {
   } else if (his > 1.0f) {
     return true;
   }
-  return somebody_between(b_, s_.player);
+  return somebody_between(b_, s_.player, 1.0f);
 }
 
 bool Decision::looks_the_way() const {
@@ -236,6 +236,8 @@ bool Decision::looks_the_way() const {
 }
 
 }  // namespace
+
+bool takes_without_tackle(const SelfTackleSituation& s) { return is_player(s.opponent) && Decision(s).may_take_it(); }
 
 std::optional<SelfTackle> tackles_by_himself(const SelfTackleSituation& s, const std::function<bool(int32_t kind, const Vec3& aim)>& reaches) {
   if (!is_player(s.opponent)) return {};

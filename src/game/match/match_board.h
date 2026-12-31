@@ -99,8 +99,8 @@ MatchBoard board_of(const MatchState& state, const MoveMatch& match, const Playe
 // The lines of a side across the pitch. 0x14045BFE0, for the offside line 0x14045CF30.
 // shortcut: his shoulders are not counted for the offside line (the original adds two points of the chest); needed with the offside rule of slice E.
 TeamLines lines_of(const MatchState& state, const MoveMatch& match, size_t side);
-// Somebody, of either side, stands where the ball comes to him, and gets up to it before it comes that far. 0x140A4FF30
-bool somebody_between(const MatchBoard& board, int32_t player);
+// Somebody, of either side, stands within `half_width` metres of the way the ball comes to him, and gets up to it before it comes that far. 0x140A4FF30
+bool somebody_between(const MatchBoard& board, int32_t player, float half_width);
 // The three of a side nearest to the ball, the nearest first.
 std::array<int32_t, 3> nearest_to_ball(const MatchBoard& board, int32_t side);
 

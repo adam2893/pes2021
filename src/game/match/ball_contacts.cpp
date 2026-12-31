@@ -336,7 +336,7 @@ Shakes resolve_contacts(Ball& ball, const ContactSetting& s) {
   const float ground = off_plateau ? kRaisedPitchSurroundings : kRestingHeight;
 
   if (s.match_runs && ball.resting) {
-    if (s.holder != kNoPlayer) ball.body_player = s.holder, ball.body_detail = s.holder_action;
+    if (s.holder != kNoPlayer) ball.body_player = s.holder, ball.body_detail = s.holder_limb;
   } else if (s.match_runs) {
     const Contacts all = collect(ball, s);
     if (all.gripped) {

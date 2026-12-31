@@ -60,6 +60,8 @@ PartAtBall part_at_ball(const BallBody& him, int32_t part, const Vec3& ball);
 void follow_limbs(MatchState& state, const MoveMatch& match, const Cast& cast);
 // The last step of a part in metres per frame; none for a part that the plain body does not have.
 Vec3 limb_step(const LimbMotion& limbs, int32_t part);
+// The same up to the pose of this frame, which `follow_limbs` only sees after everybody has moved. The original settles a touch after the poses (0x1409F17EB).
+Vec3 limb_step_in_touch(const MatchState& state, size_t player, const Performer& performer, int32_t part);
 
 // How the parts are turned that answer the ball by their own direction.
 Limbs limbs_of(const PlayerBody& body);

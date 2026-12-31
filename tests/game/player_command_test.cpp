@@ -93,7 +93,25 @@ void waiting() {
   ask_to_go_on(order, {1, 0, 2}, 0, true, kPitch);
   CHECK(order.move.speed == 4 && near(order.move.kmh, 28) && near(order.move.target.x, 1) && near(order.move.target.z, 7));
 
-  CHECK(style_at(4, 1, false) == 2 && style_at(82, 2, false) == 3 && style_at(82, 2, true) == 2 && style_at(50, 3, false) == 3 && style_at(50, 2, false) == 2);
+  CHECK(style_at(4, 1, false, false) == 1 && style_at(17, 1, false, false) == 1 && style_at(17, 2, false, false) == 2 && style_at(37, 1, false, false) == 2 && style_at(60, 1, true, false) == 1);
+  CHECK(style_at(82, 2, false, false) == 3 && style_at(82, 2, true, false) == 2 && style_at(50, 3, false, false) == 3 && style_at(50, 2, false, false) == 2);
+  CHECK(style_at(24, 2, false, true) == 0 && style_at(25, 2, false, true) == 2 && style_at(30, 1, true, true) == 1);   // out of a press
+
+  // His side defends the goal at -52.5; the ball is 10 m in front of him, further up the pitch.
+  Watcher w{.place = {0, 0, 0}, .target = {-5, 0, 0}, .ball = {10, 0, 0}, .ball_soon = {10, 0, 0}, .next_play = {10, 0, 0}, .owned = true, .near = 10};
+  CHECK(watches_ball(w) == Watches::yes);                      // back, between the ball and his goal
+  w.target = {5, 0, 0};
+  CHECK(watches_ball(w) == Watches::yes);                      // towards a ball that is near
+  w.ball = w.ball_soon = w.next_play = {11, 0, 0};
+  CHECK(watches_ball(w) == Watches::no);                       // and towards one further away
+  w.target = {0, 0, 5};
+  CHECK(watches_ball(w) == Watches::unsettled);                // across the pitch
+  w.place = {20, 0, 0}, w.target = {15, 0, 0};
+  CHECK(watches_ball(w) == Watches::unsettled);                // back, but the ball is nearer to the goal than he
+  w.next_play = {5, 0, 0}, w.ball_soon = {10.5f, 0, 0}, w.side = -1, w.target = {15, 0, 0};
+  CHECK(watches_ball(w) == Watches::no);                       // up the pitch for the other side, too far from the next play
+  w.place = {0, 0, 0}, w.target = {5, 0, 0}, w.ball_soon = {11.5f, 0, 0}, w.next_play = {20, 0, 0};
+  CHECK(watches_ball(w) == Watches::no);                       // after a ball that runs away from him
 
   // Into a goal and off the pitch. The circle behind a post reaches half a metre in front of the line.
   const auto sent = [&](Vec3 from, float way) { Vec3 to = from; go(to, way, 5); return kept_out_of_goals(from, to, kPitch); };

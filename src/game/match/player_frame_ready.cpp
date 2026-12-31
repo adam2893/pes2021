@@ -77,7 +77,7 @@ void SaveFrame::hops() {
   asked_.spin = {.to = wrapped_sum(motion_.facing, turn), .frames = time};
 
   // How far he still gets: a good one comes closer to where he wants to be.
-  const float skill = math::ramp_up(traits_.keeping.ability_22, 40.0f, 99.0f), kmh = s_.kmh;
+  const float skill = math::ramp_up(traits_.keeping.awareness, 40.0f, 99.0f), kmh = s_.kmh;
   const Vec3 step = mean_step(body_, 1);
   float most = kmh > 13.5f ? 11.0f : kmh > 8.0f ? 8.0f : 5.0f;
   if (kmh_from(turned(step, against(motion_.facing)).z, rate_) < -5.0f) most = 0.0f, time /= 2;
@@ -172,7 +172,7 @@ Vec3 SaveFrame::shot_goes(int32_t since, int32_t reaction, float quick) const {
   if (save_.touched == s_.match.touch_frame || static_cast<float>(since) < needs) return wants;
 
   const float far = s_.kept.metres(s_.player);
-  const int32_t sure = traits_.keeping.sure;
+  const int32_t sure = traits_.keeping.reflexes;
   const float looks = rate_ * (sure >= 90 ? 0.16f : sure >= 80 ? 0.15f : sure >= 70 ? 0.13f : 0.12f), near = far <= 10.0f ? 1.0f : far < 22.0f ? (far - 22.0f) / -12.0f : 0.0f;
   const bool reacts = reaction <= static_cast<int32_t>(static_cast<float>(static_cast<int32_t>(looks + 0.5f)) * near);
   const bool sees = far < quick * 3.0f + 17.0f && static_cast<float>(played) >= static_cast<float>(save_.until - 1) - save_.start.play_speed;
@@ -187,7 +187,7 @@ Vec3 SaveFrame::shot_goes(int32_t since, int32_t reaction, float quick) const {
 
 void SaveFrame::starts_aside(int32_t since, int32_t reaction) {
   constexpr float kNear = 1.4f;
-  int32_t ability = traits_.keeping.quick;
+  int32_t ability = traits_.keeping.reach;
   if (ability >= 40 && ability <= 90) ability = (ability - 40) * 2 / 3 + 57;
   const float quick = math::ramp_up(static_cast<float>(ability), 40.0f, 99.0f);
   const Vec3 goes = turned(shot_goes(since, reaction, quick) - motion_.position, against(motion_.facing));

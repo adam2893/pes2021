@@ -35,8 +35,7 @@ float ways_of_late(const BallHistory& history, int32_t player, const MoveMatch& 
 TableOrder table_order(const PlayerOrder& order, const DribbleOrder& ball, const Vec3& place) {
   const bool goes = order.move.speed != 0;
   const float asked = order.stick_way.value_or(goes ? direction(place, order.move.target) : -1.0f);
-  // shortcut: `slides` and `more_ways` stay off; only the computer's decisions for a dribble ask for them (slice D).
-  return {.move = order.move, .ball = ball, .asked_way = asked, .next_way = goes ? asked : -1.0f};
+  return {.move = order.move, .ball = ball, .slides = order.ball_aside, .more_ways = order.more_ways, .asked_way = asked, .next_way = goes ? asked : -1.0f};
 }
 }  // namespace
 
@@ -84,16 +83,28 @@ PlayerFrame TableDribbleFrame::play(std::optional<int32_t>& leaves_for) {
     if (r.touch && !r.clip) action_.touch = *r.touch;
     return out;
   }
-  if (r.clip) motion_.clip = r.clip->clip, motion_.mirrored = r.clip->mirrored, motion_.play_speed = r.clip->speed, action_.touch = 0;
-  if (r.touch) action_.touch = *r.touch;
-  if (leaves_for) r.ends_action();
-  r.feet.with_ball = !leaves_for;
-  r.feet.at_rest = !leaves_for && !s_.goalkeeper && gait_stands(gait_of(m));
-  move_body(body_, motion_, r, false, performer_);
+  move(r, leaves_for.has_value());
   if (!r.meets || !r.kick) return out;
   const Vec3 there = motion_.position + math::turned(ball_from_body(s_.animation, clip, mirrored, touch, traits_.size()), way_at_touch), ball = s_.ball.point(1).position;
   if (level(there, ball) < kReachOfFoot && std::fabs(there.y - ball.y) < kReachUpwards) touch_ball(*r.kick, shown_as), out.touches = true;
   return out;
+}
+
+PlayerFrame TableDribbleFrame::take_over() {
+  action_.dribble.goal_way = motion_.way;
+  DribbleResult r = take_over_by_table(order_, action_.table, action_.dribble, motion_, now_);
+  motion_.way = action_.dribble.goal_way, action_.kind = action_.table.shown_as;
+  move(r, false);
+  return {.missing = r.missing};
+}
+
+void TableDribbleFrame::move(DribbleResult& r, bool leaves) {
+  if (r.clip) motion_.clip = r.clip->clip, motion_.mirrored = r.clip->mirrored, motion_.play_speed = r.clip->speed, action_.touch = 0;
+  if (r.touch) action_.touch = *r.touch;
+  if (leaves) r.ends_action();
+  r.feet.with_ball = !leaves;
+  r.feet.at_rest = !leaves && !s_.goalkeeper && gait_stands(gait_of(action_.table));
+  move_body(body_, motion_, r, false, performer_);
 }
 
 void TableDribbleFrame::touch_ball(const KickRecord& planned, int32_t shown_as) {

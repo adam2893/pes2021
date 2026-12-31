@@ -98,7 +98,7 @@ class Trapping {
   DribbleMemory dribble_copy = around.dribble;
   DribbleRules dribbling() { return {around.next, dribble_copy, p, around.dribbling, random}; }
   void enter(TrapStep step) { m.step_before = m.step_now, m.step_now = step; }
-  void leave_for(int32_t action) { result.leaves_for = action, result.feet.lets_go = true; }
+  void leave_for(int32_t action) { result.leaves_for = action, result.speed_class = now.speed_class(), result.feet.lets_go = true; }   // the class: 0x140797C90
 
   void begin();                     // 0x140795A40
   void take_movement();             // 0x140795AB0
@@ -162,7 +162,7 @@ void Trapping::take_movement() {
   m.placed = false;
   const Vec3 step = math::turned(step_at_touch(s.animation, clip, chosen.mirrored, 0, m.play_speed, body, rate()), wrapped_sum(m.turns_from, m.turn)), off = m.step - step;
   const float change = kmh_from(std::sqrt(off.x * off.x + off.y * off.y + off.z * off.z), rate());
-  result.ends_lift = true;
+  result.ends_lift = result.ends_spin = true;
   result.glide = {.to = place, .frames = in + 1, .first = now.last_step(), .last = m.step, .settle = static_cast<int32_t>(rate() * (change / 20.0f))};
 
   // Where in the clip the body turns: with the clip's own turn when there is time for it before the touch.
@@ -293,7 +293,6 @@ bool Trapping::may_dribble(int32_t first, int32_t last, bool past, int32_t& reas
 bool Trapping::leave(bool asked, bool goes, bool past, int32_t reason) {
   if (!asked && !goes) return false;
   const auto go_away = [&](bool dribbles) {
-    if (!dribbles) result.speed_class = now.speed_class();
     leave_for(dribbles ? kDribbles : kRunsOn);
     return true;
   };

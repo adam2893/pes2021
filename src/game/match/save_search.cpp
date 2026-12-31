@@ -362,7 +362,7 @@ int32_t Search::dive_by_manner(int32_t clip) {
 
 int32_t Search::dive_plain(int32_t clip) {
   if (ball_.z < 0.0f && c.ahead_kmh < 0.0f) clip = pick(20);
-  if (clip == kNone && s.ability_44 >= 85 && wanted_.depth <= 1) clip = pick(27);
+  if (clip == kNone && s.jump >= 85 && wanted_.depth <= 1) clip = pick(27);
   if (has(flags_, at_feet) && clip == kNone) {
     if (std::fabs(c.aside_kmh) > 11.0f) clip = pick(31);
     if (clip == kNone) clip = pick(30);
@@ -424,7 +424,7 @@ int32_t Search::dive_at_last(int32_t clip, float kmh) {
     }
     return clip;
   }
-  const bool good = s.ability_35 >= 80 && wanted_.height <= 0 && wanted_.reach <= 3 && kmh > 60.0f;
+  const bool good = s.clearing >= 80 && wanted_.height <= 0 && wanted_.reach <= 3 && kmh > 60.0f;
   if ((clip != kNone && !good) || static_cast<float>(s.since_touch + s.now) > s.rate * 0.2f + 0.5f) return clip;
   const int32_t nearest = nearest_;
   const Vec3 off = off_;

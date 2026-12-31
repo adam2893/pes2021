@@ -59,8 +59,8 @@ struct ContactSetting {
   std::span<const Contact> contacts;
   const std::array<Limbs, kPlayers>& limbs;
   bool match_runs = true;  // false while the match changes from one part of play to the next: no contacts then (PlayStep in ball_frame.h)
-  int holder = kNoPlayer;  // the first player who holds the ball, and his action
-  uint8_t holder_action = 0;
+  int holder = kNoPlayer;  // the first player who holds the ball, and the part of him that has it (PlayerAtBall::limb)
+  uint8_t holder_limb = 0;
 };
 
 // How hard the ball shakes the goal or a corner flag. For the presentation only.

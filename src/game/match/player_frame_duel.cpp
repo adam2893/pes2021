@@ -96,10 +96,11 @@ void DuelFrame::begin() {
   move_body(body_, motion_, asked_, false, performer_);
 }
 
-// 0x140780E10: the step of the clip, bent towards the place, takes the place of his own; what it may differ from his last one is limited.
+// 0x140780E10: the step of the clip, bent towards the place, takes the place of his own; what it may differ from his last one is limited. In the frame in which
+// another clip begins it is still the one before that moves him, already on the side of the new one.
 Vec3 DuelFrame::lead(const Vec3& place, const std::optional<DuelMove>& starts) {
   PlayerBody trial = body_;
-  if (starts) start_clip(trial, {.clip = starts->clip, .mirrored = starts->mirrored, .fade = starts->fade, .speed = starts->play_speed}, motion_.memory.pace, performer_);
+  if (starts) trial.now.mirrored = starts->mirrored;
   const float a_kmh = per_frame(1.0f, s_.match.rate);
   Vec3 own = math::turned(step_of_clip(trial, performer_), motion_.facing);
   own = math::turned(own, std::clamp(math::turn(direction({}, own), direction(motion_.position, place)), -kMostBend, kMostBend));

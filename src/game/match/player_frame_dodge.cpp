@@ -9,6 +9,7 @@
 #include "match/pitch_math.h"
 #include "match/player_contacts.h"
 #include "match/player_frame_duel.h"
+#include "match/player_frame_kick.h"
 #include "match/player_move_rules.h"
 #include "match/player_frame_slide.h"
 #include "match/player_frame_stagger.h"
@@ -65,7 +66,7 @@ DodgeBody DodgeFrame::body_of(int32_t player) const {
   const anim::MotionInfo& info = setting_.animation.info;
   DodgeBody b;
   static_cast<DuelBody&>(b) = duel_body(state_, s_, setting_, player);
-  b.kick_way = action.dribble.asked_way;
+  b.kick_way = asked_way_of(action);
   b.limb = limb_at_ball(info, motion, action.touch), b.reaches_out = reaches_out(info, motion, action, b.frame, s_.match.rate);
   if (const auto cancels = info.cancels.of(motion.clip); !cancels.empty())
     b.may_leave = anim::match_frames((action.kind == 14 ? cancels.back() : cancels.front()).frame, 1.0f, s_.match.rate);

@@ -75,7 +75,7 @@ struct KickView {
   uint8_t jump = 0;                       // ability 44
   KickNow now;                            // the kick he is in, or what the last one has left behind
   int32_t touch_frame = 0;                // match frame of the present clip in which it touches the ball
-  bool touch_is_past = false;             // a flag of action 7 (bit 22; probable)
+  bool touch_is_past = false;             // bit 22 of the marks of a trap (0x14079DBB0): TrapChoice::from_above_only, so never
   float goal_distance = 0;                // KickSpinSetting::goal_distance
   BallWorld world;
   uint32_t number = 0;                    // his number in the game's data: some players have movements of their own

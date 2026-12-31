@@ -7,6 +7,7 @@
 namespace pes::match {
 namespace {
 constexpr int32_t kToBall = 5, kStays = 17;   // MoveOrder::kind
+constexpr int32_t kFreeKick = 5;              // MoveMatch::restart
 constexpr int32_t kIdle = 1834, kIdleReady = 2871;
 bool sets_off_quickly(int32_t clip) { return one_of(clip, {3658, 1060, 1860}); }
 }  // namespace
@@ -45,10 +46,10 @@ bool KeeperRules::starts_quickly() {
   const bool owner_kicks = owner <= 21 && one_of(s.players[static_cast<size_t>(owner)].action, {8, 9, 10, 94});
   bool quick = !upright && distance > 1.6f && plan_distance < 2.5f && !may_sprint && v.ball_distance < 20.0f && !owner_kicks && !s.team_has_ball &&
                v.rival_arrives >= static_cast<float>(second() / 3);
-  if (v.touch_flight == 5 && may_sprint) quick = true;
+  if (s.match.touch_restart == kFreeKick && may_sprint) quick = true;
   if ((order.keeper_quick_start || (!upright && quick)) && share >= 1.0f && distance > 1.0f && one_of(direction, {0, 2, 6})) {
     next = direction == 0 ? (v.ball_distance < 10.0f ? 3658 : v.ball_distance < 15.0f ? 1060 : 4205) : plan_distance < 2.0f ? 4210 : 1860;
-  } else if (s.match.restart == 5 && v.taker <= 21 && v.taker_touch != 0 && share >= 1.0f && distance > 0.5f && one_of(direction, {2, 6})) {
+  } else if (s.match.restart == kFreeKick && v.taker <= 21 && v.taker_touch != 0 && share >= 1.0f && distance > 0.5f && one_of(direction, {2, 6})) {
     next = 4210;
   } else {
     return false;

@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
 """Two players of the real game who run into each other, followed in portable code: the port starts from a frame of the original, gets the same requests for both and
 moves, pushes and trips them by itself; the other players are where they were recorded, and so is the ball, unless `ball=own`. With `press=own` whoever presses gets only the button (`fast`: and the one to sprint), and
-where he goes and how is worked out here, too. With `recorded` one of the two does what he did in the recording. Research tool (docs/me/slice-c.md).
+where he goes and how is worked out here, too. With `recorded` one of the two does what he did in the recording. With `receiver=given` the user's kicks go to whom the original chose. Research tool (docs/me/slice-c.md).
 
 usage: contact_follow.py record <exe> <image>[+<state>] <ucrtbase.img> <player> <other player> <output.gz> <case> [<case of the other player>]
        contact_follow.py board <exe> <image>[+<state>] <ucrtbase.img> <boards.json>
        contact_follow.py bones <exe> <image>[+<state>] <ucrtbase.img> <bones.json>
-       contact_follow.py compare <match_port library> <recording.gz> [from=<frame>] [frames=<n>] [lines=<every n-th>] [ball=own] [press=own|fast] [recorded=1|2] [restart=<kind>:<first frame in play>] [told=<case>] [users=1|2] [kept=<boards.json>] [more]
+       contact_follow.py live <recording prefix> <player of the user> <other player> <first frame> <last frame> <output>
+       contact_follow.py compare <match_port library> <recording.gz> [from=<frame>] [frames=<n>] [lines=<every n-th>] [ball=own] [press=own|fast] [recorded=1|2] [restart=<kind>:<first frame in play>] [told=<case>] [users=1|2] [kept=<boards.json>] [lead=<n>] [more]
 A case is as in request_trace.py: <type, hex>:<degrees>:<strength>*<frames>,... for the player the first controller steers, or none:0:0*<frames>. With a case
 of his own the other player gets a second controller. press:<degrees>:<strength> holds the button to press, press_fast the one to sprint with it; 50 to 58 are the kicks of match_frames.kick; <degrees> can be a player instead: at<number>, towards where he is. The part slide:0:0*1 starts a slide with
 the game's own setter of actions and the aim its own rule gives, and ball:<x>:<y>:<z>:<speed x>:<y>:<z>*1 puts the ball somewhere with a speed (m, m/s): a made-up shot; place:<x>:<z>*1 puts the player there. watch:0:0*<frames> as the only case steers nobody.
+live: the same recording made from a match of the running game (me_record.ps1 -Follow with both, docs/me/vm-lab.md), with these files beside it: <output>.others.gz (the other twenty), <output>.told.gz (what all 22 are up to; not in recordings before 2027), <output>.boards.json, <output>.bones.json. What each
+was asked to do is not in it, only the commands of the user, so compare needs `heard`: the port makes everything of the first player's commands, the other one does what he did (recorded=2 is set).
+lead: with `heard`, for so many frames before the first one (60) the port only looks on, so that it knows what the match remembers.
 users: how many of the two had a controller, the first one or both (2); a user's player looks after the ball less by himself.
 told=<case>, the case of the recording again: the first player's user tells the port the same, a goalkeeper's while he has the ball in his hands; aim and way are compared.
 The original measures the distances from the ball and the goals only now and then (kept_distances.h). `board` notes what it keeps at the start of a state; compare takes that of the recording's first frame ($PES_PRIVATE/me/port-c/boards.json).
@@ -47,6 +51,7 @@ LIMITS, TACKLE, SLIDE, BLOCK, KEEPER = PLAYER[77104:77184], PLAYER[81120:81296],
 DUEL = open(os.path.join(os.environ['PES_PRIVATE'], 'gameplay/constant/constant_team.raw'), 'rb').read()[2384:2608]   # pairAnime.o
 GOAL_KICK = PLAYER[77792:77824]   # goalKick.o
 BONES = 9, 11, 13, 14   # chest, head, left shoulder, left upper arm
+HEARD = b'heard by the user'.ljust(32, b' ')   # in place of a request: the command follows
 OUT = struct.Struct('<3f6i35f2i2I3fI2i3f2i3f3i')   # as match_port's contact_follow writes it, for each of the two
 
 
@@ -212,24 +217,124 @@ def bones_of(path: str | None, both: list) -> bytes:
     return b''.join(struct.pack('<4f', *known[p]) for p in both) if known else b''
 
 
-def kept_at_first(path: str | None, frames: list) -> bytes:
+def kept_at_first(path: str | None, frames: list, before: int) -> bytes:   # and what happened in the first frames, which the port only remembers
     path = path or os.path.join(os.environ['PES_PRIVATE'], 'me/port-c/boards.json')
     known = json.load(open(path)).get(hashlib.sha1(frames[0][0]['players']).hexdigest()) if frames and os.path.exists(path) else None
     if not known: return b''
-    return struct.pack('<i180f66f3i', known['counter'], *known['values'], *known.get('builds', (0, 0, 180) * 22), known.get('help', 0), *known.get('levels', (0, 0))) + b''.join(b''.join(f[0].values()) for f in frames)
+    counted = known['counter'] if before else (known['counter'] - 1) % 5   # the port counts the first frame itself
+    return struct.pack('<i180f66f3i', counted, *known['values'], *known.get('builds', (0, 0, 180) * 22), known.get('help', 0), *known.get('levels', (0, 0))) + b''.join(b''.join(f[0].values()) for f in frames[:before])
+
+
+def live(prefix: str, one: str, two: str, first: str, last: str, output: str) -> None:
+    import recording
+    from player_follow import ASKED, look_block
+    both, before, looked, near, count, board, start = (int(one), int(two)), None, None, b'', 0, None, 0
+    with gzip.open(output + '.gz', 'wb', 4) as out, gzip.open(output + '.others.gz', 'wb', 1) as rest, gzip.open(output + '.told.gz', 'wb', 1) as told_file:
+        for f in recording.frames(prefix):
+            if f.number > int(last): break
+            if 'follow.distances' not in f.layout: before = None; continue
+            g, before = before, f if f.stable else None
+            since, joined = looked, g is not None and g.number + 1 == f.number
+            if not joined: looked = None                                       # when it last looked at the ball is not recorded
+            if f['follow.distances'][7728:7904] != near:
+                near, looked = f['follow.distances'][7728:7904], f.number if joined else None
+                if board and board['counter'] is None:                         # by the next time: every fifth frame, more often for a fast ball that nobody has (kept_distances.cpp)
+                    quicker = 0 if number(f['follow%d.owner' % both[0]], 0) <= 21 else int(math.hypot(*struct.unpack_from('<3f', f['follow.path'], 10568)) * 3.6) // 15
+                    board['counter'] = 5 - quicker - (f.number - start)
+            if f.number < int(first): continue
+            if not g or g.number + 1 != f.number: sys.exit(f'frame {f.number - 1} is missing or was read while it changed')
+            cursors, pad = f['follow.cursors'], f['pad']
+            mine = [i for i in range(24) if number(cursors, ENTRY * i + 32, 'I') == both[0]]
+            if not mine: print(f'frame {f.number}: the user has another player'); break
+            heard = pad[4 + 180 * mine[0]:][:16]
+            covering = struct.pack('<2i', *(11 * team + plan.index(58) if 58 in (plan := struct.unpack_from('<11i', g['follow.team%d' % team], 32)) else 255 for team in (0, 1)))
+            shown = b''.join(g['follow.shown%d' % i] + struct.pack('<2i', g['follow.doing%d' % i][1], *struct.unpack_from('<H', g['follow.doing%d' % i], 24)) for i in range(22))
+            match = {'facts': g['info.state'][64:68] + g['follow.touched'][16:20] + g['follow.touched'][:4] + g['follow%d.owner' % both[0]] + covering, 'ball': g['ball.object'], 'path': g['follow.path'], 'pitch': g['follow.pitch'], 'players': shown}
+            assert all(len(match[k]) == n for k, n in MATCH.items())
+            out.write(b''.join(match.values()))
+            for p in (*both, *others(both)):
+                g_ = lambda part: g['follow%d.%s' % (p, part)]
+                his = {'object': g_('object'), 'own': g_('own'), 'animation': g_('animation') + g_('size'), 'abilities': g_('abilities'), 'look': look_block(g['player%d.body' % p][ASKED - recording.BODY:][:60], g_('lookkind')[0], g_('look')),
+                       'trunk': g_('trunk')[:12] + g_('trunk')[24:40], 'contact': g_('contact'), 'state': g_('state'), 'legs': g_('left') + g_('right'), 'request': (HEARD + heard if p == both[0] else b'').ljust(HIS['request'], b'\0')}
+                assert all(len(his[k]) == n for k, n in HIS.items())
+                if p in both: out.write(b''.join(his.values()))
+                else: rest.write(b''.join(x for name, x in his.items() if name != 'request'))
+            if 'follow.data0' in g.layout: told_file.write(told_all(g))
+            if not count:
+                kept = g['follow.distances']
+                listed = lambda at: [near_.get(p, 1e6) for near_ in [dict(struct.iter_unpack('<if', kept[at - 141532:][:176]))] for p in range(22)]
+                floats = lambda at, n=22: list(struct.unpack_from(f'<{n}f', kept, at - 141532))
+                values = listed(149260) + floats(149460) + [x for n, at in enumerate((141548, 142036)) for x in listed(at) + listed(at + 200) + floats(at + 400) + floats(141532 + 8 * n, 2)]
+                builds = [x for p in range(22) for x in (g['follow%d.abilities' % p][40], g['follow%d.abilities' % p][44], 180 * number(g['follow%d.object' % p], 15128, 'f'))]
+                levels = [0 if team[28] else number(team, 20) for team in (g['follow.team0'], g['follow.team1'])]
+                key, start, board = hashlib.sha1(shown).hexdigest(), g.number, {'counter': None if since is None else g.number - since, 'values': values, 'builds': builds, 'help': g['follow.cursors'][107], 'levels': levels}
+                json.dump([[math.hypot(*struct.unpack_from('<3f', g['follow%d.bones' % p], 32 * bone + 16)) for bone in BONES] for p in range(22)], open(output + '.bones.json', 'w'))
+            count += 1
+    if board: json.dump({key: board}, open(output + '.boards.json', 'w'))
+    print(count, 'frames')
+
+
+def told_all(g) -> bytes:   # what each of the 22 is up to: work, pace, where to, where he means to meet the ball; who had the ball and who touched it last, the newest first
+    whole = lambda data, at, kind: struct.unpack_from('<' + kind, data, at)
+    person = lambda team, his: 11 * team + his if team in (0, 1) and 0 <= his < 11 else 255
+    out = b''
+    for p in range(22):
+        d = g['follow.data%d' % p]
+        kmh = whole(d, 1020 + 16 * d[264], 'f')[0] if d[1012] else 0.0
+        out += struct.pack('<2i3f', whole(d, 1488, 'i')[0], sum(kmh > v for v in (0.05, 8, 13.5, 22)), *whole(d, 24 + 12 * (d[4] - 1) if d[4] else 8, '3f')) + g['follow.acts%d' % p][100:112]
+    log = g['follow.log']
+    for first, many, size in ((6408, 5, 800), (0, 8, 800)):
+        count, newest = whole(log, first + 6400, '2i')
+        for n in range(many):
+            at = first + size * ((newest - n) % 8)
+            if n >= count: out += struct.pack('<3i', 255, 0, 0)
+            elif first: out += struct.pack('<3i', person(*whole(log, at + 28, '2i')), *whole(log, at + 20, 'i'), *whole(log, at + 8, 'i'))
+            else: out += struct.pack('<3i', person(*whole(log, at + 24, '2i')), *whole(log, at + 36, 'i'), *whole(log, at + 20, 'i'))
+    return out
+
+
+def others(both) -> list: return [p for p in range(22) if p not in both]
+
+
+def the_others(path: str, both: list, bones: str, start: int, count: int) -> bytes:   # who neither plays nor is compared: all that is recorded of them
+    size = 20 * sum(n for name, n in HIS.items() if name != 'request')
+    if not os.path.exists(path[:-3] + '.others.gz'): return b''
+    with gzip.open(path[:-3] + '.others.gz', 'rb') as f: f.seek(start * size); frames = f.read(count * size)
+    assert len(frames) == count * size
+    return bones_of(bones, others(both)) + frames
+
+
+def orders_of_all(path: str, start: int, count: int) -> bytes:   # told_all() of these frames, nothing for a recording without
+    size, name = 22 * 32 + 13 * 12, path[:-3] + '.told.gz'
+    if not os.path.exists(name): return b''
+    with gzip.open(name, 'rb') as f: f.seek(start * size); frames = f.read(count * size)
+    assert len(frames) in (0, count * size)
+    return frames
+
+
+def heard_by(frames: list) -> bytes:   # the user's commands of a live recording, as match_port's contact_follow takes them
+    out = []
+    for f in frames:
+        message = f[1]['request'][len(HEARD):]
+        kind, word = message[0] & 0x7F, number(message, 4, 'I')
+        if message[0] >= 0xF8: kind = 0
+        kicks = kind >= 0x50
+        out.append(struct.pack('<5i', kind, word & (0xFFFF if kicks else 0x1FF), *((word >> 16 & 0xFF, word >> 24, message[8]) if kicks else (word >> 9 & 0x7F, 0, message[6] if kind == 4 else word >> 25 & 1 if kind == 0x4A else 0))))   # with a press: the button to sprint; the second stick: just pushed
+    return b''.join(out)
 
 
 def number(data: bytes, at: int, kind: str = 'i'): return struct.unpack_from('<' + kind, data, at)[0]
 
 
 def compare(library: str, path: str, *options: str) -> None:
-    more, options = 'more' in options, [x for x in options if '=' in x]
+    more, heard_live, options = 'more' in options, 'heard' in options, [x for x in options if '=' in x]
     from ball_follow import first_call
     from dribble_check import CONSTANTS, DRIBBLE
     from player_follow import FEINT, GAUGE, GESTURES, stands_to_ball
     from port_check import CROSS_SECTION, LOFT_SECTION, PASS_SECTION, PENALTY_SECTION, SHOT_SECTION, THROUGH_SECTION, THROW_SECTION
     from trap_check import TRAP
     choice = dict(x.split('=', 1) for x in options)
+    if heard_live: choice = {'recorded': '2', 'users': '1', 'kept': path[:-3] + '.boards.json', 'bones': path[:-3] + '.bones.json'} | choice
     data = gzip.open(path, 'rb').read()
     frames = []
     for at in range(0, len(data) - RECORD + 1, RECORD):
@@ -239,21 +344,22 @@ def compare(library: str, path: str, *options: str) -> None:
             for name, size in sizes.items(): one[name], at = data[at:at + size], at + size
         frames.append(parts)
     start = int(choice.get('from', 10))
-    run = frames[start:start + int(choice.get('frames', len(frames))) + 1]
+    lead = min(start, int(choice.get('lead', 60 if heard_live else 0)))   # frames before it in which the port only looks on
+    run = frames[start - lead:start + int(choice.get('frames', len(frames))) + 1]
     place = lambda f, who: struct.unpack_from('<3f', f[who]['object'], 8)
-    steps = b''.join(run[0][who]['object'][44:284] for who in (1, 2))   # his last twenty, the newest first
     both = [next(p for p in range(22) if f[0]['players'][56 * p + 8:56 * p + 20] == struct.pack('<3f', *place(f, who))) for f in (run[0],) for who in (1, 2)]
     kind, played = map(int, choice.get('restart', '0:0').split(':'))   # not in the recordings
     sections = PASS_SECTION, LOFT_SECTION, CROSS_SECTION, THROUGH_SECTION, SHOT_SECTION, PENALTY_SECTION, THROW_SECTION
     ball_section = bytes(first_call(os.path.join(os.environ['PES_PRIVATE'], 'me/follow/squads.bin'))[0])
-    blocks = [b''.join(b''.join(f[0].values()) for f in run[:-1]), *(b''.join(b''.join(f[who].values()) for f in run) for who in (1, 2)), struct.pack('<8i', *both, own := choice.get('ball') == 'own', ('', 'own', 'fast', 'save').index(choice.get('press', '')), int(choice.get('recorded', 0)), kind, played - start, int(choice.get('users', 2))) + steps, bytes(2 * OUT.size * (len(run) - 1)),
-              ball_section, CONSTANTS, DRIBBLE, b''.join(struct.pack('<I', len(x)) + x for x in sections), GAUGE, TRAP, FEINT, GESTURES, LIMITS, TACKLE, DUEL, SLIDE, BLOCK, KEEPER, GOAL_KICK, told(choice.get('told', ''), start), kept_at_first(choice.get('kept'), frames[:start]), bones_of(choice.get('bones'), both)]
+    blocks = [b''.join(b''.join(f[0].values()) for f in run[:-1]), *(b''.join(b''.join(f[who].values()) for f in run) for who in (1, 2)), struct.pack('<10i', *both, own := choice.get('ball') == 'own', ('', 'own', 'fast', 'save').index(choice.get('press', '')), int(choice.get('recorded', 0)), kind, played - start + lead, int(choice.get('users', 2)), lead, choice.get('receiver') == 'given'), bytes(2 * OUT.size * (len(run) - 1)),
+              ball_section, CONSTANTS, DRIBBLE, b''.join(struct.pack('<I', len(x)) + x for x in sections), GAUGE, TRAP, FEINT, GESTURES, LIMITS, TACKLE, DUEL, SLIDE, BLOCK, KEEPER, GOAL_KICK, heard_by(run[:-1]) if heard_live else told(choice.get('told', ''), start), kept_at_first(choice.get('kept'), frames, start - lead), bones_of(choice.get('bones'), both), the_others(path, both, choice.get('bones'), start - lead, len(run)) if heard_live else b'', orders_of_all(path, start - lead, len(run)) if heard_live else b'']
     class Block(ctypes.Structure): _fields_ = [('data', ctypes.c_void_p), ('size', ctypes.c_size_t)]
     lib = ctypes.CDLL(os.path.abspath(library))
     lib.match_port_call.restype = ctypes.c_char_p
     memory = [ctypes.create_string_buffer(x, len(x)) for x in blocks]
     if wrong := lib.match_port_call(b'contact_follow', (Block * len(memory))(*(Block(ctypes.addressof(p), len(p)) for p in memory)), len(memory)): sys.exit(wrong.decode())
     print('players', *both, 'from', start)
+    run = run[lead:]
     orders: list = []
     keeps_goal = both[0] in (0, 11)   # in the recordings
     heard: list = []   # with told=: frame, order of the original and the port, how far the targets are apart
@@ -261,7 +367,7 @@ def compare(library: str, path: str, *options: str) -> None:
     draws = {p: [(number(run[0][who]['object'], GENERATOR, 'I'),) * 2] for p, who in zip(both, (1, 2))}   # his random numbers, the original's and the port's
     for n, f in enumerate(run[1:]):
         for k, who in enumerate((1, 2)):
-            x, z, facing, action, step, clip, mirrored, pushed, other, depth, sx, sz, cx, cy, cz, seconds, speed, *hands, arm, arm_clip, through, takes, bx, by, bz, drawn = (row := OUT.unpack_from(memory[4], (2 * n + k) * OUT.size))[:-13]
+            x, z, facing, action, step, clip, mirrored, pushed, other, depth, sx, sz, cx, cy, cz, seconds, speed, *hands, arm, arm_clip, through, takes, bx, by, bz, drawn = (row := OUT.unpack_from(memory[4], (2 * (n + lead) + k) * OUT.size))[:-13]
             asked = row[-13:-3]          # what he was to do and where the ball is played next
             his, record = f[who]['object'], f[who]['contact']
             stands[both[k]].append((stands_to_ball(his), [through, takes]))
@@ -278,7 +384,7 @@ def compare(library: str, path: str, *options: str) -> None:
             if own and k == 0 and row[-3:] != struct.unpack_from('<3i', f[0]['facts'], 4): print(f'{n:4d} last touch (frame, kind) and owner: original', *struct.unpack_from('<3i', f[0]['facts'], 4), 'port', *row[-3:])
             if own and k == 0:
                 balls = [struct.unpack_from('<3f', g[0]['ball'], 100) for g in (f, run[n])]
-                print(f'{n:4d} ball off {100 * math.dist((bx, by, bz), balls[0]):6.1f} cm, original {balls[0][0]:.2f} {balls[0][1]:.2f} {balls[0][2]:.2f} at {54 * math.dist(*balls):.1f} m/s, port {bx:.2f} {by:.2f} {bz:.2f}')
+                print(f'{n:4d} ball off {100 * math.dist((bx, by, bz), balls[0]):6.1f} cm, original {balls[0][0]:.5f} {balls[0][1]:.5f} {balls[0][2]:.5f} at {54 * math.dist(*balls):.1f} m/s, port {bx:.5f} {by:.5f} {bz:.5f}')
             if n % int(choice.get('lines', 1)) == 0 or theirs[0] != action:
                 print(f'{n:4d} p{both[k]:<2d} off {100 * math.dist((x, z), (at[0], at[2])):6.1f} cm {abs((facing - number(his, 32, "f") + 180) % 360 - 180):6.1f} deg trunk {100 * math.dist((cx, cy, cz), trunk):5.1f} | original {theirs[0]:2d}/{theirs[1]} {theirs[2]:4d}{"m" * theirs[3]:1s}'
                       f' contact {record[81]} {number(record, 0, "h") if record[81] else -1:3d} {number(record, 44, "f") if record[81] else 0:.3f} {100 * shift[0] * record[81]:5.1f} {100 * shift[2] * record[81]:5.1f} | port {action:2d}/{step} {clip:4d}{"m" * mirrored:1s} contact {pushed} {other if pushed else -1:3d} {depth * pushed:.3f} {100 * sx * pushed:5.1f} {100 * sz * pushed:5.1f} | arm {his[10215]:2d} {number(his, 10212, "h"):4d} port {arm:2d} {arm_clip:4d} feet off {off[7]:.1f} {off[8]:.1f} belly, chest, head {off[4]:.1f} {off[2]:.1f} {off[3]:.1f} hands off {off[0]:5.1f} {off[1]:5.1f}' + (f' | faces {number(his, 32, "f"):.2f} port {facing:.2f}, at {at[0]:.4f} {at[2]:.4f} port {x:.4f} {z:.4f}, clip {next((number(his, 860 + 20 * row, "f") for row in range(min(number(his, 1056), 10)) if number(his, 852 + 20 * row) == theirs[2]), 0):.4f} s at {number(his, 9320, "f"):.4f} port {seconds:.4f} at {speed:.4f}' if more else ''))
@@ -299,4 +405,4 @@ def compare(library: str, path: str, *options: str) -> None:
 
 if __name__ == '__main__':
     if len(sys.argv) < 4: sys.exit(__doc__)
-    {'record': record, 'board': board, 'bones': bones, 'compare': compare}[sys.argv[1]](*sys.argv[2:])
+    {'record': record, 'board': board, 'bones': bones, 'live': live, 'compare': compare}[sys.argv[1]](*sys.argv[2:])

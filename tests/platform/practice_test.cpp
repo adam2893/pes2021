@@ -324,7 +324,8 @@ void from_his_hands(Practice& first, Practice& second, const MatchState& fresh, 
 }
 
 // The opponent holds the press button and nothing else while the player runs off with the ball or stands with it: he comes by himself, and a duel for the
-// ball begins if the player moves, or he tackles by himself, as in the recorded scenes pt_a and pt_b; before a standing one he waits. Put back in the middle of it the scene goes on bit for bit.
+// ball begins if the player moves, or he tackles by himself, as in the recorded scenes pt_a and pt_b. He tackles one who stands with the ball, too, when he comes from the front (scene pt_sf). Put back in
+// the middle of it the scene goes on bit for bit.
 constexpr uint32_t kContested = 6;   // a seed with which a duel begins when he presses from the front; with most a leg knocks the ball away first
 void pressing(const std::string& data, float from, bool sprints, bool dribbles, uint32_t seed = Controlled{}.seed) {
   const Controlled c;
@@ -363,7 +364,7 @@ void pressing(const std::string& data, float from, bool sprints, bool dribbles, 
   }
   std::printf("pressing from %.0f degrees, %s, the player %s: %d frames equal, comes to %.2f m, duel from frame %d, %d frames of it, the player %d, %d in a tackle\n", from, sprints ? "sprinting" : "running",
               dribbles ? "dribbles" : "stands", equal, nearest, begins, dueling, other, tackling);
-  CHECK(equal == kFrames && nearest < 1.0f && (dueling + tackling > 6) == dribbles);
+  CHECK(equal == kFrames && nearest < 1.0f && (dribbles ? dueling + tackling : tackling) > 6);
 }
 
 // The opponent runs up to the player, who has the ball, and presses twice `apart` metres before him, or once for a slide. The movement either brings his foot to the ball, which then leaves the
@@ -488,7 +489,7 @@ int main() {
   CHECK(stumbles > 0 && stumbles < 3);   // whoever has the ball may be pushed off his feet, or a leg knocks it away first
   ball_in_the_way(data);
   shot_out_of_a_trap(data, 0), shot_out_of_a_trap(data, 24);
-  pressing(data, 0, false, true, kContested), pressing(data, 90, true, true), pressing(data, 180, false, true), pressing(data, 90, false, false);
+  pressing(data, 0, false, true, kContested), pressing(data, 90, true, true), pressing(data, 180, false, true), pressing(data, 0, false, false);
   const Controlled c;   // loading the game's data takes longer than the scenes
   Practice first(data, c.traits, c.seed), second(data, c.traits, c.seed);
   const auto fresh = std::make_unique<MatchState>(first.state());

@@ -95,7 +95,7 @@ bool KeeperRules::applies(int32_t asked_style, std::optional<int32_t>& speed_cla
     if (k.hold > 0 && k.waited < second() / 10) {
       const Vec3 way = order.target - p.position;
       const float off = std::fabs(turn_between(math::direction_degrees(way), math::direction_degrees(last_step())));
-      keeps = off > 45.0f || std::sqrt(way.z * way.z + way.x * way.x) < 3.0f || (v.touch_marked && off < 30.0f);
+      keeps = off > 45.0f || std::sqrt(way.z * way.z + way.x * way.x) < 3.0f || (s.match.touch_restart != 0 && off < 30.0f);
     }
   } else if (k.waited <= second() / 5 && order.kind != 5 && order.kind != 77) {
     keeps = true;

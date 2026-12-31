@@ -49,7 +49,7 @@ struct KeeperMindView {
   bool comes_at_once = false;                // byte 242 of his side's data: he goes for the ball without a thought. Meaning not established
   bool busy = false;                         // the frame after a save has ended: what he does next he decides in the one after
   bool keeps_goal = true;                    // goalkeeper is one of the positions that he can play
-  int32_t ability_22 = 40;                   // 40 to 99; which it is is not established
+  int32_t gk_awareness = 40;                // 40 to 99
   float trunk_facing = 0;
   float attack_side = 1;                     // 1 or -1, as KeeperSight's
 };

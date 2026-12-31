@@ -21,11 +21,11 @@ struct PlayerAtBall {
   float x = 0, z = 0;
   float height = 0;              // metres
   bool low_lofted_pass = false, weighted_pass = false;  // see KickSetting
-  uint8_t state = 0, action = 0;
-  int16_t action_variant = 0;
+  uint8_t action = 0;            // kind of what he does
+  int16_t trick = 151;           // of a skill move, 151: none
   uint16_t action_frame = 0;
   int16_t action_contact = 0;    // the frame of the action in which it meets the ball, 0 for none
-  int8_t limb = 19;              // limb_at_ball(), 19: none
+  uint8_t limb = 19;             // limb_at_ball(), 19: none
 };
 
 struct LastTouch {

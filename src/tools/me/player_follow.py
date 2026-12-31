@@ -186,7 +186,7 @@ class Frame:
         word, = struct.unpack_from('<I', self.now, 4)
         if self.now[0] & 0x7F == 0x5C: return word & 0xFFFF, self.now[8], self.now[9], self.now[10] & 1   # skill move: its number and side
         if self.now[0] & 0x7F >= 0x50: return word & 0xFFFF, word >> 16 & 0xFF, word >> 24, self.now[8]
-        return word & 0x1FF, word >> 9 & 0x7F, 0, 0
+        return word & 0x1FF, word >> 9 & 0x7F, 0, word >> 25 & 1   # the second stick has just been pushed
 
 
 class Block(ctypes.Structure): _fields_ = [('data', ctypes.c_void_p), ('size', ctypes.c_size_t)]

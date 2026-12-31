@@ -14,7 +14,8 @@
 namespace pes::match {
 namespace {
 
-constexpr int32_t kDribblesSteadily = 5, kTraps = 7, kStaggers = 16, kDodges = 21;
+constexpr int32_t kDribblesSteadily = 5, kTraps = 7, kStaggers = 16, kSkill = 18, kDodges = 21;
+constexpr int32_t kFlicksUp = 26;    // the skill move that lifts the ball over his own head
 constexpr int32_t kRunsFreely = 2;   // a task
 constexpr float kFarthest = 30.0f * 30.0f;
 
@@ -80,6 +81,8 @@ bool loses_ball(const BallOwner& o, float rate) {
       const float share = behind <= 90.0f ? 0.0f : behind >= 168.75f ? 1.0f : (behind - 90.0f) / 78.75f;
       if (far > (o.hit ? 1.0f : 4.0f - share * 3.0f)) return true;
     }
+  } else if (o.action == kSkill && o.skill == kFlicksUp && o.frame >= o.ends - 1) {
+    return true;   // the ball is in the air above him, and he runs after it as anybody else would
   }
   return o.far_squared > kFarthest;
 }
@@ -160,8 +163,9 @@ void remember_ball(MatchState& state, const MoveMatch& match) {
   const bool touched = (on_pitch(control.touch_player) || control.touch_kind != 0) && (touches[0].player != control.touch_player || touches[0].frame != control.touch_frame);
   if (touched) {
     std::copy_backward(touches.begin(), touches.end() - 1, touches.end());
-    const bool changed = level_squared(as_recorded(state.ball_path.published.velocity), as_recorded(state.ball.last_velocity)) > 2.7777781f;
-    touches[0] = {control.touch_player, control.touch_frame, control.touch_kind, state.ball_path.published.point(0).position, control.touch_turn, control.touch_part, control.touch_restart, goes_before_goal(state, match), changed};
+    const Vec3 before = as_recorded(state.ball.last_velocity);
+    const bool changed = level_squared(as_recorded(state.ball_path.published.velocity), before) > 2.7777781f;
+    touches[0] = {control.touch_player, control.touch_frame, control.touch_kind, state.ball_path.published.point(0).position, control.touch_turn, control.touch_part, control.touch_restart, goes_before_goal(state, match), changed, before};
   }
   const int32_t kind = control.touch_kind;
   const bool kicked = touched && !on_pitch(control.owner) && kind != 6 && kind != 7 && !(kind >= 9 && kind <= 14);
@@ -169,7 +173,11 @@ void remember_ball(MatchState& state, const MoveMatch& match) {
     std::copy_backward(runs.begin(), runs.end() - 1, runs.end());
     runs[0] = {control.owner, 0};
   }
-  runs[0].frames = kicked ? 1 : runs[0].frames + 1;   // 0x140A3EC80
+  runs[0].frames = kicked ? 1 : runs[0].frames + 1, runs[0].last = match.frame;   // 0x140A3EC80
+}
+
+bool keeper_holds_ball(const BallControl& control, const MoveMatch& match) {
+  return on_pitch(control.owner) && match.goalkeepers[static_cast<size_t>(team_of(control.owner))] == control.owner && control.held_by(control.owner);
 }
 
 void settle_side(MatchState& state, const MoveMatch& match) { state.history.side = side_with_ball(state, match); }
@@ -188,6 +196,7 @@ void take_from_owner(MatchState& state, const MoveMatch& match, const PlayerSett
               .touched_last = control.touch_player == control.owner, .far_squared = state.distances.squared[i]};
   o.frame = frames_played(state.bodies[i], motion.clip, {setting.animation, 1.0f, match.rate});
   o.touch = shown_touch_frame(state, i, setting.animation, match.rate);
+  if (action.kind == kSkill) o.skill = action.skill.number, o.ends = anim::match_frames(setting.animation.info.ends.at(motion.clip).blend_out, 1.0f, match.rate);
 
   const auto seen = [&](size_t p) { return BallRival{.place = state.motion[p].position, .facing = state.motion[p].facing, .action = state.actions[p].kind}; };
   BallRival beside, at_ball;

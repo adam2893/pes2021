@@ -32,6 +32,7 @@ constexpr int32_t kMoves = 2, kWatches = 3, kStaggers = 16;
 constexpr int32_t kPlayedAsShot = 5, kDribbled = 6, kCaught = 8;   // MoveMatch::touch_kind
 constexpr float kNobodyNear = 1e6f;                   // square metres
 constexpr uint32_t kSpecialKeeper = 33185;            // the one player that the original treats apart
+constexpr int32_t kOwnSaves = 8;                      // a kind of anim::PersonalTricks (name probable), asked for at 0x14074D000
 constexpr float sign(float v) { return v >= 0.0f ? 1.0f : -1.0f; }
 constexpr bool within(int32_t v, int32_t from, int32_t to) { return v >= from && v <= to; }
 
@@ -103,8 +104,8 @@ SaveSituation save_situation(const MatchState& state, const MoveSituation& aroun
   if (saves_or_picks_up(state.actions[me].kind)) s.meets_now = could_go_elsewhere(state.actions[me].save, s.frame, match.rate);
   s.no_steps = match.staged || (match.phase != 1 && match.restart == kPenaltyRestart), s.restart = match.touch_restart, s.saving = saves_or_picks_up(state.actions[me].before);
   const KeeperAbilities& able = traits.keeping;
-  s.sure = able.sure, s.quick = able.quick, s.ability_22 = able.ability_22, s.ability_34 = able.ability_34, s.ability_35 = able.ability_35, s.ability_44 = traits.jump, s.stops_penalties = able.stops_penalties;
-  s.special = traits.number == kSpecialKeeper;
+  s.reflexes = able.reflexes, s.reach = able.reach, s.gk_awareness = able.awareness, s.catching = able.catching, s.clearing = able.clearing, s.jump = traits.jump, s.stops_penalties = able.stops_penalties;
+  s.special = traits.number == kSpecialKeeper, s.on_list = setting.animation.personal_tricks.has(traits.number, kOwnSaves);
   s.from_ball = kept.from_ball[me], s.from_own_goal = kept.from_goal(around.player, -around.attack_side), s.from_other_goal = kept.from_goal(around.player, around.attack_side);
   s.ball_to_goal = kept.goal(-around.attack_side).ball_way, s.own_goal = own_goal.x, s.head_at = around.head, s.head_before = around.head_before;
   s.half_length = match.pitch.goal.line, s.goal_half = match.pitch.goal.half_width, s.post = match.pitch.goal.post_thickness;
@@ -674,8 +675,8 @@ void SaveFrame::plays_ball_away(bool drawn) {
   const int32_t part = timing().part();
   const PartAtBall surface = part_at_ball({body_, performer_, true}, part, ball);
   SaveKickSituation k{.animation = setting_.animation, .ball = s_.ball, .world = setting_.world, .pitch = s_.match.pitch, .kind = static_cast<SaveKind>(action_.kind), .clip = motion_.clip,
-                      .mirrored = motion_.mirrored, .part = part, .clip_seconds = seconds(), .wanted = save_.wanted, .drawn = drawn, .size = size_, .ability_34 = traits_.keeping.ability_34,
-                      .ability_35 = traits_.keeping.ability_35, .place = motion_.position, .step = motion_.position - motion_.position_before, .facing = motion_.facing,
+                      .mirrored = motion_.mirrored, .part = part, .clip_seconds = seconds(), .wanted = save_.wanted, .drawn = drawn, .size = size_, .catching = traits_.keeping.catching,
+                      .clearing = traits_.keeping.clearing, .place = motion_.position, .step = motion_.position - motion_.position_before, .facing = motion_.facing,
                       .palms = {palm_of(body_.shown, true, performer_), palm_of(body_.shown, false, performer_)}, .seen_place = seen.position, .expected_step = seen.expected_step(rate_),
                       .seen_facing = seen.facing, .looks_at = s_.ball.point(0).position, .to_own_goal = s_.kept.to_goal(s_.player, -s_.attack_side),
                       .to_other_goal = s_.kept.to_goal(s_.player, s_.attack_side), .opponent_squared = kNobodyNear, .body_normal = surface.normal, .body_velocity = surface.step, .rate = rate_};

@@ -32,11 +32,12 @@ struct Collider {
   int32_t phase = 0;                     // of a tackle
   int32_t duel_frames = 0, duel_form = 0;
   int32_t brought_down_by = 255;         // who made him stagger
-  int32_t stagger_side = 2;              // leg the stagger in progress belongs to; 2: none
+  int32_t stagger_side = 2;              // leg the stagger in progress belongs to; 2: none. No stagger of the original's names another one (0x14072FF20, 0x140730225)
   int32_t work = 0;                      // PlayerPace::work
   int32_t strength = 0;                  // Physical Contact, as it is now
   bool reaches = false, lunges = false, let_go = false, held = false;  // 0x8000, 0x10000, 0x200, 0x100000
-  bool in_air = false, still_mixing = false, keeper = false, owns_ball = false;
+  bool in_air = false;                   // his body is being lifted, BodyLift
+  bool still_mixing = false, keeper = false, owns_ball = false;
   float facing = 0, speed = 0;           // speed: km/h, of his movement
   float head = 0;                        // height in this clip, metres
   Vec3 place, run, reaches_to;           // run: metres in this frame, without what others pushed

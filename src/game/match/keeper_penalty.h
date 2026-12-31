@@ -20,7 +20,7 @@ static_assert(sizeof(PenaltyGuess) == sizeof(int32_t) + sizeof(Vec3));
 
 // The taker is in his kick, and his foot meets the ball in exactly 14 forty-eighths of a second.
 bool taker_shows_side(const MatchBoard& board);
-// What becomes of `d` in this frame, as decide_save. `helped`: somebody of his side plays with a setting that lets him not guess.
+// What becomes of `d` in this frame, as decide_save. `helped`: a user plays his side; then he does not guess by himself.
 void decide_at_penalty(const KeeperMindView& v, bool helped, SaveWays& ways, PenaltyGuess& guess, MatchRandom& random, KeeperDecision& d);
 
 }  // namespace pes::match

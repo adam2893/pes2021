@@ -108,7 +108,7 @@ class Play final : public KeeperPlans {
     alone_ = place.alone = left_alone(place, state_.next_play, next_dribble()), place.beaten = look_.beaten_before.is != 0, place.beaten_from = look_.beaten_before.from;
 
     // shortcut: what his side's tactics want of him is his place, or with the ball in his hands to get up with it; whom he then plays it to comes with those works.
-    const KeeperWorkView work{.mind = mind_, .tactics = command_ ? told(*command_) : holds ? KeeperTask::after_catch : KeeperTask::keeps_place, .watchful = place.alone, .claims = keeper_.claims != 0, .throw_over = past_last_touch(), .thought_before = keeper_.thought != 0};
+    const KeeperWorkView work{.mind = mind_, .tactics = command_ ? told(*command_) : holds ? KeeperTask::after_catch : KeeperTask::keeps_place, .watchful = place.alone, .claims = keeper_.claims != 0, .throw_over = past_last_touch(), .holds_ball = action_.caught.hand != 0, .thought_before = keeper_.thought != 0};
     if (!keeper_thinks(work, keeper_.mind)) return goes_on();
     keeper_.thought = board_.frame;
     keeper_.decision.caught_fast = keeper_.decision.weighed = false;
@@ -139,10 +139,9 @@ class Play final : public KeeperPlans {
   }
   void comes_out(KeeperDecision& d, KeeperMemory& m) override {
     leaves_for_ball({.mind = mind_, .history = state_.history, .next = state_.next_play, .goes_out = traits_.keeping.goes_out, .stays_near = traits_.keeping.stays_near, .alone = alone_,
-                     .level = match_.level[static_cast<size_t>(side_of(player_))], .phase_frames = match_.phase_frames}, d, m);
+                     .helped = match_.user_plays(static_cast<size_t>(side_of(player_)), 2), .level = match_.level[static_cast<size_t>(side_of(player_))], .phase_frames = match_.phase_frames}, d, m);
   }
-  // shortcut: that a user of his side plays with much help, who then does not guess, is not told; add it with the users' settings.
-  void at_penalty(KeeperDecision& d) override { decide_at_penalty(mind_, false, ways(), keeper_.penalty, keeper_.decides, d); }
+  void at_penalty(KeeperDecision& d) override { decide_at_penalty(mind_, match_.user_plays(static_cast<size_t>(side_of(player_))), ways(), keeper_.penalty, keeper_.decides, d); }
 
   const Vec3& ball() const { return board_.ball.point(0).position; }
 
@@ -191,7 +190,7 @@ class Play final : public KeeperPlans {
 
   KeeperPlaceView place_view() const {
     const auto own = static_cast<size_t>(side_of(player_));
-    KeeperPlaceView v{.board = board_, .player = player_, .attack_side = attack_side_, .ability_22 = traits_.keeping.ability_22, .goes_out = traits_.keeping.goes_out, .stays_near = traits_.keeping.stays_near,
+    KeeperPlaceView v{.board = board_, .player = player_, .attack_side = attack_side_, .gk_awareness = traits_.keeping.awareness, .goes_out = traits_.keeping.goes_out, .stays_near = traits_.keeping.stays_near,
                       .side_has = state_.history.side == side_of(player_), .side_frames = keeper_.side_frames, .phase_frames = match_.phase_frames,
                       .touch = {mind_.touch.kind, mind_.touch.side, mind_.touch.frame, mind_.touch.place, mind_.touch.his, mind_.touch.restart}, .other_way = keeper_.move.look_elsewhere, .looks_at = keeper_.move.look_at,
                       .style = keeper_.move.style, .stops = keeper_.stops, .work = keeper_.task, .work_before = keeper_.task_before, .hands = keeper_.hands.handles != 0, .held = state_.held_ball.held,
@@ -412,7 +411,7 @@ class Play final : public KeeperPlans {
   const KeeperMindView mind_{.asks = asks_,
                              .touch = {.kind = state_.control.touch_kind, .side = is_player(state_.control.touch_player) ? side_of(state_.control.touch_player) : 2, .frame = state_.control.touch_frame, .restart = state_.control.touch_restart,
                                        .meant_for = asks_.meant_for, .marks = marks(), .place = state_.history.touches[0].place, .his = state_.control.touch_player == player_},
-                             .stands = keeper_.move.style, .restarts = match_.restart, .taker = match_.taker, .busy = action_.save.ended == board_.frame - 1, .no_steps = match_.staged, .ability_22 = traits_.keeping.ability_22, .trunk_facing = motion_.body_facing, .attack_side = attack_side_};
+                             .stands = keeper_.move.style, .restarts = match_.restart, .taker = match_.taker, .busy = action_.save.ended == board_.frame - 1, .no_steps = match_.staged, .gk_awareness = traits_.keeping.awareness, .trunk_facing = motion_.body_facing, .attack_side = attack_side_};
   SaveJudgeView look_{.board = board_,
                       .player = player_,
                       .trial = {.pitch = match_.pitch, .pelvis = state_.bodies[static_cast<size_t>(player_)].stance.belly.y, .touch = action_.touch, .holds_ball = state_.control.held_by(player_), .ball_dead = match_.ball_dead},

@@ -133,7 +133,7 @@ std::optional<ClipStart> Riser::reaches_from_ground() const {
   if (!(later > 1.5f && later < 3.0f && far > 1.5f && far < 2.0f)) return {};
   if (const int32_t owner = s_.match.ball_owner; on_pitch(owner) && (later > far || team_of(owner) == team_of(s_.player))) return {};
   if (ball.y > r_.size * 0.5f || ball_kmh() > 20.0f || (beside > 100.0f && beside < 135.0f)) return {};
-  if (s_.match.frame % 100 > r_.ability_22) return {};
+  if (s_.match.frame % 100 > r_.gk_awareness) return {};
   return movement(beside >= 135.0f ? kWithFeet : kOverHead, p_.mirrored, r_.seconds, 1.0f);
 }
 

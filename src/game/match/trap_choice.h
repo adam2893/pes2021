@@ -42,8 +42,8 @@ struct TrapConstants {
   Leaving leaving;
   int32_t leaves_jump = 0;             // 60ths of a second after he has jumped during which he may still leave
   GoingOn going_on;
-  // For so many seconds after the last touch nobody takes the ball (trap_order.cpp): a mate's pass, a shot, one above 80 km/h, any other touch.
-  // `owned`: for so long nobody else leaves the ball to a player who has it, rather than to tackle (self_tackle.cpp).
+  // For so many seconds after the last touch nobody takes the ball (take_ball.cpp): a mate's pass, a shot, one above 80 km/h, any other touch.
+  // `owned`: for so long an opponent leaves it to the player who has it.
   struct Waiting { float owned = 0, after_mate = 0, after_shot = 0, after_fast_shot = 0, after_others = 0; } waiting;
   // The ball has just come off somebody else and is not slow: he stops it, unless he looks where he wants to go (trap_order.cpp).
   struct Rebound {
@@ -135,7 +135,7 @@ struct TrapChoice {
   static constexpr int32_t kNoRow = 3045, kNoColumn = 18, kNobody = 255;
   int32_t kind = 14;
   bool from_above = false, from_below = false;     // the ball meets him steeply; see TrapRules::rise_fits
-  bool from_above_only = false;        // of kind 2
+  bool from_above_only = false;        // of a movement found only with wider limits; the original has that search (0x140857CB0, 0x140857930), but nobody asks for it
   bool runs_on = false;                // asked for
   float way_after = 0;
   bool may_juggle = true;

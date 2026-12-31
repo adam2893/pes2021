@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Whether a player tackles by himself (self_tackle.h), against the original's function (0x14096F870), with made-up pitches inside a frame of a match. Research tool (docs/me/slice-c.md).
+"""Whether a player tackles by himself (self_tackle.h) and whether he may take the ball without (take_ball.h), against the original's functions (0x14096F870, 0x1409F8220), with made-up
+pitches inside a frame of a match. The second one is asked for a user's player. Research tool (docs/me/slice-c.md).
 
 usage: self_tackle_check.py <library> <exe> <image> <ucrtbase.img> <count> <seed> [<calls to write>]
 Given instead of computed: whether his action lets him (0x1406B4C10), whether a movement reaches the ball (0x1406B4580; tackle_check.py pressed), and where he meets the ball (0x1405BEBD0; tackle_check.py aim).
@@ -20,8 +21,9 @@ from save_check import LIVE_OF, WORLD
 
 RULE, MAY_BEGIN, TRIAL, SOONEST, MEETING, AT_BALL, PERSON, NOBODY, LESS_PUSH = 0x14096F870, 0x1406B4C10, 0x1406B4580, 0x1406B3D60, 0x1405BEBD0, 0x140A50E00, 0x140A62FE0, 0x140A60500, 0x140A6C8F0
 OBJECTS, OBJECT = 0x1437F4808, 0x141E5CA20
+TAKES, FINDS_TRAP = 0x1409F8220, 0x1409F8640
 STAGES = {0x140970E40: 'near enough', 0x14096FDA0: 'at hand', 0x1406B4580: 'stands right', 0x140971450: 'may wait', 0x1409F9600: 'may take it'}
-GIVEN = BOARD + '22i88f2f' + '5i' + '7i' + '6fi2f' + '2i6ii' + '4i3fi' + '3f' + '360f'
+GIVEN = BOARD + '22i88f2f' + '5i' + '7i' + '6fi2f' + '2i6ii' + '4i3fi' + '3f' + '360f' + '22i' + '6if'
 PLAYER_FILE = os.path.join(os.environ.get('PES_PRIVATE', ''), 'gameplay/constant/constant_player.raw')
 
 
@@ -58,6 +60,7 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
         given['request'] = m.read(given['asked'] + 140, 24)
         entered.append(TRIAL), m.reg('rax', given['reaches'])
     m.replace(TRIAL, trial)
+    m.replace(FINDS_TRAP, lambda e: m.reg('rax', 1))   # trap_check.py
     for at in STAGES:
         if at != TRIAL: m.on(at, lambda e, at=at: entered.append(at))
     m.mu.ctl_flush_tb()
@@ -72,7 +75,7 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
         his = f32(u(-48, 48)), 0.0, f32(u(-31, 31))
         his_way = f32(u(0, 360))
         flight = pick((his_way + r.gauss(0, 20), his_way + r.gauss(0, 20), u(0, 360)))
-        ball_step = pick((0.0, u(0, 0.05), u(0.03, 0.12), u(0.1, 0.4)))
+        ball_step = pick((0.0, u(0, 0.05), u(0.03, 0.12), u(0.1, 0.4), u(0.1, 0.6)))
         at_ball = moved(his, his_way + r.gauss(0, 40), pick((u(0.2, 1.1), u(0.2, 2.2))))
         height, rise = pick((0.11, 0.11, 0.11, u(0.1, 0.6), u(0, 3.6))), pick((0.0, 0.0, r.gauss(0, 0.05)))
         path = []
@@ -91,10 +94,10 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
             front = facing if q == p else his_way if q == him else f32(u(0, 360))
             fast = pick((0.0, u(0, 0.02), u(0.02, 0.15), u(0.05, 0.15)))
             places.append(at), facings.append(front), steps.append(tuple(f32(v) for v in moved((0, 0, 0), front + pick((0, 0, r.gauss(0, 6), r.gauss(0, 60))), fast)))
-        players, ways = [], []
+        players, ways, broken_off = [], [], []
         for q in range(22):
             action = pick((2, 2, 3, 3, 5, 71, 1, 7, 13, 8))
-            if q == p: action = pick((2, 2, 2, 3, 3, 3, 72, 4, 7 if flip(0.2) else 2, 21 if flip(0.2) else 3))
+            if q == p: action = pick((2, 2, 2, 3, 3, 3, 72, 4, 7 if flip(0.2) else 2, 21 if flip(0.2) else 3, 16, pick((2, 3, 8, 10, 18))))
             if q == him: action = pick((4, 5, 5, 6, 6, 7, 8, 9, 10, 10, 16, 17, 18, 72, 2, 3))
             played, touch = r.randrange(0, 40), pick((0, r.randrange(1, 60), r.randrange(1, 60)))
             row = pick((10, 40, 73, 75, 78, 80, 91)) if action == 18 else pick((5, 73))
@@ -105,7 +108,8 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
             put(state[q] + 1, 'B', action), put(state[q] + 26, '2H', played, touch), put(state[q] + 52, 'h', row), put(state[q] + 64, 'B', gait)
             put(data[q] + 4, 'B', goes), put(data[q] + 1364, 'f', facings[q]), put(data[q] + 1372, '3f', *places[q]), put(data[q] + 1396, '3f', *steps[q]), put(data[q] + 1456, 'i', gait)
             put(data[q] + 1488, 'i', work), put(data[q] + 1633, 'B', 0)
-            players.append([*places[q], *steps[q], 0, 0, 0, facings[q], action, 0, row, played, touch, 0, 0, work, gait, tall, jump]), ways.append(goes)
+            players.append([*places[q], *steps[q], 0, 0, 0, facings[q], action, 0, row, played, touch, 0, 0, work, gait, tall, jump]), ways.append(goes), broken_off.append(int(8 <= action <= 10 and flip(0.3)))
+            put(state[q] + 8, 'I', 0x200 * broken_off[q]), put(mind[q] + 32, 'i', 0)
             near = sorted((level(places[q], places[o]), o) for o in range(22) if o != q)
             rows = [[(o, d) for d, o in near if o // 11 == t] for t in (0, 1)]
             rows[q // 11].append((255, 0.0))
@@ -140,6 +144,19 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
         put(log + 1574552, 'i', kind), put(log + 1574556, 'Q', who[min(by, 22)]), put(log + 1574568, 'i', now - since)
         put(log + 12808, '2i', 8, 3)
         for at, q in ((3, had), (2, had_before)): put(log + 6408 + 800 * at, 'i', kind), put(log + 6408 + 800 * at + 20, 'i', had_for), put(log + 6408 + 800 * at + 28, 'Q', who[min(q, 22)])
+        restart, kind_before, by_before = pick((0, 0, 0, 0, 0, 0, 0, 8, pick((1, 2, 5)))), pick((5, 5, 6, 1)), pick((p, him, r.randrange(22), 255))
+        had_until, peak = now - pick((r.randrange(0, 12), r.randrange(0, 60), r.randrange(0, 200))), f32(u(0, 1.5))
+        if flip(0.2): kind = pick((5, 13, 3))
+        put(log + 1574552, 'i', kind), put(log + 1574580, 'i', restart), put(log + 6400, '2i', 8, 5), put(log + 800 * 4, 'i', 0), put(log + 800 * 4 + 20, 'i', kind_before)
+        put(log + 800 * 4 + 24, 'Q', who[min(by_before, 22)]), put(log + 6408 + 800 * 2 + 8, 'i', had_until), put(ball + 24, 'f', peak)
+        # Who is there first, which has nothing to do with the places here.
+        arrivals = []
+        for t in (0, 1):
+            times = sorted(u(0, 249) for _ in range(11))
+            for rank, (q, time) in enumerate(zip(r.sample(range(11 * t, 11 * t + 11), 11), times)):
+                put(lists + 149568 + 88 * t + 8 * rank, 'if', q, time), put(lists + 149746 + q, 'B', rank), arrivals.extend((q, f32(time)))
+        winning, claims = pick((r.randrange(40, 100), 99, 40)), int(flip(0.3))
+        put(live[p] + 30, 'B', winning), put(team[own] + 1767, 'B', claims), put(info + 4460, 'i', 1), put(lists + 155660, 'i', 255)
         held = flip(0.05)
         put(ball + 10519, 'B', held)
         # Himself, and his user.
@@ -167,26 +184,36 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
         meets, elsewhere = get(room, '3f'), get(room + 16, 'B')[0]
         goes = []
         for q in (p, opponent if opponent < 22 else him): m.call(LESS_PUSH, data[q], room), goes.extend(get(room, '3f'))
-        given.update(begin=int(flip(0.97)), reaches=int(flip(0.85)), asked=0, request=bytes(24))
+        begin = int(flip(0.97))
+        given.update(begin=begin, reaches=int(flip(0.85)), asked=0, request=bytes(24))
         entered.clear()
         done = m.call(RULE, unit, order)
         if not done.ok: sys.exit('the original stopped: ' + done.stop)
         does, asked = done.rax & 0xFF, given['asked'] != 0
+        kind_asked = get(order + 4036, 'i')[0] if done.rax & 0xFF else 0
+        # The same question for a user's player who could begin a trap and finds one.
+        put(users + 32, 'i', p), put(users + 13, 'B', 0), put(mind[p] + 20, 'i', 0), put(mind[p] + 5207, 'B', 0), put(mind[p] + 5208, 'i', 0), put(unit + 72, 'B', 0), m.write(order, bytes(8192))
+        reaches = given['reaches']
+        given.update(begin=1, reaches=0)
+        taking = m.call(TAKES, unit, order)
+        if not taking.ok: sys.exit('the original stopped: ' + taking.stop)
+        takes = int(taking.rax & 0xFF != 0)
         aim, asked_who, asked_kind, pressing, charges = *(lambda v: (v[:3], *v[3:]))(struct.unpack('<3f2i2B2x', given['request'])),
         if asked and (aim != meets or asked_who != opponent or pressing != 1 or charges): odd += 1
-        out = struct.pack('<4i3i', does, get(order + 4036, 'i')[0] if does else 0, asked, asked_kind if asked else 0, *soonest)
-        board = struct.pack('<' + BOARD, owner, 255, 1, now, 0, 0, 0, *(v for q in players for v in q), *([255, 250.0] * 22))
+        out = struct.pack('<4i3ii', does, kind_asked, asked, asked_kind if asked else 0, *soonest, takes)
+        board = struct.pack('<' + BOARD, owner, 255, 1, now, 0, 0, 0, *(v for q in players for v in q), *arrivals)
         packed = (board + struct.pack('<22i', *ways) + struct.pack('<88f', *squared, *from_ball, *goals[0], *goals[1]) + struct.pack('<2f', *last_line) +
                   (struct.pack('<5i', 1, running, at_most, at_second, contested) if other else struct.pack('<5i', 1, 2, 0, 0, 1)) +
-                  struct.pack('<7i', p, opponent, given['reaches'], steered, given['begin'], pace, bold + (tactic == 3)) + struct.pack('<6fi2f', *goes, use, ball_way, side) +
+                  struct.pack('<7i', p, opponent, reaches, steered, begin, pace, bold + (tactic == 3)) + struct.pack('<6fi2f', *goes, use, ball_way, side) +
                   struct.pack('<2i6ii', *keepers, kind, by, since, had, had_before, had_for, held and had in keepers) + struct.pack('<4i3fi', *soonest, soonest_trap, *meets, elsewhere) + struct.pack('<3f', *velocity) +
-                  b''.join(struct.pack('<3f', *at) for at in path))
+                  b''.join(struct.pack('<3f', *at) for at in path) + struct.pack('<22i6if', *broken_off, restart, kind_before, by_before, had_until, winning, claims, peak))
         frames.append((packed, out))
         seen['tackles' if does else 'no: ' + (STAGES[entered[-1]] if entered else 'too far')] += 1
+        seen['takes ' + ('nobody\'s' if owner > 21 else 'his own' if owner == p else 'the other\'s')] += takes
     print(dict(seen.most_common()), 'requests with something else:', odd)
     constants = open(PLAYER_FILE, 'rb').read()
     sections = [constants[81120:81296], constants[81776:82784], m.read(m.pointer(m.pointer(WORLD) + 0x2AA8), 88)]
-    return compare(library, 'self_tackle', [frames], GIVEN, '<7i', store, sections) or odd != 0
+    return compare(library, 'self_tackle', [frames], GIVEN, '<8i', store, sections) or odd != 0
 
 
 if __name__ == '__main__':

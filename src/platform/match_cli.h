@@ -31,7 +31,7 @@ struct Controlled {
   PlayerTraits traits{.runner = {.speed = 75, .acceleration = 75, .defence = 60},
                       .with_ball = {.dribbling = 75, .ball_control = 75, .tight_possession = 75, .speed = 75, .acceleration = 75, .physical = 70, .weak_foot_use = 1, .weak_foot = 1},
                       .balance = 70};
-  PlayerTraits keeper_traits{.runner = {.speed = 60, .acceleration = 65, .defence = 60}, .height = 190.0f, .jump = 75, .reaction = 70, .keeping = {80, 80, 80, 80, 80, false}};
+  PlayerTraits keeper_traits{.runner = {.speed = 60, .acceleration = 65, .defence = 60}, .height = 190.0f, .jump = 75, .defensive_awareness = 70, .keeping = {80, 80, 80, 80, 80, false}};
   uint32_t seed = 1;
   int32_t frames = 0;
   std::map<int32_t, Pad> pads, second_pads;  // from this frame on

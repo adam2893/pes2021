@@ -5,6 +5,7 @@
 
 #include "match/body_height.h"
 #include "match/player_skill_rules.h"
+#include "match/player_table_dribble.h"
 #include "math/ramp.h"
 
 #pragma STDC FP_CONTRACT OFF
@@ -33,6 +34,18 @@ float once_around(float v) { return v > 360.0f ? v - 360.0f : v < -360.0f ? v + 
 void SkillPlay::leave_for(int32_t action) {
   if (action == kSlideDribbles) action = kDribbles, result.missing = true;
   result.leaves_for = action, result.feet.lets_go = true;
+}
+
+// A feint of the table takes him to another side.
+bool SkillPlay::leads_on_by_table() {
+  const TableEntry* const table = around.dribbling.table;
+  if (!table) {
+    result.missing = true;
+    return false;
+  }
+  TableSituation s = table->situation;
+  s.asked_way = d.meant_way, s.way_before = d.way_before_step, s.skill_leads_on = m.trick == 63 || m.trick == 64;
+  return match::leads_on_by_table(table->order, table->order.asked_way, table->memory, d, p, s);
 }
 
 void SkillPlay::frame() {
@@ -163,8 +176,9 @@ void SkillPlay::several_touches() {
   const int32_t number = touch(), meets = now.touch_frame(number), last = now.touches() - 1;
   int32_t leave = now.cancels() != 0 ? now.cancel_frame(now.cancels() - 1) : now.blend_out();
   if ((m.trick == 63 || m.trick == 64 || (m.trick >= 83 && m.trick <= 86)) && next.speed > 0.0f && number == last && meets - played() >= now.frames(8.0f) && next.work == kDribbles &&
-      angle(m.aim, asked_way()) >= 40.0f)
-    result.missing = true;            // action 93 may take him to the other side here
+      angle(m.aim, asked_way()) >= 40.0f) {
+    if (leads_on_by_table()) return leave_for(kTableDribble);
+  }
   if (leave <= meets) leave = meets + 1;
   const int32_t turned = now.turn_angle() == 0.0f ? leave : now.turn_to();
   const int32_t out = now.clip == 981 ? leave : now.blend_out();
@@ -207,14 +221,15 @@ void SkillPlay::step_over() {
 
   const bool out_now = out <= played();
   if (out_now && !m.has_ball) return leave_for(kMoves);
-  if (out_now) return leave_for(m.step == SkillStep::on_a_turn ? kSlideDribbles : kDribbles);
+  const int32_t to_side = around.dribbling.table ? kTableDribble : kSlideDribbles;   // the game's file decides, only here
+  if (out_now) return leave_for(m.step == SkillStep::on_a_turn ? to_side : kDribbles);
   bool goes = turned_out && ahead() && played() >= leave && leave > 0, at_once = false;
   if (m.step == SkillStep::on_the_spot && leave > 0 && played() >= leave + static_cast<int32_t>(rate() * 0.1f + 0.5f) && out - played() > 1 && !(level(now.ball_in(out - played()), now.ball_in(1)) < 0.2f))
     goes = at_once = true;            // the ball rolls away
   if (m.has_ball && m.step != SkillStep::on_a_turn && goes) {
     if (may_dribble() == 0 || at_once) return leave_for(kDribbles);
   } else if (m.has_ball && m.step == SkillStep::on_a_turn && played() >= leave && leave > 0) {
-    return leave_for(kSlideDribbles);
+    return leave_for(to_side);
   }
   if (!p.spins && !result.spin && (played() >= turned || (ahead() && played() > leave && !turns)) && turned_out && now.owner()) turn_to_ball();
 }

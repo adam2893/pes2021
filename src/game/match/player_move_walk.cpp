@@ -372,7 +372,7 @@ void MoveRules::stepping_along_the_line() {
   const ClipPhases c = clip_phases();
   const float size = std::fabs(turn);
   const bool to_pass = s.gets_pass && size < 90.0f && !look_elsewhere && want > 2;
-  if (c.now < std::max(c.out, c.last) && order.kind != 5 && !to_pass && !s.runs_on && s.team_has_ball) {
+  if (c.now < std::max(c.out, c.last) && order.kind != 5 && !to_pass && !s.by_user && s.team_has_ball) {
     if (c.now < c.second) return;
     if ((size <= 67.5f || target_distance <= 1.0f) && want <= 0 && std::fabs(look_side) <= 90.0f) return;
   }

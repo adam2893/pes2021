@@ -44,7 +44,7 @@ struct KeeperPlaceView {
   const MatchBoard& board;
   int32_t player = 0;
   float attack_side = 1;                     // as KeeperSight's
-  int32_t ability_22 = 40;
+  int32_t gk_awareness = 40;
   bool goes_out = false, stays_near = false; // two ways of keeping goal that he can have (names probable)
   bool side_has = false;                     // his side had the ball last, for so many frames
   int32_t side_frames = 0;

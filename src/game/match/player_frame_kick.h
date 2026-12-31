@@ -1,8 +1,7 @@
 // The part of a player's frame that kicks: the kick (player_kick.h) sees the match through this, and its touch goes to the solver of the ball's flight.
 // fidelity: behavioural where the original looks at the posed body: whether the foot reaches the ball is judged from the place where the clip has the ball
 // at its touch, and a foot counts as too fast to leave the ball its own spin.
-// Not included, because they need the other players' decisions and data: opponents in the way of the ball he kicks, and the strength of one who
-// presses him. Not ported: a movement that touches the ball twice (`missing`).
+// Not ported: a movement that touches the ball twice (`missing`).
 #pragma once
 
 #include "match/kick_break.h"
@@ -36,10 +35,12 @@ class KickFrame {
 
  private:
   void look();   // brings the view up to date with what the kick has changed
+  std::optional<uint8_t> pressed_by() const;
   KickAround around(const MoveOrder& next, int32_t work) const;
   KickSpoilers spoilers() const;
   Kicker kicker() const;
-  Vec3 limb(int32_t touch) const;
+  int32_t limb_with_ball() const;
+  Vec3 limb() const;
   bool meets_ball() const;
   std::optional<Stumble> stumble(Mishit mishit) const;   // whether a badly met ball costs him his balance, and how he goes on
   PlayedKick play_ball(const FromHands& hands, const Touch& touch);
@@ -60,5 +61,7 @@ class KickFrame {
 
 // MoveNeighbour::ball_use of a player in that action.
 int32_t ball_use(const PlayerAction& action);
+// Where he means to go with the ball or sends it, as the others see it. The original keeps one way for all kinds of actions (byte 284 of the action's record).
+float asked_way_of(const PlayerAction& action);
 
 }  // namespace pes::match

@@ -162,7 +162,7 @@ class DribbleCase(Case):
         shared = m.pointer(a + INFO + 0x3008)
         w24, w224, shown, asked = m.pointer(shared + 24), m.pointer(shared + 224), self.action(i), self.command(i)
         kind, number = self.i(asked + 20), self.i(asked + 36) - 14 & 0xffffffff
-        out = struct.pack('<ffii', self.f(w24 + 149460 + 4 * i), self.call(0x14044E0D0, w24, i)[1], self.i(self.call(0x140A3E190, w224, 0)[0] + 32), self.call(0x1406E6990, a)[0] & 0xffffffff)
+        out = struct.pack('<ffiI', self.f(w24 + 149460 + 4 * i), self.call(0x14044E0D0, w24, i)[1], self.i(self.call(0x140A3E190, w224, 0)[0] + 32), self.call(0x1406E6990, a)[0] & 0xffffffff)
         share = self.turns
         out += struct.pack('<ifffi', self.b(a + 2760) == 93, 0.0 if share == 1.0 else 6.0 - 2.0 * share, self.f(a + 15000), self.f(a + 9340), self.b(shown + 64))
         out += self.vector(shown + 112) + self.vector(shown + 148) + self.vector(shown + 196)

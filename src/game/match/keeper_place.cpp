@@ -61,7 +61,7 @@ class Placing {
   const Arrival& first_other() const { return b.others_of(v.player)[0]; }
   float others_frames() const { return v.beaten ? static_cast<float>(v.beaten_from) : first_other().frames; }
   int32_t owner_or_next() const { return is_player(b.owner) ? b.owner : b.next; }
-  float skill() const { return ramp_up(static_cast<float>(v.ability_22), 40.0f, 99.0f); }
+  float skill() const { return ramp_up(static_cast<float>(v.gk_awareness), 40.0f, 99.0f); }
   bool outside_area() const { return pitch.penalty_area_x - 1.0f > std::fabs(he.place.x) || std::fabs(he.place.z) > pitch.penalty_area_half_width + 1.0f; }
   // The ball crosses before him: neither towards his goal nor away from it.
   bool ball_crosses(const Vec3& from) const {

@@ -229,7 +229,8 @@ class Makers:
 
     def surroundings(self, i: int) -> None:
         c, r = self.c, self.r
-        c.made = {'energy': self.some(100, 60, 19, 3), 'short': self.some(100, 60, 19, 8, 0), 'elapsed': r.randrange(0, 90), 'may_run': r.random() < 0.3, 'takes': r.random() < 0.2,
+        keeps = c.call(0x140A62690, c.world, 1 if 10 < i < 22 else 0)[0] & 0xffffffff == i      # 0x140A638C0 asks the same of one player
+        c.made = {'energy': self.some(100, 60, 19, 3), 'short': self.some(100, 60, 19, 8, 0), 'elapsed': r.randrange(0, 90), 'may_run': r.random() < 0.3, 'takes': (r.random(), keeps)[1],
                   'covers': self.some(i, 255) if i < 22 else 255, 'team_frames': self.some(0, 100, 500), 'wet': r.random() < 0.3, 'staged': r.random() < 0.05, 'gets_pass': r.random() < 0.3, 'number': self.some(115894, *[7] * 15)}
         size = random.Random(str(c.made)).choice(SIZES)   # 155 to 203 cm; from its own numbers, so that the other values of a seed stay as they were
         self.put(self.a + 15128, 'f', size)

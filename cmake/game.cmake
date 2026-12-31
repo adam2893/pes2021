@@ -32,6 +32,7 @@ add_library(pes_game STATIC
   src/game/match/contact_judge.cpp
   src/game/match/contact_record.cpp
   src/game/match/contact_reach.cpp
+  src/game/match/flick_order.cpp
   src/game/match/foot_contact.cpp
   src/game/match/goal_net.cpp
   src/game/match/hands_law.cpp
@@ -142,6 +143,7 @@ add_library(pes_game STATIC
   src/game/match/keeper_run.cpp
   src/game/match/keeper_sends.cpp
   src/game/match/keeper_work.cpp
+  src/game/match/take_ball.cpp
   src/game/match/way_plan.cpp
   src/game/match/keeper_move.cpp
   src/game/match/keeper_move_next.cpp

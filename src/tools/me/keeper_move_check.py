@@ -120,8 +120,8 @@ class KeeperMakers(Makers):
         c.made['team_frames'] = self.some(0, 10, 20, 40, 70, 100, 200)
         self.put(w24 + 0x24844 + ranked(0x248F2), 'f', float(c.made['team_frames']))
         self.put(w24 + 149460 + 4 * i, 'f', r.uniform(0, 360))
-        self.put(touch + 28, 'i', self.some(0, 1, 5, 5, 6))
-        self.put(touch + 45, 'B', r.randrange(2))
+        restart = self.some(0, 0, 1, 5, 5, 6)     # that the touch was: the only writer (0x140A17B30) gives a kind only together with the mark
+        self.put(touch + 28, 'i', restart), self.put(touch + 45, 'B', restart != 0)
         self.put(c.info + 4520, 'i', self.some(0, 0, 0, 1, 2))
         self.put(c.info + 4508, 'i', self.some(0, 3, 100, 4000))
         self.put(c.info + 5460, 'i', self.some(0, 0, 0, 1, 5, 5, 6 if r.random() < 0.1 else 2))

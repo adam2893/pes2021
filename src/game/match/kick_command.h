@@ -41,6 +41,8 @@ struct KickChoice {
 struct PassHelp {
   bool by_user = false;
   int32_t level = 0;  // of the user who controls the player: 0 none to 3 full
+  static constexpr int32_t kAssisted = 2;
+  int32_t for_shots = 0;   // the same user's setting for shots: kAssisted rules out badly met balls
 };
 inline constexpr int32_t kNoHelp = 0, kFullHelp = 3;  // the computer's players always have full help
 // `tuned`: the constants' own level, -1 for none.

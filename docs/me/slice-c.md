@@ -803,8 +803,8 @@ In the two first-time shots the player's random numbers are the same in every fr
 - **While it waits the stick shows him no way** (0x1409F72C0): he stays where he is, or, with the ball at his feet, goes on the way of his present step. That decides which kicks he may choose: with a moving ball a shot
   counts as free only when he is not on his way elsewhere (part of 0x140833CD0).
 - **Off balance after a badly met ball** (part of 0x1408397A0): the clip of the kick is left for a stumble. Ported with the draw.
-- **How fast the foot moves** (0x1406E6D10) is taken from his real limbs. They are followed only while he is among the four nearest to the ball and within about 3.9 m; before that the last movement stays. This decides how much of
-  the ball's own spin is left after the kick, and with it the curve and the choice of the movement. Until 29 December the port used 20 m/s for everybody.
+- **How fast the foot moves** (0x1406E6D10) is taken from his real limbs. They are followed only while he is among the four nearest to the ball and within about 3.9 m; before that the last movement stays. At the touch it is the movement
+  of this very frame: the body is posed before the touch is settled (0x14081DA30, then 0x1409F17EB). This decides how much of the ball's own spin is left after the kick, and with it the curve and the choice of the movement. Until 29 December the port used 20 m/s for everybody.
 - An opponent who spoils the kick before the touch: see "A kick that somebody spoils".
 
 After a pass the original gives the cursor to the receiver at once, before the ball has left the foot; what the user presses then is meant for that player. The port has one steered player and keeps him (slice D).
@@ -886,7 +886,7 @@ A switch of the game turns it on, the second flag of `feint.o` (on in the game's
 
 **The steady button and looking elsewhere** use the same rules, so both do more now than slow down; before, the port only noted that something was missing.
 
-**Not there:** the commands of the computer's players (skill moves out of the dribble, slides, more ways; slice D); a clip that begins in the very frame in which he goes back to the other dribble is dropped.
+**Not there:** the commands of the computer's players (skill moves out of the dribble, more ways; slice D); a clip that begins in the very frame in which he goes back to the other dribble is dropped.
 
 **A fault of slice B, found on the way.** Three rules of running and walking ask in which direction a player's team plays: a quick start to behind, a turn the long way round, small steps along the last line. They want a fixed direction along the pitch. The port gave them
 the direction from the player to a goal, and to the wrong one. The rules had been checked with the original's own values; what the frame handed them had not. They now work it out from the side he plays for, and the check gives them the side only.
@@ -1021,12 +1021,83 @@ Measured by following the calls of his classes in the program, each function onc
 - **Material.** 35 recorded matches (380 minutes) hold about 160 saves and catches of goalkeepers with his place, movement and the ball in every frame (code 78 with clips such as 1370, 1436 and 1437: 82 times; code 67 with 1370, 1890 and 1916: 81 times; which code is
   which kind of save is **probable**, from the clips). They serve for choice, place and requests. The seven steps need the game's full memory: shots at the original's goalkeeper are recorded in the emulator from `trap_90`.
 
-## State of slice C on 31 December, measured
+## Beside the running original, with the user's own buttons (31 December and 1 January)
+
+Until now the port had been compared with scenes of the emulator and with single calls. Here it plays beside the running game: the lab copy in Free Training, eleven opponents of the computer (level Top Player), the
+buttons and both sticks of the user's man given to the game by the debugger, everything recorded in every frame. The same buttons and sticks go into the port, the opponent and the ball come from the recording. How
+the lab does it: `docs/me/vm-lab.md`. Tools: `live_cuts.py`, `live_stretches.py`, `live_kicks.py`. Recordings: `mx1` and `du4` (steered play against opponents), `rs1` (gestures of the right stick), `du1` (duels, without the orders).
+
+**How it is counted.** Every twelfth frame of a cut is a starting point, from which the port goes on alone for up to 70 frames. Left out are frames in which the original itself leads the man (to a free ball, work 5:
+slice D) and those in which he only acts as goalkeeper. A start needs ten frames of moving or watching before it, because a running movement is not completely recorded.
+
+| | `mx1` | `du4` |
+|---|---|---|
+| starting points | 542 | 236 |
+| same movements to the end of the stretch | 473 (87 %) | 202 (86 %) |
+| within 5 cm to the end | 419 (77 %) | 186 (79 %) |
+| frames with the same movements, quarters | 38, 70, 70 | 42, 70, 70 |
+| frames within 5 cm, quarters | 30, 62, 70 | 40, 70, 70 |
+| length of the stretches, quarters | 50, 70, 70 | 54, 70, 70 |
+
+On the first evening 381 and 125 stretches stayed within 5 cm. These are distributions, no proof for every situation: two recordings of one player's settings on one pitch.
+
+**How deep the bodies overlap (C-1)**, from ten frames after a start on and as long as both sides show the same movement in the same place (1 cm): 377 frames of 20 cuts in which the trunks touch. The other man is the original's in all of them. The depth is
+within 1 mm in 279 (74 %), within 5 mm in 309 and within 2 cm in 344. 104 of the frames belong to two cuts in which the bodies lean on each other for a second after a tackle; without these it is 241 of 273 (88 %) within 1 mm. There the original's ragdoll
+moves the trunk, which the port leaves out (ME-C4).
+
+**A presser and a man who stands with the ball** (1 January, scenes `pt_s`, `pt_sf`, `pt_sr` in the emulator, both on their own in the port). From the front he tackles by himself, wins the ball and traps it, the other one is surprised: from frame 16 on the port plays
+the same movements in the same frames for 140 frames and ends 3 mm away. From the side the owner turns his body between and a duel begins: the same for 100 frames, within 1 cm; the duel then goes other ways. A scene in which the presser had been put exactly behind the ball
+showed how little decides: 2 cm to one side, and he goes round the other way.
+
+**What the running game showed that the scenes had not:**
+
+- **A contact begins with the trunk, the finer body only answers when both men have one** (0x140463DB0), its parts are asked in the original's order, and the push back happens before the new push (`set_back`).
+- **Taking the ball off an opponent** (0x1409F8220, 0x1409FA400, 0x1409FA720): a user's man who presses or runs at a man with the ball takes it by a trap when it comes into his way, without a tackle. A trap that found
+  nothing is looked for again (step "may look again"), and while he presses it is asked for in the original's order.
+- **After letting go of the press button he goes on for four frames;** the way of a press is kept between two decisions.
+- **Style and eyes without the ball** (0x1409F3930, 0x14094F790): how deep he bends depends on the ball's distance, and whether he runs with his eyes on the ball on where he runs. On both recordings the rule gives the
+  original's answer in 567 of 572 cases of "yes", 411 of 411 of "no", 308 of 311 of "follows the ball". A third case, across the pitch (0x140966400), is not ported: there the port says no, and 50 of 502 frames differ (ME-C10).
+- **A man steered by a user may use his full pace**, the others 0.93 of it (0x140479470); the class of speed at the end of a trap is that of 0x14081E340.
+- **"Somebody between him and the ball"** (0x140A4FF30) is asked with a width that depends on the question: 1 m to each side for most, 0.5, 0.4 or 0.3 m for a tackle, 1.5 m for one more.
+- **A kick knows more of the others** than the scenes had needed: how fast and which way the receiver runs, whether he sprints, how near the opponents press, the surface of the pitch, and the speed of the foot at the touch of
+  this very frame (0x1406E6D10 at 0x1406EE2EB). Of 15 live kicks 9 leave the foot within 5 cm/s of the original's when the port starts eight frames earlier and is told the original's receiver (the choice is slice D). Three more have the same
+  movements and leave it 0.1 to 0.4 m/s off: twice through a length of the receiver's own plan that the recordings do not hold, once through a millimetre at the start of a run-up. The other three begin while the original is leading him to a free ball (slice D) or in the middle of a goalkeeper's trap.
+- **The slip when a dribbler cuts the ball another way** compares the ball's new speed with the one before the touch. That speed is part of the match's note of the last touch (+92, written by 0x140A17B30); 149 of 150 recorded touches agree.
+- **The goalkeeper's own steps** ask four things the match knew already: that the last touch was a free kick, when an opponent reaches the ball, the last point of his way, and the penalty taker's movement. The movement that had been called "waits for his own
+  restart" is the goalkeeper's before a penalty.
+- **Rules for a whole side that a user plays** (0x140A55D40): some hold for every man of that side, the computer's men too, and most only up to a certain value of one of the user's settings (probably that for changing the player).
+  Ported: blocks from near only, the goalkeeper who does not run out or guess at a penalty by himself, the reaction time, and which tackles count for a stagger (only that of the steered man). The others belong to slice D.
+- **A lifted body** (0x1406E3D80 and the trick over the opponent) counts as in the air for the judge of contacts.
+- **He straightens up in every action that is not plain moving** (0x1406E6410): the lean of a runner, pelvis and belly, goes back to 0 by 120 degrees a second. The port had kept it, and so the feet of a tackle begun
+  out of a run were 7 to 10 cm off; now they are within 0.1 cm until the legs of the two men meet.
+- **A turn under way ends when he takes a trap movement** (0x14079C2D0), and the standing foot of a trap turns with the share of the clip up to where that foot may turn, not up to the end of the planned time (0x1406FD740). One trap had
+  its foot 25 cm off through these two; it is exact now.
+- **A clearance from behind the own goal line** goes where he looks; the port had turned it aside.
+
+**What still separates the stretches**, by the frames in which it begins: the third case of the eyes (ME-C10); contacts whose depth depends on how the body stood before the recording began, or on the ragdoll that pushes a leg away (ME-C4); the choice of a standing movement by random numbers in a few
+starts; single cases seen once (`private-reference/me/port-c/notes.md`).
+
+**The right stick.** 72 gestures over 13,026 frames: 28 of 29 skill moves are ordered in the same frame, with the same number and side. In the one other case the stick alone would ask for the same move a second time,
+13 frames later; in the whole frame that has no effect, he does what the original does for the 70 frames compared.
+
+How the moves go on (`rs1`, 26 of them, the port on its own from ten frames before the order, for 60 frames): 23 play the same movements to the end of the move, 22 stay within 5 cm until then, 19 play the same movements to the end of the
+60 frames. Of the other three, two start from a run that has only just begun and are 4 and 6 cm off when the order comes, one leaves the move a frame early. This is a distribution of one player on one pitch. What had to be added for it:
+
+- **The right stick alone, with the ball** (message 0x4A), is a dribble by the table (action 93). The frame in which the stick has just been pushed is marked in the message (bit 25), and that asks for movements that slide the ball to a side or cut
+  behind the leg. The original keeps this wish until he has begun such a movement, also when the stick is let go before (0x1409323D0, 0x1409F4DB0): `flick_order.cpp`.
+- **Out of the table into a skill move** (0x1407D9210, 0x1407FB9B0): whether he counts as standing or as turning depends on the row of the table that he plays.
+- **Out of a skill move into the table** (0x1407D29A0, 0x1407D4D00, 0x1407F4D90): out of a double touch or an inside-outside a feint of the table takes him to where the stick points, if that lies 40 degrees or more from the move's own way; out of a turning
+  step-over he goes along with the ball.
+- **A turn asked for in the frame in which an action ends** is dropped with it (0x1406EB440).
+
+Not there: the slide with the ball (action 5). Only the five parries of the game (commands 36 to 40) lead into it, which a player with simple commands cannot ask for (ME-B11); the port dribbles on instead and says so.
+
+## State of slice C on 1 January, measured
 
 156,000 instructions of the original are ported against 120,400 estimated on 29 December (the table below); about 20,000 are open. In the 43 hours since that estimate the time went into reading (13.3 h), checking (13.5), writing (7.2), building and
 committing (4.0) and taking up the thread again (4.8). Done: the ball that hits a player, the choice of a save, the seven steps with landing and second save, the goalkeeper's own steps, what he does before a shot and after a catch, throw, punt and drop, his decisions in open play.
 Done since (31 December): penalties (criterion C-10 names them, so they count to this slice), the tackle a pressing player makes by himself, the remaining dodges and the way round a man, everybody's reaction time and the surprised player, the clearance off the own line.
-Open, in this order: demonstration, planted faults, stored rows and the full pass.
+Done on 31 December and 1 January: the comparison beside the running game (section above) and what it showed. Open, in this order: stored rows, planted faults, the folder for the user's test, the full pass.
 
 ## What is left of slice C (29 December, at the pace measured so far)
 

@@ -28,6 +28,7 @@ SkillFrame::SkillFrame(MatchState& state, const PlayerTraits& traits, const Move
     view_.step = action_.by_table ? static_cast<int32_t>(action_.table.step) : static_cast<int32_t>(action_.dribble.step);
     view_.dribble_class = s_.players[static_cast<size_t>(s_.player)].gait;
   }
+  if (action_.by_table) view_.hand_over = SkillView::HandOver{.stands_still = action_.table.counts_as_standing != 0, .turns = turns_by_table(action_.table)};
   if (action_.kind == kSkill) view_.step = static_cast<int32_t>(action_.skill.step), view_.last_trick = action_.skill.trick;
   if (is_open_play_kick(action_.kind)) view_.kick_technique = kick_type(action_.kick.type).technique;
 }
@@ -55,7 +56,7 @@ PlayerFrame SkillFrame::play(const DribbleSituation& dribbling, const DribbleOrd
   leaves_for = r.leaves_for;
   if (r.way) motion_.way = *r.way;
   if (r.clip) motion_.clip = r.clip->clip, motion_.mirrored = r.clip->mirrored, motion_.play_speed = r.clip->speed;
-  if (leaves_for != kDribbles) {
+  if (leaves_for != kDribbles && leaves_for != kTableDribble) {
     if (r.clip) switch_at_start(action_.parts, {.action = kSkill});
     r.feet.with_ball = !leaves_for;
     if (leaves_for) r.ends_action();

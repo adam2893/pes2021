@@ -23,7 +23,7 @@
 
 namespace pes::match {
 namespace {
-constexpr int32_t kTraps = 7;   // PlayerAction::kind
+constexpr int32_t kTraps = 7, kSkill = 18;   // PlayerAction::kind
 constexpr float kReach = 0.1630289f, kReachOfSecondTouch = 0.21737187f;  // metres, 0x140724210
 
 // A joint of his, seen from his place; none for a part between two joints.
@@ -55,20 +55,28 @@ bool is_too_late(const PlayerAction& action, const anim::MotionInfo& info, int32
 
 Vec3 goal_of(const MoveSituation& s) { return {s.attack_side * s.match.pitch.goal.line, 0, 0}; }
 
-// The players as decisions about kicks see them. Left at their defaults: what the team's plan says (midfield, where somebody wants to go), who is
-// beaten, the heights.
-PitchView see(const MatchState& state, const anim::AnimationData& animation, const MoveMatch& match) {
-  const float rate = match.rate;
+// How somebody who may get the ball moves, as the kicker reads it.
+PlayerMotion motion_of(const BoardPlayer& he, const PlayerAction& action, const anim::AnimationData& animation, float rate) {
+  PlayerMotion m{.kmh = he.kmh, .direction = he.way, .runs = he.action == 0 || he.action == 2 || he.action == 3, .in_special_action = on_his_feet(he.action), .sprints = action.pace == 4,
+                 .frames = static_cast<uint16_t>(he.played)};
+  if (const auto leaves = animation.info.cancels.of(he.clip); !leaves.empty())
+    m.may_leave = static_cast<float>(leaves.front().frame) / 30.0f, m.step_when_leaving = step_of_clip(he.clip, m.may_leave, {animation, 1.0f, rate});
+  return m;
+}
+
+// The players as decisions about kicks see them.
+// shortcut: nobody counts as a midfielder; fill it in with the formation (slice D).
+PitchView see(const MatchState& state, const PlayerSetting& setting, const MoveMatch& match) {
+  const MatchBoard board = board_of(state, match, setting);
   PitchView pitch;
   for (size_t p = 0; p < pitch.players.size(); ++p) {
     PitchPlayer& player = pitch.players[p];
-    const PlayerMovement& motion = state.motion[p];
+    const BoardPlayer& he = board.players[p];
     player.takes_part = state.bodies[p].now.clip >= 0;
     if (!player.takes_part) continue;
-    player.position = motion.position, player.velocity = motion.position - motion.position_before, player.facing = motion.facing;
-    player.gait = gait_of(state, p, animation, rate);
-    player.motion.kmh = kmh_from(level(player.velocity, {}), rate), player.motion.direction = direction({}, player.velocity);
-    player.motion.sprints = player.motion.kmh > 22.0f;
+    player.position = he.place, player.velocity = he.step, player.facing = he.facing, player.gait = he.gait, player.wants_to_go = state.plans[p].stops;
+    player.cannot_reach = he.action >= 15 && he.action <= 17, player.height = static_cast<uint8_t>(he.height_cm);
+    player.motion = motion_of(he, state.actions[p], setting.animation, match.rate);
   }
   for (size_t p = 0; p < pitch.players.size(); ++p) {
     if (!pitch.players[p].takes_part) continue;
@@ -88,6 +96,11 @@ PitchView see(const MatchState& state, const anim::AnimationData& animation, con
 }
 }  // namespace
 
+float asked_way_of(const PlayerAction& a) {
+  constexpr int32_t kTraps = 7;
+  return sends_ball(a.kind) && !saves(a.kind) ? a.kick.direction : a.kind == kTraps ? math::wrapped_degrees(a.trap.way_after) : a.dribble.asked_way;
+}
+
 int32_t ball_use(const PlayerAction& action) {
   if (is_open_play_kick(action.kind)) return kick_type(action.kick.type).technique;
   return 13;  // also for one who dribbles: so in every recorded frame
@@ -96,7 +109,7 @@ int32_t ball_use(const PlayerAction& action) {
 KickFrame::KickFrame(MatchState& state, const PlayerTraits& traits, const MoveSituation& around, const PlayerSetting& setting)
     : state_(state), traits_(traits), s_(around), setting_(setting), performer_(traits.performer(setting.animation, around.match.rate)),
       motion_(state.motion[static_cast<size_t>(around.player)]), body_(state.bodies[static_cast<size_t>(around.player)]), action_(state.actions[static_cast<size_t>(around.player)]),
-      random_(state.random[static_cast<size_t>(around.player)]), pitch_(see(state, setting.animation, around.match)),
+      random_(state.random[static_cast<size_t>(around.player)]), pitch_(see(state, setting, around.match)),
       view_{.around = around, .ground = setting.kicking.ground, .lofted = setting.kicking.lofted, .shot = setting.kicking.shot} {
   view_.abilities = traits.kicking, view_.weak_foot_use = traits.with_ball.weak_foot_use, view_.help = traits.help, view_.jump = traits.jump;
   view_.number = traits.number, view_.free_kick_style = traits.free_kick_style, view_.own_tap_in = traits.number == 1631;
@@ -105,6 +118,12 @@ KickFrame::KickFrame(MatchState& state, const PlayerTraits& traits, const MoveSi
   if (on_pitch(view_.other_keeper)) view_.keeper_distance = level(motion_.position, state.motion[static_cast<size_t>(view_.other_keeper)].position);
   view_.goal_squared = s_.kept.goal_squared(s_.player, s_.attack_side), view_.goal_distance = std::sqrt(s_.kept.goal(s_.attack_side).ball_squared);
   if (body_.glide.frame < body_.glide.frames) view_.glide_extra = body_.glide.extra;
+  if (const ContactMemory& met = state.contacts[static_cast<size_t>(s_.player)]; met.pushed && on_pitch(met.other) && met.depth > 0.16f) view_.pushed_from = met.place;
+  if (action_.kind == kDuel) {
+    const int32_t step = action_.duel.step;
+    view_.dribbles_past_early = (step >= 1 && step <= 3) || (step >= 7 && step <= 9), view_.dribbles_past = view_.dribbles_past_early || step == 10;
+  }
+  if (action_.kind == kSkill) view_.feinted = action_.skill.trick;
   look();
 }
 
@@ -116,7 +135,19 @@ void KickFrame::look() {
   if (const int32_t rest = view_.touch_frame - s_.clip_frames - 1; is_open_play_kick(s_.action) && !touches.empty() && rest >= 0) view_.touch_ahead = rest;
   view_.dribble_holds = action_.kind == 4 && !action_.by_table && !may_kick_out_of_dribble(action_.dribble.step, s_.animation, motion_.clip, s_.clip_frames, s_.match.rate);
   view_.now = {.kicker = kicker(), .aim = action_.kick.command.wish.note.aim, .power = action_.kick.command.power, .asked_bend = action_.kick.command.wish.asked_bend,
-               .receiver = action_.kick.command.wish.receiver, .low_cross = action_.kick.command.wish.low_cross, .limb = limb(0)};
+               .receiver = action_.kick.command.wish.receiver, .low_cross = action_.kick.command.wish.low_cross, .limb = limb(), .special_action = state_.ball_report.published.special_action, .opponent_strength = pressed_by()};
+}
+
+// The strength of an opponent who presses him: for a second after a duel the nearest one, otherwise one who pushes him with his arm or holds him off.
+std::optional<uint8_t> KickFrame::pressed_by() const {
+  const auto strength = [&](int32_t of) { return setting_.builds[static_cast<size_t>(of)].physical; };
+  if (action_.since_duel < static_cast<int32_t>(s_.match.rate))
+    if (const int32_t near = nearest_opponent(s_, motion_.facing, 0, 0, 360, true); on_pitch(near)) return strength(near);
+  const ContactMemory& met = state_.contacts[static_cast<size_t>(s_.player)];
+  if (!met.pushed || !on_pitch(met.other) || team_of(met.other) == team_of(s_.player)) return {};
+  const size_t he = static_cast<size_t>(met.other);
+  if (!guards(state_.motion[he].memory.run_set) && !reaches(state_.actions[he].arm.use)) return {};
+  return strength(met.other);
 }
 
 bool KickFrame::goes_on(const KickOrder& order) const { return order.action == action_.kind && view_.touch_frame > s_.clip_frames; }
@@ -205,8 +236,15 @@ Kicker KickFrame::kicker() const {
   return out;
 }
 
-// The part of the body that meets the ball in his clip. 0x1406E6D10
-Vec3 KickFrame::limb(int32_t touch) const { return limb_step(state_.limbs[static_cast<size_t>(s_.player)], limb_at_ball(s_.animation.info, motion_, touch)); }
+// The part of the body whose movement counts for the ball: that of the clip's first touch, also at the second one; in a clip without a touch,
+// as a run is, part 1. 0x1406B0180 as 0x1406E6D10 asks it
+int32_t KickFrame::limb_with_ball() const {
+  const int32_t part = limb_at_ball(s_.animation.info, motion_, 0);
+  return part != kNoLimb ? part : motion_.mirrored ? anim::mirrored_part(1) : 1;
+}
+
+// How that part moved in the last frame. 0x1406E6D10
+Vec3 KickFrame::limb() const { return limb_step(state_.limbs[static_cast<size_t>(s_.player)], limb_with_ball()); }
 
 bool KickFrame::meets_ball() const {
   const KickMemory& k = action_.kick;
@@ -258,10 +296,10 @@ PlayedKick KickFrame::play_ball(const FromHands& hands, const Touch& touch) {
   const auto touches = static_cast<uint8_t>(s_.animation.info.touches.of(motion_.clip).size());
   const int32_t side = s_.attack_side > 0 ? 1 : -1;
 
-  KickSpinSetting spin{.speed = {.path = s_.ball, .world = setting_.world, .aim = command.wish.note.aim, .power = command.power}, .pitch = pitch, .attacks = side, .goal_distance = view_.goal_distance,
+  KickSpinSetting spin{.speed = {.path = s_.ball, .world = setting_.world, .aim = command.wish.note.aim, .power = command.power, .special_action = view_.now.special_action, .opponent_strength = view_.now.opponent_strength}, .pitch = pitch, .attacks = side, .goal_distance = view_.goal_distance,
                        .asked_bend = command.wish.asked_bend, .cross = k.aim_kind == kAimCross, .clip_touches = touches,
                        .bend = kick_bend(view_, motion_, {command.wish.note.aim, static_cast<KickWish>(now.clip_request), k.aim_kind == kAimCross, k.aim_kind == kAimCross && command.wish.low_cross, command.wish.receiver}),
-                       .limb = limb(touch.number)};
+                       .limb = limb_step_in_touch(state_, static_cast<size_t>(s_.player), performer_, limb_with_ball())};
   KickErrorSetting error{.kick = spin, .goal_half_width = measures.goal.half_width, .goal_height = measures.goal.height};
   for (size_t n = 0; n < error.opponents.size(); ++n) {
     const MoveOpponent& near = s_.opponents[n];
@@ -270,6 +308,14 @@ PlayedKick KickFrame::play_ball(const FromHands& hands, const Touch& touch) {
     error.opponents[n] = {.distance_squared = near.distance_squared, .direction = near.way, .facing = state_.motion[him].facing, .doing = static_cast<uint8_t>(state_.actions[him].kind),
                           .state = static_cast<uint8_t>(ball_use(state_.actions[him])), .goalkeeper = near.player == view_.other_keeper};
   }
+  if (const int32_t near = nearest_opponent(s_, motion_.facing, 0, 0, 360); on_pitch(near)) {
+    const size_t him = static_cast<size_t>(near);
+    error.challenger = {.strength = setting_.builds[him].physical, .jostles = state_.actions[him].kind == kDuel, .frames_since = static_cast<uint8_t>(state_.actions[him].since_duel),
+                        .distance = level(motion_.position, state_.motion[him].position)};
+  }
+  if (const ContactMemory& met = state_.contacts[static_cast<size_t>(s_.player)]; on_pitch(met.other) && s_.match.frame - met.frame < s_.clip_frames && met.depth > 0.26f)
+    error.duel_strength = setting_.builds[static_cast<size_t>(met.other)].physical;
+  error.assisted = traits_.help.by_user && (action_.kind == kShot ? traits_.help.for_shots == PassHelp::kAssisted : traits_.help.level == kNoHelp);
   error.by_user = traits_.help.by_user, error.stick_direction = command.direction, error.pace = now.run_kmh;
   error.exact_direction = command.as_aimed, error.aimed_at_height = command.chip, error.to_goalkeeper = view_.to_keeper;
 

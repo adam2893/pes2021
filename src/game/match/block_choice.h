@@ -64,13 +64,13 @@ struct BlockSituation {
   std::optional<Vec3> target;                // where he is going
   int32_t gait = 0, work = 0;
   bool steered = false;                      // by a user
-  uint8_t reaction = 40;                     // ability 21
+  uint8_t defensive_awareness = 40;                     // ability 21
   float height = 180.0f;                     // cm
   float body() const { return height / 180.0f; }
   // The match:
   float side = 1;                            // of the goal his team attacks, 1 or -1
   bool own_ball = false;                     // his team counts as having the ball
-  bool close_only = false;                   // a user without full help steers one of his team
+  bool close_only = false;                   // a user plays his side
   bool awaited = false;                      // an opponent is about to touch the ball that is nobody's
   int32_t phase = 1, frame = 0;
   int32_t touch_kind = 0, touch_team = 2, touch_frame = 0;   // the last touch of the ball

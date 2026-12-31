@@ -41,7 +41,7 @@ class KeeperWays final : public SaveWays {
   const Vec3& ball(int32_t n) const { return s.ball.point(n).position; }
   float kmh_at(int32_t n) const { return ball_kmh(s, n); }
   float off(float way) const;                            // from his front, 0 to 180 degrees
-  float ability_34(float from) const;                    // 0 to 1 at 99
+  float catching(float from) const;                    // 0 to 1 at 99
   bool below_reach(const Vec3& place) const { return static_cast<float>(he.height_cm) * 0.01f * 0.9f > place.y; }
   SaveSituation without_order() const;
   SaveTrial ask(SaveSituation& of, SaveKind kind, int32_t n) const;

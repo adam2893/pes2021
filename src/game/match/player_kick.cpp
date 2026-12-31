@@ -358,7 +358,9 @@ void Kicking::run_up(const KickOrder* order) {
     KickOrder again{.action = s.action, .aim_kind = k.aim_kind, .command = k.command, .look_at = p.position};
     go(again.look_at, math::wrapped_degrees(k.stance + k.look_turn), 10.0f);
     enter(KickStep::looking_again);
-    const bool found = look_for_kick(again, k, p, view, random);
+    KickView seen = view;
+    if (result.glide) seen.glide_extra.reset();   // a way that was ordered in this frame has not moved him yet
+    const bool found = look_for_kick(again, k, p, seen, random);
     enter(KickStep::running_up);
     return found;
   }();

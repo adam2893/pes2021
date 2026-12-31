@@ -789,8 +789,8 @@ def possession(library: str, exe: str, image: str, crt: str, count: str, seed: s
             his, state = m.pointer(bodies.registry + 40 * 0xBF + 40 * q), m.pointer(bodies.registry + 6600 + 40 * q)
             put(his + 1364, 'f', heading), put(his + 1372, '3f', *where), put(his + 1396, '3f', *(step if q == p else (0, 0, 0))), put(his + 1456, 'i', gait if q == p else 0)
             put(state + 1, 'B', act), put(state + 8, 'Q', 0), put(state + 41, 'B', 0), put(state + 52, 'I', 0)
-        lets_go = r.random() < 0.1
-        put(state := m.pointer(bodies.registry + 6600 + 40 * p), 'B', m.read(state, 1)[0]), put(state + 8, 'Q', 0x200 * lets_go), put(state + 26, 'h', frame), put(state + 28, 'h', touches), put(state + 284, 'f', way)
+        lets_go, skill, ends = r.random() < 0.1, pick((26, 26, 8, 151)), max(1, frame + r.randint(-6, 6))
+        put(state := m.pointer(bodies.registry + 6600 + 40 * p), 'B', m.read(state, 1)[0]), put(state + 8, 'Q', 0x200 * lets_go), put(state + 26, 'h', frame), put(state + 28, 'h', touches), put(state + 284, 'f', way), put(state + 36, 'h', ends), put(state + 54, 'h', skill)
         put(ball + 136, '3f', *now), put(ball + 176, '3f', *after)
         put(bodies.holder, 'i', p), put(touch, 'i', kind), m.write(touch + 4, ids[by] if by < 22 else struct.pack('<2i', 2, 255))
         put(touch + 16, 'i', struct.unpack('<i', m.read(info + 4504, 4))[0] - since), put(touch + 86, '3h', *recorded), put(touch + 92, '3h', *recorded_before), m.write(before + 4, ids[earlier])
@@ -819,7 +819,7 @@ def possession(library: str, exe: str, image: str, crt: str, count: str, seed: s
         done = m.call(POSSESSION, me, order, given_to)
         if not done.ok: sys.exit('the original stopped: ' + done.stop)
         lost = struct.unpack('<i', m.read(order, 4))[0] == 255
-        given = struct.pack('<5i2f', action, frame, touches, lets_go, gait, facing, way) + b''.join(struct.pack('<3f', *v) for v in (place, step, now, after)) + struct.pack('<if5i', by == p, kept, met, kind == 13, by == p, by != p and by < 22 and (by < 11) == (p < 11), earlier == p)
+        given = struct.pack('<7i2f', action, frame, touches, lets_go, skill, ends, gait, facing, way) + b''.join(struct.pack('<3f', *v) for v in (place, step, now, after)) + struct.pack('<if5i', by == p, kept, met, kind == 13, by == p, by != p and by < 22 and (by < 11) == (p < 11), earlier == p)
         given += struct.pack('<if3f3f3ff', since, abs(f32(speed_of(recorded) - speed_of(recorded_before))), *flight, *soon, *his_place, his_facing)
         given += b''.join(struct.pack('<i3ffi', there, *where, heading_, act_) for there, where, heading_, act_ in others[:2]) + struct.pack('<fi3f3ff2i', bodies.rate, comes, *stands, *meets, heading, frames_, own_frames)
         frames.append((given, struct.pack('<i', lost)))
@@ -827,7 +827,7 @@ def possession(library: str, exe: str, image: str, crt: str, count: str, seed: s
         if comes and far > 1.5: seen['somebody comes', lost] += 1
         if met: seen['met', kind, 'his own' if by == p else 'mate' if by == mate else 'other', lost] += 1
     print(dict(sorted(seen.items(), key=str)))
-    return compare(library, 'possession', [frames], '<5i14fif5iif9ff' + 2 * 'i4fi' + 'fi3f3ff2i', '<i', store)
+    return compare(library, 'possession', [frames], '<7i14fif5iif9ff' + 2 * 'i4fi' + 'fi3f3ff2i', '<i', store)
 
 
 def stances(library: str, exe: str, crt: str, store: str, count: str, *images: str) -> int:

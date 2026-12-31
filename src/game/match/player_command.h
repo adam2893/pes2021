@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <optional>
 
+#include "match/flick_order.h"
 #include "match/kick_situation.h"
 #include "match/player_move.h"
 #include "match/press.h"
@@ -82,7 +83,7 @@ struct PlayerCommand {
   int32_t degrees = 0;   // whole ones
   int32_t strength = 0;  // 0 to 127
   int32_t close = false;
-  int32_t power = 0, flags = 0;  // of a kick: 0 to 127, and KickFlag; flags also of pressing: 1 when he sprints
+  int32_t power = 0, flags = 0;  // of a kick: 0 to 127, and KickFlag; flags also of pressing: 1 when he sprints, and of dribble_steady: 1 when the second stick has just been pushed
   int32_t skill = 0, other_side = false;  // of a skill move: SkillCommand
   bool kicks() const { return kind >= CommandKind::long_pass && kind <= CommandKind::clear; }
   bool stops() const { return kind >= CommandKind::stops && kind <= CommandKind::stops_to_goal; }
@@ -124,13 +125,15 @@ struct CommandMemory {
   int32_t waits_since = 0;               // and the frame of the match in which it came
   SkillOrder skill;                      // the same for a skill move: the last one,
   int32_t skill_waits = false;           // and whether it still waits
+  FlickOrder flick;                      // and for a push of the second stick
   int32_t on_way = false;                // what he was asked to do in the frame before led him somewhere,
   Vec3 way_end;                          // to here
   int32_t wants_ball = false;            // a kick button was pressed and its order has not ended yet (DribbleOrder::chases)
   PressMemory press;                     // while he presses an opponent
   int32_t faces_ahead = false;           // the sprint button is down and was pressed twice (stop_command_from)
+  int32_t since_sprint = 0;              // counts down after a sprint without the ball (watches_ball)
 };
-static_assert(sizeof(KickPress) == 13 * sizeof(int32_t) && sizeof(CommandMemory) == 10 * sizeof(int32_t) + 2 * sizeof(Vec3) + 3 * sizeof(float) + sizeof(KickPress) + 11 * sizeof(int32_t) + sizeof(SkillOrder) + sizeof(PressMemory));
+static_assert(sizeof(KickPress) == 13 * sizeof(int32_t) && sizeof(CommandMemory) == 10 * sizeof(int32_t) + 2 * sizeof(Vec3) + 3 * sizeof(float) + sizeof(KickPress) + 12 * sizeof(int32_t) + sizeof(SkillOrder) + sizeof(FlickOrder) + sizeof(PressMemory));
 
 // The sprint button while both sticks rest: he stops, and once it has been held for a moment he turns to the goal, or stays as he faces if it was pressed
 // twice. `turns`: he may be told to. The unit MoveStopFront, 0x1408B6810
@@ -148,7 +151,6 @@ struct Commanded {
   Vec3 place;
   Vec3 in_view;
   bool with_ball = false;
-  int32_t style = 0;  // MoveOrder::style, for a player without the ball
   const PitchMeasures* pitch = nullptr;  // none: nothing keeps him from running on
 };
 
@@ -178,6 +180,7 @@ struct PlayerOrder {
   int32_t shot_in = 20;           // with action 71, a goalkeeper: he gets ready for a shot that comes in so many match frames
   bool leaves_save = false;       // he is to give up the save he is in, if it can still be done
   std::optional<ReleaseOrder> release;   // a goalkeeper with the ball in his hands: he punts, throws or drops it as soon as he can; also while he does it
+  bool ball_aside = false, more_ways = false;   // with action 5: TableOrder::slides and ::more_ways
   std::optional<float> stick_way;  // where a user's stick points, whole degrees, below 0 while it rests; nothing: he goes to MoveOrder::target whatever the stick says
 };
 // What he has decided to do in this frame.
@@ -208,9 +211,23 @@ bool goes_on_waiting(const WaitingOwner& player, const BallPath& ball, float rat
 // ... and what he is asked to do then: `hurries` at a sprint. 0x1405141F0 with the parts of 0x1426307F0; the pace is 0x140993CD0.
 void ask_to_go_on(PlayerOrder& order, const Vec3& place, float way, bool hurries, const PitchMeasures& pitch);
 
-// How a steered player stands and steps without the ball: more upright the further away it is. `before` is his style so far, `deep`: he is close to his own goal.
-// 0x1409F3930 for open play while his own team had the ball last. Not included: a defender in front of his goal (4 to 6), a kick on its way (always 3), and the ball that
-// he is about to win.
-int32_t style_at(float squared_to_ball, int32_t before, bool deep);
+// How an outfield player stands and steps without the ball, 0 to 3: more upright the further away it is. `before` is his style so far, `deep`: he is close to his own goal,
+// `pressed`: until now he went for the man with the ball. 0x1409F3930 for open play.
+int32_t style_at(float squared_to_ball, int32_t before, bool deep, bool pressed);
+
+// An outfield player whom a user moves while the other side has the ball, or nobody.
+struct Watcher {
+  Vec3 place, target;
+  Vec3 ball, ball_soon;       // now and in the next frame
+  Vec3 next_play;             // NextPlay::place
+  bool owned = false;         // the ball
+  float side = 1;             // where his side attacks
+  float goal_line = 52.5f;
+  float near = 0;             // MoveConstants::watches_near
+};
+// Whether he keeps his front to the ball as he goes, though the user has not asked for it: between the ball and his own goal when he goes back, near it when he goes up the pitch.
+// `unsettled`: across the pitch the man with the ball decides too, by a rule of its own (0x140966400), which is not ported.
+enum class Watches { no, unsettled, yes };
+Watches watches_ball(const Watcher& player);
 
 }  // namespace pes::match

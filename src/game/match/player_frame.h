@@ -58,7 +58,7 @@ struct PlayerSetting {
 
 // What a goalkeeper is good at, 40 to 99: SaveSituation has the names.
 struct KeeperAbilities {
-  uint8_t ability_22 = 40, ability_34 = 40, ability_35 = 40, sure = 40, quick = 40;   // 22: he gets up faster
+  uint8_t awareness = 40, catching = 40, clearing = 40, reflexes = 40, reach = 40;   // abilities 22 and 34 to 37; with the first he gets up faster
   bool stops_penalties = false, left_handed = false;           // the second: how he throws
   bool goes_out = false, stays_near = false;   // KeeperPlaceView
 };
@@ -79,9 +79,9 @@ struct PlayerTraits {
   uint8_t ball_winning = 40;    // ability 30
   uint8_t aggression = 40;      // ability 31
   bool destroyer = false;       // a playing style of his data (name probable): he goes into tackles that others leave
-  uint8_t balance = 40;         // ability 41 (name from its use, probable)
-  uint8_t awareness = 40;       // ability 20 (name from its use, probable: the same for his side's ball)
-  uint8_t reaction = 40;        // ability 21 (name from its use; probably his defensive awareness)
+  uint8_t balance = 40;         // ability 41
+  uint8_t offensive_awareness = 40;   // ability 20
+  uint8_t defensive_awareness = 40;   // ability 21; it enters the rules of his reaction, too
   KeeperAbilities keeping;
   int32_t skill_controls = -1;  // SkillView::controls
   RunningStyle running;
@@ -104,6 +104,11 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
 
 // What every touch that keeps the ball leaves (0x1406E47A0): whose it is, and the foot drawn anew, which takes two random numbers.
 void keep_ball(MatchState& state, const MoveSituation& s, const PlayerTraits& traits, int32_t touch_kind);
+
+// Of a player and of the last touch, what the touches of a frame ask (ball_control.h). The last touch as it is before the players have played the frame.
+// shortcut: his number on the pitch stands for his place in the squad; replace it when players are changed during a match.
+PlayerAtBall player_at_ball(const MatchState& state, size_t player, const PlayerTraits& traits, const PlayerSetting& setting, float rate);
+LastTouch last_touch_of(const MatchState& state);
 
 bool nearest_of_team(const MatchState& state, int32_t player);   // to the ball
 int32_t touch_frame(const MatchState& state, size_t player, const anim::AnimationData& animation, float rate);   // of his clip, in which his next touch comes; 0 without one

@@ -67,7 +67,7 @@ bool TrapFrame::begins(const TrapOrder& order) {
   const TrapDecision decision = choose_trap(motion_, view_, order);
   if (!decision.choice) return false;
   action_.trap = {};
-  action_.trap.looks_again = !order.undecided, action_.trap.undecided = order.undecided;
+  action_.trap.undecided = order.undecided;
   take_trap(*decision.choice, action_.trap);
   return true;
 }

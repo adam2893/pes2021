@@ -56,8 +56,8 @@ struct SaveSituation : SaveOrder {
   bool no_steps = false;                     // as StepSituation
   bool saving = false;                       // his action is a save already (56 to 61, 69)
   std::optional<Vec3> meets_now;             // where he means to have the ball in that save, while its movement has only begun and could still go elsewhere
-  int32_t sure = 40, quick = 40;             // his abilities 36 and 37, 40 to 99 (names a guess)
-  int32_t ability_22 = 40, ability_34 = 40, ability_35 = 40, ability_44 = 40;  // 40 to 99; which they are is not established
+  int32_t reflexes = 40, reach = 40;         // his abilities 36 and 37, 40 to 99
+  int32_t gk_awareness = 40, catching = 40, clearing = 40, jump = 40;  // 40 to 99
   bool stops_penalties = false;              // personal skill 30 (name probable)
   bool on_list = false, special = false;     // list 8 of personal movements; the one player that the original treats apart
   // Around him.

@@ -1,8 +1,8 @@
 // Going for the ball of the other side while the button is held: whom a player presses, where he runs to meet him, how fast, and when he only keeps an eye on him.
 // Source: PES2021.exe 1.01.00, the action request 0x142634948: the opponent 0x1409634B0, the place 0x140962440 with 0x140639100, 0x140638FB0 and 0x1406378F0, the way 0x140962AF0, the pace
 // 0x1409636D0, how he steps 0x140962250.
-// fidelity: compared with the original's functions for a player whom a user steers (press_check.py). Not ported: what only the computer's players do (their own ways of closing in, changing
-// the side near their goal, the plan of their team), the steps aside when the original has worked out that he can cut the ball off within 3.5 m, the slower steps of a tired
+// fidelity: compared with the original's functions for a player whom a user steers (press_check.py). Not ported: what only the players of a side without a user do (two more ways of closing in, 0x140697970 and
+// 0x140962F50, changing the side near their goal, the plan of their team), the steps aside when the original has worked out that he can cut the ball off within 3.5 m, the slower steps of a tired
 // player, a `near` above 5 m, and restarts. The decisions bring them (slice D).
 #pragma once
 

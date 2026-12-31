@@ -664,7 +664,7 @@ SaveChance Judge::look_for_tackle() {
   const int32_t plays = is_player(b.owner) ? b.owner : b.next;
   const BoardPlayer& who = is_player(plays) ? b.players[static_cast<size_t>(plays)] : b.players[static_cast<size_t>(nearest_to_ball(b, 1 - side_of(v.player)).front())];
   if (who.action == kThirdKick) return out;
-  if (somebody_between(b, v.player) || kmh(ball_step(0)) > 70.0f) return out;
+  if (somebody_between(b, v.player, 1.0f) || kmh(ball_step(0)) > 70.0f) return out;
   int32_t others = static_cast<int32_t>(opponents[0].frames);
   if (const auto [player, frames] = b.arrivals[static_cast<size_t>(side_of(v.player))][0]; is_player(player) && player != v.player && plays_ball(b.players[static_cast<size_t>(player)].action)) {
     if (static_cast<int32_t>(frames) + rate / 4 < others) return out;

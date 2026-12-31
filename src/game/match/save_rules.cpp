@@ -158,9 +158,9 @@ int32_t save_manner(const SaveSituation& s, const SaveClass& w, float ball_kmh, 
   if (s.kind == SaveKind::scoops_out) return 5 + has(flags, from_ground);
   if (s.kind == SaveKind::snaps_under) return 2;
   const int32_t rate = static_cast<int32_t>(s.rate), chance = s.match_frames % 100, period = s.match_frames / 100;
-  const bool unsure = chance > s.sure;
+  const bool unsure = chance > s.reflexes;
   const auto soon_after_touch = [&] {
-    const float wait = math::ramp_up(static_cast<float>(s.sure), 40.0f, 99.0f) * 0.1f + s.constants.reacts_after;
+    const float wait = math::ramp_up(static_cast<float>(s.reflexes), 40.0f, 99.0f) * 0.1f + s.constants.reacts_after;
     return s.since_touch + s.now < static_cast<int32_t>(s.rate * wait + 0.5f);
   };
   bool fails = unsure, awkward = false;
@@ -187,7 +187,7 @@ int32_t save_manner(const SaveSituation& s, const SaveClass& w, float ball_kmh, 
   } else if (!awkward) {
     return 0;
   }
-  return w.reach == 0 && w.height <= 1 && period % 85 < s.sure ? 1 : 4;
+  return w.reach == 0 && w.height <= 1 && period % 85 < s.reflexes ? 1 : 4;
 }
 
 }  // namespace pes::match

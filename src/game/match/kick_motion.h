@@ -96,6 +96,7 @@ enum class Skill : uint8_t {
   FightingSpirit = 27,     // headers of technique 1 below the knee
   NoLookPass = 28,
   PenaltySpecialist = 29,
+  PenaltySaver = 30,
   ChipShotControl = 31,    // clip request 11
   StepOnSkillControl = 32,
   DippingShot = 33,

@@ -22,8 +22,10 @@ class TableDribbleFrame {
   bool may_leave(int32_t action) const;   // that he is asked for
   // One frame. In `leaves_for`: the action that takes over; the plain dribble does so in this very frame, and then nothing of him has moved yet.
   PlayerFrame play(std::optional<int32_t>& leaves_for);
+  PlayerFrame take_over();                // the first one, out of a skill move that has just ended
 
  private:
+  void move(DribbleResult& r, bool leaves);
   TableSituation situation() const;
   void touch_ball(const KickRecord& planned, int32_t shown_as);
 

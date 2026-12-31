@@ -28,7 +28,7 @@ struct RiseSituation {
   int32_t opponent_time = 0;         // frames until an opponent can be at the ball
   Vec3 pelvis_moved;                 // over the pitch in the last frame
   Vec3 belly, left_hand, right_hand, left_foot, right_foot;   // on the pitch
-  int32_t ability_22 = 40;           // the higher it is, the more often he reaches for the ball from the ground
+  int32_t gk_awareness = 40;           // the higher it is, the more often he reaches for the ball from the ground
   bool holds = false;                // the ball is in his hands
   bool turns = false;                // an even turn is under way
   bool changed = false;              // one of these rules has changed his way of getting up already, but for when_run_over,

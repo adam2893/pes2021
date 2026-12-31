@@ -192,7 +192,7 @@ Controlled parse_control(const std::string& path) {
   };
   Words words{{"player", [&] { vec(c.place); }}, {"facing", [&] { line >> c.facing; }}, {"ball", [&] { vec(c.ball); }}, {"seed", [&] { line >> c.seed; }},
                           {"opponent", [&] { vec(c.opponent.emplace()); }}, {"opponent_facing", [&] { line >> c.opponent_facing; }}, {"user", [&] { line >> user, user = std::clamp<size_t>(user, 1, 2) - 1; }},
-                          {"keeper", [&] { vec(c.keeper.emplace()); }}, {"keeping", [&] { KeeperAbilities& k = c.keeper_traits.keeping; small(k.ability_22), k.ability_34 = k.ability_35 = k.sure = k.quick = k.ability_22; }},
+                          {"keeper", [&] { vec(c.keeper.emplace()); }}, {"keeping", [&] { KeeperAbilities& k = c.keeper_traits.keeping; small(k.awareness), k.catching = k.clearing = k.reflexes = k.reach = k.awareness; }},
                           {"height", [&] { line >> c.traits.height, r.body = c.traits.height / 180.0f; }}, {"speed", [&] { small(r.speed), a.speed = r.speed; }},
                           {"acceleration", [&] { small(r.acceleration), a.acceleration = r.acceleration; }}, {"with_ball", [&] { c.with_ball = true; }}, {"penalty", [&] { c.penalty = true; }}, {"penalty_style", [&] { line >> c.traits.penalty_style; }}, {"place_kicking", [&] { small(c.traits.place_kicking); }},
                          

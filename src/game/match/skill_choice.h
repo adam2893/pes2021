@@ -88,8 +88,8 @@ struct SkillView {
   int32_t last_trick = kNoTrick;       // of the last skill move
   // Action 93 carries the movement and stands in for the action that `around` names.
   struct HandOver {
-    bool stands_still = false;         // +3101; meaning probable
-    bool turns = false;                // 0x1407FB9B0; meaning probable
+    bool stands_still = false;         // TableDribbleMemory::counts_as_standing (+3101)
+    bool turns = false;                // turns_by_table()
   };
   std::optional<HandOver> hand_over;
   std::optional<Vec3> glide_extra;     // DribbleSituation::glide_extra

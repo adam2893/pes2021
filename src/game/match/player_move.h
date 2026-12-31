@@ -33,7 +33,7 @@ enum class MoveState : uint8_t {
   walking,          // in any direction, looking elsewhere: also side and back steps
   changing_walk,    // the direction of it
   stopping_run, starting, stopping_walk, speeding_up, slowing_down, idle_11,
-  sharp_turn, turning_into_run, run_to_walk, walk_to_run, run_to_side_steps, standing_differently, falling, other_side_steps, waiting_for_restart, set_piece_taker_waits,
+  sharp_turn, turning_into_run, run_to_walk, walk_to_run, run_to_side_steps, standing_differently, falling, other_side_steps, waiting_for_restart, keeper_before_penalty,
   along_the_line,   // small steps that keep the height of the last line
   gesture
 };
@@ -54,7 +54,7 @@ struct MoveOrder {
   bool look_elsewhere = false;  // keep the look point in view instead of turning into the run
   bool steers_back = false;     // with it: steers also towards a target behind him
   std::array<uint8_t, 2> unused{};    // no padding: the match state keeps a goalkeeper's
-  int32_t style = 0;            // 0 to 7, of standing and stepping; 3 to 7 are a goalkeeper's, 8 comes with a save
+  int32_t style = 0;            // of standing and stepping: 0 low to 3 upright (style_at()), 4 to 6 a goalkeeper's, 7 with the ball, 8 comes with a save
   int32_t speed = 0;            // 0 stand, 1 walk, 2 jog, 3 run, 4 sprint
   float kmh = 0;
   bool exact = false;           // see Gait
@@ -109,7 +109,7 @@ struct PlayerMovement {
   bool spins = false;         // a turn of the body is under way (MoveResult::Spin)
   int32_t clip = 0;
   float play_speed = 1.0f;
-  std::array<float, 2> lean{};  // degrees he leans into a curve, of two parts of the body (which ones is not established)
+  std::array<float, 2> lean{};  // degrees he leans into a curve: the pelvis with all above it and the legs, and the belly alone
   MoveMemory memory;
   Vec3 clip_ends_at;          // where the clip takes him until another may follow, as seen when it began
 };
@@ -179,15 +179,22 @@ struct MoveMatch {
   Vec3 ball_velocity;           // metres per second
   int32_t touch_kind = 0, touch_player = 255, touch_frame = 0;  // the last touch of the ball
   int32_t touch_restart = 0;    // the kind of restart that it was; 0: none
-  Vec3 touch_velocity;          // of the ball at that touch; before or after it is not established
+  Vec3 before_touch;            // the ball's velocity in the frame before that touch, as recorded (+92 of the record, which 0x140A17B30 fills)
   std::array<int32_t, 2> goalkeepers = {255, 255};  // of both teams; 255: nobody
   std::array<int32_t, 2> level{};  // of the computer that plays a team, 0 to 600; 0 when a person does
+  // Some rules hold for every player of a side that a user plays, most of them only up to a certain value of one of his settings, 0 to 3 (that for changing to another player:
+  // probable). Here the least one of the side's users. 0x140A55D40
+  static constexpr int32_t kNoUser = 4, kUsualSetting = 1;
+  std::array<int32_t, 2> user_setting = {kNoUser, kNoUser};
+  bool user_plays(size_t side, int32_t up_to = 3) const { return user_setting[side] <= up_to; }
 };
 
 // From the section "freemove.o" of the game's constant_player.bin.
 struct MoveConstants {
   std::array<float, 2> lean{};  // the most he leans, degrees
   float lean_steer = 0;         // the steering that asks for it, degrees per second
+  bool watches_wide = false;    // watches_ball(): also where the man with the ball decides (Watches::unsettled)
+  float watches_near = 0;       // and the metres from the next play within which he watches while he goes away from his goal
 };
 MoveConstants decode_move_constants(std::span<const uint8_t> section);
 
@@ -206,14 +213,13 @@ struct MoveSituation {
   int32_t speed_class = 0;      // the class of the movement he comes from, for the entering state
   float playing_pace = -1.0f;   // of the mixed run that plays; below 0: none
   float phase_offset[2] = {};   // of the mixed run
-  bool takes_kick = false;      // of a restart
   bool covers = false;          // marked in the team's plan (its entry 58): his defending counts instead of the acceleration
   bool settled = false;         // both of his tasks are number 5; meaning not established
   bool active = true;           // takes part in play
-  bool runs_on = false;         // of the few that keep their speed while the ball is dead
+  bool by_user = false;         // a user steers him: he may use all of his pace, and keeps it while the ball is dead. 0x140479470
   bool goalkeeper = false;      // the first active player of the team in that position
   bool unlimited = false;       // may use all of his pace: a flag of either team (+46816), or the one player the original exempts by his number, 115894
-  bool wanted = false;          // his team's data single him out (+120, 50 in his entry at +632, flag at +47300; meaning not established)
+  bool wanted = false;          // his team's data single him out: its first man at a ball that is nobody's (+120), 50 in his entry at +632, flag at +47300. shortcut: never set, when the decisions come (slice D)
   int32_t last_action = 0;      // kind of the action before,
   bool last_by_table = false;   // and whether that was a dribble by the table (PlayerAction::by_table)
   int32_t foot = 0;             // the entering state: where in the stride the action before ended
@@ -283,6 +289,9 @@ struct MoveResult : BodyOrder {
 // Not included: a goalkeeper's own way of moving (0x140714AD0; the caller has to check that he does not move like that), the estimate of the way to a
 // stop, which only the computer's decisions read, and gestures of arms and look.
 MoveResult move_player(const MoveOrder& order, PlayerMovement& motion, const MoveSituation& situation, MatchRandom& random);
+
+// A frame of any action but these: he no longer leans into a curve.
+void straighten_up(PlayerMovement& motion, float rate);
 
 // Whether another action may take over from this movement: some clips are not left before a frame of their own. 0x140782570
 bool may_leave_movement(const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float rate);

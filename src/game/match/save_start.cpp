@@ -154,7 +154,7 @@ void Start::give_speeds(BallReach& r) const {
 
 // How far his hands may be led up or down from where the movement has them.
 float Start::height_led() const {
-  const float reaching = ability_share(s.ability_44) * 0.4f + 0.8f, ball = meets_.y;
+  const float reaching = ability_share(s.jump) * 0.4f + 0.8f, ball = meets_.y;
   float most = (kBodyHeights[5] * s.body - kBodyHeights[2] * s.body) * s.body * 0.5f + kLess;
   if (most + ball > height(10) && c.wanted.height >= 10 && ball > height(10)) most = reaching * kMore;
   if (has(c.flags, from_ground) && !has(c.flags, turns_away) && c.wanted.height >= 4 && ball > height(4)) most = reaching * kLess;
@@ -218,15 +218,15 @@ SaveStart Start::run() {
 
 int32_t save_skill(const SaveSituation& s, int32_t manner) {
   const auto near_ninety = [](int32_t v, int32_t times, int32_t base) { return v >= 40 && v <= 90 ? times * (v - 40) / 3 + base : v; };
-  int32_t skill = s.ability_34;
+  int32_t skill = s.catching;
   if (s.kind == SaveKind::catches && ball_kmh(s, 0) < 50.0f) {
-    skill = near_ninety(std::max({s.ability_34, s.sure, s.quick}), 1, 73);
+    skill = near_ninety(std::max({s.catching, s.reflexes, s.reach}), 1, 73);
   } else {
     switch (s.kind) {
-      case SaveKind::punches: skill = s.ability_35; break;
-      case SaveKind::blocks: skill = s.quick; break;
-      case SaveKind::scoops_out: skill = near_ninety(s.quick, 2, 57); break;
-      case SaveKind::deflects: skill = manner == 1 || manner == 4 || manner == 5 ? near_ninety(s.sure, 1, 73) : near_ninety(s.quick, 2, 57); break;
+      case SaveKind::punches: skill = s.clearing; break;
+      case SaveKind::blocks: skill = s.reach; break;
+      case SaveKind::scoops_out: skill = near_ninety(s.reach, 2, 57); break;
+      case SaveKind::deflects: skill = manner == 1 || manner == 4 || manner == 5 ? near_ninety(s.reflexes, 1, 73) : near_ninety(s.reach, 2, 57); break;
       case SaveKind::catches: case SaveKind::snaps_under: break;
     }
     if (skill < 90) skill = 98 * skill / 100;

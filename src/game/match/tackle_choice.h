@@ -4,6 +4,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <span>
 
@@ -89,7 +90,7 @@ int32_t soonest_tackle(const Vec3& step, float facing, const TackleConstants& co
 // Whether he gets there; without a movement that does, `tackle` holds the one that came closest.
 bool choose_tackle(const TackleSituation& situation, Tackle& tackle);
 // Whether he may begin one by himself while he presses: that, not from behind the other one, with nobody in between and not for a ball that is too high for his feet. 0x1407902C0.
-// `sends_way`: where the other one's action sends the ball (SlideOpponent::goal_way); `somebody_between`: somebody gets to the ball before him (match_board.h).
-bool may_tackle_by_himself(const TackleSituation& situation, float sends_way, bool somebody_between, Tackle& tackle);
+// `sends_way`: where the other one's action sends the ball (SlideOpponent::goal_way); `somebody_between`: somebody within so many metres of the ball's way to him gets to it before him (match_board.h).
+bool may_tackle_by_himself(const TackleSituation& situation, float sends_way, const std::function<bool(float half_width)>& somebody_between, Tackle& tackle);
 
 }  // namespace pes::match

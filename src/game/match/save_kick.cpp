@@ -39,7 +39,7 @@ class SaveKick {
  public:
   explicit SaveKick(const SaveKickSituation& s)
       : s_(s), goal_(s.pitch.goal), now_(s.ball.point(0).position), next_(s.ball.point(1).position), speed_(length(s.ball.velocity) / s.rate), kmh_(kmh_from(speed_, s.rate)),
-        skill_(ramp_up(static_cast<float>(s.ability_35), 40.0f, 99.0f)), sideways_(180.0f - sign(next_.x) * 90.0f) {}
+        skill_(ramp_up(static_cast<float>(s.clearing), 40.0f, 99.0f)), sideways_(180.0f - sign(next_.x) * 90.0f) {}
 
   KickRecord spilled(const SaveWay& w) const;
   KickRecord punched(const SaveWay& w) const;
@@ -92,7 +92,7 @@ class SaveKick {
 
 // 0x140813010
 KickRecord SaveKick::spilled(const SaveWay& w) const {
-  const float keeps = 0.3f - ramp_up(static_cast<float>(s_.ability_34), 0.0f, 99.0f) * 100.0f * 0.21000001f / 100.0f;
+  const float keeps = 0.3f - ramp_up(static_cast<float>(s_.catching), 0.0f, 99.0f) * 100.0f * 0.21000001f / 100.0f;
   const float kmh = std::max(now_.y < 0.3f ? 3.0f : 10.0f, kmh_ * keeps);
   KickRecord kick;
   kick.kind = kOffKeeper;
@@ -430,7 +430,7 @@ SaveWay way_of_save(const SaveWayQuery& s) {
     out.power = s.kind == SaveKind::deflects ? 0.2f : 0.6f;
     return out;
   }
-  const float kmh = kmh_from(length(s.ball.velocity) / s.rate, s.rate), skill = ramp_up(static_cast<float>(s.ability_35), 60.0f, 99.0f);
+  const float kmh = kmh_from(length(s.ball.velocity) / s.rate, s.rate), skill = ramp_up(static_cast<float>(s.clearing), 60.0f, 99.0f);
   const SaveWayRow* const for_hard = row_of(true);
   bool hard = kmh > skill * 12.0f + 80.0f;
   if (hard && for_hard) row = for_hard;
@@ -471,7 +471,7 @@ SaveWay way_of_save(const SaveWayQuery& s) {
 SaveWay way_of_save(const SaveKickSituation& s) {
   const float touch = static_cast<float>(s.animation.info.touches.at(s.clip, static_cast<size_t>(s.touch)).frame) / 30.0f;
   return way_of_save({.ball = s.ball, .pitch = s.pitch, .kind = s.kind, .clip = s.clip, .early = touch - 1.0f / s.rate * 0.8f >= s.clip_seconds, .place = s.place, .facing = s.facing,
-                      .to_own_goal = s.to_own_goal, .to_other_goal = s.to_other_goal, .ability_35 = s.ability_35, .rate = s.rate});
+                      .to_own_goal = s.to_own_goal, .to_other_goal = s.to_other_goal, .clearing = s.clearing, .rate = s.rate});
 }
 
 KickRecord save_kick(const SaveKickSituation& s) {

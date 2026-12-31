@@ -215,7 +215,7 @@ class MoveRules {
   void turning();                   // 0x1406BFE70
   void standing_otherwise();        // 0x1406BF7F0
   void waiting_for_restart();       // 0x1406BFD10
-  void taker_waits();               // 0x1406BFB70
+  void keeper_waits();              // 0x1406BFB70
   void gesturing();                 // 0x1406BDD70
   void running_on();                // 0x1406C0170
   void stopping_run();              // 0x1406CAB20

@@ -16,7 +16,7 @@
 namespace pes::match {
 namespace {
 
-constexpr int32_t kStaggers = 16, kFalls = 17, kDodges = 21, kNoLimb = 19;
+constexpr int32_t kStaggers = 16, kFalls = 17, kDodges = 21;
 constexpr int32_t kNoPart = 20;           // of a blow that did not push him
 constexpr float kFreeDepth = 0.46f;       // bodies this deep in each other come apart at once
 constexpr float kPushSpeed = 10.0f;       // km/h, else
@@ -75,7 +75,7 @@ Collider PlayerContacts::collider(size_t player) const {
   const PlayerAction& action = state_.actions[player];
   const ContactMemory& contact = state_.contacts[player];
   const auto frame_of = [&](int32_t of_30) { return anim::match_frames(of_30, 1.0f, match_.rate); };
-  Collider c{.action = action.kind, .action_before = action.before, .clip = motion.clip, .frame = frame(player)};
+  Collider c{.action = action.kind, .action_before = action.before, .clip = motion.clip, .frame = frame(player), .work = action.task, .in_air = state_.bodies[player].lift.frame > 0};
   const anim::MotionInfo& info = setting_.animation.info;
   if (const auto touches = info.touches.of(motion.clip); !touches.empty()) {
     const anim::Touch& next = touches[std::min(static_cast<size_t>(action.touch), touches.size() - 1)];   // the last one stays when it is over
@@ -120,8 +120,10 @@ Collision PlayerContacts::collision(size_t player) const {
 Reach PlayerContacts::reach(size_t player, size_t other) const {
   const Stance &own = state_.bodies[player].stance, &his = state_.bodies[other].stance;
   const BallPath& ball = state_.ball_path.published;
-  // shortcut: whether he goes for the ball is told by his action; for a team steered with little help the original asks a mark of his order (+308), not known here.
-  return {.hands = {joint(other, his.left_hand), joint(other, his.right_hand)}, .tackles = state_.actions[other].kind == kTackles, .pulls = reaches(state_.actions[other].arm.use),
+  // On a side that a user plays it is the tackle or slide of the one he steers, who has a mark for it (0x14092D735 sets it, 0x140A58830), and nobody else's.
+  const int32_t does = state_.actions[other].kind;
+  const bool tackles = match_.user_plays(other / 11) ? traits_[other].help.by_user && (does == kTackles || slides(does)) : does == kTackles;
+  return {.hands = {joint(other, his.left_hand), joint(other, his.right_hand)}, .tackles = tackles, .pulls = reaches(state_.actions[other].arm.use),
           .nimble = (traits_[player].kicking.skills >> 21 & 1) != 0, .since_stagger = state_.actions[player].since_stagger, .own_speed = kmh_from(length(step(player)), match_.rate),
           .foot_3 = joint(player, own.left_foot), .foot_6 = joint(player, own.right_foot), .belly = joint(player, own.belly), .chest = joint(player, own.chest),
           .head = joint(player, own.head), .step = step(player), .ball_next = ball.point(1).position, .ball_later = ball.point(frames_of(8, match_.rate) + 1).position};
@@ -208,14 +210,13 @@ ContactStance PlayerContacts::stance(const MatchState& state, size_t player) con
   // As everybody sees them at the beginning of the frame.
   const PlayerAction& seen = state_.actions[player];
   const ContactMemory& before = state_.contacts[player];
-  const RunSet runs = state.motion[player].memory.run_set;
   const Vec3& at = state.motion[player].position;
   return {.action = action.kind, .frame = c.frame, .last_touch = c.last_touch, .jumps_from = c.jumps_from, .lands = c.lands, .since_tackle = action.since_tackle, .since_ball_touched = match_.frame - ball.touch_frame, .work = seen.task,
           .play = match_.phase, .touched_last = ball.touch_player == static_cast<int32_t>(player), .only_feint = action.kick.step == KickStep::broken_off, .owns_ball = c.owns_ball, .in_the_air = action.in_the_air != 0, .keeper = c.keeper,
           .behind_own_line = attack_sign(static_cast<int32_t>(player)) * at.x < -match_.pitch.goal.line && std::fabs(at.z) < match_.pitch.goal_area_half_width,
           .wrestles = wrestles(seen), .wrestled_with = before.pushed != 0 && on_pitch(before.other) && wrestles(state_.actions[static_cast<size_t>(before.other)]),
           .stands_tackle = action.kind == kTackles && action.tackle.kind == 2, .takes_room = reaches(action.arm.use), .finer_body = state_.finer_body[player] >= 1.0f,
-          .guards = runs == RunSet::guard_side || runs == RunSet::guard_side_far || runs == RunSet::guard_back};
+          .guards = guards(state.motion[player].memory.run_set)};
 }
 
 BodyInContact PlayerContacts::body(size_t player) const {
@@ -286,6 +287,7 @@ std::vector<BodyPart> PlayerContacts::rods(MatchState& state, int holder) const 
 
 // `state`: he has moved, but not been pushed yet or only by others; his contact is still that of the frame before.
 Vec3 PlayerContacts::set_back_by_contact(const MatchState& state, size_t me) const {
+  if (state_.finer_body[me] <= 0) return {};   // 0x141EB54F0: his plain body does not know it
   const PlayerMovement& motion = state.motion[me];
   const PlayerBody& now = state.bodies[me];
   const ContactMemory& before = state.contacts[me];
@@ -314,6 +316,7 @@ void PlayerContacts::push(MatchState& state) const {
     std::array<TrunkContact, kPlayers> pushes = contacts;
     for (size_t i = 0; i < trunks; ++i) pushes[i].with.away = way_of_push(own, contacts[i], early);
     ContactMemory met = meet(state, me, {pushes.data(), trunks}).met();
+    Vec3 pushed;
     if (trunks != 0) {
       Vec3 shift = pushed_by(own, {contacts.data(), trunks}, early, rate).value_or(Vec3{});
       const bool gives_all_way = std::any_of(contacts.begin(), contacts.begin() + static_cast<std::ptrdiff_t>(trunks),
@@ -323,17 +326,16 @@ void PlayerContacts::push(MatchState& state) const {
         shift.x = std::clamp(shift.x, -most, most), shift.z = std::clamp(shift.z, -most, most);
       }
       shift.y = std::max(shift.y, 0.0f);
-      met.shift = shift;
-      Vec3& place = state.motion[me].position;
-      place.x += shift.x, place.z += shift.z;
+      met.shift = shift, pushed = {shift.x, 0, shift.z};
     }
     if (met.other != kNoPlayer) {
-      state.bodies[me].set_back = set_back_by_contact(state, me);
+      state.bodies[me].set_back = set_back_by_contact(state, me);   // before he is pushed
       met.frame = match_.frame, met.pushed = 1, met.room = memory.room, met.balance = memory.balance;
       memory = met;
     } else {
       memory.pushed = 0;   // the rest stays until he meets the next one
     }
+    state.motion[me].position = state.motion[me].position + pushed;
     const Vec3 shift = memory.pushed != 0 ? memory.shift : Vec3{};
     memory.carried = square(shift.x) + square(shift.z) < kNoPush ? Vec3{} : carried + shift;
     if (const ContactMemory& before = state_.contacts[me]; before.pushed && on_pitch(before.other)) {

@@ -15,7 +15,7 @@ struct KeeperWorkView {
   bool watchful = false;                     // nobody but him is between an attacker with the ball and the goal: left_alone()
   bool claims = false;                       // KeeperPlay::claims
   bool throw_over = false;                   // the movement of his throw or kick from the hand has got so far that he may leave it
-  bool leaves_ready = false;                 // bits 5 and 6 of the marks of his movement; meaning not established
+  bool holds_ball = false;                   // in one of his hands (bit 5 of his marks: bits 5 and 6 of the action system's word at +9312)
   bool thought_before = true;                // since the match began
 };
 

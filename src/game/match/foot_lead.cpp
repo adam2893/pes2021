@@ -27,8 +27,10 @@ constexpr float kFootBehind = 0.43f, kLongestLeg = 0.9f;  // of his size: where 
 constexpr float kBallStep = 0.02f;                      // metres in a frame, by which the goal follows the ball
 constexpr float kCentimetre = 0.01f;
 constexpr Vec3 kToes{0.19f, 0.04f, 0.0f};               // the ball of the foot, in the axes of anim::foot_point
-constexpr std::array<Vec3, 2> kSole{{{0.26f, 0.08f, -0.010025f}, {0.13f, -0.08f, 0.01f}}};  // rows 7 and 8 of 0x14344E2E0
-constexpr std::array<Vec3, 3> kInstep{{{0.078223f, 0.030871f, -0.140814f}, {0.122493f, 0.098645f, -0.114613f}, {0.122839f, 0.120976f, 0.089643f}}};  // rows 0 to 2
+// Points of the foot that may be led to the ball. 0x14344E2E0
+constexpr std::array<Vec3, 10> kFootPoints{{{0.078223f, 0.030870698f, -0.1408139f}, {0.12249329f, 0.0986454f, -0.1146134f}, {0.1228386f, 0.120976195f, 0.08964349f},
+                                            {0.10050479f, 0.1512726f, 0.0052206996f}, {-0.14622119f, -0.0940812f, 0.051143996f}, {0.197661f, -0.1245608f, -0.0276324f},
+                                            {0.33100632f, 0.092137404f, -0.0100247f}, {0.26f, 0.08f, -0.0100247f}, {0.13f, -0.08f, 0.01f}, {0.2f, 0.0f, -0.05f}}};
 
 using math::length, math::unit;
 Vec3 between(const Vec3& a, const Vec3& b, float share) { return (1.0f - share) * a + share * b; }
@@ -164,7 +166,7 @@ class Leading {
       leg.target = between(after ? b.after : b.from, b.goal, near);
     }
     leg.weight = std::clamp(after ? near : (1.0f - b.weight) * near + b.weight, 0.0f, 1.0f);
-    leg.spot = near * (b.spot == 10 ? point_of(meets) : on_side(kInstep.at(static_cast<size_t>(b.spot))));
+    leg.spot = near * (b.spot == 10 ? point_of(meets) : on_side(kFootPoints.at(static_cast<size_t>(b.spot))));
   }
 
   // 0x1406FD740; whether the standing foot of the clip decides about both feet in this frame
@@ -466,13 +468,14 @@ class Leading {
     using Turn = FeetOrder::Stand::Turn;
     const FeetOrder::Stand& order = feet.standing.order;
     if (order.turn == Turn::with_spin) return spun_in(frames);
-    const auto share = [&](int32_t from) { return from >= t.planned ? 0.0f : t.planned >= t.touch ? 1.0f : static_cast<float>(t.planned - from) / static_cast<float>(t.touch - from); };
+    const auto share = [&](int32_t from, int32_t to) { return from >= to ? 0.0f : to >= t.touch ? 1.0f : static_cast<float>(to - from) / static_cast<float>(t.touch - from); };
     const int32_t turns = frame_of(info.turns.at(p.clip).from);
-    const float own = body_angle(0), by_clip = math::wrapped_degrees(p.facing + share(turns < played + 1 && played + 1 < t.touch ? played : turns - 1) * own);
+    const float own = body_angle(0), by_clip = math::wrapped_degrees(p.facing + share(turns < played + 1 && played + 1 < t.touch ? played : turns - 1, t.planned) * own);
     if (order.turn == Turn::with_spin_and_clip && body.spin_frame < body.spin_frames) return math::wrapped_degrees(by_clip + math::turn(p.facing, spun_in(frames)));
     const float rest = math::turn(math::wrapped_degrees(p.facing + own), order.facing);
-    const bool late = order.turn == Turn::with_spin_and_clip && t.touch > turns && t.touch - turns > turns - played;
-    return math::wrapped_degrees(by_clip + share(late ? turns : played) * rest);
+    if (order.turn == Turn::with_clip_and_rest) return math::wrapped_degrees(by_clip + share(played, t.planned) * rest);
+    const bool late = t.touch > turns && t.touch - turns > turns - played;
+    return math::wrapped_degrees(by_clip + share(late ? turns : played, t.from) * rest);
   }
 
   Path path() const {
@@ -548,7 +551,7 @@ void show_leads(FootLeads& feet, anim::Pose& pose, const PlayerMovement& motion,
     leg.hip = performer.body * from(anim::hip_of(pose, skeleton, left));
     leg.toes = seen(kToes), leg.strikes = seen(strikes);
     const auto height = [&](Vec3 spot) { return seen({spot.x, spot.y, left ? -spot.z : spot.z}).y; };
-    leg.sole = std::min(height(kSole[0]), height(kSole[1]));
+    leg.sole = std::min(height(kFootPoints[7]), height(kFootPoints[8]));   // of the sole
   }
 }
 

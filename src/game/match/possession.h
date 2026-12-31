@@ -1,7 +1,7 @@
 // When the owner of the ball loses it without anybody playing it: it has got away from him, an opponent is nearer, his kick has not met it, or it has hit a body.
 // Source: PES2021.exe 1.01.00, 0x140A19290 (while the match runs) with 0x140A17E50 and 0x140A6CE10; asked by 0x140A179C0 once a frame, before the players act, when nobody
 // has played the ball in the frame before. What playing it does to the ownership (0x140A18810) is told where that happens.
-// fidelity: the rules equal the original's function (contact_check.py possession). Not ported: skill moves in their step 26; restarts and scenes.
+// fidelity: the rules equal the original's function (contact_check.py possession). Not ported: restarts and scenes.
 // side_with_ball() equals the original's (possession_side_check.py), but for the seconds after a restart and a trap that lets the ball by (kind 4, not ported).
 #pragma once
 
@@ -42,6 +42,7 @@ struct BallHit {
 struct BallOwner {
   int32_t action = 2, frame = 0, touch = 0;  // frame of his clip, and of the touch the action is about; 0: none
   bool lets_go = false;                      // a kick that was broken off
+  int32_t skill = 0, ends = 0;               // number of his skill move (SkillAction::number), and frames of its clip
   int32_t gait = 0;                          // MoveNeighbour::gait
   float facing = 0, way = 0;                 // way: that his action goes
   Vec3 place, step;                          // step: metres of the last frame
@@ -81,6 +82,8 @@ int32_t side_with_ball(const FreeBall& ball, float rate);   // 0x1404FE9C0 with 
 void remember_ball(MatchState& state, const MoveMatch& match);
 // For the frame that has just begun (begin_frame); remembers it, too.
 void settle_possession(MatchState& state, const MoveMatch& match, const PlayerSetting& setting);
+// A goalkeeper has it, in his hands. 0x140A53F90
+bool keeper_holds_ball(const BallControl& control, const MoveMatch& match);
 // The side that the ball counts for, after it is known who is expected to have it next (look_ahead).
 void settle_side(MatchState& state, const MoveMatch& match);
 

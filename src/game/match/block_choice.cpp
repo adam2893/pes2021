@@ -287,7 +287,7 @@ bool Defender::body_in_time(bool loose, const Vec3& to) const {
 bool Defender::may_stretch(bool loose, float distance) const {
   if (!loose) return true;
   if ((s_.touch_kind == 1 || s_.touch_kind == 2) && (distance >= 1.25f || static_cast<float>(s_.frame - s_.touch_frame) > s_.rate * 0.1f)) return false;
-  const float reacts = ramp_up(static_cast<float>(s_.reaction), 40.0f, 99.0f);
+  const float reacts = ramp_up(static_cast<float>(s_.defensive_awareness), 40.0f, 99.0f);
   if (s_.run_frames < static_cast<int32_t>(s_.rate * (0.3f - reacts * reacts * 0.3f))) return true;
   return (s_.touch_kind == kShotAt || s_.touch_kind == kLongKicked) && ball_kmh() > 50.0f;
 }
@@ -351,7 +351,7 @@ Vec3 Defender::flight(int32_t kicker, bool loose) const {
 
 // He has seen it coming for long enough. 0x1407282D0
 bool Defender::reacts_to(const BlockPlayer& him) const {
-  return s_.frame - him.began >= static_cast<int32_t>(s_.rate * (ramp_down(static_cast<float>(s_.reaction), 40.0f, 99.0f) * 0.05f + 0.1f) + 0.5f);
+  return s_.frame - him.began >= static_cast<int32_t>(s_.rate * (ramp_down(static_cast<float>(s_.defensive_awareness), 40.0f, 99.0f) * 0.05f + 0.1f) + 0.5f);
 }
 
 View Defender::view(const Block& block) const {

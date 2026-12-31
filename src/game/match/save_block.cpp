@@ -22,7 +22,7 @@ class Block {
  public:
   Block(const SaveSituation& situation, const SaveJudgeView& view)
       : s(situation), v(view), b(view.board), he(b.players.at(static_cast<size_t>(view.player))), rival(b.others_of(view.player)[0]), side(side_of(view.player)), rate(static_cast<int32_t>(s.rate)),
-        attack(v.sight.attack_side), skill(math::ramp_up(static_cast<float>(s.ability_22), 40.0f, 99.0f)), kmh(kmh_from(math::length(he.expected), s.rate)), goes(math::direction_degrees(he.expected)) {}
+        attack(v.sight.attack_side), skill(math::ramp_up(static_cast<float>(s.gk_awareness), 40.0f, 99.0f)), kmh(kmh_from(math::length(he.expected), s.rate)), goes(math::direction_degrees(he.expected)) {}
 
   bool wanted(const Beaten& beaten, bool may_handle) const;
   SaveBlock place() const;
@@ -157,7 +157,7 @@ bool Block::near_way(const Threat& t) const {
 
   float most = 3.5f;
   if (t.feints) {              // a good one is not taken in; the match's frame counter serves as chance
-    if (b.frame % 100 - 1 < s.ability_22 - 40) return false;
+    if (b.frame % 100 - 1 < s.gk_awareness - 40) return false;
     most = std::max(1.7f, 3.5f - skill * 3.0f);
   } else {
     if (kmh > 11.0f) {

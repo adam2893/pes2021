@@ -105,6 +105,7 @@ PlayerCommand command_from(const Pad& pad, bool side_has_ball, CommandMemory& me
   } else {
     command.kind = memory.second_only ? CommandKind::dribble_steady : pad.holds(Pad::sprint) ? CommandKind::dribble_sprint : CommandKind::dribble;
     command.close = !pad.holds(Pad::modifier) && pad.holds(Pad::close);
+    if (flick && memory.second_only) command.flags = 1;
   }
   return command;
 }
@@ -170,7 +171,7 @@ PlayerOrder order_from(const PlayerCommand& command, const Commanded& player, Co
   move.kind = command.stops() ? static_cast<int32_t>(command.kind) - static_cast<int32_t>(CommandKind::stops) + 8 : player.with_ball ? 3 : 2;   // 0x1426468F0
   move.look_at = player.in_view;
   move.look_elsewhere = order.action == 3 || order.action == 5;
-  move.style = player.with_ball ? 7 : player.style;
+  if (player.with_ball) move.style = 7;   // otherwise style_at()
   move.target = memory.has_way ? memory.target : player.place;
   if (memory.has_way) move.speed = memory.speed, move.kmh = memory.kmh;
   if (!as_before) order.stick_way = pace.speed != 0 ? math::wrapped_degrees(static_cast<float>(command.degrees)) : -1.0f;
@@ -211,6 +212,21 @@ void ask_to_go_on(PlayerOrder& order, const Vec3& place, float way, bool hurries
   order.move.target = kept_out_of_goals(place, order.move.target, pitch);
 }
 
-int32_t style_at(float squared_to_ball, int32_t before, bool deep) { return squared_to_ball > (before >= 3 ? 49.0f : 81.0f) + (deep ? 25.0f : 0.0f) ? 3 : 2; }
+// 0x14094F790
+Watches watches_ball(const Watcher& p) {
+  constexpr float kFarOn = 25.0f, kFollows = 60.0f, kBack = 67.5f, kInBetween = 45.0f, kUpThePitch = 105.0f, kAcross = 115.0f;
+  if (level_squared(p.ball, p.next_play) > kFarOn && angle(direction(p.place, p.next_play), direction(p.ball, p.ball_soon)) < kFollows) return Watches::no;   // he runs after it
+  const Vec3& from = p.owned ? p.ball : p.next_play;
+  const float home = direction(from, {-p.side * p.goal_line, 0.0f, 0.0f}), off = angle(home, direction(p.place, p.target));
+  if (off < kBack && angle(home, direction(from, p.place)) < kInBetween) return Watches::yes;
+  if (off > kUpThePitch && level_squared(p.place, p.next_play) <= p.near * p.near) return Watches::yes;
+  return off < kAcross ? Watches::unsettled : Watches::no;
+}
+
+int32_t style_at(float squared_to_ball, int32_t before, bool deep, bool pressed) {
+  if (pressed && squared_to_ball < 25.0f) return 0;
+  const float more = deep ? 25.0f : 0.0f;
+  return squared_to_ball > (before >= 3 ? 49.0f : 81.0f) + more ? 3 : squared_to_ball > (before >= 2 ? 16.0f : 36.0f) + more ? 2 : 1;
+}
 
 }  // namespace pes::match

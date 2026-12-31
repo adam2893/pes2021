@@ -227,7 +227,7 @@ float MoveRules::attention(bool by_kind) const {
 
 // While the ball is dead players slow down some time after its last touch.
 bool MoveRules::only_trots() const {
-  if (s.action == 74 || !in_play() || !s.match.ball_dead || order.speed <= 2 || s.runs_on) return false;
+  if (s.action == 74 || !in_play() || !s.match.ball_dead || order.speed <= 2 || s.by_user) return false;
   int32_t wait = frames(45.0f);
   if (order.kind == 5) {
     const int32_t dead = std::max(0, s.match.dead_until - s.match.frame);
@@ -385,7 +385,7 @@ void MoveRules::step() {
     case MoveState::standing_differently: return standing_otherwise();
     case MoveState::falling: return falling();
     case MoveState::waiting_for_restart: waiting_for_restart(), result.way = p.facing; return;
-    case MoveState::set_piece_taker_waits: taker_waits(), result.way = p.facing; return;
+    case MoveState::keeper_before_penalty: keeper_waits(), result.way = p.facing; return;
     case MoveState::along_the_line: stepping_along_the_line(), result.way = to_target; return;
     case MoveState::gesture: gesturing(), result.way = p.facing; return;
     default: return;

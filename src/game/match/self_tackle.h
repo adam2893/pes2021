@@ -45,4 +45,8 @@ struct SelfTackle {
 // `reaches(kind, aim)`: whether a movement of the kinds that such an order allows brings him to the ball (tackle_out_of_pressing).
 std::optional<SelfTackle> tackles_by_himself(const SelfTackleSituation& situation, const std::function<bool(int32_t kind, const Vec3& aim)>& reaches);
 
+// 0x1409F9600: whether he could get hold of the opponent's ball without a tackle, when it comes to that. Of the situation it looks at the board, the constants, `player`, `opponent`,
+// `opponent_ball_use` and `soonest_trap`.
+bool takes_without_tackle(const SelfTackleSituation& situation);
+
 }  // namespace pes::match

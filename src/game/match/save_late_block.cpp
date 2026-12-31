@@ -233,7 +233,7 @@ void LateBlockSearch::could_now(const Point& p, const SaveTrial& t) {
       gives_up_ = true;
       return;
     }
-    const float sure = sureness(s.sure);
+    const float sure = sureness(s.reflexes);
     if (t.wanted.depth != 2 && p.far > sure + sure) return;
   }
   if (kept_.frame != 0 || (t.wanted.reach > 2 && t.spare >= 0) || p.frame >= in(0.33f)) {
@@ -284,7 +284,7 @@ LateBlockSearch::Next LateBlockSearch::could_not(const Point& p, const SaveTrial
 // True: before he can react it does not count, or it shows that he need not throw himself.
 bool LateBlockSearch::waits_for_reaction(const SaveTrial& t) {
   if (v.reaction == 0) return false;
-  const int32_t slack = 2 * v.reaction / 3 - static_cast<int32_t>(static_cast<float>(in(0.13f)) * (sureness(s.sure) - 1.0f)), after = first_ - t.frames, reach = t.wanted.reach, height = t.wanted.height;
+  const int32_t slack = 2 * v.reaction / 3 - static_cast<int32_t>(static_cast<float>(in(0.13f)) * (sureness(s.reflexes) - 1.0f)), after = first_ - t.frames, reach = t.wanted.reach, height = t.wanted.height;
   if (t.spare < -slack || after < -(slack + in(0.09f)) || !(reach > 1 || height > 8 || after > 0)) return false;
   if (t.why_not == 0) {
     if (reach <= 2 && first_ > in(0.15f)) return gives_up_ = true;

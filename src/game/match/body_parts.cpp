@@ -3,7 +3,9 @@
 #include <algorithm>
 #include <cmath>
 
+#include "match/action_groups.h"
 #include "match/pitch_math.h"
+#include "match/player_move_rules.h"
 
 namespace pes::match {
 namespace {
@@ -91,18 +93,57 @@ bool plays(const MatchState& state, size_t player) { return state.bodies[player]
 
 float to_ball(const MatchState& state, size_t player) { return level_squared(state.motion[player].position, state.ball.now.position); }
 
-// The flags 0x1FC0400 of 0x1426484F0; those of goalkeepers are missing.
+// 0x1FC0400 of 0x1426484F0
 bool never_finer(int32_t action) { return (action >= 26 && action <= 54) || action == 65; }
+
+struct InClip {
+  int32_t played = 0, touch = 0;       // match frames: he has moved for so long, and his next or last touch of the ball; 0 without one
+};
+InClip in_clip(const MatchState& state, size_t player, const Cast& cast) {
+  const int32_t clip = state.motion[player].clip;
+  InClip now{.played = frames_played(state.bodies[player], clip, cast.performer(player))};
+  if (const auto touches = cast.animation.info.touches.of(clip); !touches.empty())
+    now.touch = anim::match_frames(touches[std::min(static_cast<size_t>(state.actions[player].touch), touches.size() - 1)].frame, 1.0f, cast.rate);
+  return now;
+}
+
+// A goalkeeper who saves or picks up the ball has the plain body until his hands are nearly there, and again when he gets up with it. 0x140770290
+bool out_of_save(MatchState& state, size_t player, const InClip& now, const Cast& cast) {
+  constexpr float kHandsApart = 0.4f;
+  constexpr size_t kLeftHand = 15, kRightHand = 19;   // bones
+  PlayerAction& action = state.actions[player];
+  const int32_t clip = state.motion[player].clip, rate = static_cast<int32_t>(cast.rate);
+  bool out = false;
+  if (action.caught.hand != 0) {
+    const auto exits = cast.animation.info.cancels.of(clip);
+    const bool short_one = one_of(clip, {1701, 1702, 1704});
+    if (now.touch <= 0 && !short_one) return false;
+    const int32_t end = short_one ? static_cast<int32_t>(cast.rate * 0.1f + 0.5f)
+                                  : anim::match_frames(exits.empty() ? cast.animation.info.ends.at(clip).blend_out : exits.back().frame, 1.0f, cast.rate);
+    out = now.played < end;
+    if (action.kind == 56) {
+      const Joints joints = anim::joints_of(state.bodies[player].shown.pose, cast.performer(player).skeleton());
+      const anim::Point& left = joints[kLeftHand].at;
+      const anim::Point& right = joints[kRightHand].at;
+      if (cast.performer(player).body * math::length(Vec3{left.x - right.x, left.y - right.y, left.z - right.z}) > kHandsApart) action.save.hands_apart = true;
+    }
+  } else {
+    out = action.save.step > 1 && now.played > now.touch - rate / 10;
+    if (action.kind == 57 && one_of(clip, {1936, 1937, 1939, 1940, 1944, 1945})) out = out || now.played > now.touch - rate / 8;
+  }
+  return out && !action.save.hands_apart;
+}
 
 }  // namespace
 
 Performer Cast::performer(size_t player) const { return traits[player].performer(animation, rate); }
 
 void share_finer_bodies(MatchState& state, const Cast& cast) {
+  constexpr float kAtIt = 0.2f, kStillAtIt = 0.4f;   // seconds: how soon somebody at the ball counts as there, and for how long after his touch
   struct Candidate {
     size_t player = 0;
     bool near = false;                 // somebody
-    float order = 0;
+    float order = 0;                   // frames until he can have the ball
   };
   std::array<Vec3, kPlayers> hips;     // where they soon will be
   for (size_t p = 0; p < kPlayers; ++p) {
@@ -114,10 +155,14 @@ void share_finer_bodies(MatchState& state, const Cast& cast) {
   }
   std::array<Candidate, kPlayers> all;
   for (size_t p = 0; p < kPlayers; ++p) {
-    // shortcut: whose turn comes first is told by how far he is from the ball; the original asks how soon he can be there (slice D). Matters when more
-    // than three are close to an opponent.
-    all[p] = {.player = p, .order = to_ball(state, p)};
-    if (!plays(state, p) || never_finer(state.actions[p].kind)) continue;
+    // shortcut: of two who are as soon there the one with the lower number comes first; the original's sorting (qsort) may turn them round. Matters when more than three are close to somebody.
+    const int32_t action = state.actions[p].kind;
+    all[p] = {.player = p, .order = state.plans[p].listed};
+    if (!plays(state, p) || never_finer(action)) continue;
+    const InClip now = in_clip(state, p, cast);
+    if (saves_or_picks_up(action) && !out_of_save(state, p, now, cast)) continue;
+    const bool plays_it = at_the_ball(action) && now.touch != 0 && static_cast<float>(now.touch) + cast.rate * kStillAtIt > static_cast<float>(now.played);
+    if (plays_it || action == 16 || action == 17) all[p].order = cast.rate * kAtIt;   // also when he staggers or falls
     for (size_t other = 0; other < kPlayers && !all[p].near; ++other)
       all[p].near = other != p && plays(state, other) &&
                     level_squared(hips[p], hips[other]) + (team_of(static_cast<int>(p)) == team_of(static_cast<int>(other)) ? kTeamMatesApart : 0.0f) < kFinerWithin * kFinerWithin;
@@ -160,6 +205,14 @@ void follow_limbs(MatchState& state, const MoveMatch& match, const Cast& cast) {
 Vec3 limb_step(const LimbMotion& limbs, int32_t part) {
   const auto rod = std::ranges::find(kPlain, part, &BoneRod::part);
   return rod == kPlain.end() ? Vec3{} : limbs.parts[static_cast<size_t>(rod - kPlain.begin())].step;
+}
+
+Vec3 limb_step_in_touch(const MatchState& state, size_t player, const Performer& performer, int32_t part) {
+  const LimbMotion& limbs = state.limbs[player];
+  const auto rod = std::ranges::find(kPlain, part, &BoneRod::part);
+  if (!limbs.followed || rod == kPlain.end()) return limb_step(limbs, part);
+  const PlayerBody::Shown& shown = state.bodies[player].shown;
+  return place_of(*rod, anim::joints_of(shown.pose, performer.skeleton()), shown, performer.body).middle - limbs.parts[static_cast<size_t>(rod - kPlain.begin())].at;
 }
 
 namespace {

@@ -17,7 +17,7 @@ class Mind {
  public:
   Mind(const KeeperMindView& view, KeeperPlans& asked, KeeperMemory& memory, KeeperDecision& decision)
       : v(view), b(view.asks.board), he(b.players.at(static_cast<size_t>(view.asks.player))), plans(asked), m(memory), d(decision), rate(static_cast<int32_t>(b.rate)),
-        skill(math::ramp_up(static_cast<float>(view.ability_22), 50.0f, 99.0f)), reacts(view.asks.reaction != 0 ? view.asks.reaction : view.touch.frame == b.frame) {}
+        skill(math::ramp_up(static_cast<float>(view.gk_awareness), 50.0f, 99.0f)), reacts(view.asks.reaction != 0 ? view.asks.reaction : view.touch.frame == b.frame) {}
 
   void decide() {
     d.task = KeeperTask::none;
@@ -90,7 +90,7 @@ class Mind {
   void lets_time_pass() { m.run.waits = m.run.waits - 48.0f / b.rate; }
 
   void run() {
-    if (v.ability_22 < 50 && reacts != 0 && !in_work(KeeperTask::saving_move)) {
+    if (v.gk_awareness < 50 && reacts != 0 && !in_work(KeeperTask::saving_move)) {
       plans.choose(d);
       if (!at_once()) d.task = KeeperTask::none;
       return;

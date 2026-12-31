@@ -112,7 +112,7 @@ uint64_t save_flags(const SaveSituation& s, const SaveClass& wanted, const SaveL
   } else {
     if (look.runs_out) {
       set(out_of_run);
-      if (s.kind == SaveKind::deflects && square(next.z) + square(next.x) <= s.body * 0.9f && s.quick >= 85) set(at_feet);
+      if (s.kind == SaveKind::deflects && square(next.z) + square(next.x) <= s.body * 0.9f && s.reach >= 85) set(at_feet);
     } else if (s.close && !s.saving) {
       set(close);
     }

@@ -38,6 +38,8 @@ enum class RunSet : uint8_t {
   normal, near_ball, sideways, sideways_mirrored, sideways_low, sideways_low_mirrored, guard_side, guard_side_far, adjust, sprint, near_ball_sprint,
   sideways_sprint, sideways_sprint_mirrored, tired, tired_more, relaxed, guard_back, none
 };
+// He keeps an opponent off while he runs: others are slowed by him, and his arms and the room around him are his own.
+constexpr bool guards(RunSet set) { return set == RunSet::guard_side || set == RunSet::guard_side_far || set == RunSet::guard_back; }
 inline constexpr std::array<std::array<int32_t, 4>, 17> kRunClips = {{{3633, 3011, 3077, 3133}, {3633, 3011, 2882, 2887}, {3624, 2888, 2898, 2906}, {3624, 2888, 2898, 2906},
                                                                       {3624, 2888, 1716, 2906}, {3624, 2888, 1716, 2906}, {3633, 3011, 2287, 2288}, {3633, 3011, 2287, 2289},
                                                                       {3633, 3144, 3145, 3142}, {3633, 3011, 3077, 3142}, {3633, 3011, 2882, 3142}, {3624, 2888, 2898, 2907},

@@ -345,7 +345,7 @@ SaveTrial try_save(const SaveSituation& s, const SaveTrialView& v) {
     const anim::Touch now = s.animation.info.touches.at(s.clip, static_cast<size_t>(v.touch));
     const SaveWay way = way_of_save({.ball = s.ball, .pitch = v.pitch, .kind = s.kind, .clip = c.clip, .early = static_cast<float>(now.frame) / 30.0f - 1.0f / s.rate * 0.8f >= s.clip_seconds,
                                      .place = s.place, .facing = s.facing, .to_own_goal = wrapped_degrees(s.from_own_goal + 180.0f), .to_other_goal = wrapped_degrees(s.from_other_goal + 180.0f),
-                                     .ability_35 = s.ability_35, .rate = s.rate});
+                                     .clearing = s.clearing, .rate = s.rate});
     t.parried_to = wrapped_degrees(wrapped_degrees(turned_to + (start.mirrored != 0 ? way.side * -1.0f : way.side)));   // twice in the original, too
     if (into_goal(s, v.pitch, c, start, pace, t.parried_to)) t.can = false, t.why_not = kNoSuchSave;
   }

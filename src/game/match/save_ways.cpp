@@ -24,7 +24,7 @@ KeeperWays::KeeperWays(const SaveSituation& situation, const SaveJudgeView& look
       picks_up_(picks_up), kick_(std::move(kick)) {}
 
 float KeeperWays::off(float way) const { return turned_by(s.facing, way); }
-float KeeperWays::ability_34(float from) const { return ramp_up(static_cast<float>(s.ability_34), from, 99.0f); }
+float KeeperWays::catching(float from) const { return ramp_up(static_cast<float>(s.catching), from, 99.0f); }
 
 SaveSituation KeeperWays::without_order() const {
   SaveSituation of = s;
@@ -53,7 +53,7 @@ bool KeeperWays::catches_fast(int32_t frame) {
   if (const float kmh = kmh_at(frame); kmh > 80.0f || kmh < 60.0f) return false;
   const Vec3& there = ball(frame);
   if (level(he.place, there) < 0.7f && below_reach(there) && off(direction(he.place, there)) < 30.0f) return false;
-  return static_cast<float>(b.frame % 100) <= 20.0f - ability_34(40.0f) * 100.0f * 19.0f / 100.0f;   // the match's counter, no random number
+  return static_cast<float>(b.frame % 100) <= 20.0f - catching(40.0f) * 100.0f * 19.0f / 100.0f;   // the match's counter, no random number
 }
 
 bool KeeperWays::keeps_hold(int32_t frame) {
@@ -75,7 +75,7 @@ bool KeeperWays::keeps_hold(int32_t frame) {
 SaveWays::Timing KeeperWays::timing(int32_t frame) {
   frame = std::clamp(frame, 0, BallPath::kPoints - 1);
   const Vec3& there = ball(frame);
-  const float kmh = kmh_at(frame), sure = ability_34(0.0f) * 100.0f, far = level(he.place, s.touch_place);
+  const float kmh = kmh_at(frame), sure = catching(0.0f) * 100.0f, far = level(he.place, s.touch_place);
   const float most = (ramp_up(far, 0.0f, 20.0f) * 100.0f * 20.0f / 100.0f + 70.0f - 60.0f) * sure / 100.0f + 60.0f;
   float easier = 1.0f;   // it comes straight at him
   if (turned_by(math::direction_degrees(s.ball.step(frame, s.rate)), s.from_ball) < 5.0f && below_reach(there)) {

@@ -395,8 +395,8 @@ MoveRules::Footing MoveRules::footing() {
   if (ball_is_held()) {
     const MoveNeighbour& owner = s.players[static_cast<size_t>(match.ball_owner)];
     if (!(level(p.position, owner.position) < 5.0f) || !own_ball_opponent() || !(std::fabs(turn_between(to_target, ball)) < 67.5f)) return f;
-    const float before = math::direction_degrees(match.touch_velocity);
-    const bool new_way = std::fabs(turn_between(ball_way, before)) > 45.0f || std::fabs(length(match.ball_velocity) * 3.6f - length(match.touch_velocity) * 3.6f) > 20.0f;
+    const float before = math::direction_degrees(match.before_touch);
+    const bool new_way = std::fabs(turn_between(ball_way, before)) > 45.0f || std::fabs(length(match.ball_velocity) * 3.6f - length(match.before_touch) * 3.6f) > 20.0f;
     if (!new_way || since >= frames(20.0f)) return f;
     // Percent, by wet pitch, a turn above 78.75 degrees, the opponent's skill move (18), and running at full speed.
     constexpr int32_t kSlips[2][2][2][2] = {{{{0, 2}, {2, 7}}, {{0, 4}, {5, 15}}}, {{{5, 25}, {15, 45}}, {{15, 45}, {30, 60}}}};
@@ -432,7 +432,7 @@ void MoveRules::turn_run() {
   turn_the_other_way_round();
   int32_t column = kDirectionColumn[static_cast<size_t>(turn_index)], row = kNone;
   const float size = std::fabs(turn);
-  const bool back = straight_back(column), tired = s.player <= 21 && back && !s.runs_on && s.runner.energy < 20 && s.frames_left > rate() * 3.0f;
+  const bool back = straight_back(column), tired = s.player <= 21 && back && !s.by_user && s.runner.energy < 20 && s.frames_left > rate() * 3.0f;
   bool sprint = false, falls = false;
   const auto long_way = [&] { return goes_the_long_way(column, turn, -1.0f, 360.0f); };
   // With the target near, a clip that turns by 45 degrees more.

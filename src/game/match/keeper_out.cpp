@@ -87,7 +87,7 @@ bool Leaving::before_shot(const BoardPlayer& o) const {
 bool Leaving::for_opponent() const {
   if (!v.alone) return false;
   const BoardPlayer& o = player(b.owner);
-  const float ability = static_cast<float>(v.mind.ability_22), more = out ? 10.0f : 0.0f;
+  const float ability = static_cast<float>(v.mind.gk_awareness), more = out ? 10.0f : 0.0f;
   if (o.action == kShoots) return before_shot(o);
   const bool traps_near = o.action == kTraps && b.kept.squared[static_cast<size_t>(v.mind.asks.player)] <= 25.0f;
   if (kicks_in_play(o.action)) {

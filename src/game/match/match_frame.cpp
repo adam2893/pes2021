@@ -66,7 +66,7 @@ void finish_ball_frame(MatchState& state, const Stadium& stadium, const AroundBa
   contacts.insert(contacts.end(), obstacles.rbegin(), obstacles.rend());
   resolve_contacts(ball, {.path = state.ball_path.next, .world = stadium.world, .goal = stadium.pitch.goal, .contacts = contacts, .limbs = around.limbs,
                           .match_runs = around.play_step >= kPlay, .holder = around.holder,
-                          .holder_action = around.holder == kNoPlayer ? uint8_t{0} : around.players[static_cast<size_t>(around.holder)].action});
+                          .holder_limb = around.holder == kNoPlayer ? uint8_t{0} : around.players[static_cast<size_t>(around.holder)].limb});
   // shortcut: the original's physics engine lets its own copy of the ball bounce, a few centimetres from here. Only the search of the next frame
   // sees that; port the bounce when such a frame matters.
   if (!obstacles.empty() || !rods.empty()) state.ball_body = ball.now.position;

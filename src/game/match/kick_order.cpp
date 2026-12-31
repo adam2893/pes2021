@@ -82,8 +82,7 @@ Vec3 aim_of_clearance(const AskedKick& asked, const KickSide& s, bool manual) {
   if (!manual) {
     const auto to_line = [&](float z) { return direction(s.next, {-s.side * line, 0, z}); };
     const float middle = to_line(0), one = to_line(-s.side * box), two = to_line(s.side * box);
-    const float low = std::min(one, two), high = std::max(one, two);
-    if (low < way && way < high) way = middle <= way ? high : low;
+    if (one < way && way < two) way = middle <= way ? two : one;   // from behind the goal line no way lies between them
   }
   const float share = off <= 10.0f || off >= 170.0f ? 0.0f : off < 80.0f ? (off - 10.0f) / 70.0f : off <= 100.0f ? 1.0f : (170.0f - off) / 70.0f;
   Vec3 from = s.place;

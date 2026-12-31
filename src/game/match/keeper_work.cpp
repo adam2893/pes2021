@@ -76,7 +76,7 @@ struct Work {
     if (he.before_touch() || (he.action == kThrows && he.touch == 0)) return true;
     if (he.touch >= he.played && ((in(KeeperTask::snaps_under) && !v.busy) || in(KeeperTask::blocks))) return true;
     if (leaves && (he.action == 0 || he.action == 2 || he.action == kRuns)) return true;
-    if (in(KeeperTask::ready) && he.action != kGetsReady) return !w.leaves_ready;
+    if (in(KeeperTask::ready) && he.action != kGetsReady) return !w.holds_ball;
     if (in(KeeperTask::punts) && he.action == kRuns) return true;
     return he.action == kPunts && punting();
   }

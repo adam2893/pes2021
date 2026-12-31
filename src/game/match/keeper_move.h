@@ -51,8 +51,6 @@ struct KeeperView {
   int32_t gait = 0;                  // his own, as the others see it since the last frame (gait.h)
   float rival_arrives = 0;           // match frames until the first of the other team is at the ball
   float ball_distance = 0, ball_way = 0;   // from him to the ball
-  int32_t touch_flight = 0;          // +28 of the record of the last touch; 5 lets him go as fast as he can. Meaning not established
-  bool touch_marked = false;         // +45 of it. Meaning not established
   bool in_play = true;               // 0 at +4520 of the match's time,
   int32_t frames_of_play = 0;        // and +4508: match frames since play began (probable)
   int32_t taker = 255;               // of the restart

@@ -166,6 +166,8 @@ class TableDribble : protected DribbleView {
 
   void frame();                       // 0x1407F7030
   bool begin(const TableBegin& how);  // 0x1407C44A0
+  bool leads_on(float way);           // the beginning of 0x1407D29A0
+  void take_over();                   // 0x1407F4D90
   bool may_leave(int32_t action) const;  // 0x1407FD030
   DribbleResult result;
 
@@ -184,6 +186,7 @@ class TableDribble : protected DribbleView {
   float facing_wanted() const;                 // 0x1407F9ED0
   float way_wanted(int32_t kind) const;        // 0x1407FADB0; below 0: none
   TableWish wish(float way, float facing, int32_t kind, bool faces) const;
+  bool takes(const TableWish& w);              // 0x1406B4580 from outside of this action
   TableRules rules(const TableWish& w) const { return TableRules(w, m, p, t); }
   TableRules::Stances stances_for(float way, int32_t kind, bool faces) const;
   TableRules::Found look_for(const TableWish& w, bool goes_on, int32_t left = -1) { return rules(w).look(goes_on, left); }

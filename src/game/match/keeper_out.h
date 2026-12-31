@@ -15,7 +15,7 @@ struct KeeperOutView {
   const NextPlay& next;
   bool goes_out = false, stays_near = false; // as KeeperPlaceView
   bool alone = false;                        // left_alone()
-  bool helped = false;                       // as ReactionView
+  bool helped = false;                       // as ReactionScene
   int32_t level = 0;                         // as ReactionView
   int32_t phase_frames = 0;                  // since the phase of the match began
 };

@@ -38,6 +38,7 @@
 #include "ml/match_exchange.h"
 #include "ml/objectives_cycle.h"
 #include "ml/played_match.h"
+#include "ml/game_plan.h"
 #include "ml/player_actions.h"
 #include "ml/save_slots.h"
 #include "ml/scenes.h"
@@ -413,6 +414,13 @@ class Program {
 
   // ---- what is shown
 
+  static uint32_t choice(const std::string& v, const auto& names, const char* what) {
+    const auto it = std::find_if(std::begin(names), std::end(names), [&](const char* name) { return *name && v == name; });
+    if (it != std::end(names)) return uint32_t(it - std::begin(names));
+    std::string all;
+    for (const char* name : names) if (*name) all += (all.empty() ? "" : ", ") + std::string(name);
+    throw Refused(std::string(what) + ": " + all);
+  }
   static const char* position(view::Position p) { return kPositions[size_t(p)]; }
 
   std::string player_line(uint32_t i) {
@@ -995,7 +1003,7 @@ class Program {
     const Team* t = l.words.empty() ? club() : w.team_of(club_arg(l.text()));
     if (!t) throw Refused("you have no club; name one");
     std::printf("%s, tactics of the coach. They do not change a match yet.\n", names_->team(t->handle).c_str());
-    for (size_t b = 0; b < 2; ++b) {
+    for (size_t b = 0; b < t->tactics.blocks.size(); ++b) {
       const pes::team::TacticBlock& block = t->tactics.blocks[b];
       std::printf("  set %zu\n", b + 1);
       for (size_t f = 0; f < block.kFormations; ++f) {
@@ -1019,6 +1027,91 @@ class Program {
       const uint8_t k = t->tactics.takers[role];
       std::printf("    role %zu: %s\n", role + 1, k < t->roster.size() ? player(t->roster[k]).c_str() : "nobody");
     }
+  }
+
+  // The game plan (ml/game_plan.h), one change at a time: each is written at once, as when the page is left after it.
+  void plan(const Line& l) {
+    need_club();
+    World& w = world();
+    const auto& rating = tables_.development.rating;
+    Team p = *club();
+    static constexpr const char* kUse =
+        "plan [tactics=1..3] [formation=1..3] and one of: swap <place> <place>; places <place> <place>; list <0..14>; place <place> <position> <depth> <across>; fluid on|off; style <1..9>; "
+        "instruct <1..4> <code> [player]; switch <1..7> on|off; slider <1..5> <value>; captain <player>; taker <1..6> <player>; join <1..3> <player>|nobody; "
+        "choose repair|ability|form|any; support <1..5> <value>; auto off|ability|form|any; store <1..3>; load <1..3>; default";
+    const auto option = [&](const char* key) { const std::string* v = l.option(key); const int64_t n = v ? number(*v, key) : 1; if (n < 1 || n > 3) throw Refused(kUse); return size_t(n - 1); };
+    const size_t b = option("tactics"), f = option("formation");
+    pes::team::TacticBlock& block = p.tactics.blocks[b];
+    if (l.words.empty()) { show_plan(p); return; }
+    const auto word = [&](size_t i) -> const std::string& { if (i >= l.words.size()) throw Refused(kUse); return l.words[i]; };
+    const auto num = [&](size_t i, int64_t from, int64_t to) { const int64_t n = number(word(i), "plan"); if (n < from || n > to) throw Refused(kUse); return n; };
+    const auto on = [&](size_t i) { if (word(i) != "on" && word(i) != "off") throw Refused(kUse); return word(i) == "on"; };
+    const auto mode = [&](size_t i, const char* none) {
+      const std::string& s = word(i);
+      if (s == none) return s == "off" ? 0 : pes::match::kLineupRepair;
+      if (s == "ability") return pes::match::kLineupByAbility;
+      if (s == "form") return pes::match::kLineupByForm;
+      if (s == "any") return pes::match::kLineupRebuild;
+      throw Refused(kUse);
+    };
+    const auto who = [&](size_t i) {
+      std::string s = word(i);
+      for (size_t k = i + 1; k < l.words.size(); ++k) s += " " + l.words[k];
+      const auto at = std::find(p.roster.begin(), p.roster.end(), player_arg(s, true));
+      if (at == p.roster.end()) throw Refused("he is not in your squad");
+      return uint8_t(at - p.roster.begin());
+    };
+    const std::string& what = word(0);
+    bool done = true;
+    if (what == "swap") done = plan::exchange(w, p, b, size_t(num(1, 1, 40) - 1), size_t(num(2, 1, 40) - 1), rating);
+    else if (what == "places") done = plan::exchange_places(block, f, size_t(num(1, 1, 11) - 1), size_t(num(2, 1, 11) - 1));   // the men go, not their parts
+    else if (what == "list") done = plan::choose_formation(block, club()->tactics.blocks[b], f, size_t(num(1, 0, 14) == 0 ? 0 : num(1, 0, 14) + (block.fluid() ? 2 : 0)));
+    else if (what == "place") {
+      std::string upper = word(2);
+      for (char& c : upper) c = char(std::toupper(static_cast<unsigned char>(c)));
+      done = plan::place_slot(block, f, size_t(num(1, 1, 11) - 1), uint8_t(num(3, 0, 47)), uint8_t(num(4, 0, 104)), uint8_t(choice(upper, kPositions, "position")));
+    } else if (what == "fluid") block.set_fluid(on(1));
+    else if (what == "style") done = plan::choose_style(block, size_t(num(1, 1, 9) - 1));
+    else if (what == "instruct") {
+      const uint8_t code = uint8_t(num(2, 0, 16));
+      done = plan::set_instruction(p, b, size_t(num(1, 1, 4) - 1), code, l.words.size() > 3 ? std::optional<uint8_t>(who(3)) : std::nullopt);
+    } else if (what == "switch") done = plan::set_switch(block, size_t(num(1, 1, 7) - 1), on(2));
+    else if (what == "slider") done = plan::set_slider(block, size_t(num(1, 1, 5) - 1), uint8_t(num(2, 1, 10)));
+    else if (what == "captain") done = plan::set_captain(p, who(1));
+    else if (what == "taker") done = plan::set_taker(w, p, size_t(num(1, 1, 6) - 1), who(2), rating);
+    else if (what == "join") done = plan::set_joins(p, size_t(num(1, 1, 3) - 1), word(2) == "nobody" ? pes::team::kNoTaker : who(2));
+    else if (what == "choose") plan::choose_lineup(w, p, b, mode(1, "repair"), rating);
+    else if (what == "auto") p.tactics.support.lineup = uint8_t(mode(1, "off"));
+    else if (what == "support") {
+      auto& s = p.tactics.support;
+      uint8_t* const fields[] = {&s.substitutions, &s.offside_trap, &s.change_preset, &s.switch_preset, &s.attack_level};
+      const size_t i = size_t(num(1, 1, 5) - 1);
+      *fields[i] = uint8_t(num(2, 0, i == 0 ? 3 : 1));
+    } else if (what == "store") done = store_game_plan(w, size_t(num(1, 1, 3) - 1), p);
+    else if (what == "load") {
+      const World::StoredPlan& from = w.stored_plans[size_t(num(1, 1, 3) - 1)];
+      if (!from.used) throw Refused("nothing is stored there");
+      plan::load(w, p, from, rating);
+    } else if (what == "default") plan::restore_default(w, p, *club(), rating);
+    else throw Refused(kUse);
+    if (!done || !set_game_plan(w, p)) throw Refused("the game plan does not allow it");
+    unsaved_ = true;
+    show_plan(p);
+  }
+
+  void show_plan(const Team& p) {
+    const auto name = [&](uint8_t k) { return k < p.roster.size() ? player(p.roster[k]) : std::string("nobody"); };
+    for (size_t s = 0; s < 40; ++s) {
+      if (p.slots[s] >= p.roster.size()) continue;
+      const auto place = p.tactics.blocks[0].place(0, std::min<size_t>(s, 10));
+      if (s < 11) std::printf("  %2zu %-3s %2d/%-3d %s%s\n", s + 1, kPositions[std::min<size_t>(p.tactics.blocks[0].position(0, s), 12)], place[0], place[1], name(p.slots[s]).c_str(), p.slots[s] == p.captain ? "  captain" : "");
+      else std::printf("  %2zu            %s\n", s + 1, name(p.slots[s]).c_str());
+    }
+    std::printf("  join the attack: %s, %s, %s\n", name(p.tactics.joins[0]).c_str(), name(p.tactics.joins[1]).c_str(), name(p.tactics.joins[2]).c_str());
+    const auto& s = p.tactics.support;
+    std::printf("  support: %d %d %d %d %d, eleven chosen: %d; fluid: %d %d %d\n", s.substitutions, s.offside_trap, s.change_preset, s.switch_preset, s.attack_level, s.lineup,
+                p.tactics.blocks[0].fluid(), p.tactics.blocks[1].fluid(), p.tactics.blocks[2].fluid());
+    std::printf("  the rest: \"tactics\"\n");
   }
 
   void show_player(const Line& l) {
@@ -1369,13 +1462,6 @@ class Program {
       if (s != "on" && s != "off") throw Refused("scout " + l.words[0] + " on, or off");
       o.active = s == "on";
     }
-    const auto choice = [&](const std::string& v, const auto& names, const char* what) {
-      const auto it = std::find_if(std::begin(names), std::end(names), [&](const char* name) { return *name && v == name; });
-      if (it != std::end(names)) return uint32_t(it - std::begin(names));
-      std::string all;
-      for (const char* name : names) if (*name) all += (all.empty() ? "" : ", ") + std::string(name);
-      throw Refused(std::string(what) + ": " + all);
-    };
     for (const auto& [key, value] : l.options) {
       if (key == "group") { o.kind = choice(lower(value), kGroups, "group"); o.position = 13; }
       else if (key == "area") o.region = choice(lower(value), kRegions, "area");
@@ -1553,6 +1639,7 @@ const std::vector<Program::Command>& Program::commands() {
       {"status", "status", "date, club, money, next match", &P::status, true, true},
       {"squad", "squad [club]", "the players", &P::squad, true, true, Names::Teams},
       {"tactics", "tactics [club]", "formations, their settings and the set-piece takers, as numbers", &P::tactics, true, true, Names::Teams},
+      {"plan", "plan [change] [tactics=1..3] [formation=1..3]", "your game plan and one change of it; \"plan help\" names them", &P::plan, true, true, Names::Own, "tactics= formation="},
       {"player", "player <player>", "one player", &P::show_player, true, true, Names::Everyone},
       {"find", "find <part of a name>", "players of every club", &P::find, true, true, Names::Everyone},
       {"table", "table [competition]", "a league's table", &P::table, true, true, Names::Competitions},

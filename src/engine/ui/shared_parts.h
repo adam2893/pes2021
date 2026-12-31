@@ -12,8 +12,8 @@ namespace pes::ui {
 constexpr float kUnavailable = 0.4f;   // the strength of a choice that cannot be taken now (captured: 50/127, which is 0.4 cut to the draws' steps)
 
 // Which button a hint at the foot of the screen shows, and what it does.
-struct ButtonHint { uint32_t button_text; std::string label; };
-constexpr uint32_t kHelpButton = 0x670003, kConfirmButton = 0x670012, kReturnButton = 0x670013, kXButton = 0x670008, kYButton = 0x670005;   // the original shows them in this order
+struct ButtonHint { uint32_t button_text; std::string label; uint32_t second_button = 0; };   // the second one beside the first, where two do it
+constexpr uint32_t kHelpButton = 0x670003, kConfirmButton = 0x670012, kReturnButton = 0x670013, kXButton = 0x670008, kYButton = 0x670005, kLeftTrigger = 0x67000B, kRightTrigger = 0x67000C, kRightStick = 0x670032, kRightStickPressed = 0x670053;   // the original shows them in this order
 
 // A text with the letters of the picture font in place of its codes for buttons. Throws std::runtime_error for a code that is not known.
 std::string pad_text(std::string_view text);

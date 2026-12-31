@@ -50,6 +50,8 @@ OWNERS = {
     "history": "ml/manager_history.cpp",
     "signing_explained": "ml/mailbox.cpp",
     "explained": "ml/explained.cpp",
+    "stored_plans": "ml/game_plan.cpp",
+    "simple_plan": "ml/game_plan.cpp",
     "messages": "ml/ml_day.cpp",
     "treble_noted": "ml/messages.cpp ml/ml_day.cpp",  # messages.cpp; the day step forgets it when a post was taken
     "scenes": "ml/scenes.cpp",

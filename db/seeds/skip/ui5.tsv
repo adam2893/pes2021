@@ -1,0 +1,16 @@
+0x1408e1350	thunk to a relocated body that is not in the list; not read (stage UI-5)
+0x1408e18d0	thunk to a relocated body that is not in the list; not read (stage UI-5)
+0x1408e1b00	thunk to a relocated body that is not in the list; not read (stage UI-5)
+0x1408ebc00	thunk to a relocated body that is not in the list; not read (stage UI-5)
+0x140e40a00	thunk to a relocated body that is not in the list; not read (stage UI-5)
+0x1408e3500	thunk to 0x14408ea10, which remembers which of the two menus is open (stage UI-5)
+0x1408fc370	thunk to 0x1440c9b90, the writer of the byte that 0x1408fc300 reads (stage UI-5)
+0x1409053d4	inside TeamSheet_OnConfirm 0x140905330: holding for 15 pictures (stage UI-5)
+0x1408f6151	inside the function that fills the pitch of the game plan (stage UI-5)
+0x1415042b4	inside the comparison of two variants of a line-up: the tie of modes 2 and 3 (stage UI-5)
+0x1415042be	inside the comparison of two variants of a line-up: the tie of mode 4 (stage UI-5)
+0x140e4438f	inside the step of a menu's focus: the hand moves the focus (stage UI-5)
+0x140e40a30	sets a byte of the menu's focus state; meaning not settled (stage UI-5)
+0x140914c90	small helper of the men on the pitch; meaning not settled (stage UI-5)
+0x140903250	TeamSheet_ShowShownMan: the man under the focus below the pitch (stage UI-5); not a catalogued start
+0x144ade780	Tactic_ApplyFormationPreset: eleven positions and places of one of 22 ready-made formations; an unknown number counts as the first; reading approved by the user on 31 December 2026; run for all 22 against the page's list (stage UI-5); not a catalogued start

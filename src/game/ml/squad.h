@@ -36,10 +36,11 @@ inline constexpr uint8_t kEmpty = 0xFF;
 // Team_Squad_RemovePlayer's slot walk with the transfer flag (disassembly 0x141572200-0x1415722E9, 2026-11-26): over the 40 slot bytes,
 // the slot holding the removed index k becomes 0xFF; an entry v above k becomes v - 1, and the captain byte (+0x251) equal to v is lowered
 // with it, once. A captain equal to k is left as it is (it then names the next player; the repair's Lineup_FinaliseA decides). The six
-// set-piece takers (+0x248) are renumbered the same way.
+// set-piece takers (+0x248) and those who join the attack (+0x24E) are renumbered the same way.
 inline void renumber_after_removal(Team& t, size_t k) {
   bool captain_done = false;
   std::array<bool, pes::team::kTakers> taker_done{};
+  std::array<bool, 3> join_done{};
   for (uint8_t& s : t.slots) {
     if (s == kEmpty) continue;
     if (s == k) { s = kEmpty; continue; }
@@ -47,6 +48,8 @@ inline void renumber_after_removal(Team& t, size_t k) {
     if (!captain_done && t.captain == s) { t.captain = uint8_t(s - 1); captain_done = true; }
     for (size_t i = 0; i < taker_done.size(); ++i)
       if (uint8_t& taker = t.tactics.takers[i]; !taker_done[i] && taker == s) { taker = uint8_t(s - 1); taker_done[i] = true; }
+    for (size_t i = 0; i < join_done.size(); ++i)
+      if (uint8_t& join = t.tactics.joins[i]; !join_done[i] && join == s) { join = uint8_t(s - 1); join_done[i] = true; }
     --s;
   }
 }

@@ -1,0 +1,7 @@
+FormationRecord	0x24e	3	joins_attack	u8[3]	probable	"Players to Join Attack": squad index, 0xFF none (stage UI-5)
+FormationRecord	0x252	1	auto_substitution	u8	probable	"Auto Substitution", 0 to 3 (stage UI-5)
+FormationRecord	0x253	1	auto_offside_trap	u8	probable	(stage UI-5)
+FormationRecord	0x254	1	auto_change_preset	u8	probable	counts only with the next one (stage UI-5)
+FormationRecord	0x255	1	switch_preset	u8	probable	(stage UI-5)
+FormationRecord	0x256	1	auto_attack_level	u8	probable	"Auto Change Attack/Defence Level" (stage UI-5)
+FormationRecord	0x257	1	lineup_mode	u8	probable	automatic line-up: 0 as he left it, 2 by ability, 3 no preference, 4 by form; 2 in 438 of 608 captures (stage UI-5)

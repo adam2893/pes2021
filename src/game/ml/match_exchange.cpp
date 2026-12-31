@@ -29,7 +29,7 @@ pes::match::SetupSide setup_side(const World& w, const DevelopmentTables& t, uin
   Team side = *record;
   if (v.managed) {
     // The day step repaired his line-up when this day began (run_day); a career saved before it did so may still hold an injured starter.
-    repair_team_lineup(w, side, t.rating, cap);
+    choose_team_lineup(w, side, t.rating, cap, true);
   } else {
     auto sim = sim_team(w, side);
     sim.user_match = true;
@@ -42,6 +42,8 @@ pes::match::SetupSide setup_side(const World& w, const DevelopmentTables& t, uin
   s.captain = in_squad(side.captain);
   std::transform(side.tactics.takers.begin(), side.tactics.takers.end(), s.takers.emplace().begin(), in_squad);
   s.tactics = side.tactics.blocks;
+  std::transform(side.tactics.joins.begin(), side.tactics.joins.end(), s.joins.begin(), in_squad);
+  s.support = side.tactics.support;
   return s;
 }
 

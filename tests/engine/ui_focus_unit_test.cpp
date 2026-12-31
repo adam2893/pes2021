@@ -58,6 +58,21 @@ int main() {
     CHECK(r.step(1470, d, d));                     // after letting go: at once
     CHECK(!r.step(1700, d, none));                 // and slow again
   }
+  {   // The steps of the running original on its page of the game plan: a 4-2-3-1 and a list of 12 rows.
+    enum { gk, kompany, kana, murillo, cobbaut, lokonga, zulj, doku, amuzu, vlap, joveljic, list };
+    constexpr float places[11][2] = {{239, 537}, {189, 433}, {291, 433}, {393, 412}, {87, 412}, {189, 351}, {291, 351}, {393, 229}, {87, 229}, {240, 229}, {240, 107}};
+    std::vector<Box> b;
+    for (const auto& p : places) b.push_back({p[0] - 37.5f, p[1] - 43.5f, p[0] + 37.5f, p[1] + 43.5f});
+    for (int i = 0; i < 12; ++i) b.push_back(at(504, 8 + 42 * float(i), 76, 40));
+    const auto to = [&](size_t from, Direction d) { return next_around(b, from, d, list).value_or(from); };
+    CHECK(to(gk, Direction::right) == murillo && to(gk, Direction::down) == gk);
+    CHECK(to(murillo, Direction::right) == list + 9 && to(murillo, Direction::left) == kana && to(murillo, Direction::up) == doku);
+    CHECK(to(kana, Direction::left) == kompany && to(kompany, Direction::left) == cobbaut && to(cobbaut, Direction::left) == cobbaut);
+    CHECK(to(cobbaut, Direction::up) == amuzu && to(amuzu, Direction::up) == joveljic && to(joveljic, Direction::up) == joveljic);
+    CHECK(to(joveljic, Direction::right) == doku && to(doku, Direction::right) == list + 5);
+    CHECK(to(list + 9, Direction::left) == murillo && to(list + 9, Direction::right) == list + 9);
+    for (size_t i = list; i + 1 < b.size(); ++i) CHECK(to(i, Direction::down) == i + 1 && to(i + 1, Direction::up) == i);
+  }
   std::printf("ui focus: %s\n", failures ? "FAILED" : "ok");
   return failures != 0;
 }

@@ -43,6 +43,8 @@ pes::team::Tactics read_tactics(const std::vector<uint8_t>& e, size_t f) {  // o
   pes::team::Tactics t;
   for (size_t i = 0; i < t.blocks.size(); ++i) std::copy_n(&e[f + 0x40 + i * t.blocks[i].kSize], t.blocks[i].kSize, t.blocks[i].bytes.begin());
   std::copy_n(&e[f + 0x248], t.takers.size(), t.takers.begin());
+  std::copy_n(&e[f + 0x24E], t.joins.size(), t.joins.begin());
+  t.support = {e[f + 0x252], e[f + 0x253], e[f + 0x254], e[f + 0x255], e[f + 0x256], e[f + 0x257]};
   return t;
 }
 }  // namespace

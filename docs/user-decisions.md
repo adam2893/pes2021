@@ -2,6 +2,15 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 149, **UI-5 merged and closed, UI-6 begins** (2026-12-31, user; a pasted text beginning "The UI-5 manual playtest is complete"):
+  - All ten tasks of the play test passed, nothing unexpected. Merge into master, push to the private GitHub repository, public status page and formal closing approved, **on condition that the full pass is green**.
+  - The explanation of the first visit and "Help" go to UI-6 (UI-P27).
+  - The remaining fidelity gaps stay registered by name: team spirit (UI-P26), a player's tactic pages (UI-P16, S1b-M4), club colours of the moving figures (UI-P28), marking an opponent (UI-P29).
+  - UI-6 begins at once, without another word.
+- Session 149, **local storage, and one relocated function** (2026-12-31, user; a pasted text beginning "All three requested actions are approved"):
+  - Large files of `private-reference/` share disk blocks with their LFS objects as independent APFS clones, never as links; repeated after each complete daily backup with safeguards. `me/port-c/`, `me/tools/` and files in use are left out. Three old build folders and the PS4 Ghidra copy deleted after a check for unique content.
+  - `lfs.pruneremotetocheck` is `gitea`. **No pruning and no remote-only storage** until the backup of the Gitea server is reliable (`docs/storage-plan.md`).
+  - Reading the relocated function 0x144ADE780 (contents of the 22 formation presets) is approved; the approval covers that function only.
 - Session 149, **UI-4 merged and closed, UI-5 begins** (2026-12-31, user; a pasted text beginning "The UI-4 playtest is complete"):
   - Tasks 1 to 9 of the play test passed; task 10 (the question before a sale nobody can refuse) was not met and **stays registered as unverified by hand** (UI-P25).
   - The four leftovers go to UI-6: UI-P14, UI-P17, UI-P19 and the rest of UI-P12.

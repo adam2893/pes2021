@@ -11,6 +11,29 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
+## UI-5: the game plan (done by the user 31 December 2026; all ten tasks passed)
+
+- **Milestone:** UI-5 (`docs/ui5-plan.md`). About 20 minutes; the tasks can be done in any order.
+- **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-5/play.sh`. Its own folder `saves` holds a new career with Anderlecht (1 July 2020) in place 1. Your other careers are not touched.
+- **What it is:** the original's page "Game Plan" with its sub-pages, built from your own game files: Career menu, "Team Management", "Game Plan". Buttons as before; on the pitch the arrows go from man to man. With a fluid formation the right stick to the left or right (keyboard comma and full stop) changes the one that is shown; the foot of each page names its buttons.
+
+| # | Task | Expected |
+|---|---|---|
+| 1 | Open "Game Plan", then "Team Sheet". Take a man with the confirm button, go to another, confirm | they change places; below the pitch both are shown with the new rating before you confirm |
+| 2 | Hold the confirm button on a man of the pitch and move him with the stick or arrows; let go | he stands there; dark parts of the pitch are those he cannot play in; his position may change, or a menu asks which of two |
+| 3 | Take a man from the substitutes and put him over a starter; look at his "Player Details" and its four pages | exchange as in 1; the abilities of both side by side with arrows |
+| 4 | Automatic line-up on the team sheet: push the right stick in (keyboard R) | a new eleven |
+| 5 | "Preset Tactics": choose another formation, change attacking and defensive instructions, choose an advanced instruction | the small moving pitch shows what the instruction means |
+| 6 | "Preset Tactics": switch "Fluid Formation" on, and change one of the three formations | three formations: kick-off, with the ball, without it |
+| 7 | "Player Settings": captain, a taker, a player to join the attack. "Support Settings": change some | the captain's sign moves; "Auto-Select Lineup" by ability or form changes the eleven |
+| 8 | "Data Management": save your plan, change something, load it again | everything is back |
+| 9 | Leave the page, save the career, load it, open "Game Plan" again | the plan is as you left it |
+| 10 | "Next" to a match, "Skip Match", look at the plan again | your eleven played; an injured or suspended man is replaced |
+
+- **Known limits, please ignore:** no team spirit (the shield, arrows and heat map; UI-P26); no "Help" and no explanation at the first visit (UI-P27); the moving figures do not wear your club's colours (UI-P28); no sound; pages appear without movement (UI-6). The instructions, "Players to Join Attack" and most support settings are kept and handed to the match, but the match is still played by a stand-in that does not use them.
+- **Please note:** anything that behaves differently from PES 2021, with the page it was on; a screenshot helps.
+- **Verdict (user, 31 December 2026):** play: **passed**, all ten tasks completed, no unexpected behaviour reported. Automated correctness and fidelity: measured (`docs/ui5-plan.md` section 4, FINDINGS 2026-12-31), with the gaps UI-P16 and UI-P26 to UI-P29 open. Integration: the plan is saved with the career and handed to the match, whose stand-in uses the eleven only. Which controller or keyboard was used was not said, so UI-P8 (a real controller) stays open.
+
 ## UI-4: running the club (done by the user 31 December 2026; tasks 1 to 9 passed, task 10 not met)
 
 - **Milestone:** UI-4 (`docs/ui4-plan.md`). About 30 minutes; the tasks can be done in any order and in parts.

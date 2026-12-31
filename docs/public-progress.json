@@ -1,7 +1,7 @@
 {
   "schema": 3,
-  "reviewed_at": "2026-12-30",
-  "focus": "The club can now be run through the original's own screens on the Mac: buying, selling and lending players, contracts, scouts, training, money, the manager's record and offers, shirt numbers, and the last day of the transfer window by the hour. All of it is built from the player's own game files. Next are the game plan with formations and tactics, then the remaining screens, dialogs and movements. Beside it the match engine goes on with an opponent on the pitch.",
+  "reviewed_at": "2026-12-31",
+  "focus": "The manager's game plan is now made on the original's own screens on the Mac: the eleven by exchanging or dragging, a formation for each phase, instructions, captain and set-piece takers, automatic choices and stored plans. All of it is built from the player's own game files. Next are the remaining screens, dialogs and movements. Beside it the match engine goes on with an opponent on the pitch.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -438,7 +438,7 @@
       "items": [
         "Known faults: when a match is only simulated, the players do not get the training progress the original gives them, and an injured player can still start for the manager. Both must be repaired with the next change of the reference careers.",
         "Later: serious injuries and cards from the match, a build on Windows and Linux, a recorded match on a ground that is not full.",
-        "Choosing the eleven by hand comes with the original's match-plan screen (UI).",
+        "The plan made on the original's Game Plan screens is handed to the match, but the stand-in that decides matches does not use its instructions.",
         "In careers saved before version 40 the set-piece takers can differ from the original's: such saves do not hold them."
       ]
     },
@@ -998,7 +998,8 @@
       "date": "2026-12-30",
       "title": "Running the club on the original's screens",
       "text": "Transfers, loans, contracts, scouts, training, money, the manager's record, shirt numbers and the last day of the transfer window now have their original screens, joined to the reconstructed career. Played by buttons, a transfer window came out exactly like the same steps typed as commands. Offers that cannot be refused are now asked about before time goes on, as in the original; the project owner's test found nothing unexpected but never met such an offer."
-    }
+    },
+    {"date": "2026-12-31", "title": "The game plan on the original's screens", "text": "Formations, tactics and the choice of the team now work as in the original, including dragging a player over the pitch and the rules for where he may stand. An unexplained switch in the original's career data turned out to be Fluid Formation: three formations for kick-off, possession and defence. Played by buttons, every change came out exactly like the same change typed as a command."}
   ],
   "roadmap": [
     {
@@ -1069,8 +1070,8 @@
       "id": "UI",
       "name": "Original interface",
       "status": "active",
-      "summary": "Four of seven stages are built: after a month of a career, the club can now be run through the original's menus with keyboard or controller. Counted strictly, 10 of the 26 new screens are complete and 16 lack something, such as marks for news or the sports director's comment. Still missing: the game plan, movements when career pages open, the news on the career's main page, filmed scenes, and all sounds. Matches are still decided by a stand-in. The project owner has tried the club's screens and found nothing unexpected. A real controller has not been tried.",
-      "reviewed_at": "2026-12-30",
+      "summary": "Five of seven stages are built: the club can be run and its game plan made through the original's menus with keyboard or controller. Of the game plan's twelve sub-pages seven are complete, four lack something, such as the display of Team Spirit, and the explanation at the first visit is not built. Still missing: the help pages, movements when career pages open, the news on the career's main page, filmed scenes, and all sounds. Matches are still decided by a stand-in, which does not use tactics yet. The project owner has tried the game plan and found nothing unexpected. A real controller has not been tried.",
+      "reviewed_at": "2026-12-31",
       "track": "reconstruction"
     },
     {

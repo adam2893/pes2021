@@ -238,9 +238,8 @@ void add_and_rebuild(const World& w, Team& t, uint32_t player, const pes::team::
   if (manager) t.slots = kept;
   t.tactics.takers.fill(pes::team::kNoTaker);
   if (t.roster.size() <= 10) return;
-  // Context mode: the manager's club, formation +0x257 (1 when 0); every other team, 3.
-  // shortcut: +0x257 is taken as 0 (mode 1): 0 on every team at Run entry and through creation (probes 52, 57, 58, 60); no in-season writer read.
-  if (manager) repair_team_lineup(w, t, rating);
+  // Context mode: the manager's club, his setting; every other team, 3.
+  if (manager) choose_team_lineup(w, t, rating);
   else rebuild_team_lineup(w, t, rating, 0x17);
 }
 
@@ -1081,11 +1080,11 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     // Then ML_UserMatch_Prepare's FUN_141551080 shuffles its id list (detail::user_match_pass_ids: length - 1 Next, 0x14475D985) and
     // 0x144AEB2C0 draws Below(3) (game kinds 9-10; 0x144AEB2F5); both only fill the match's presentation settings (read 2026-11-28).
     // Before these draws ML_UserMatch_Prepare repairs the line-up of the manager's side (Team_AutoSelectLineup with the mode of formation byte +0x257, 0 as 1:
-    // only who cannot play is replaced; read 2026-12-27). It stays so in the career: who was replaced is on the bench when he is back.
+    // then only who cannot play is replaced; read 2026-12-27). It stays so in the career: who was replaced is on the bench when he is back.
     // shortcut: only where his matches are played; the simulated careers of the references lack it, a tracked defect (register row S1b-M3); without this condition in their next migration.
     if (user_match && opt.play_match)
       for (const uint32_t h : {user_match->home, user_match->away})
-        if (Team* side = w.team_of(h); side && side->user) repair_team_lineup(w, *side, t.development.rating, lineup_cap(w, *user_match));
+        if (Team* side = w.team_of(h); side && side->user) choose_team_lineup(w, *side, t.development.rating, lineup_cap(w, *user_match), true);
     if (user_match) block(Block::UserMatchRoll, 0, [&] {
       rng.below(100);
       std::vector<uint32_t> ids(size_t(detail::user_match_pass_ids(w, *user_match)));

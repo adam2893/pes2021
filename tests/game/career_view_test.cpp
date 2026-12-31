@@ -10,17 +10,20 @@
 #include <set>
 #include <string>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 #include "ml/career_formations.h"
 #include "ml/career_view.h"
 #include "ml/club_view.h"
 #include "ml/competition_view.h"
+#include "ml/game_plan.h"
 #include "ml/match_exchange.h"
 #include "ml/messages.h"
 #include "ml/negotiation_view.h"
 #include "ml/player_actions.h"
 #include "ml/player_card.h"
+#include "ml/world_save.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 
@@ -217,7 +220,20 @@ int main() {
     size_t starters = 0;
     if (!ahead.empty()) {
       const auto m = std::find_if(w.matches.begin(), w.matches.end(), [&](const Match& x) { return x.record == ahead[0].match; });
-      const auto s = match_setup(w, t.development, *m, 1);
+      // A manager who has his eleven chosen for him (Support Settings, filmed as setting 2 in one of these captures) gets a new one; the repair is what the others get.
+      World v = w;
+      Team* own = v.team_of(w.manager_club);
+      const uint8_t chosen = std::exchange(own->tactics.support.lineup, uint8_t{0});
+      const auto s = match_setup(v, t.development, *m, 1);
+      if (chosen) {
+        World x = v;
+        Team& team = *x.team_of(own->handle);
+        team.tactics.support.lineup = chosen;
+        const auto y = match_setup(x, t.development, *m, 1);
+        choose_team_lineup(x, team, t.development.rating, lineup_cap(x, *m), true);
+        expect(view::team_view(x, team.handle).places == y.sides[y.sides[0].managed ? 0 : 1].places, at + "the setup and the chosen eleven alike");
+      }
+      std::printf("%shis eleven is chosen by setting %d\n", at.c_str(), chosen);
       for (const auto& side : s.sides) {
         for (size_t k = 0; k < 11; ++k) starters += side.places[k] >= 0 && size_t(side.places[k]) < side.squad.size();
         expect(side.captain >= 0 && size_t(side.captain) < side.squad.size(), at + "captain");
@@ -229,9 +245,21 @@ int main() {
       // The repair of his line-up on the day of a match: the captured one, already repaired by the game, stays as it is; a starter who is injured is replaced,
       // the ten others keep their places, and once he is back he stays on the bench.
       const auto& his = s.sides[s.sides[0].managed ? 0 : 1];
-      expect(his.places == view::team_view(w, his.team).places, at + "the repair changed a line-up of the game");
+      expect(his.places == view::team_view(v, his.team).places, at + "the repair changed a line-up of the game");
+      {  // A changed game plan, saved and loaded, is the one the match gets (UI-5).
+        World x = v;
+        Team plan = *x.team_of(his.team);
+        expect(plan::choose_style(plan.tactics.blocks[0], 2) && plan::set_joins(plan, 0, plan.slots[5]) && plan::set_captain(plan, plan.slots[6]) &&
+                   plan::exchange_places(plan.tactics.blocks[0], 0, 7, 8), at + "a changed plan");
+        plan.tactics.support.substitutions = 2;
+        plan.tactics.support.offside_trap = 1;
+        expect(set_game_plan(x, plan), at + "the plan is taken");
+        const auto y = match_setup(load_world(save_career(x)).world, t.development, *m, 1).sides[s.sides[0].managed ? 0 : 1];
+        expect(y.tactics == plan.tactics.blocks && y.formation == plan.tactics.positions() && y.support == plan.tactics.support && y.joins[0] == y.places[5] &&
+                   y.captain == y.places[6] && y.places == his.places, at + "the changed plan in the setup");
+      }
       for (size_t hurt = 0; hurt < 11; ++hurt) {
-        World x = w;
+        World x = v;
         Team& team = *x.team_of(his.team);
         const uint8_t man = team.slots[hurt];
         x.players[team.roster[man]].days_out = 8;

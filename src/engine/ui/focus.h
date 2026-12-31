@@ -31,6 +31,11 @@ class DirectionRepeat {
 // one edge of the screen to the other.
 std::optional<size_t> next_choice(std::span<const Box> choices, size_t from, Step step, bool goes_round, float screen_width = 1920, float screen_height = 1080);
 
+// The same for the choices of the game plan's page, whose original goes from middle to middle: the nearest one within 45 degrees of the direction, one that
+// lies further aside (up to 55 degrees) only if there is no other. The first `group` choices belong together, and so do the rest; the other group counts
+// only when the own one has nothing. It never goes round. Evidence: FINDINGS 2026-12-31 (the game plan), 24 steps in the running original.
+std::optional<size_t> next_around(std::span<const Box> choices, size_t from, Direction direction, size_t group);
+
 // The focus in a list with more rows than places: `first` is the row on top. A list that fits its page goes round with a fresh step,
 // one that scrolls stops at its ends.
 struct ListFocus {

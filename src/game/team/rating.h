@@ -55,7 +55,7 @@ int position_field(int raw_pos);
 // The playable flag of a raw position (0..12): the getter position_field names; 0 for any other code.
 int position_flag(const std::array<int32_t, kGetters>& getters, int raw_pos);
 
-// Lineup_RoleScore (0x14150FD00) of set-piece role 0..5: Player_StatRating (0x1415092B0) of the role's composite stat, 40..99. `value` gives a
+// Lineup_RoleScore (0x14150FD00) of set-piece role 0..5, or 6 for joining the attack: Player_StatRating (0x1415092B0) of the role's composite stat, 40..99. `value` gives a
 // Player_GetField id. The two stats with a rule of their own (8 and 18) are no role's.
 int taker_score(int role, const std::function<int32_t(int field)>& value, const RatingTables& t);
 

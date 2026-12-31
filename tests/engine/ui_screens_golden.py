@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""94 pictures of menu screens built from the game's files against captures of the original (28 to 30 December 2026).
+"""103 pictures of menu screens built from the game's files against captures of the original (28 to 31 December 2026).
 
 usage: ui_screens_golden.py <ui_screen>; needs PES_DATA and PES_PRIVATE (the captures), skipped (77) without them.
 Every visible quadrilateral of the capture has one of ours within 0.1 pixel and none is left over; the texture
@@ -16,9 +16,13 @@ plate of the pitch is 0.4 pixel wider than the original's. The search's wheel ha
 an effect on the picture; for its leagues the original sends four or five masks that hide nothing. On a favourite player's page the
 original shows its own picture of the player's 3D figure, which we do not have. In the foot of the page with the players' numbers the
 box of the blank in "Player Info", on which nothing is to be seen, is two pixels narrower than ours; why is not known.
+Nine pictures of the game plan do not agree wholly, and what is missing is counted: the team's spirit (a shield, arrows and rings
+of `gamePlan:tex000`; our career does not have the number yet), the names under the men, which run in a time of their own, the
+colours and the moment of the moving figures. The numbers of quadrilaterals are fixed, and nothing else may differ.
 """
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -115,5 +119,26 @@ for screen, capture, frame, quads, dyed, other in (
     print('%s: %s\n  %s\n  colour differs: %s; texture differs: %s' % (screen, 'ok' if ok else 'FAILED', last, colour or 'nowhere', texture or 'nowhere'))
     if not ok:
         print(built.stdout[-500:], built.stderr[-500:], made.stdout[-1500:], made.stderr[-500:])
+# The game plan: the captured quadrilaterals that have one of ours, all of the capture, all of ours; further parts that may differ.
+man = r'/player_\d+/gmPlanPartsPosition_\d+/cmnIconPositionGmPlan(/overall)?$|/player_\d+/gmPlanPartsName_\d+/'
+for screen, capture, frame, paired, quads, drawn, may in (
+        ('plan_main', 'c13802', 84, 533, 626, 547, None), ('plan_tactics', 'c16538', 84, 577, 656, 577, None), ('plan_advanced', 'c27013', 28, 557, 640, 561, None),
+        ('plan_formation', 'c30977', 84, 398, 491, 412, None), ('plan_support', 'c57705', 39, 615, 715, 636, man), ('plan_fluid', 'c681301', 63, 602, 685, 625, man),
+        ('plan_presets', 'c689401', 79, 548, 624, 552, man + r'|/(positioning|containmentArea|attackingType|attackingArea)_value$'),
+        ('plan_attack', 'c18294', 99, 332, 360, 337, r'/(enemy|player)_\d+/(enemy|player)Model$|/cursor_slice_4$|/selector/main/arrow_\d/'),
+        ('plan_range', 'c20480', 65, 302, 324, 302, r'/(enemy|player)_\d+/(enemy|player)Model$|/slider/main/arrow_1/')):
+    with tempfile.TemporaryDirectory() as tmp:
+        ours = os.path.join(tmp, 'ours.jsonl')
+        built = subprocess.run([sys.argv[1], screen, '--frame', str(frame), '--jsonl', ours], capture_output=True, text=True)
+        made = subprocess.run([sys.executable, '-I', str(root / 'src/tools/ui_compare.py'), ours, str(club / capture) + '.jsonl',
+                               '--all', '--limit', '0.1'], capture_output=True, text=True)
+    lines = made.stdout.splitlines() or [made.stderr]
+    rows = [line.split() for line in lines[1:-1] if not line.startswith('only in')]
+    bad = [r[0] for r in rows if (float(r[2]) > 0.1 or float(r[3]) > 0.05 or float(r[4]) > 0.5)
+           and not re.search(r'PlayerName$|button_\d/(text|padIcon)$' + ('|' + may if may else ''), r[0])]
+    ok = (built.returncode == 0 and 'too wide 0, missing letters 0' in built.stdout and not bad
+          and 'paired %d of %d in the capture (ours %d)' % (paired, quads, drawn) in lines[-1])
+    failed += not ok
+    print('%s: %s\n  %s\n  differs beyond the named parts: %s' % (screen, 'ok' if ok else 'FAILED', lines[-1], bad or 'nowhere'))
 print('ui screens golden: %s' % ('FAILED' if failed else 'ok'))
 sys.exit(1 if failed else 0)

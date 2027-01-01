@@ -10,6 +10,7 @@ pes_command_test(construct_host DATA COMMAND sh -c "[ -n \"$PES_DATA\" ] && [ -n
 pes_test(career_players tests/game/career_players_test.cpp DATA)
 pes_test(main_menu_unit tests/game/main_menu_unit_test.cpp)
 pes_test(system_settings_unit tests/game/system_settings_unit_test.cpp)
+pes_test(match_settings_unit tests/game/match_settings_unit_test.cpp)
 pes_test(career_menu_unit tests/game/career_menu_unit_test.cpp)
 pes_test(main_menu_view_golden tests/game/main_menu_view_golden_test.cpp LIBS pes_screens DATA TIMEOUT 600)
 pes_test(calendar_view tests/game/calendar_view_test.cpp LIBS pes_screens DATA)

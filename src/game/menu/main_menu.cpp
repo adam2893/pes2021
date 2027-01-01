@@ -1,5 +1,8 @@
 #include "menu/main_menu.h"
 
+#include <algorithm>
+#include <iterator>
+
 namespace pes::menu {
 namespace {
 
@@ -60,6 +63,16 @@ constexpr MainChoice kChoices[] = {
 }  // namespace
 
 std::span<const MainChoice> main_choices() { return kChoices; }
+
+bool needs_server(const MainChoice& c) {
+  static constexpr int8_t kOnline[] = {17, 18, 19, 20, 21, 22, 23, 25, 26, 27, 32, 33, 38};
+  return std::find(std::begin(kOnline), std::end(kOnline), c.id) != std::end(kOnline);
+}
+
+bool can_be_taken(const MainChoice& c, bool automatic_save) {
+  constexpr int8_t kLegal = 29;
+  return c.id != kLegal && (automatic_save || c.kind != MainChoice::Kind::mode_from || c.from != MainChoice::From::automatic_save);
+}
 
 MainMenu::MainMenu(Available available) : available_(std::move(available)) {}
 

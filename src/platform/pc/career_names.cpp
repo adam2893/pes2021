@@ -120,8 +120,14 @@ CareerNames::CareerNames(const pes::vfs::Vfs& vfs, const std::string& language) 
     const auto raw = file("Stadium.bin");
     stadiums_ = pes::ml::ground_names(pes::pesdb::unwrap(raw.data(), raw.size()));
   }
-  const auto b = vfs.read(language + "/string/all.str");
-  texts_.add(b.data(), b.size());
+  const std::string texts = language + "/string/all.str";
+  const auto add = [&](const std::vector<uint8_t>& b) { texts_.add(b.data(), b.size()); };
+  if (vfs.from_mod(texts)) {   // the game's below the mod's, which may lack some or be damaged (the menus report that)
+    try { add(vfs.read_game(texts)); } catch (const std::exception&) {}
+    try { add(vfs.read(texts)); } catch (const std::exception&) {}
+  } else {
+    add(vfs.read(texts));
+  }
   for (const auto& [regulation, competition] : competition_pictures_)
     if (const size_t which = competition - kFirstCup; competition >= kFirstCup && which < cups_.size() && cups_[which].empty()) cups_[which] = whole_competition(int(regulation));
 }

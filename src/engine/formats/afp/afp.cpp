@@ -5,6 +5,8 @@
 #include <cstring>
 #include <utility>
 
+#include "formats/afp/byte_order.h"
+
 namespace pes::afp {
 namespace {
 
@@ -44,7 +46,7 @@ std::vector<std::string> read_namp(const std::vector<uint8_t>& b, size_t o, uint
   return names;
 }
 
-struct Rgb { int r, g, b; };
+struct Rgb { int r, g, b, a = 255; };
 // Everything rounds to the nearest: cutting off made nearly every pixel 1 darker than a graphics card shows it, some 2.
 int nearest(int of, int by) { return (of + by / 2) / by; }
 Rgb between(const Rgb& a, const Rgb& b, int part, int parts) {   // `part` of `parts` on the way from a to b
@@ -63,8 +65,8 @@ void bc1_block(const uint8_t* b, bool four_colour, Rgb out[16]) {
     p[2] = between(a, d, 1, 3);
     p[3] = between(a, d, 2, 3);
   } else {
-    p[2] = {(a.r + d.r) / 2, (a.g + d.g) / 2, (a.b + d.b) / 2};   // cut off as before: no picture of the menus has this form
-    p[3] = {0, 0, 0};
+    p[2] = {(a.r + d.r) / 2, (a.g + d.g) / 2, (a.b + d.b) / 2};   // cut off as before: not measured
+    p[3] = {0, 0, 0, 0};
   }
   for (int i = 0; i < 16; ++i) out[i] = p[bits >> (2 * i) & 3];
 }
@@ -89,8 +91,8 @@ std::vector<uint8_t> bc_to_rgba(const uint8_t* data, size_t size, uint32_t w, ui
       for (size_t i = 0; i < bs; ++i) blk[i] = data[((by * bw + bx) * bs + i) ^ 1];
       Rgb c[16];
       uint8_t al[16];
-      if (bc3) { bc4_block(blk, al); bc1_block(blk + 8, true, c); }
-      else { bc1_block(blk, false, c); for (auto& a : al) a = 255; }
+      bc1_block(bc3 ? blk + 8 : blk, bc3, c);
+      if (bc3) bc4_block(blk, al); else for (int i = 0; i < 16; ++i) al[i] = uint8_t(c[i].a);
       for (int i = 0; i < 16; ++i) {
         const size_t x = bx * 4 + i % 4, y = by * 4 + i / 4;
         if (x >= w || y >= h) continue;
@@ -104,7 +106,7 @@ std::vector<uint8_t> bc_to_rgba(const uint8_t* data, size_t size, uint32_t w, ui
 }  // namespace
 
 std::vector<uint8_t> unwrap(const uint8_t* d, size_t n) {
-  if (n < 16 || d[1] != 0x10 || std::memcmp(d + 3, "WESYS", 5) != 0) fail("not a WESYS wrapper");
+  if (n < 16 || std::memcmp(d + 3, "WESYS", 5) != 0) fail("not a WESYS wrapper");
   const uint32_t cs = le32(d + 8), us = le32(d + 12);
   if (cs > n - 16) fail("wrapper compressed length exceeds file");  // equals n-16 except font/edit_fnt (10 spare bytes)
   std::vector<uint8_t> out(us);
@@ -205,7 +207,11 @@ Package::Package(std::vector<uint8_t> t) : bytes_(std::move(t)) {
   }
   for (uint32_t i = 0; i < cnt[4]; ++i) {
     Movie m; rec(4, i, m.name, m.size, m.offset);
-    if (m.size < 0x38) fail("movie header short");
+    if (m.size < 0x40) fail("movie header short");
+    if (be32(&bytes_[m.offset]) == kSmallFirst) {
+      exchange_movie({bytes_.data() + m.offset, m.size});
+      m.scripts_small_first = true;
+    }
     const uint8_t* h = &bytes_[m.offset];
     m.magic = be32(h); m.width = be32(h + 0x10); m.height = be32(h + 0x14);
     m.tag_begin = be32(h + 0x24); m.tag_end = be32(h + 0x30); m.blob_size = be32(h + 0x34);

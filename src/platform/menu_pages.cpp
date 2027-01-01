@@ -93,6 +93,7 @@ Pages::Layers Pages::layers(const Stack& s, uint32_t now) const {
   const size_t first = lowest(s), top = s.size() - 1;
   out.behind = s[first]->behind();
   out.backdrop = s[first]->backdrop();
+  if (picture_ && out.behind != Page::Behind::own) out.behind = Page::Behind::moving, out.backdrop = picture_;
   if (!out.backdrop) out.backdrop = background_;
   out.header = out.behind == Page::Behind::named ? header_.draw(now + 1000) : s[first]->head(now);   // the game's name is at rest from the start
   const auto footer = [&](const Page& page) {

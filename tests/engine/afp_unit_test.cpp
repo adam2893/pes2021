@@ -41,10 +41,10 @@ int main() {
     bool threw = false;
     try { afp::bc1_to_rgba(b, 7, 4, 4); } catch (const afp::Error&) { threw = true; }
     CHECK(threw);
-    // 3-colour mode (c0 <= c1): index 2 is the midpoint, index 3 opaque black.
+    // 3-colour mode (c0 <= c1): index 2 is the midpoint, index 3 nothing at all (the credits over the background, capture of 1 January 2027).
     const uint8_t m[8] = {0x00, 0x1F, 0xF8, 0x00, 0xE4, 0xE4, 0xE4, 0xE4};
     Buf p = afp::bc1_to_rgba(m, 8, 4, 4);
-    const uint8_t mid[4] = {127, 0, 127, 255}, blk[4] = {0, 0, 0, 255};
+    const uint8_t mid[4] = {127, 0, 127, 255}, blk[4] = {0, 0, 0, 0};
     CHECK(std::memcmp(&p[8], mid, 4) == 0);
     CHECK(std::memcmp(&p[12], blk, 4) == 0);
   }

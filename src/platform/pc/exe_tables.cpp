@@ -396,18 +396,26 @@ std::map<int, int> read_card_rules(const pes::vfs::Vfs& vfs) {
   return out;
 }
 
+std::vector<pes::pesdb::Derby> read_derbies(const pes::vfs::Vfs& vfs) {
+  const auto b = vfs.read("common/etc/pesdb/Derby.bin");
+  return pes::pesdb::parse_derbies(b.data(), b.size());
+}
+
+std::map<int, uint32_t> read_grounds(const pes::vfs::Vfs& vfs) {
+  const auto b = vfs.read("common/etc/pesdb/Stadium.bin");
+  return pes::ml::ground_capacities(pes::pesdb::unwrap(b.data(), b.size()));
+}
+
 std::vector<pes::pesdb::Derby> read_derbies(const std::string& data_dir) {
   pes::vfs::Vfs vfs;
   vfs.mount_game(data_dir);
-  const auto b = vfs.read("common/etc/pesdb/Derby.bin");
-  return pes::pesdb::parse_derbies(b.data(), b.size());
+  return read_derbies(vfs);
 }
 
 std::map<int, uint32_t> read_grounds(const std::string& data_dir) {
   pes::vfs::Vfs vfs;
   vfs.mount_game(data_dir);
-  const auto b = vfs.read("common/etc/pesdb/Stadium.bin");
-  return pes::ml::ground_capacities(pes::pesdb::unwrap(b.data(), b.size()));
+  return read_grounds(vfs);
 }
 
 bool exe_is_pinned(const std::string& exe) {

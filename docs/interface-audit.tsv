@@ -128,7 +128,7 @@ Common_CmnStandingsFlow	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnStandingsLeagueMenu	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnStandingsLeagueRanking	missing	both	now	Become a Legend > My Team Info > League Ranking	table as in the Master League, other way in	UI-A6	-	UI-13	files only
 Common_CmnStandingsMenu	partly	presentation	now	Master League > Competition Info	split rounds, groups of the Asian cup	UI-P15	-	UI-9	in its stage
-Common_CmnStorageWarningDialogOP	missing	both	now	before saving, with too little space	the original's warning; ours reports a failed save	UI-A12	-	UI-8	files only
+Common_CmnStorageWarningDialogOP	excluded	-	-	before saving, with too little space	the check that would lead here always answers that there is room in this version (read)	-	-	-	-
 Common_CmnTeamDataSaveIdle	missing	both	now	Master League > System > Save Team Data	file with the own team for Local Match	UI-P11	with Local Match	UI-10	files only
 Common_CmnTeamInfoGameplan	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnTeamInfoMemberList	full	nothing	done	Master League		-	-	-	in its stage
@@ -172,7 +172,7 @@ Edit_Coach_EditCoachTmSelect	missing	both	now	Edit > Stadiums, Managers, Nationa
 Edit_Coach_EditCoachUnregisteredSelect	missing	both	now	Edit > Stadiums, Managers, National Team Selection, Transfer, Competition Structure	names, transfers, squads, which clubs play where	UI-A7	-	UI-12	files only
 Edit_DataManagement_EditDataManagementImmunityDialog	missing	both	now	Edit > Import/Export	teams, competitions and pictures as files; the format of other people's files must be read	UI-A9	kit pictures seen: graphics	UI-12	files only
 Edit_DataManagement_EditExternalDataMain	missing	both	now	Edit > Import/Export	teams, competitions and pictures as files; the format of other people's files must be read	UI-A9	kit pictures seen: graphics	UI-12	seen
-Edit_DataManagement_EditLiveUpdatePermit	excluded	-	-	Settings > Apply Latest Live Update	data of Konami's server; offline a message (UI-A15)	UI-A15	-	-	-
+Edit_DataManagement_EditLiveUpdatePermit	excluded	-	-	Settings > Apply Latest Live Update	data of Konami's server; offline a message	-	-	-	-
 Edit_EditDataCreateDialog	missing	both	now	Settings > Edit	edit data of our own beside the game's, kept and given to every mode	UI-A7	-	UI-12	seen
 Edit_EditMenu	missing	both	now	Settings > Edit	edit data of our own beside the game's, kept and given to every mode	UI-A7	-	UI-12	seen
 Edit_EditStadiumSelect	missing	both	now	Edit > Stadiums, Managers, National Team Selection, Transfer, Competition Structure	names, transfers, squads, which clubs play where	UI-A7	-	UI-12	files only
@@ -376,12 +376,12 @@ Exhibition_ExhibiPDKeyConfigTypeSelect	match	both	now-page	side choice > Edit Pe
 Exhibition_ExhibiPDSettingsMenu	match	both	now-page	side choice > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-10, then UI-14	files only
 Exhibition_ExhibiSideSetting	missing	both	now	Kick Off > Local Match, Local Match (UEFA EURO 2020)	choice of sides and teams, random team; the match itself is the stand-in (PH-1)	UI-A1	match: PH-1	UI-10	seen
 Exhibition_ExhibiTeamSel	missing	both	now	Kick Off > Local Match, Local Match (UEFA EURO 2020)	choice of sides and teams, random team; the match itself is the stand-in (PH-1)	UI-A1	match: PH-1	UI-10	seen
-FirstFlow_MenuAfterTeamSelect	missing	both	now	first start > favourite club	choice of a club, which also sets the theme	UI-A12	-	UI-8	files only
-FirstFlow_MenuBrightnessSetting	graphics	both	later	first start > brightness	test pictures and the value the picture uses	UI-A10	graphics	UI-15	files only
-FirstFlow_MenuHdrBrightnessSetting	graphics	both	later	first start > brightness	test pictures and the value the picture uses	UI-A10	graphics	UI-15	files only
-FirstFlow_MenuLanguage	missing	presentation	now	first start > language	the question at the first start; the choice itself exists	UI-P14	-	UI-8	files only
-FirstFlow_PlayerData_MenuKeyConfig	match	both	now-page	first start > keys of the match	same pages as Personal Preset	UI-A10	C to E (keys act in a match)	UI-8	files only
-FirstFlow_PlayerData_MenuKeyConfigTypeSelect	match	both	now-page	first start > keys of the match	same pages as Personal Preset	UI-A10	C to E (keys act in a match)	UI-8	files only
+FirstFlow_MenuAfterTeamSelect	full	nothing	done	first start > end of the questions		-	-	-	seen
+FirstFlow_MenuBrightnessSetting	graphics	function	later	first start > brightness	the page is built and its values are stored; the two test pictures go through a shader of their own, and the value that the picture of a match uses belongs to the graphics	UI-A10, UI-A18	graphics	UI-15	seen
+FirstFlow_MenuHdrBrightnessSetting	graphics	both	later	first start > brightness	test pictures and the value the picture uses	UI-A10, UI-A18	graphics	UI-15	files only
+FirstFlow_MenuLanguage	full	nothing	done	first start > language		UI-P14	-	-	seen
+FirstFlow_PlayerData_MenuKeyConfig	match	function	later	first start > keys of the match	the page is built and its values are stored; the effect needs the match	UI-A10	C to E (keys act in a match)	UI-14	seen
+FirstFlow_PlayerData_MenuKeyConfigTypeSelect	match	function	later	first start > keys of the match	the page is built and its values are stored; the effect needs the match	UI-A10	C to E (keys act in a match)	UI-14	seen
 Intro_DataPackApply_MenuBackupErrorMessage	missing	function	now	start of the game > after a new data pack	questions whether edited data are kept when a data pack is newer; needs our own edit data	UI-A7	UI-12	UI-12	files only
 Intro_DataPackApply_MenuBackupLoadSelect	missing	function	now	start of the game > after a new data pack	questions whether edited data are kept when a data pack is newer; needs our own edit data	UI-A7	UI-12	UI-12	files only
 Intro_DataPackApply_MenuEditBackupMessage	missing	function	now	start of the game > after a new data pack	questions whether edited data are kept when a data pack is newer; needs our own edit data	UI-A7	UI-12	UI-12	files only
@@ -389,8 +389,8 @@ Intro_DataPackApply_MenuSettingToEdit	missing	function	now	start of the game > a
 Intro_IntroLoginFlow	excluded	-	-	start of the game	sign-in to Konami's server	-	-	-	-
 Intro_IntroTrialLoginFlow	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 Intro_MenuObtAnnounce	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
-Intro_MenuPreTitle	missing	presentation	now	start of the game > title	company signs and title page; the film and the music before it belong to graphics and sound	UI-A12	film: graphics, AU	UI-8	files only
-Intro_MenuTitle	missing	presentation	now	start of the game > title	company signs and title page; the film and the music before it belong to graphics and sound	UI-A12	film: graphics, AU	UI-8	files only
+Intro_MenuPreTitle	partly	both	later	start of the game > title	the sign of the company is built; the film and its sound are missing	UI-A12	film: graphics, AU	UI-15	seen
+Intro_MenuTitle	partly	both	later	start of the game > title	the page is built; the rule that chooses its club is not known, the loading circle before it and the sound are missing	UI-A12	graphics, AU	UI-15	seen
 League_LeagueExitDialog	missing	both	now	Kick Off > League > New, Load, its main menu	one league without a career: choice, groups, rules, season, its end	UI-A4	match: PH-1	UI-11	seen
 League_LeagueGeneralSettings	missing	both	now	Kick Off > League > New, Load, its main menu	one league without a career: choice, groups, rules, season, its end	UI-A4	match: PH-1	UI-11	seen
 League_LeagueGeneralSettingsMain	missing	both	now	Kick Off > League > New, Load, its main menu	one league without a career: choice, groups, rules, season, its end	UI-A4	match: PH-1	UI-11	files only
@@ -537,7 +537,7 @@ MatchMenuSub_MatchMenuSubSysyemMenu	missing	both	now	match menu > Stadium, Gener
 MatchMenuSub_MatchMenuSubUniformSelect	graphics	both	now-page	match menu > Uniform	choice and rule of colours possible; the picture is a 3D figure	UI-A1	graphics	UI-10, then UI-15	seen
 MatchMenuSub_MatchMenuSubUserList	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 Match_MatchAddFriend	excluded	-	-	during and after online matches	friends, cards and ratings of online users	-	-	-	-
-Match_MatchBrightnessSetting	graphics	both	later	match > pause > System Settings	as in System Settings	UI-A10	graphics, AU	UI-15	files only
+Match_MatchBrightnessSetting	graphics	both	later	match > pause > System Settings	as in System Settings	UI-A10, UI-A18	graphics, AU	UI-15	files only
 Match_MatchCamera	match	both	later	match > pause, half time, result	pause, plan, change of players, statistics, replay, penalties, result	UI-A13	D, E	UI-14	files only
 Match_MatchCommandList	match	both	later	match > pause, half time, result	pause, plan, change of players, statistics, replay, penalties, result	UI-A13	D, E	UI-14	files only
 Match_MatchControllerVibration	match	both	later	match > pause, half time, result	pause, plan, change of players, statistics, replay, penalties, result	UI-A13	D, E	UI-14	files only
@@ -547,7 +547,7 @@ Match_MatchDiscontinueRequestNotice	excluded	-	-	during and after online matches
 Match_MatchGamersCard	excluded	-	-	during and after online matches	friends, cards and ratings of online users	-	-	-	-
 Match_MatchHalfPlan	match	both	later	match > pause, half time, result	pause, plan, change of players, statistics, replay, penalties, result	UI-A13	D, E	UI-14	files only
 Match_MatchHalfTime	match	both	later	match > pause, half time, result	pause, plan, change of players, statistics, replay, penalties, result	UI-A13	D, E	UI-14	files only
-Match_MatchHdrBrightnessSetting	graphics	both	later	match > pause > System Settings	as in System Settings	UI-A10	graphics, AU	UI-15	files only
+Match_MatchHdrBrightnessSetting	graphics	both	later	match > pause > System Settings	as in System Settings	UI-A10, UI-A18	graphics, AU	UI-15	files only
 Match_MatchKeyConfig	match	both	later	match > pause, half time, result	pause, plan, change of players, statistics, replay, penalties, result	UI-A13	D, E	UI-14	files only
 Match_MatchKeyConfigTypeSelect	match	both	later	match > pause, half time, result	pause, plan, change of players, statistics, replay, penalties, result	UI-A13	D, E	UI-14	files only
 Match_MatchPDKeyConfig	match	both	later	match > pause, half time, result	pause, plan, change of players, statistics, replay, penalties, result	UI-A13	D, E	UI-14	files only
@@ -592,40 +592,40 @@ Match_TrainingAwayDataLoad	match	both	later	Kick Off > Training > Skills Trainin
 Match_TrainingHomeDataDialog	match	both	later	Kick Off > Training > Skills Training, Free Training	tasks, menu and pause of the training	UI-A14	D, E	UI-14	files only
 Match_TrainingHomeDataLoad	match	both	later	Kick Off > Training > Skills Training, Free Training	tasks, menu and pause of the training	UI-A14	D, E	UI-14	files only
 Match_TrainingPlayerSelect	match	both	later	Kick Off > Training > Skills Training, Free Training	tasks, menu and pause of the training	UI-A14	D, E	UI-14	files only
-Option_OpCredit	missing	presentation	now	Options > Credits	rolling text	UI-A11	-	UI-8	seen
+Option_OpCredit	full	nothing	done	Options > Credits		-	-	-	seen
 Option_OpDelDataCategorySel	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 Option_OpDelDataSel	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 Option_OpDelLiveData	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
-Option_OpResultCOM	match	both	now-page	Options > VS COM Record	page possible; its figures come from played matches	UI-A11	E	UI-8, then UI-14	seen
-Option_OpSoundTrack	graphics	both	now-page	Options > Soundtrack	list and ticks possible; playing needs sound	UI-A11, UI-P9	AU	UI-15	seen
-Option_OpVersionInformation	missing	presentation	now	Options > Data Version	versions of the installed data	UI-A11	-	UI-8	files only
-Option_PersonalData_OpPDKeyConfig	match	both	now-page	System Settings > controls; Options > Personal Preset Settings	32 users with keys, aids and camera: pages and storing possible; the effect needs the match	UI-A10, UI-P6	C to E	UI-8, then UI-14	files only
-Option_PersonalData_OpPDKeyConfigTypeSelect	match	both	now-page	System Settings > controls; Options > Personal Preset Settings	32 users with keys, aids and camera: pages and storing possible; the effect needs the match	UI-A10, UI-P6	C to E	UI-8, then UI-14	files only
+Option_OpResultCOM	match	function	later	Options > VS COM Record	the page is built; its figures come from played matches	UI-A11	E	UI-14	seen
+Option_OpSoundTrack	graphics	function	later	Options > Soundtrack	the page is built and its ticks are stored; playing needs sound	UI-A11, UI-P9	AU	UI-15	seen
+Option_OpVersionInformation	full	nothing	done	Options > Data Version		-	-	-	seen
+Option_PersonalData_OpPDKeyConfig	match	function	later	System Settings > controls; Options > Personal Preset Settings	the page is built and its values are stored; the effect needs the match	UI-A10, UI-P6	C to E	UI-14	seen
+Option_PersonalData_OpPDKeyConfigTypeSelect	match	function	later	System Settings > controls; Options > Personal Preset Settings	the page is built and its values are stored; the effect needs the match	UI-A10, UI-P6	C to E	UI-14	seen
 Option_PersonalData_OpPDName	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
-Option_PersonalData_OpPDSel	match	both	now-page	System Settings > controls; Options > Personal Preset Settings	32 users with keys, aids and camera: pages and storing possible; the effect needs the match	UI-A10, UI-P6	C to E	UI-8, then UI-14	seen
-Option_PersonalData_OpPDSettingsMenu	match	both	now-page	System Settings > controls; Options > Personal Preset Settings	32 users with keys, aids and camera: pages and storing possible; the effect needs the match	UI-A10, UI-P6	C to E	UI-8, then UI-14	files only
+Option_PersonalData_OpPDSel	match	function	later	System Settings > controls; Options > Personal Preset Settings	the page is built and its values are stored; the effect needs the match	UI-A10, UI-P6	C to E	UI-14	seen
+Option_PersonalData_OpPDSettingsMenu	match	function	later	System Settings > controls; Options > Personal Preset Settings	the page is built and its values are stored; the effect needs the match	UI-A10, UI-P6	C to E	UI-14	seen
 Option_SysSettings_Lang_MenuCommentary	graphics	both	later	System Settings > commentary language (row only with several commentary languages installed)	choice of the commentary	UI-P9, UI-P14	AU	UI-15	files only
 Option_SysSettings_Lang_MenuInGameText	full	nothing	done	Master League		-	-	-	in its stage
 Option_SysSettings_Lang_MenuLanguage	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 Option_SysSettings_Lang_MenuSoundDirect	graphics	both	later	System Settings > commentary language (row only with several commentary languages installed)	choice of the commentary	UI-P9, UI-P14	AU	UI-15	files only
 Option_SysSettings_Lang_MenuTextDirect	excluded	-	-	System Settings > In-Game Text	second form of the page we have; not shown on our installation, which opens the other one	UI-P14	-	-	-
-Option_SysSettings_Menu	partly	both	now	Settings > System Settings	nine of its ten rows	UI-A10	-	UI-8	seen
-Option_SysSettings_MenuBgSet	missing	both	now	System Settings > Theme Settings	choice of a club theme for the main menu: picture and colours	UI-A10	-	UI-8	files only
-Option_SysSettings_MenuBrightness	graphics	both	now-page	System Settings > Brightness, Video	rows and stored values can be shown; what they change is the renderer	UI-A10	graphics	UI-15	seen
-Option_SysSettings_MenuCamera	match	both	now-page	System Settings > Advanced Camera	page and stored value possible; the camera needs the match and its picture	UI-A10	E, graphics	UI-8, then UI-14	seen
-Option_SysSettings_MenuCameraEach	match	both	now-page	System Settings > Advanced Camera	page and stored value possible; the camera needs the match and its picture	UI-A10	E, graphics	UI-8, then UI-14	files only
-Option_SysSettings_MenuControllerVibration	match	both	now-page	System Settings > Match Screen, Game Speed, PES 2021 Official Competition, Controller Vibration	page and stored value possible; the effect needs the match	UI-A10	E	UI-8, then UI-14	seen
-Option_SysSettings_MenuGameSpeed	match	both	now-page	System Settings > Match Screen, Game Speed, PES 2021 Official Competition, Controller Vibration	page and stored value possible; the effect needs the match	UI-A10	E	UI-8, then UI-14	seen
-Option_SysSettings_MenuHdrBrightness	graphics	both	now-page	System Settings > Brightness, Video	rows and stored values can be shown; what they change is the renderer	UI-A10	graphics	UI-15	files only
-Option_SysSettings_MenuMatchScreen	match	both	now-page	System Settings > Match Screen, Game Speed, PES 2021 Official Competition, Controller Vibration	page and stored value possible; the effect needs the match	UI-A10	E	UI-8, then UI-14	seen
-Option_SysSettings_MenuReplaySkip	match	both	now-page	System Settings > Match Screen, Game Speed, PES 2021 Official Competition, Controller Vibration	page and stored value possible; the effect needs the match	UI-A10	E	UI-8, then UI-14	seen
-Option_SysSettings_MenuSound	graphics	both	now-page	System Settings > Audio	seven volumes: rows and stored values can be shown, there is no sound	UI-A10, UI-P9	AU	UI-15	seen
-Option_SysSettings_MenuSteamSetting	graphics	both	now-page	System Settings > Brightness, Video	rows and stored values can be shown; what they change is the renderer	UI-A10	graphics	UI-15	seen
-Option_SysSettings_MenuThemeSetting	missing	both	now	System Settings > Theme Settings	choice of a club theme for the main menu: picture and colours	UI-A10	-	UI-8	seen
-Option_SysSettings_PersonalData_MenuPDKeyConfig	match	both	now-page	System Settings > controls; Options > Personal Preset Settings	32 users with keys, aids and camera: pages and storing possible; the effect needs the match	UI-A10, UI-P6	C to E	UI-8, then UI-14	files only
-Option_SysSettings_PersonalData_MenuPDKeyConfigTypeSelect	match	both	now-page	System Settings > controls; Options > Personal Preset Settings	32 users with keys, aids and camera: pages and storing possible; the effect needs the match	UI-A10, UI-P6	C to E	UI-8, then UI-14	files only
-Option_SysSettings_PersonalData_MenuPDSettings	match	both	now-page	System Settings > controls; Options > Personal Preset Settings	32 users with keys, aids and camera: pages and storing possible; the effect needs the match	UI-A10, UI-P6	C to E	UI-8, then UI-14	files only
-Option_SysSettings_PersonalData_MenuSelectUser	match	both	now-page	System Settings > controls; Options > Personal Preset Settings	32 users with keys, aids and camera: pages and storing possible; the effect needs the match	UI-A10, UI-P6	C to E	UI-8, then UI-14	files only
+Option_SysSettings_Menu	full	nothing	done	Settings > System Settings		-	-	-	seen
+Option_SysSettings_MenuBgSet	full	nothing	done	main menu > System Settings (a step without a picture)		-	-	-	seen
+Option_SysSettings_MenuBrightness	graphics	function	later	System Settings > Brightness, Video	the page is built and its values are stored; the two test pictures go through a shader of their own, and the value that the picture of a match uses belongs to the graphics	UI-A10, UI-A18	graphics	UI-15	seen
+Option_SysSettings_MenuCamera	match	function	later	System Settings > Advanced Camera	the pages are built and their values are stored; the camera and its preview need the match and its picture	UI-A10	E, graphics	UI-14	seen
+Option_SysSettings_MenuCameraEach	match	function	later	System Settings > Advanced Camera	the pages are built and their values are stored; the camera and its preview need the match and its picture	UI-A10	E, graphics	UI-14	seen
+Option_SysSettings_MenuControllerVibration	match	function	later	System Settings > Match Screen, Game Speed, PES 2021 Official Competition, Controller Vibration	the page is built and its value is stored; the effect needs the match	UI-A10	E	UI-14	seen
+Option_SysSettings_MenuGameSpeed	match	function	later	System Settings > Match Screen, Game Speed, PES 2021 Official Competition, Controller Vibration	the page is built and its value is stored; the effect needs the match	UI-A10	E	UI-14	seen
+Option_SysSettings_MenuHdrBrightness	graphics	both	now-page	System Settings > Brightness, Video	rows and stored values can be shown; what they change is the renderer	UI-A10, UI-A18	graphics	UI-15	files only
+Option_SysSettings_MenuMatchScreen	match	function	later	System Settings > Match Screen, Game Speed, PES 2021 Official Competition, Controller Vibration	the page is built and its value is stored; the effect needs the match	UI-A10	E	UI-14	seen
+Option_SysSettings_MenuReplaySkip	match	function	later	System Settings > Match Screen, Game Speed, PES 2021 Official Competition, Controller Vibration	the page is built and its value is stored; the effect needs the match	UI-A10	E	UI-14	seen
+Option_SysSettings_MenuSound	graphics	function	later	System Settings > Audio	the page is built and its values are stored; there is no sound	UI-A10, UI-P9	AU	UI-15	seen
+Option_SysSettings_MenuSteamSetting	graphics	function	later	System Settings > Brightness, Video	the page is built and its values are stored; what they change is the renderer	UI-A10	graphics	UI-15	seen
+Option_SysSettings_MenuThemeSetting	full	nothing	done	System Settings > Theme Settings		-	-	-	seen
+Option_SysSettings_PersonalData_MenuPDKeyConfig	match	function	later	System Settings > controls; Options > Personal Preset Settings	the page is built and its values are stored; the effect needs the match	UI-A10, UI-P6	C to E	UI-14	seen
+Option_SysSettings_PersonalData_MenuPDKeyConfigTypeSelect	match	function	later	System Settings > controls; Options > Personal Preset Settings	the page is built and its values are stored; the effect needs the match	UI-A10, UI-P6	C to E	UI-14	seen
+Option_SysSettings_PersonalData_MenuPDSettings	match	function	later	System Settings > controls; Options > Personal Preset Settings	the page is built and its values are stored; the effect needs the match	UI-A10, UI-P6	C to E	UI-14	seen
+Option_SysSettings_PersonalData_MenuSelectUser	match	function	later	System Settings > controls; Options > Personal Preset Settings	the page is built and its values are stored; the effect needs the match	UI-A10, UI-P6	C to E	UI-14	seen
 Option_SysSettings_Port_MenuConnected	excluded	-	-	System Settings > Port Settings (row not on the PC)	network ports of online play	-	-	-	-
 Option_SysSettings_Port_MenuDisconnect	excluded	-	-	System Settings > Port Settings (row not on the PC)	network ports of online play	-	-	-	-
 Option_SysSettings_Port_MenuPort	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
@@ -647,15 +647,15 @@ RandomSelection_RsTradePlayerSelectNext	missing	both	now	Kick Off > Random Selec
 RandomSelection_RsTradeResult	missing	both	now	Kick Off > Random Selection Match	categories, draw, trade rounds; the rule of the draw is not read	UI-A2	match: PH-1	UI-10	seen
 RandomSelection_RsTradeSetting	missing	both	now	Kick Off > Random Selection Match	categories, draw, trade rounds; the rule of the draw is not read	UI-A2	match: PH-1	UI-10	seen
 StrmInstall_StrmInstallTeamSel	excluded	-	-	(no way on this version)	choice of a team while a console still installs the game	-	-	-	-
-TopMenu_TopMenuEulaList	excluded	-	-	main menu: Featured Players, Online Settings, Legal and Privacy	lists and contracts that Konami's server sends; offline the entries cannot be chosen or answer with a message (UI-A15)	UI-A15	-	-	-
-TopMenu_TopMenuFeaturedPlayerList	excluded	-	-	main menu: Featured Players, Online Settings, Legal and Privacy	lists and contracts that Konami's server sends; offline the entries cannot be chosen or answer with a message (UI-A15)	UI-A15	-	-	-
-TopMenu_TopMenuIconicMomentPlayerList	excluded	-	-	main menu: Featured Players, Online Settings, Legal and Privacy	lists and contracts that Konami's server sends; offline the entries cannot be chosen or answer with a message (UI-A15)	UI-A15	-	-	-
-TopMenu_TopMenuLegendPlayerList	excluded	-	-	main menu: Featured Players, Online Settings, Legal and Privacy	lists and contracts that Konami's server sends; offline the entries cannot be chosen or answer with a message (UI-A15)	UI-A15	-	-	-
+TopMenu_TopMenuEulaList	excluded	-	-	main menu: Featured Players, Online Settings, Legal and Privacy	lists and contracts that Konami's server sends; offline the entries cannot be chosen or answer with a message	-	-	-	-
+TopMenu_TopMenuFeaturedPlayerList	excluded	-	-	main menu: Featured Players, Online Settings, Legal and Privacy	lists and contracts that Konami's server sends; offline the entries cannot be chosen or answer with a message	-	-	-	-
+TopMenu_TopMenuIconicMomentPlayerList	excluded	-	-	main menu: Featured Players, Online Settings, Legal and Privacy	lists and contracts that Konami's server sends; offline the entries cannot be chosen or answer with a message	-	-	-	-
+TopMenu_TopMenuLegendPlayerList	excluded	-	-	main menu: Featured Players, Online Settings, Legal and Privacy	lists and contracts that Konami's server sends; offline the entries cannot be chosen or answer with a message	-	-	-	-
 TopMenu_TopMenuModeInit	partly	both	now	main menu	the entries of the modes of this table; "Featured Players"	PH-6	the stages below	UI-8 to UI-13	in its stage
 TopMenu_TopMenuNew	partly	both	now	main menu	the entries of the modes of this table; "Featured Players"	PH-6	the stages below	UI-8 to UI-13	in its stage
 TopMenu_TopMenuNotificationMovie	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
-TopMenu_TopMenuOnlineSettingSub	excluded	-	-	main menu: Featured Players, Online Settings, Legal and Privacy	lists and contracts that Konami's server sends; offline the entries cannot be chosen or answer with a message (UI-A15)	UI-A15	-	-	-
-TopMenu_TopMenuOptionSub	partly	both	now	Settings > Options	six of its seven rows	UI-A11	-	UI-8	seen
+TopMenu_TopMenuOnlineSettingSub	excluded	-	-	main menu: Featured Players, Online Settings, Legal and Privacy	lists and contracts that Konami's server sends; offline the entries cannot be chosen or answer with a message	-	-	-	-
+TopMenu_TopMenuOptionSub	full	nothing	done	Settings > Options		-	-	-	seen
 Tutorial_TutorialClear	match	both	later	Kick Off > Training > Skills Training, Free Training	tasks, menu and pause of the training	UI-A14	D, E	UI-14	files only
 Tutorial_TutorialDemo1	match	both	later	Kick Off > Training > Skills Training, Free Training	tasks, menu and pause of the training	UI-A14	D, E	UI-14	files only
 Tutorial_TutorialDemoNext	match	both	later	Kick Off > Training > Skills Training, Free Training	tasks, menu and pause of the training	UI-A14	D, E	UI-14	files only

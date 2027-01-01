@@ -11,6 +11,65 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
+## UI-8: start of the game, settings and options (done by the user 1 January 2027; all eight tasks completed, one observation)
+
+- **Milestone:** UI-8 (`docs/ui8-plan.md`). About 20 minutes; task 1 first, the others in any order.
+- **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-8/play.sh`. Its own folder `saves` is empty: the program starts as on the first day. Settings are kept in the text file `saves/profile`. Deleting that file brings the first start back. Your careers of the other test folders and the game's own folder are not touched.
+- **What it is:** the program begins like the original, and every row of "System Settings" and "Options" opens its page, takes a value and keeps it. Up, down, left, right: arrow keys; take: Enter; back: Escape; buttons of a controller as before.
+
+| # | Task | Expected |
+|---|---|---|
+| 1 | Start. Wait for the sign and the title, press any key. Answer the questions: language, kind of commands (go back once from there), the list of commands, brightness, the notices | the original's pages in the original's order; no question about a favourite club (the original has none); then the main menu with "Welcome!" |
+| 2 | "Settings", "System Settings", "Theme Settings": choose a club, go back to the main menu | the main menu in the club's colours and with its player; all other pages as before |
+| 3 | "Advanced Camera Settings", open one of its rows and go through the types | eleven types in a ring; the three bars show values but cannot be reached, as in the original |
+| 4 | Change something in "Match Screen", "Audio", "Game Speed", "Brightness", "Video" and "Controller Vibration" | the values move; in "Video", any change turns the first row to "Custom" |
+| 5 | "Options", "Personal Preset": open a user, change the name and some rows, change a command, choose another user as the main one | a command already in use changes places with the new one; a message names the main user |
+| 6 | "Soundtrack": take some ticks away, then "Reset"; "VS COM Record"; "Credits", hold "take" for a while; "Data Version"; "Save System Data" | the record is empty; the credits roll faster while held |
+| 7 | Choose "myClub" or an entry of eFootball | the original's message that the service is not available |
+| 8 | Quit, start again, look at what you changed | no questions this time; all values are kept |
+
+- **Known limits, please ignore:** the film between sign and title is missing, and so is all sound; most values have no effect yet, because they belong to the match, the picture of the match or the sound; no match picture behind the camera page; the brightness page lacks the effect on its two test pictures; the club on the title page is chosen by chance.
+- **Please note:** pages that look or behave other than you know them from the original, with a screenshot.
+- **Verdict (user, 1 January 2027): all eight tasks completed successfully.** One observation:
+
+| Task | Finding | Class | What follows |
+|---|---|---|---|
+| 1 and 4 | the bars for brightness and contrast, in the first start and in "System Settings", do not visibly change the preview picture | known limit of the stage, not finished | register row UI-A18: the effect on the preview and the effect on what is drawn, both with UI-15. The bars exist and keep their values; **the function is not counted as implemented** |
+
+- **Approval (user, the same day):** merge into master, push, dashboard, closing within the stage's defined scope.
+
+## UI-7: mods (done by the user 1 January 2027; all seven tasks passed)
+
+- **Milestone:** UI-7 (`docs/ui7-plan.md`). About 15 minutes; tasks 1 to 4 in this order.
+- **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-7/play.sh`. Its own folder `saves` holds in place 1 a new career with Anderlecht, begun without mods. The mods lie in `~/Documents/pes2021/private-reference/playtest/ui-7/saves/mods`; which of them are on stands in the text file `mods.txt` there. A line with `#` in front is off. Change the file with TextEdit, save it, start the program again. Your other careers and the game's own folder are not touched.
+- **What it is:** files made by the community are used in place of the game's, without changing the installation. Six folders are prepared: "football life" (database, texts, button symbols of Football Life 2027), "original words" (the game's own English texts once more, to see the order), "regen faces", "handball", "damaged example" (the main menu's layout cut off in the middle) and "needs another" (asks for a mod that is not there).
+
+| # | Task | Expected |
+|---|---|---|
+| 1 | Start with everything off; look at the main menu, load place 1, look at the squad list, quit | all as in UI-6 |
+| 2 | Switch "football life" on. Main menu; then "Master League", "New", choose a league and look at the clubs | the first entry is called "Football Life 2027"; other squads, clubs with full names, other button symbols at the foot |
+| 3 | Begin a career there, go on a few days, save it in place 2, quit. Open `mods-report.txt` in the mods folder | the career runs with those players; the report names what is on, off and replaced |
+| 4 | Switch "original words" on as well (its line stands above "football life") | the squads stay those of Football Life, the words are the game's own again. The report names `eng/string/all.str` and who wins |
+| 5 | Switch "football life" off and load place 2 | the career opens; men who are not in the game's own database are called "player" and a number |
+| 6 | Switch only "damaged example" and "needs another" on | the menu stands as always; the terminal and the report say which file is damaged, and that the second one is off and why |
+| 7 | If you have mods of your own for the sider program: put one folder in, add its name to `mods.txt` | layouts, pictures and texts of pages that exist here are used; its modules are named as not run |
+
+- **Known limits, please ignore:** no page for choosing mods (the original has none); modules (`.lua`, `.dll`) are not run, so the handball mod changes nothing you can see, and the faces of "regen faces" belong to players that only its module would create; kits, stadiums, models and sounds are counted but nothing shows them yet; the match view uses the game's own files only; "Football Life 2027" has English texts only.
+- **Please note:** anything that looks wrong with a mod on, with the report and a screenshot.
+- **Verdict (user, 1 January 2027): all seven tasks passed without unexpected behaviour.**
+
+| # | Result | What was tried |
+|---|---|---|
+| 1 | passed | start of the unmodified game |
+| 2 | passed | replaced database and files of Football Life |
+| 3 | passed | a career begun, continued and saved with the mod |
+| 4 | passed | order of mods and two mods with the same file |
+| 5 | passed | a career with the mod loaded after Football Life was switched off |
+| 6 | passed | the damaged file gave way to the game's own; the mod with a missing requirement was left out |
+| 7 | passed | a mod of the user's own for Sider: **"Winning Eleven & Japan Menu Mod" by Eduardo Lleite**. It worked perfectly and without any change to its files |
+
+- **Approval (user, the same day):** merge into master, push, dashboard, closing. The obligations for Lua modules, libraries, graphics and sound of mods stay registered (UI-M1 to UI-M5).
+
 ## UI-6: a whole career by buttons, languages, movements (done by the user 1 January 2027; all eleven tasks passed)
 
 - **Milestone:** UI-6 (`docs/ui6-plan.md`), the last stage of the interface's roadmap. About 30 minutes; tasks 1 to 3 in this order, the others in any order.

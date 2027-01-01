@@ -17,7 +17,7 @@ struct Error : std::runtime_error {
   using std::runtime_error::runtime_error;
 };
 
-// 16-byte wrapper (bytes 3..7 "WESYS", byte 1 = 0x10) + zlib stream. Bytes 0 and 2 are flags and are ignored.
+// 16-byte wrapper (bytes 3..7 "WESYS") + zlib stream. Bytes 0 to 2 are flags and are ignored: FF 10 01 in the game, also 00 01 01 in files of mods.
 std::vector<uint8_t> unwrap(const uint8_t* data, size_t size);
 
 struct ContainerEntry {
@@ -33,8 +33,8 @@ std::vector<uint8_t> lzss_decode(const uint8_t* src, size_t n);
 
 // BC1 (8-byte blocks) and BC3 (16-byte blocks: BC4-style alpha, then colour) to RGBA8. The
 // files hold the usual blocks with the bytes of every 16-bit word exchanged (BC3: equal to the original's textures on
-// the graphics card; BC1 by analogy, in no capture so far). BC1 three-colour index 3 is opaque
-// black (as in the prototype; not verified against the game). Throws if data is short.
+// the graphics card; BC1 by analogy). Index 3 of a BC1 block with three colours is transparent,
+// as on a graphics card: the credits lie on a picture of nothing else, and the original shows the page's background through it. Throws if data is short.
 std::vector<uint8_t> bc1_to_rgba(const uint8_t* data, size_t size, uint32_t w, uint32_t h);
 std::vector<uint8_t> bc3_to_rgba(const uint8_t* data, size_t size, uint32_t w, uint32_t h);
 void exchange_bytes(std::vector<uint8_t>& words);   // of every 16-bit word: from the files' order to the usual one, and back
@@ -65,6 +65,7 @@ struct Movie {
   uint32_t magic = 0, width = 0, height = 0;   // header words 0x00, 0x10, 0x14 (width/height probable)
   uint32_t tag_begin = 0, tag_end = 0;         // header +0x24 (A) and +0x30 (B), movie-relative
   uint32_t blob_size = 0;                      // header +0x34
+  bool scripts_small_first = false;            // the numbers of its scripts have the smallest byte first (byte_order.h)
   std::vector<Tag> tags;                       // top-level tags, [A + u32(A+0x14), B)
 };
 

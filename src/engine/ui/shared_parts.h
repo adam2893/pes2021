@@ -14,7 +14,7 @@ constexpr float kUnavailable = 0.4f;   // the strength of a choice that cannot b
 
 // Which button a hint at the foot of the screen shows, and what it does.
 struct ButtonHint { uint32_t button_text; std::string label; uint32_t second_button = 0; };   // the second one beside the first, where two do it
-constexpr uint32_t kHelpButton = 0x670003, kConfirmButton = 0x670012, kReturnButton = 0x670013, kXButton = 0x670008, kYButton = 0x670005, kLeftTrigger = 0x67000B, kRightTrigger = 0x67000C, kRightStick = 0x670032, kRightStickPressed = 0x670053, kCrossUp = 0x67009B, kCrossDown = 0x67009C;   // the original shows them in this order
+constexpr uint32_t kHelpButton = 0x670003, kMenuButton = 0x670004, kConfirmButton = 0x670012, kReturnButton = 0x670013, kXButton = 0x670008, kYButton = 0x670005, kLeftTrigger = 0x67000B, kRightTrigger = 0x67000C, kRightStick = 0x670032, kRightStickPressed = 0x670053, kCrossUp = 0x67009B, kCrossDown = 0x67009C;   // the original shows them in this order
 
 // A text with the letters of the picture font in place of its codes for buttons; indents and colours stay for layout_text. Throws std::runtime_error for a code that is not known.
 std::string pad_text(std::string_view text);
@@ -97,7 +97,7 @@ DrawList draw_covered(Scene page, uint32_t now, SceneReport* report = nullptr);
 
 // The dark sheet that the original lays over a screen below an open list or question, and how strong it is `age` pictures after it began to come or to
 // go (the movie cmnBlind).
-Draw veil();
+Draw veil(uint8_t strength = 102);
 constexpr uint32_t kVeilFade = 10;   // pictures until it is there or gone
 Place veil_place(Library& lib, bool comes, uint32_t age);
 

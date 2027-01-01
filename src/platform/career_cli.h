@@ -8,6 +8,7 @@ namespace pes::platform {
 struct CareerProgram {
   std::string data_dir;            // the game's Data folder
   std::string saves_dir;           // where the slots lie
+  std::string mods_dir;            // the user's mods (vfs/mods.h); empty or not there: none
   std::string script;              // commands from this file instead of the terminal; empty: the terminal
   std::string language = "eng";    // folder of the game's texts
   bool editing = true;             // arrow keys, history and Tab when typed in a terminal (line_input.h); a script never uses them

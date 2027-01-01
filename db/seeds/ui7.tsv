@@ -1,0 +1,8 @@
+0x1414a1da0	Data_Archives_BindLanguage	probable	no	language variants of an archive's name, then the binding (stage UI-7)
+0x1414a2920	Data_Archives_BindFirst	probable	no	dt00, dt00_4k only when 0x1414A97C0 says so, dt81_000 (stage UI-7)
+0x1414a2970	Data_Archives_BindRest	probable	no	dt10 to dt20, dt30 to dt44, dt70, dt90 in a fixed order; dt11_4k and dt20_4k only on a large display (stage UI-7)
+0x1414a2b20	Data_Archives_BindDownloads	probable	no	reads DpFileList.bin (at most 64 rows of 48 bytes), binds the archives that are there in the order of the rows, priority 4 (stage UI-7)
+0x1414a30d0	Data_Archives_Bind	probable	no	binds one archive of the table with priority 2, dt90 with 0 (stage UI-7)
+0x1414a97c0	Data_Display_IsLarge	probable	no	the display has at least 3840 x 2160 pixels (stage UI-7)
+0x1415a3834	Data_Binder_SetPriority	probable	no	stores the priority of a binder and puts it anew into the list (stage UI-7)
+0x1415a5c94	Data_Binder_Insert	probable	no	puts a binder before the first one whose priority is not higher: among equals the last one is searched first (stage UI-7)

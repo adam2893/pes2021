@@ -1,6 +1,9 @@
 #include "ui/library.h"
 
+#include <algorithm>
 #include <cstring>
+#include <iterator>
+#include <set>
 
 #include "formats/ftex/ftex.h"
 #include "formats/dds/dds.h"
@@ -15,7 +18,25 @@ std::string dashes_to_underscores(std::string s) {   // layouts write '_' where 
   return s;
 }
 
-Image decode(const std::string& path, const std::vector<uint8_t>& raw) {
+constexpr const char* kMovements[] = {"cmnFrameAnime", "cmnFrameAnimeDialog", "cmnBlind"};   // the program itself reads these (shared_parts.cpp)
+
+std::set<std::string> names_of(const afp::Timeline& t) {
+  std::set<std::string> out;
+  for (auto at = t.names.begin(); at != t.names.end();) {
+    const auto end = std::find(at, t.names.end(), uint8_t(0));
+    if (end != at) out.emplace(at, end);
+    at = end == t.names.end() ? end : end + 1;
+  }
+  return out;
+}
+
+// Any file may lie in the game's wrapper, whose first bytes differ, or outside it; the makers of mods use that freely.
+std::vector<uint8_t> opened(const std::vector<uint8_t>& stored) {
+  return stored.size() >= 8 && std::memcmp(&stored[3], "WESYS", 5) == 0 ? afp::unwrap(stored.data(), stored.size()) : stored;
+}
+
+Image decode(const std::string& path, const std::vector<uint8_t>& stored) {
+  const std::vector<uint8_t> raw = opened(stored);
   if (path.ends_with(".png")) {
     png::Picture p = png::parse(raw);
     return {p.width, p.height, std::move(p.rgba), path, Image::Form::rgba};
@@ -33,13 +54,22 @@ Image decode(const std::string& path, const std::vector<uint8_t>& raw) {
 
 }  // namespace
 
-Library::Library(Read read, std::string language) : read_(std::move(read)), language_(std::move(language)) {}
+Library::Library(Read read, std::string language, std::optional<Mods> mods) : read_(std::move(read)), language_(std::move(language)), mods_(std::move(mods)) {}
 
-void Library::open(const std::string& path) {
-  if (packs_.count(path)) return;
-  const auto raw = read_(path);
-  const auto data = afp::unwrap(raw.data(), raw.size());
-  std::vector<std::unique_ptr<Pack>> found;
+template <class Use>
+auto Library::with_file(const std::string& path, Use use) -> decltype(use(std::vector<uint8_t>{})) {
+  if (!is_from_mod(path)) return use(read_(path));
+  try {
+    return use(read_(path));
+  } catch (const std::exception& e) {
+    mods_->tell(path + " cannot be used (" + e.what() + ")");
+    return use(mods_->game(path));
+  }
+}
+
+std::pair<Library::Packs, Library::Layouts> Library::read_package(const std::vector<uint8_t>& raw) {
+  const auto data = opened(raw);
+  std::pair<Packs, Layouts> out;
   for (const auto& e : afp::parse_container(data)) {
     if (e.size < 4 || std::memcmp(&data[e.offset], "TXP2", 4) != 0) continue;
     auto p = std::make_unique<Pack>();
@@ -54,11 +84,45 @@ void Library::open(const std::string& path) {
       l->timeline = afp::load_timeline(*p->package, m);
       l->script = afp::load_script(*p->package, m);
       l->shapes = afp::decode_shapes(*p->package, m.name);
-      layouts_.emplace(m.name, std::move(l));
+      out.second.emplace(m.name, std::move(l));
     }
-    found.push_back(std::move(p));
+    out.first.push_back(std::move(p));
   }
-  packs_.emplace(path, std::move(found));
+  return out;
+}
+
+void Library::open(const std::string& path) {
+  if (packs_.count(path)) return;
+  auto [packs, layouts] = with_file(path, read_package);
+  // A mod's package can be older than the game's or lack a part: what the pages look for by name then comes from the game's own package.
+  if (is_from_mod(path)) try {
+    auto [own, own_layouts] = read_package(mods_->game(path));
+    std::string lacks;
+    const auto add = [&](const std::string& name) { lacks += (lacks.empty() ? "" : ", ") + name; };
+    for (auto& [name, l] : own_layouts) {
+      const auto it = layouts.find(name);
+      if (it != layouts.end()) {
+        const std::set<std::string> there = names_of(it->second->timeline);
+        std::string lost;
+        for (const std::string& n : names_of(l->timeline)) if (!there.count(n)) lost += (lost.empty() ? "" : ", ") + n;
+        if (lost.empty()) continue;
+        if (std::find(std::begin(kMovements), std::end(kMovements), name) == std::end(kMovements)) {   // what has no name here is not filled or moved
+          mods_->tell(path + ": the layout " + name + " has no part or movement with the name " + lost);
+          continue;
+        }
+      }
+      add(name);
+      layouts[name] = std::move(l);
+    }
+    for (auto& p : own) {
+      for (const auto& [name, _] : p->plates)
+        if (std::none_of(packs.begin(), packs.end(), [&](const auto& m) { return m->plates.count(name) != 0; })) add(name);
+      packs.push_back(std::move(p));   // also holds the textures of the movies just taken
+    }
+    if (!lacks.empty()) mods_->tell(path + " lacks parts of the game's file, which are taken from the game: " + lacks);
+  } catch (const std::exception&) {}   // the game has no such package: nothing to compare with
+  for (auto& [name, l] : layouts) layouts_.emplace(name, std::move(l));
+  packs_.emplace(path, std::move(packs));
 }
 
 const Layout* Library::layout(const std::string& movie) {
@@ -76,7 +140,7 @@ std::shared_ptr<const Image> Library::image(Pack& p, size_t record) {
   return slot;
 }
 
-std::optional<PlateImage> Library::plate(const afp::Package& first, const std::string& name) {
+std::optional<PlateImage> Library::plate(const afp::Package& first, const std::string& name, const std::string& second) {
   const std::string key = dashes_to_underscores(name);
   const auto in = [&](Pack& p) -> std::optional<PlateImage> {
     const auto it = p.plates.find(key);
@@ -93,6 +157,9 @@ std::optional<PlateImage> Library::plate(const afp::Package& first, const std::s
     for (auto& p : packs)
       if (p->package.get() == &first)
         if (auto r = in(*p)) return r;
+  if (const auto it = packs_.find(second); it != packs_.end())
+    for (auto& p : it->second)
+      if (auto r = in(*p)) return r;
   for (auto& [path, packs] : packs_)
     for (auto& p : packs)
       if (auto r = in(*p)) return r;
@@ -107,13 +174,13 @@ const wfnt::Font* Library::font(int number) {
   if (!info) return nullptr;
   const std::string name = info->file;
   try {
-    const auto raw = read_("common/menu/font/" + (name == "psm" ? "pes" : name) + "_fnt.bin");
-    const auto data = afp::unwrap(raw.data(), raw.size());
-    for (const auto& e : afp::parse_container(data))
-      if (e.name.substr(0, e.name.find_first_of("_.")) == name) {
-        slot = std::make_unique<wfnt::Font>(std::vector<uint8_t>(data.begin() + long(e.offset), data.begin() + long(e.offset + e.size)));
-        break;
-      }
+    slot = with_file("common/menu/font/" + (name == "psm" ? "pes" : name) + "_fnt.bin", [&](const std::vector<uint8_t>& raw) -> std::unique_ptr<wfnt::Font> {
+      const auto data = opened(raw);
+      for (const auto& e : afp::parse_container(data))
+        if (e.name.substr(0, e.name.find_first_of("_.")) == name)
+          return std::make_unique<wfnt::Font>(std::vector<uint8_t>(data.begin() + long(e.offset), data.begin() + long(e.offset + e.size)));
+      return nullptr;
+    });
   } catch (const std::exception&) {}   // the language has no such font: the caller falls back
   return slot.get();
 }
@@ -137,17 +204,19 @@ std::shared_ptr<const Image> Library::glyph(int number, const wfnt::Glyph& g, in
 }
 
 std::optional<std::string_view> Library::text(uint32_t number) {
+  const std::string path = language_ + "/string/all.str";
   if (!texts_) {
     texts_.emplace();
-    const auto raw = read_(language_ + "/string/all.str");
-    texts_->add(raw.data(), raw.size());
+    const auto add = [&](const std::vector<uint8_t>& raw) { texts_->add(raw.data(), raw.size()); return true; };
+    if (is_from_mod(path)) try { add(mods_->game(path)); } catch (const std::exception&) {}   // below the mod's, which may lack some
+    with_file(path, add);
   }
   return texts_->find(number);
 }
 
 std::shared_ptr<const Image> Library::file(const std::string& path) {
   const auto [it, fresh] = files_.try_emplace(path);
-  if (fresh) try { it->second = std::make_shared<const Image>(decode(path, read_(path))); } catch (const std::exception&) {}   // the caller sees nullptr
+  if (fresh) try { it->second = with_file(path, [&](const std::vector<uint8_t>& raw) { return std::make_shared<const Image>(decode(path, raw)); }); } catch (const std::exception&) {}   // the caller sees nullptr
   return it->second;
 }
 

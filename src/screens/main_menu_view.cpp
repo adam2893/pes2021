@@ -16,15 +16,16 @@ constexpr uint32_t kScrollPictures = 41;   // length of the layout's scroll_main
 constexpr float kCannotBeTaken = 0.4f;     // strength of such a choice; measured in a capture
 const std::string kWindow = "main/window/dmm_main", kTop = kWindow + "/p_topMenu", kSub = kWindow + "/p_subMenu";
 
-ui::Library& with_packages(ui::Library& lib) {
-  for (const char* p : {"", "Bg", "Bg_0_tex"}) lib.open("common/menu/general/topModeSelectDMM" + std::string(p) + ".bin");
+ui::Library& with_packages(ui::Library& lib, int pictures) {
+  lib.open("common/menu/general/topModeSelectDMM.bin");
+  open_background(lib, pictures);
   return lib;
 }
 
 }  // namespace
 
 MainMenuView::MainMenuView(ui::Library& lib, menu::MainMenu& menu, Background background, uint32_t now, std::optional<Notice> notice)
-    : lib_(with_packages(lib)), menu_(menu), notice_(notice), background_(background), menu_scene_(lib, "topModeSelectDMM"), below_(lib, "topModeSelectDMM_belowMenu") {
+    : lib_(with_packages(lib, background.pictures)), menu_(menu), notice_(notice), background_(background), menu_scene_(lib, "topModeSelectDMM"), below_(lib, "topModeSelectDMM_belowMenu") {
   show_background(now);
   menu_scene_.part("main/window/dmmFooterSet").visible = false;
   menu_scene_.part("main/blurBg/blurRound").softens = true;
@@ -60,12 +61,7 @@ void MainMenuView::play(const std::string& part, const char* label, uint32_t now
 }
 
 void MainMenuView::show_background(uint32_t now) {
-  const std::string bg = "main/base/bg_vi/bg_vi/dmmBg_vi", c = std::to_string(background_.colours), n = std::to_string(background_.footballer), all = "main/base/bg_player/anime_player", stand = all + "/playerLayout_" + n;
-  play(bg, ("vi_0_" + c).c_str(), now);
-  play(bg + "/vi_" + c, "dmmIn", now);
-  play(all, ("playerLayout_" + n).c_str(), now);
-  play(stand, "dmmIn", now);
-  play(stand + "/bg_player_" + n + "/dmmBg_player_" + n, ("player_0_" + n).c_str(), now);
+  screens::show_background(menu_scene_, "main/base/bg_vi/bg_vi/dmmBg_vi", "main/base/bg_player/anime_player", background_, "dmmIn", now);
 }
 
 // The words beside the menu belong to the choice of the first page, also while a page behind it is open.
@@ -167,7 +163,7 @@ bool MainMenuView::move(ui::Step step, uint32_t now) {
   }
   if (!menu_.in_submenu()) {
     show_title(now);
-    background_ = {(background_.footballer + 1) % kFootballers, 1 - background_.colours};
+    background_ = {background_.pictures, (background_.footballer + 1) % background_.footballers(), 1 - background_.colours};
     show_background(now);
   }
   show_focus(now, false);

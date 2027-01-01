@@ -10,6 +10,7 @@
 #include "file_storage.h"
 #include "save_pages.h"
 #include "system_pages.h"
+#include "pc/career_names.h"
 
 namespace pes::platform {
 
@@ -17,13 +18,15 @@ using menu::MainChoice;
 
 namespace {
 constexpr uint32_t kQuitQuestion = 19661145, kNo = 0x6C0007, kYes = 0x6C0006;   // texts of the game
+// The first of the original's four notices (0x140AB00E0); it stands until a first match has been played, which the modes of "Kick Off" will bring.
+constexpr screens::MainMenuView::Notice kWelcome{0, 60948761, 13107593, 13107596};
 }
 
 class MenuApp::MainPage : public Page {
  public:
   // `settings`: below a page of the settings, so with "Settings" in focus.
   MainPage(MenuApp& app, bool settings, uint32_t now)
-      : app_(app), menu_([this](const MainChoice& c) { return saved_ || c.kind != MainChoice::Kind::mode_from || c.from != MainChoice::From::automatic_save; }) {
+      : app_(app), menu_([this](const MainChoice& c) { return menu::can_be_taken(c, saved_); }) {
     const auto page = menu_.page();
     if (settings) menu_.set_focus(size_t(std::find_if(page.begin(), page.end(), [](const MainChoice* c) { return c->id == menu::kSettings; }) - page.begin()));
     again(now);
@@ -34,7 +37,9 @@ class MenuApp::MainPage : public Page {
     if (std::exchange(asked_, false)) return;
     saved_ = app_.last_saved().has_value();
     while (menu_.back()) {}
-    view_.emplace(*app_.lib_, menu_, app_.o_.background, now);
+    screens::Background background = app_.o_.background;
+    background.pictures = menu::kThemes[app_.settings_.theme].pictures;
+    view_.emplace(*app_.lib_, menu_, background, now, app_.o_.title ? std::optional(kWelcome) : std::nullopt);
   }
   void act(const MenuInput& in, uint32_t now) override {
     if (in.step && view_->move(*in.step, now)) return;   // the original looks at the other buttons only when the focus stays
@@ -47,8 +52,12 @@ class MenuApp::MainPage : public Page {
       app_.pages_->ask({"", app_.pages_->text(kQuitQuestion), {{app_.pages_->text(kNo)}, {app_.pages_->text(kYes)}}}, [this](size_t answer, uint32_t) { if (answer == 1) app_.pages_->quit(); }, 0, now);
       return;
     }
-    if (taken->id == menu::kSystemSettings) { open_system_settings(*app_.pages_, app_.system_settings(), now); return; }
-    if (taken->id == menu::kOptions) { open_options(*app_.pages_, [this, depth = app_.pages_->depth()](uint32_t then) { app_.pages_->close_to(depth, then); }, now); return; }
+    if (taken->id == menu::kSystemSettings) { open_system_settings(*app_.pages_, app_.settings_menu(), now); return; }
+    if (taken->id == menu::kOptions) { open_options(*app_.pages_, app_.user(), [this, depth = app_.pages_->depth()](uint32_t then) { app_.pages_->close_to(depth, then); }, now); return; }
+    if (menu::needs_server(*taken)) {
+      open_unreachable(*app_.pages_, [this, depth = app_.pages_->depth()](uint32_t then) { app_.pages_->close_to(depth, then); }, now);
+      return;
+    }
     if (taken->mode == menu::kModeMasterLeague) {
       CareerSession& s = app_.session();
       if (taken->from == MainChoice::From::beginning) {
@@ -86,53 +95,86 @@ vfs::Vfs mounted(const std::string& data) {
   return v;
 }
 
-ui::Library with_shared_parts(const vfs::Vfs& files, const std::string& language) {
-  ui::Library lib([&files](const std::string& path) { return files.read(path); }, language);
+ui::Library with_shared_parts(const vfs::Vfs& files, const std::string& language, const std::function<void(const std::string&)>& tell) {
+  ui::Library lib([&files](const std::string& path) { return files.read(path); }, language,
+                  ui::Library::Mods{[&files](const std::string& path) { return files.from_mod(path); }, [&files](const std::string& path) { return files.read_game(path); },
+                                    [tell](const std::string& sentence) { if (tell) tell(sentence); }});
   for (const char* shared : {"cmnTexture", "cmnTexturePes", "cmnPlate", "cmnPartsPrimitive", "cmnPartsComposite"}) lib.open("common/menu/system/" + std::string(shared) + ".bin");
   return lib;
 }
 
 }  // namespace
 
-MenuApp::MenuApp(const Options& options) : o_(options), files_(mounted(o_.data_dir)), languages_(installed_languages(o_.data_dir)) {
+MenuApp::MenuApp(const Options& options) : o_(options), files_(mounted(o_.data_dir)), mods_(vfs::mount_mods(files_, o_.mods_dir)), languages_(installed_languages(o_.data_dir)) {
+  FileStorage own(o_.saves_dir);
+  const Profile profile = read_profile(own);
+  settings_ = profile.settings;
   if (o_.language.empty()) {
-    FileStorage own(o_.saves_dir);
-    const std::string chosen = read_profile(own).language;
-    const bool there = std::any_of(languages_.begin(), languages_.end(), [&](const TextLanguage& l) { return l.folder == chosen; });
-    o_.language = there ? chosen : "eng";
+    const bool there = std::any_of(languages_.begin(), languages_.end(), [&](const TextLanguage& l) { return l.folder == profile.language; });
+    o_.language = there ? profile.language : "eng";
   }
-  begin(false, 0);
+  begin(o_.title ? From::title : From::menu, 0);
 }
 
-// The program's first page, with everything in the language of now.
-void MenuApp::begin(bool settings, uint32_t now) {
+// The pages from a place on, with everything in the language of now.
+void MenuApp::begin(From from, uint32_t now) {
   pages_.reset();
   career_.reset();
-  lib_.emplace(with_shared_parts(files_, o_.language));
+  lib_.emplace(with_shared_parts(files_, o_.language, o_.tell_of_mod_file));
   pages_.emplace(*lib_);
-  pages_->open(std::make_shared<MainPage>(*this, settings, now));
+  switch (from) {
+    case From::title: open_title(*pages_, start(), o_.background, now); break;
+    case From::questions: open_questions(*pages_, start(), o_.background, now); break;
+    case From::menu: open_menu(false, now); break;
+    case From::languages:
+      open_menu(true, now);
+      open_system_settings(*pages_, settings_menu(), now, true);
+      break;
+  }
 }
 
-SystemSettings MenuApp::system_settings() {
-  return {languages_, [this](const std::string& folder) { to_language_ = folder; }};
+void MenuApp::open_menu(bool settings, uint32_t now) { pages_->open(std::make_shared<MainPage>(*this, settings, now)); }
+
+UserSettings MenuApp::user() {
+  return {settings_, [this] {
+    FileStorage own(o_.saves_dir);
+    Profile p = read_profile(own);   // other pages keep things of theirs in it
+    p.settings = settings_;
+    write_profile(own, p);
+  }, [this](const std::string& path) { return files_.read(path); }};
 }
 
-// The pages hold words, letters and pictures of the old language, so they are made again; the user stays at the list of languages, as in the original.
+SettingsMenu MenuApp::settings_menu() {
+  return {user(), languages_, [this](const std::string& folder) { to_language_ = folder; }, [this, names = std::shared_ptr<CareerNames>()](uint32_t team) mutable {
+    if (!names) names = std::make_shared<CareerNames>(files_, o_.language);
+    return names->team(team << 14);
+  }};
+}
+
+Start MenuApp::start() {
+  return {user(), languages_, [this](const std::string& folder) { to_language_ = folder; }, [this](uint32_t now) {
+    pages_->close_to(0, now);
+    pages_->stand_before(nullptr);
+    open_menu(false, now);
+  }};
+}
+
+// The pages hold words, letters and pictures of the old language, so they are made again; the user stays at the list of languages, as in the original, or
+// goes on with the questions of the first start.
 void MenuApp::change_language(uint32_t now) {
   FileStorage own(o_.saves_dir);
   o_.language = *std::exchange(to_language_, std::nullopt);
   Profile p = read_profile(own);
   p.language = o_.language;
   write_profile(own, p);
-  begin(true, now);
-  open_system_settings(*pages_, system_settings(), now, true);
+  begin(o_.title && !settings_.started ? From::questions : From::languages, now);
 }
 
 MenuApp::~MenuApp() = default;
 
 CareerSession& MenuApp::session() {
   if (!career_) {
-    career_ = std::make_unique<CareerSession>(o_.data_dir, o_.saves_dir, o_.language);
+    career_ = std::make_unique<CareerSession>(o_.data_dir, o_.saves_dir, o_.language, o_.mods_dir);
     if (o_.chance) career_->chance(*o_.chance);
   }
   return *career_;

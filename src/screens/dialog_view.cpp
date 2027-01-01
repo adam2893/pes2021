@@ -31,16 +31,11 @@ DialogView::DialogView(ui::Library& lib, Question question, uint32_t now)
   ui::TextStyle style;
   style.wrap = true;
   const ui::Box& line = boxes.at(kLines + "/c_text_0/text");
-  const auto lines = q_.text.empty() ? std::vector<std::string>{} : ui::wrapped_lines(q_.text, line.x1 - line.x0, style, [&](int n) { return lib.font(n); });
-  // shortcut: a text of more than eight lines is cut; the original's then has a bar. Upgrade when a screen of ours needs one.
-  const size_t count = std::min(lines.size(), kMostLines);
+  lines_ = q_.text.empty() ? std::vector<std::string>{} : ui::wrapped_lines(q_.text, line.x1 - line.x0, style, [&](int n) { return lib.font(n); });
+  const size_t count = std::min(lines_.size(), kMostLines);
   play(kPage + "/switch_text", "text_on");
-  play(kLines, "text_" + std::to_string(std::max<size_t>(count, 1)));
-  for (size_t i = 0; i < kMostLines; ++i) {
-    scene_.part(kLines + "/c_text_" + std::to_string(i)).visible = i < count;
-    if (i < count) put(kLines + "/c_text_" + std::to_string(i) + "/text", lines[i]);
-  }
-  scene_.part(kLines + "/scroll").visible = false;
+  play(kLines, lines_.size() > kMostLines ? "text_8_more" : "text_" + std::to_string(std::max<size_t>(count, 1)));
+  show_lines();
   scene_.part("fullHDChecker").visible = false;
 
   // The script (setHeight). A short text stands in the middle of the room for the fewest lines that this kind has.
@@ -81,6 +76,15 @@ DialogView::DialogView(ui::Library& lib, Question question, uint32_t now)
 
 std::string DialogView::answer(size_t i) const { return kAnswers + (side_by_side_ ? "/p_btnH/c_btnH_" : "/p_btnV/c_btnV_") + std::to_string(i); }
 
+void DialogView::show_lines() {
+  for (size_t i = 0; i < kMostLines; ++i) {
+    const std::string line = kLines + "/c_text_" + std::to_string(i);
+    scene_.part(line).visible = first_ + i < lines_.size();
+    scene_.part(line + "/text").text = first_ + i < lines_.size() ? lines_[first_ + i] : "";
+  }
+  ui::scroll_bar(scene_, kLines + "/scroll", lines_.size(), kMostLines, first_);
+}
+
 void DialogView::show_focus(uint32_t now) {
   for (size_t i = 0; i < q_.answers.size(); ++i) {
     const bool here = i == q_.focus;
@@ -94,6 +98,13 @@ void DialogView::show_focus(uint32_t now) {
 }
 
 bool DialogView::move(ui::Step step, uint32_t now) {
+  if (lines_.size() > kMostLines && side_by_side_ && (step.direction == ui::Direction::up || step.direction == ui::Direction::down)) {
+    const size_t to = step.direction == ui::Direction::down ? std::min(first_ + 1, lines_.size() - kMostLines) : first_ - (first_ > 0);
+    if (to == first_) return false;
+    first_ = to;
+    show_lines();
+    return true;
+  }
   const auto parts = scene_.boxes(now);
   std::vector<ui::Box> boxes;
   std::vector<size_t> which;

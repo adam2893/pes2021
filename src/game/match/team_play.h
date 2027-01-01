@@ -1,0 +1,74 @@
+// The thinking of both teams in a frame: where each of their men belongs (team_shape.h), and that a man without anything more urgent to do goes there (walk_to_place.h).
+// Source: PES2021.exe 1.01.00, 0x1404F6C30 (a team's frame) and 0x1405141F0 (the part that all decisions of a player share), in the order of their calls in a recorded match: first all men
+// decide, by what the teams have thought in the frame before, and then both teams think, by the same picture of the pitch.
+// fidelity: the shape and the way there as their headers say. What they are told about the match comes from the match state here, and where that knows less than the original, a fixed value stands
+// for it. placeholder: the mood of a team (attack level, whether it needs goals or secures the result), its ideas and the tasks it gives its men, who looks after whom, how busy the strips of the
+// pitch are, and when the line of defence goes up to the ball (0x140533D10); until slice D has the team's own decisions. placeholder: everybody looks at the ball, and nobody has a style of
+// standing and stepping of his own (0x1409563D0).
+#pragma once
+
+#include <array>
+#include <cstdint>
+#include <span>
+
+#include "match/match_board.h"
+#include "match/player_frame.h"
+#include "match/team_shape.h"
+#include "match/walk_sight.h"
+
+namespace pes::match {
+
+// What a manager has written down for a match, and what the team's play reads of its men.
+struct SheetMan {
+  std::array<uint32_t, 10> styles{};         // ShapeMan::styles in each role
+  AerialAbility in_air{60, 60, 180};
+  int32_t defending = 60;                    // ShapeMan::defending
+  bool switches_at_once = false;
+  std::array<int32_t, 3> wishes{};           // the three values in the roster at +436: WalkSight::holder_wishes
+};
+struct TeamSheet {
+  std::array<PlannedShape, 3> plan;          // see PlanPhase
+  std::array<int32_t, 3> plan_forwards{-1, -1, -1};
+  std::array<uint8_t, 7> instructions{};     // ShapeSight has these four
+  std::array<uint8_t, 5> numbers{};
+  std::array<AdvancedInstruction, 4> advanced;
+  bool anchor = false;
+  std::array<SheetMan, kShapeMen> men;
+};
+struct TeamTuning {
+  ShapeTuning shape;
+  WalkTuning walk;
+};
+
+class TeamsInFrame {
+ public:
+  // After look_ahead(). The arguments have to outlive the object.
+  TeamsInFrame(MatchState& state, const std::array<TeamSheet, 2>& sheets, const TeamTuning& tuning, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting);
+  TeamsInFrame(const TeamsInFrame&) = delete;
+  TeamsInFrame& operator=(const TeamsInFrame&) = delete;
+
+  PlayerDecision goes_to_place(int32_t player);
+  // Once all have decided and settle_side() has said whose the ball is.
+  void think();
+
+ private:
+  ShapeSight look(size_t side, const TeamSheet& sheet, const TeamTuning& tuning) const;
+  WalkSight look_around(size_t side, const TeamSheet& sheet, const TeamTuning& tuning) const;
+
+  MatchState& state_;
+  const std::span<const PlayerTraits, 22> traits_;
+  const MoveMatch match_;
+  const PlayerSetting& setting_;
+  const MatchBoard board_;
+  const PitchView pitch_;
+  std::array<TeamLines, 2> lines_;
+  std::array<int32_t, 2> at_line_{};
+  std::array<ShapeSight, 2> sights_;
+  std::array<WalkSight, 2> walks_;
+};
+
+// In which part of the pitch the ball is for a team that has not got it: 0 before the other team's midfield, 1 before the own midfield, 2 beside the penalty area, 3 between the own midfield and
+// the defence, 4 behind it. `seats`: of the defending shape; `before`: the answer of the last frame. 0x140A510F0
+int32_t ball_zone_of(const ShapeSight& sight, const std::array<Seat, kShapeMen>& seats, int32_t before);
+
+}  // namespace pes::match

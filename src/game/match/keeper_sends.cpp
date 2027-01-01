@@ -50,13 +50,6 @@ Vec3 beyond(Vec3 from, float way, float metres) {
   go_on(from, way, metres);
   return from;
 }
-// 0x140A544D0
-Vec3 within(Vec3 place, const PitchMeasures& pitch, float metres) {
-  const float line = pitch.goal.line - metres, half = pitch.half_width - metres;
-  if (std::fabs(place.x) > line) place.x = std::copysign(line, place.x);
-  if (std::fabs(place.z) > half) place.z = std::copysign(half, place.z);
-  return place;
-}
 
 // Somebody of that side stands within so many metres and half as many degrees of a way. 0x140A4F160
 bool stands_in_way(const MatchBoard& board, int32_t side, const Vec3& from, float way, float degrees, float metres) {

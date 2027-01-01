@@ -19,7 +19,7 @@ inline int32_t body_part(float height, float body) {
 
 // How high a player reaches with his head in a jump, metres, `less` this. 0x140A6DE20
 inline float jump_height(float height_cm, uint8_t jump, float less) {
-  const float a = math::ramp_up(static_cast<float>(jump), 40.0f, 99.0f) * 100.0f * 0.435f / 100.0f, low = a + 1.935f, high = a + 2.335f;
+  const float a = math::ramp_up(static_cast<float>(jump), 40.0f, 99.0f) * 100.0f * 0.434999943f / 100.0f, low = a + 1.935f, high = a + 2.335f;
   return ((high - low) * (math::ramp_up(height_cm, 150.0f, 210.0f) * 100.0f)) / 100.0f + low - less;
 }
 

@@ -1008,6 +1008,11 @@
       "date": "2027-01-01",
       "title": "A whole career on the original's screens",
       "text": "From the first page of a new career to the turn of a season everything can now be done by buttons, without typed commands. Pages, windows and lists move as filmed in the original, help and languages work, and clubs that go up or down are shown at the end of the season, in December for leagues such as the Brazilian one. In an automatic run of three seasons, at 40 turns of leagues, every club went on where the page had said."
+    },
+    {
+      "date": "2027-01-01",
+      "title": "One against one with a goalkeeper in the new match engine",
+      "text": "The third part of the match engine is integrated: an opponent who presses, tackles, slides, blocks and holds a player off, and a goalkeeper who comes out, saves, catches, throws and kicks; penalties too. All 260 tests pass and ten reference careers are unchanged. It is not fully true to the original yet. When two bodies push each other, 73 percent of the recorded frames agree, and the aim stays 99 percent: the original's physics for yielding bodies and 49 unexplained frames are required work for a later stage, and so is the pace of the ball after a goalkeeper turns it aside. The project owner's own tests are open."
     }
   ],
   "roadmap": [
@@ -1087,8 +1092,8 @@
       "id": "ME",
       "name": "Match engine",
       "status": "active",
-      "summary": "The ball, every kind of kick and one complete player are rebuilt and joined to the main program. With a controller or keyboard he runs, sprints, turns, dribbles, takes the ball, passes, shoots, feints and does skill moves in a simple test view, computed from the animation and tuning files of the installed game. This part is built and integrated, but verified only in part, and it is not a complete copy of the original yet. The rules equal the original in the situations compared. Still open: followed in the running game he makes the same movements for about two seconds in the middle case, where the aim is five; the foot does not meet the ball exactly as in the original; skill moves of the right stick were not compared in the running game; fewer than half of the faults planted on purpose were noticed by the checks; and the project owner's own test is still to come. Next: opponents, defending and goalkeepers. The computer's decisions, team play and the referee come after that.",
-      "reviewed_at": "2026-12-28",
+      "summary": "The ball, every kind of kick, one complete player, an opponent and a goalkeeper are rebuilt and joined to the main program. Two people can play one against one in a simple test view: pressing, tackling, sliding, blocking, holding each other off, staggering and falling, and a goalkeeper who comes out, saves, catches, throws and kicks; penalties too. Everything is computed from the animation and tuning files of the installed game. This part is built and integrated, but verified only in part, and it is not a complete copy of the original yet. In recorded scenes tackles, slides and falls end as in the original; two players who lean on each other let go a little earlier or later than in the original. The reason is the original's physics of arms and legs, which is not rebuilt yet: how deep two bodies overlap is exact in 73 percent of the compared moments, where the aim is 99. That work is mandatory and due before the next part is accepted, and so is the pace of the ball after a goalkeeper's parry, which is not exact yet. Also open: the five-second aim for a followed player, skill moves with a real controller, and the project owner's own tests. Next: the computer's decisions, up to a match of eleven against eleven to watch. Team play and the referee come after that.",
+      "reviewed_at": "2027-01-01",
       "track": "reconstruction"
     },
     {

@@ -49,6 +49,15 @@ struct NextTouch {
   float pace = 1;       // frames of the animation per frame of the match
 };
 
+// A goalkeeper who plays the ball out of his hands (keeper_kicks.h).
+struct FromHands {
+  struct Falls { Vec3 place; int32_t frames = 0; };
+  int32_t style = 0;      // of the punt, 0 to 3, or of the throw, 0 to 10
+  int32_t limb = 0;       // Contact::part that meets the ball
+  bool in_play = true;    // MoveMatch::phase is 1
+  std::optional<Falls> to_foot;   // of a punt: his hand lets go of the ball, and his foot is to meet it there
+};
+
 // Everything that a touch reads. Views on the match, owned by the caller.
 struct KickScene {
   int32_t player = 0;  // who kicks
@@ -77,6 +86,7 @@ struct KickScene {
   bool taker_by_user = false;        // a user steers one of the two takers of a free kick
   bool set_play = false;             // match phase 3. Which one is not established
 
+  FromHands from_hands;
   std::optional<NextTouch> next_touch;  // set at the first of a movement's touches: the player plays the ball to himself
   bool staged = false;                  // the kick belongs to a staged scene and goes as planned (probable)
   std::optional<int16_t> kick_type;     // see KickRecord
@@ -103,7 +113,7 @@ struct PlayedKick {
   bool with_the_ball = false;      // see kick_speed.h
   std::optional<FootKick> foot;    // of a kick in open play: what went wrong
 };
-// `stumble`: see add_kick_error.
-PlayedKick play_kick(const KickScene& scene, const KickChoice& choice, const Touch& touch, const std::optional<Stumble>& stumble, MatchRandom& random);
+// `balance`: see add_kick_error.
+PlayedKick play_kick(const KickScene& scene, const KickChoice& choice, const Touch& touch, const LosesBalance& balance, MatchRandom& random);
 
 }  // namespace pes::match

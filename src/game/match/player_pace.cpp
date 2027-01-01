@@ -32,9 +32,9 @@ float effort(uint8_t ability, uint8_t short_energy) {
   if (short_energy <= 10) v = v - (10.0f - static_cast<float>(short_energy));
   return v <= 40.0f ? 0.0f : v < 99.0f ? (v - 40.0f) / 59.0f : 1.0f;
 }
+}  // namespace
 
-// How many seconds the player needs for the whole change of pace.
-float change_seconds(const Runner& r, float wanted, float now, float highest, float rate) {
+float seconds_to_change(const Runner& r, float wanted, float now, float highest, float rate) {
   float way = wanted - now;
   if (std::fabs(way) < 0.00000011920929f) way = 0.0f;
   const float share = effort(r.acceleration, r.short_energy), squared = share * share;
@@ -42,7 +42,6 @@ float change_seconds(const Runner& r, float wanted, float now, float highest, fl
   if (way < 0.0f) return now <= kFastPace && r.work == 2 ? way * -3.0f : (squared * 0.2f - 1.25f) * way;
   return (1.4f - squared * 0.15f) * way;
 }
-}  // namespace
 
 float highest_pace(const Runner& r) {
   const float tall = r.body <= kSmall ? 0.0f : r.body >= kTall ? 1.0f : (r.body - kSmall) / 0.1667f;
@@ -88,7 +87,7 @@ float speed_of_pace(float pace, float body) {
 
 float next_pace(const Runner& runner, float wanted, float now, float highest, float rate) {
   wanted = std::min(highest, std::max(0.0f, wanted));
-  const float seconds = change_seconds(runner, wanted, now, highest, rate), frame = 1.0f / rate;
+  const float seconds = seconds_to_change(runner, wanted, now, highest, rate), frame = 1.0f / rate;
   return seconds >= frame ? std::min(highest, std::max(0.0f, frame / seconds * (wanted - now) + now)) : wanted;
 }
 

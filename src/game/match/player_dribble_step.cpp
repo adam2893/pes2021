@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "match/player_dribble_rules.h"
+#include "match/player_table_dribble.h"
 #include "math/ramp.h"
 
 #pragma STDC FP_CONTRACT OFF
@@ -17,14 +18,17 @@ bool blocked(int32_t reason) { return one_of(reason, {1, 4, 10}); }   // he woul
 // The next step after this one.
 bool DribbleRules::new_step(bool stay, bool enters) {
   const float played_at = d.play_speed;
-  d.play_speed = one_of(w.turn_class, {7, 8, 9, 10}) && d.pace == 2 && w.pace == 2 ? play_speed(s.abilities.speed, 2) : play_speed(s.abilities.acceleration, w.pace);
-  if (ball_gets_high() || w.shields) return missing(), false;
+  const float speed = one_of(w.turn_class, {7, 8, 9, 10}) && d.pace == 2 && w.pace == 2 ? play_speed(s.abilities.speed, 2) : play_speed(s.abilities.acceleration, w.pace);
+  d.play_speed = speed;
+  if (takes_high_ball()) return false;
+  const bool too_fast = runs_too_fast_to_shield();
+  if (w.shields && !too_fast && (go_over_to_table(false) || !s.table)) return false;
   const auto runs = [&] {
     if (stay) return;
     run_after();
     if (d.step != DribbleStep::running_after) enter(DribbleStep::running_after);
   };
-  if (w.stops && order.manner != 2) {
+  if (w.stops && order.manner != 2 && !w.shields) {
     d.play_speed = played_at;
     stop(stay);
     return false;
@@ -34,6 +38,16 @@ bool DribbleRules::new_step(bool stay, bool enters) {
     d.play_speed = played_at;
     runs();
     return false;
+  }
+
+  if (s.constants.steps_close && opponent_at_side()) {
+    d.play_speed = played_at;   // also when it then takes another step, whose clip is chosen for the new speed but played at this one
+    if (step_close()) return true;
+  }
+  if (s.constants.always_steps_close && (step_close() || stay)) return false;
+  if (!too_fast) {   // looking elsewhere than where he goes he takes the steps of the table
+    const bool looks_elsewhere = s.table && s.table->order.move.look_elsewhere;
+    if (looks_elsewhere ? w.pace != 2 && ball_in(1).y <= 0.5f && go_over_to_table(false) : step_across()) return !looks_elsewhere;
   }
 
   int32_t column = w.turn_class;
@@ -79,13 +93,14 @@ bool DribbleRules::new_step(bool stay, bool enters) {
   }
   start = std::clamp(start, 0, frames(20));
 
-  Plan plan{.clip = clip.clip, .start = start, .play_speed = d.play_speed, .mirrored = clip.mirrored};
+  Plan plan{.clip = clip.clip, .start = start, .play_speed = speed, .mirrored = clip.mirrored};
   plan.frames = frames_to_touch(d.play_speed, start, clip.clip);
   plan.ball = ball_in(plan.frames + 1);
   plan.way = way_of_step(clip.clip, clip.mirrored, column, turn, w.from, false);
   w.turn = turn, w.turn_class = column;
   bool begins = false;
-  if (order.work != 5 && looks_for_start) {
+  // Who shields the ball does it by the table or not at all. shortcut: a command of the computer to shield counts as well in the original, add it with slice D.
+  if (!(s.table && !too_fast && w.shields) && looks_for_start) {
     if (const int32_t reason = judge(plan, set.series, column, w.pace, false); reason == 0) {
       plan.start = clip_frames(start);
       begin_step(set, plan);
@@ -308,11 +323,13 @@ void DribbleRules::stepping() {
   }
   if (leave > 0 && leave <= touch) leave = one_of(p.clip, {532, 600}) ? touch : touch + 1;
   steer_after_ball();
-  if (w.shields) return missing();
+  if (w.shields && !runs_too_fast_to_shield() && (now < last_change(d.pace, d.turn_class) || now >= leave) && (go_over_to_table(false) || !s.table)) return;
   if (w.stops && !w.faces && w.looks != 0 && w.looks != 3) look_as_asked();
   if (order.long_touch && !w.stops) return missing();
   if (order.manner != 2 && now <= touch && d.series != DribbleSeries::series_17 && change_step()) return;
   if (result.missing) return;
+  if (const anim::Touch meets = animation.info.touches.at(p.clip, static_cast<size_t>(s.touch)); meets.reach_to != 0 && now >= reach_from(meets) && reach_from(meets) > 0 && touch > reach_from(meets) + frames(2))
+    result.feet.starts.emplace();
 
   turn_with_clip(touch, from, to, angle_of_clip);
   if (passes(touch) && s.touch_counts) d.pace = d.next_pace, touch_ball();
@@ -320,13 +337,14 @@ void DribbleRules::stepping() {
   const float distance = level(ball_in(1), p.position), ball_speed = ball_kmh();
   const bool free = !w.stops || order.manner != 2;
   bool next = false, urgent = false;
-  if (now >= leave && leave > 0 && free && (d.step != DribbleStep::stopping_ball || !w.stops)) {
+  const bool shields_on = w.shields && !runs_too_fast_to_shield() && angle(d.goal_way, w.asked_way) <= 22.5f;   // he keeps to the step he shields the ball with
+  if (now >= leave && leave > 0 && free && !shields_on && (d.step != DribbleStep::stopping_ball || !w.stops)) {
     if (!order.chases) next = true;
     else if (d.pace < 2 && ball_speed > s.around.kmh && ball_speed > 16.0f && distance > 0.7f) urgent = next = true;
   }
   if (angle_of_clip != 0.0f && now < to && d.step != DribbleStep::stopping_ball && angle(d.goal_way, w.asked_way) < 22.5f && (w.pace != 2 || d.pace == 2) && !one_of(p.clip, {550, 587, 544, 548})) next = false;
 
-  if (now >= leave && !(p.clip >= 741 && p.clip <= 749) && !(p.clip >= 4023 && p.clip <= 4026)) adapt_clip_speed();
+  if (now >= leave && !(p.clip >= 741 && p.clip <= 749) && !(p.clip >= 4023 && p.clip <= 4026) && held_back()) return;
   const bool anew = wants_new_step();
   if (now >= out) {
     if (d.step == DribbleStep::stopping_ball || d.series == DribbleSeries::halt_and_face) d.looks = 3;
@@ -342,7 +360,7 @@ void DribbleRules::stepping() {
   }
   const float along = last_kmh_ahead(), side = std::fabs(side_of_steps());
   if (!next) {
-    if (now < leave || !free || d.step == DribbleStep::stopping_ball || d.step == DribbleStep::step_10) return exchange_clip(touch);
+    if (now < leave || !free || d.step == DribbleStep::stopping_ball || d.step == DribbleStep::turning_to_point) return exchange_clip(touch);
     if (d.touched == 0) d.touched = 2;
     if (anew) {
       if (along < 8.0f || side > 67.5f) {
@@ -365,7 +383,7 @@ void DribbleRules::stepping() {
         const Vec3 step = last_step();
         Vec3 me = p.position;
         go(me, p.facing, static_cast<float>(frames(14)) * std::sqrt(step.x * step.x + step.y * step.y + step.z * step.z));
-        fresh = order.chases && level(ball_in(frames(30) + 1), me) > 1.75f;
+        fresh = (w.shields || order.chases) && level(ball_in(frames(30) + 1), me) > 1.75f;
       } else {
         fresh = true;
       }
@@ -395,11 +413,15 @@ void DribbleRules::turn_with_clip(int32_t touch, int32_t from, int32_t to, float
   result.spin = BodyOrder::Spin{way, static_cast<int32_t>(static_cast<float>(to - from) / s.clip_speed + 0.5f) + 1};
 }
 
-void DribbleRules::touch_ball() {
-  result.touches = true;
+bool DribbleView::touch_meets() const {
   const MoveMatch& match = s.around.match;
   const bool of_another = match.touch_player != s.around.player || match.touch_kind == 13;
-  result.meets = !(of_another && match.frame - match.touch_frame <= frames(10)) && !one_of(p.clip, {532, 600});
+  return !(of_another && match.frame - match.touch_frame <= frames(10)) && !one_of(p.clip, {532, 600});
+}
+
+void DribbleRules::touch_ball() {
+  result.touches = true;
+  result.meets = touch_meets();
   const int32_t touches = static_cast<int32_t>(animation.info.touches.of(p.clip).size());
   if (touches > 1 && s.touch != touches - 1) {
     kick_to_second_touch();
@@ -510,6 +532,7 @@ bool DribbleRules::change_step() {
   float way = w.stops && !w.faces ? direction(p.position, w.look_at) : w.way;
   const float from = now > turn_from(p.clip) ? p.facing : d.way;
   float turn = math::turn(from, math::wrapped_degrees(way));
+  if (cut_past_opponent()) return true;
   if (order.work == 5 || d.begun_with_manner || (w.pace == 0 && (order.looks == 1 || order.looks == 2))) return false;
   int32_t column = turn_class(turn), pace = w.pace;
   const int32_t was = d.turn_class;
@@ -524,17 +547,11 @@ bool DribbleRules::change_step() {
     }
     if (!own_clip && order.chases && !backs && off_ball < 22.5f && from_body(ball_in(1)).z > 0.1f) return stop(false), true;
   }
-  // Steps that take the ball across to the other foot.
-  if (static_cast<float>(now) / rate() < 0.31f && !step_is({20, 21})) {
-    const bool may_cross = (!own_series && !own_clip) || backs;
-    if (may_cross && (backs || (now > frames(10) && off_ball < 45.0f && ((between(was, 3, 7) && between(column, 10, 14)) || (between(was, 10, 14) && between(column, 3, 7)))))) return missing(), true;
-    const Vec3 seen = from_body(ball_in(frames(16) + 1));
-    if (ball_speed < 2.0f && std::fabs(seen.x) < 0.5f && series_is(d.series, {1, 2, 11, 12, 15}) && now > frames(6) &&
-        ((between(was, 1, 7) && between(column, 10, 16)) || (between(was, 10, 16) && between(column, 1, 7))))
-      return missing(), true;
-  }
+  const bool after_check = one_of(static_cast<int32_t>(d.step), {20, 21});
+  if (s.constants.checks_steps && static_cast<float>(now) / rate() < 0.31f && !after_check && check_step(column, (!own_series && !own_clip) || backs, backs)) return true;
   if (now >= last || !may_change(last, column, pace)) return false;
-  if (w.shields || step_is({20, 21})) return missing(), true;
+  if (w.shields) return go_over_to_table(false);
+  if (after_check) return step_after_check(d.step == DribbleStep::after_slow_check);
   if (!w.stops && !turns_freely()) turn = cut_turn(turn), way = from + turn, column = turn_class(turn);
   if (((between(was, 5, 7) && between(column, 1, 3)) || (between(was, 10, 12) && between(column, 14, 16))) && std::fabs(turn) < 135.0f) {
     if (pace == 2 && std::fabs(turn) > 90.0f) pace = 1;
@@ -560,7 +577,7 @@ bool DribbleRules::change_step() {
 
   Plan plan{.clip = clip.clip, .start = at, .frames = static_cast<int32_t>(static_cast<float>(touch - at) / speed + 0.5f), .play_speed = speed, .mirrored = clip.mirrored};
   plan.ball = ball_in(plan.frames + 1);
-  if (ball_gets_high()) return missing(), true;
+  if (takes_high_ball()) return true;
   const int32_t n = plan.frames;
   plan.way = way_of_step(clip.clip, clip.mirrored, column, turn, from, w.stops);
   int32_t reason = judge(plan, set.series, column, set.pace, true);

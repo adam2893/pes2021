@@ -29,7 +29,7 @@ bool to_the_other_side(bool swapped, float turn, float least) { return !(swapped
 }  // namespace
 
 bool DribbleRules::swapped_for(int32_t turn_class, const Vec3& ball, Foot by) const {
-  if (d.step == DribbleStep::step_14) return !p.mirrored;
+  if (d.step == DribbleStep::checking) return !p.mirrored;
   if (by == Foot::natural) return s.abilities.left_footed;
   const auto seen_from = [&](const Vec3& foot) { return math::turned(ball - foot, p.facing * -1.0f).x; };
   const float left = seen_from(s.around.left_foot), right = seen_from(s.around.right_foot);

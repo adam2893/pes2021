@@ -27,6 +27,8 @@ struct Rebound {
 Rebound rebound(const Vec3& body_normal, const Vec3& contact_normal, const Vec3& ball_velocity, const Vec3& body_velocity, float slide,
                 float bounce, float push, float spin_kept, const Vec3& ball_spin);
 
+// The velocity of the ball after a bounce off the body, metres per second. 0x140875580
+Vec3 velocity_off_body(const BodyContact& contact, const BallPath& path, const BallWorld& world);
 // The spin a bounce off the body gives the ball that leaves with `velocity` (metres per second): radians per second, at most eight revolutions. 0x140875A10
 Vec3 spin_off_body(const Vec3& velocity, const BodyContact& contact, const BallPath& path, const BallWorld& world, float spin_kept = 0.2f);
 

@@ -18,21 +18,6 @@
 
 namespace pes::match {
 
-// What a user has held in the last frames, the newest first.
-class PadHistory {
- public:
-  static constexpr int32_t kFrames = 100;
-  void add(const Pad& pad) {
-    newest_ = (newest_ + 1) % kFrames;
-    frames_[static_cast<size_t>(newest_)] = pad;
-  }
-  const Pad& ago(int32_t frames) const { return frames_[static_cast<size_t>((newest_ - frames + kFrames) % kFrames)]; }
-
- private:
-  std::array<Pad, kFrames> frames_{};
-  int32_t newest_ = 0;
-};
-
 struct SkillGesture {
   enum class Kind : int32_t { press, click, pull, press_interval, click_interval, push_pull, neutral, circle_begins, circle_left, circle_right };
   struct Step {

@@ -43,7 +43,7 @@ ASKED, LOOK_KIND, NOTHING, LOOK_LAYER = 1688, 50968, 11, 192   # of the player o
 MARK, OLD_MARK = b'PAD3', b'PAD1'     # in front of all others, where it is the message (16), buttons and two sticks (20) and how much the game helps him (4)
 HISTORY, TO_PITCH, SKILL_UNIT, BUTTONS = 0x140A64790, 0x1408ABB70, 0x1408B5400, {'s': 14, 'l': 13, 't': 12, 'x': 15, 'r': 11, 'm': 10, 'y': 9, 'a': 8, 'c': 21}
 REGISTRY, ENTRY, ENTRIES = 0x1436F3DC8, 116, 24
-OUT = struct.Struct('<3f4i2i3ff3f3f3f3fi2fifi3f3fi2i')   # per frame, as match_port's follow writes it
+OUT = struct.Struct('<3f4i2i3ff3f3f3f3fi2fifi3f3fi6i2I')   # per frame, as match_port's follow writes it
 KICKED = 660       # of the ball object
 DRIBBLES = 4       # number of the action
 TASKS = {0x50: 18, 0x52: 22, 0x53: 24, 0x55: 25, 0x57: 19, 0x58: 21}   # of the commands to kick
@@ -186,7 +186,7 @@ class Frame:
         word, = struct.unpack_from('<I', self.now, 4)
         if self.now[0] & 0x7F == 0x5C: return word & 0xFFFF, self.now[8], self.now[9], self.now[10] & 1   # skill move: its number and side
         if self.now[0] & 0x7F >= 0x50: return word & 0xFFFF, word >> 16 & 0xFF, word >> 24, self.now[8]
-        return word & 0x1FF, word >> 9 & 0x7F, 0, 0
+        return word & 0x1FF, word >> 9 & 0x7F, 0, word >> 25 & 1   # the second stick has just been pushed
 
 
 class Block(ctypes.Structure): _fields_ = [('data', ctypes.c_void_p), ('size', ctypes.c_size_t)]
@@ -203,6 +203,12 @@ def command_block(f: Frame, steered: bool) -> bytes:
 def gaze_block(f: Frame) -> bytes:   # what he looks at and what his steps keep in view in the frame that ended with f: 0 the ball, 1 this place, 2 nothing
     look = f.data['look']
     return struct.pack('<i12si12s', 2 if number(look, 60) == NOTHING else 1, look[40:52], number(look, 0) != 0, look[28:40]) if look else bytes(32)
+
+
+def stands_to_ball(player: bytes) -> list[int]:
+    """The parts of his body the ball flies through (12), and those he plays it with (2), a bit for each."""
+    kinds = struct.unpack_from('<19i', player, 9988)
+    return [sum(1 << p for p, k in enumerate(kinds) if k == kind) for kind in (12, 2)]
 
 
 def compare(library: str, path: str, *options: str) -> None:
@@ -225,7 +231,7 @@ def compare(library: str, path: str, *options: str) -> None:
     memory = [0, 0]
     for start in starts:
         first, run = frames[start], frames[start:start + length + 1]
-        steps = b''.join(struct.pack('<3f', *(x - y for x, y in zip(frames[start - i].place, frames[start - i - 1].place))) if start > i else bytes(12) for i in range(10))
+        steps = b''.join(struct.pack('<3f', *(x - y for x, y in zip(frames[start - i].place, frames[start - i - 1].place))) if start > i else bytes(12) for i in range(20))
         d = first.data
         _, _, owner, player = struct.unpack('<4i', d['facts'])
         ball = {k: d[k] if owner == player or 'alone' in options else b''.join(f.data[k] for f in run[:-1]) for k in ('ball', 'path')}
@@ -238,14 +244,17 @@ def compare(library: str, path: str, *options: str) -> None:
         reached = missing = None
         most, touches = 0.0, [[], []]
         off: list[float] = []
+        parts_alike, parts_off = 0, []
         for n, f in enumerate(run[1:]):
-            x, z, facing, action, step, clip, mirrored, touch, left_out, *at, speed, vx, vy, vz, sx, sy, sz, ax, ay, az, pace, trunk, seconds, aimed, power, way, phase, gauge, receiver, a1, a2, a3, b1, b2, b3, kicks, foot, since = OUT.unpack_from(parts[12].raw, OUT.size * n)
+            x, z, facing, action, step, clip, mirrored, touch, left_out, *at, speed, vx, vy, vz, sx, sy, sz, ax, ay, az, pace, trunk, seconds, aimed, power, way, phase, gauge, receiver, a1, a2, a3, b1, b2, b3, kicks, foot, since, stagger, duel, tackle, ball_action, through, takes = OUT.unpack_from(parts[12].raw, OUT.size * n)
             off.append(math.dist((x, z), (f.place[0], f.place[2])))
+            theirs = stands_to_ball(f.data['object'])
+            if (action, clip, mirrored) == (f.action, f.clip, f.mirrored): parts_alike += theirs == [through, takes]; parts_off += [] if theirs == [through, takes] else [(n, action, *theirs, through, takes)]
             ball_off = math.dist(at, f.ball)
             same += clip == f.clip and mirrored == f.mirrored
             if reached is None and (clip, mirrored) != (f.clip, f.mirrored): reached = n
             if left_out and missing is None: missing = n
-            if reached is None and missing is None: memory[0] += 1; memory[1] += (foot, since) != (f.data['object'][9307], f.data['object'][10266])
+            if reached is None and missing is None: memory[0] += 1; memory[1] += [foot, since, stagger, duel, tackle, ball_action] != [f.data['object'][at] for at in (9307, 10266, 10260, 10262, 10263, 10265)]
             for who, touched in enumerate((touch, f.touch)):
                 if touched: touches[who].append(n)
             if every and (n % every == every - 1 or touch != f.touch):
@@ -261,9 +270,10 @@ def compare(library: str, path: str, *options: str) -> None:
                     print('       original', *('%.4f' % v for v in (*f.ball, *f.velocity, *f.spin, *f.aim, f.pace, f.trunk, f.seconds)), '\n       port    ', *('%.4f' % v for v in (*at, vx, vy, vz, sx, sy, sz, ax, ay, az, pace, trunk, seconds)))
         print(f'from {start:3d} ({first.action}/{first.step} clip {first.clip}): {len(run) - 1} frames, same clip in {same}, the first {len(run) - 1 if reached is None else reached}; not ported from {missing}; off after 27, 54, 135 and at the end: '
               + ', '.join(f'{off[n] * 100:.1f}' if n < len(off) else '-' for n in (26, 53, 134, len(off) - 1)) + f' cm; touches original {touches[1][:9]} port {touches[0][:9]}')
+        print(f'     parts to the ball, while the clips are the same: alike in {parts_alike}, not in {len(parts_off)};', *('%d: action %d original %x/%x port %x/%x' % x for x in parts_off[:6]))
         results.append((len(run) - 1 if reached is None else reached, off))
     if len(results) > 1: print('median of the frames with the same clips from the start:', statistics.median(r[0] for r in results))
-    print(f'next foot after his last action, and frames since: {memory[0]} frames compared, {memory[1]} differ')
+    print(f'next foot after his last action, and frames since that, a stagger, a duel, a tackle and an action with the ball: {memory[0]} frames compared, {memory[1]} differ')
 
 
 if __name__ == '__main__':

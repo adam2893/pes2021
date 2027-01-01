@@ -141,11 +141,11 @@ void apply_kick(Ball& ball, int player, const Vec3& velocity, const Vec3& spin, 
   ball.special_action = false;
   if (on_pitch(player)) {
     const PlayerAtBall& p = s.players[static_cast<size_t>(player)];
-    if (record.contested && p.action != 20) {
+    if (record.contested && p.limb != 20) {
       ball.body_player = player;
-      ball.body_detail = p.action;
+      ball.body_detail = p.limb;
     }
-    ball.special_action = p.state == 18 && (p.action_variant == 22 || p.action_variant == 23);
+    ball.special_action = p.action == 18 && (p.trick == 22 || p.trick == 23);
   }
   ball.new_path = ball.moved = ball.kicked = true;
 }

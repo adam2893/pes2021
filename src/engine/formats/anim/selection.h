@@ -43,11 +43,11 @@ class KickRows {
 };
 
 // Derivationdatatable: the movements that single players, or all with the same chosen free kick style, have in place of the common one. The file has six lists of
-// fixed length without a header; which one is asked depends on the action. Kicks in open play ask `lofted` by the player and `set_kick` by the style; the
+// fixed length without a header; which one is asked depends on the action. Kicks in open play ask `lofted` by the player and `set_kick` by the style, penalties `penalty` by both; the
 // other lists are read, their use is not established.
 class PersonalClips {
  public:
-  enum class List : uint8_t { first, set_kick, third, lofted, fifth, sixth };
+  enum class List : uint8_t { first, set_kick, third, lofted, penalty, sixth };
   PersonalClips() = default;
   explicit PersonalClips(std::span<const uint8_t> file);
   // The clip to play instead of `clip`; `clip` itself when there is none. `player`: his number in the game's data, not 0.
@@ -80,16 +80,27 @@ class PersonalTricks {
   std::vector<Record> all_;
 };
 
-// Slidedribble: movements with the ball. The record's number is made of digits: group a (one), b (two), c (two), d (one; also kept as a flag) and the last two.
-// Names are given where the meaning is established; docs/me/slice-b.md.
+// Slidedribble: movements with the ball. The record's number is made of digits: how he stands to his way before (one or two) and after (two), the foot (one)
+// and the side he goes to (two). Names are given where the meaning is established (from the clips' own names, and from their touches); docs/me/slice-c.md.
 struct DribbleClip {
+  // What his pace does. "Sprint" is the fastest of the three.
+  enum Pace : uint8_t { stands, starts, stops, speeds_up, slows_down, runs_on, starts_sprint, stops_sprint, into_sprint, sprints_on };
+  enum Use : uint8_t { usual, use_1, feint, trap };
   int number = 0;
   int clip = 0;
-  float angle = 0;  // degrees, two places
-  float word_3 = 0, word_4 = 0, word_5 = 0, word_6 = 0;
-  uint8_t bits_4_15 = 0, bits_4_19 = 0, bits_4_23 = 0, bits_4_27 = 0, bits_4_29 = 0;  // fields of the second word by their first bit
-  uint8_t bits_8_0 = 0;                                                               // and of the third
-  bool bit_8_2 = false, bit_8_4 = false, bit_8_5 = false, bit_8_6 = false, second_kind = false;
+  bool mirrored = false;
+  uint8_t touch = 0;         // which touch of the clip the row is for
+  float added_turn = 0;      // degrees that the body turns besides the clip's own turn
+  float ball_ahead = 0;      // metres, at the touch
+  float ball_kmh = 0;        // that the touch gives the ball (probable)
+  float word_5 = 0, word_6 = 0;  // of the record by their place; meaning not established
+  Pace pace = stands;
+  Use use = usual;
+  uint8_t from = 0, to = 0;  // how he stands to his way before and after, 0 to 12: 0 to 3 and 8 look along it, 7 and 12 go backwards
+  uint8_t strain = 0;        // 1, 2: his speed may be bent less than usual for it
+  bool other_foot = false;   // the last digit but two (which foot is which is probable)
+  bool keeps_facing = false; // the body does not turn with the clip
+  bool bit_8_4 = false, bit_8_5 = false;  // of the third word; meaning not established
 };
 class DribbleClips {
  public:

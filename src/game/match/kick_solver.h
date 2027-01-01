@@ -18,6 +18,7 @@ enum class KickMethod : int32_t {
   ArriveWithSpeed = 2, // speed and rise within limits, with a wanted speed at the target
   FixedSpeed = 3,      // the rise alone is free
   Given = 4,           // the velocity is known
+  Falls = 5,           // out of the hands, without any speed
   ShotAtHeight = 6,    // over the target at a wanted height and speed
   Lob = 7,             // a wanted height of the peak, down at the target
   DropAtTime = 8,      // at the target's place and height after so many frames, bouncing once at most
@@ -32,7 +33,7 @@ struct KickRecord {
   static constexpr uint8_t kUsualSpin = 3;
 
   bool touches = false;             // the player meets the ball in this frame
-  bool contested = false;           // against an opponent; counts only when nobody has a clean touch
+  bool contested = false;           // the ball was only drawn to him (BallTouch::drawn): counts when no part of anybody has really met it
   bool holds = false;               // has the ball in the hands or otherwise fixed to the body
   bool no_spin = false;
 

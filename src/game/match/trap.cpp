@@ -45,7 +45,7 @@ bool TrapRules::owner_is_nearer() const {
   const Vec3 ball = ball_at(0);
   const auto middle = [](const Vec3& a, const Vec3& b) { return Vec3{(a.x + b.x) * 0.5f, 0.0f, (a.z + b.z) * 0.5f}; };
   if (level_squared(ball, middle(his[0], his[1])) > level_squared(ball, middle(s.left_foot, s.right_foot))) return false;
-  const auto from_ball = [&](int32_t n) { return direction(ball, s.players[static_cast<size_t>(n)].position); };
+  const auto from_ball = [&](int32_t n) { return s.kept.from_ball[static_cast<size_t>(n)]; };
   if (angle(from_ball(owner), from_ball(s.player)) > 90.0f) return false;
   // One of his own feet lies between the other's, seen from the ball.
   const auto across = [&](const Vec3& a, const Vec3& b) { return (a.x - ball.x) * (b.z - ball.z) - (a.z - ball.z) * (b.x - ball.x); };

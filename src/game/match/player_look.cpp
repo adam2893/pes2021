@@ -29,7 +29,7 @@ std::optional<Vec3> turns_dribbling(const std::optional<Vec3>& gaze, const Playe
     case DribbleStep::received:
       if (nearest_opponent(s, motion.facing, 7.5f, 0.0f, 78.75f) <= 21) return {};
       break;
-    case DribbleStep::step_12: {
+    case DribbleStep::close_step: {
       const ClipTimes times(motion, s, motion.clip);
       if (clip_frames < (times.cancels() > 0 ? times.cancel_frame(times.cancels() - 1) : times.blend_out())) return {};
       break;

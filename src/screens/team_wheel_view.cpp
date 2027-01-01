@@ -13,7 +13,7 @@ namespace {
 const std::string kPage = "main/window/page", kLeague = "main/window/page_league";
 const std::string kChoice = "/window/page/choice", kLarge = kChoice + "/listItems_2/listItem_large/listItem", kPower = kChoice + "/teamPower/loaderSwf/main";   // in the wheel's place
 constexpr float kWidth = 702, kSmallEmblem = 53, kLargeEmblem = 258, kFlag = 42;
-constexpr ui::Colour kPlain{16, 16, 16, 255};           // the name on a large card that is not operated
+constexpr ui::Colour kPlain{14, 14, 14, 255};           // the name on a large card that is not operated
 constexpr int kAbove = 4, kPlaces = 9;                  // of the small cards; the fifth place is the large one's
 constexpr float kGaugeRoom = 320.04f;                   // a full bar is this much longer than its two ends
 constexpr uint32_t kSquadList = 3932234, kOthers = 36765717;
@@ -53,7 +53,7 @@ void TeamWheel::fill(ui::Scene& scene, std::string place, std::string title, std
 
 void TeamWheel::active(ui::Scene& scene, bool is, uint32_t now) {
   ui::look(scene, place_ + kLarge + "/plate_1", is, now);
-  scene.part(place_ + kLarge + "/teamName/teamName").dye = is ? std::nullopt : std::optional(kPlain);
+  scene.part(place_ + kLarge + "/teamName").dye = is ? std::nullopt : std::optional(kPlain);
 }
 
 void TeamWheel::ready(ui::Scene& scene, bool is, uint32_t now) {

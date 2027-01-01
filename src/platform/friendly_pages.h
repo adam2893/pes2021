@@ -12,6 +12,7 @@ namespace pes::platform {
 struct LocalMatch {
   SettingsMenu settings;                    // the match menu leads to them as well
   std::function<void(uint32_t now)> leave;  // closes everything above the main menu
+  bool european = false;                    // "Local Match (UEFA EURO 2020)": its teams, grounds, ball and look
 };
 // The career that was open is closed: the pages show the teams as they are before one. `asked`: the question about the live update has been put since the
 // program began; the original puts it once.

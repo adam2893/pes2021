@@ -38,9 +38,10 @@ class SettingsPage : public Page {
   }
   ui::DrawList draw(uint32_t now, bool covered) const override { return view_.draw(now, nullptr, covered); }
   std::vector<ui::ButtonHint> hints() const override { return {{ui::kReturnButton, pages_.text(kReturn)}}; }
+  Behind behind() const override { return Behind::moving; }
 
  private:
-  static bool locked(const MatchRules&, Row) { return false; }
+  static bool locked(const MatchRules& r, MatchRules::Row row) { return r.locked(row); }
   static bool locked(const MatchPlace& p, MatchPlace::Row row) { return p.locked(row); }
   static const std::string& named(const MatchRules& r, size_t choice) { return r.balls()[choice].name; }
   static const std::string& named(const MatchPlace& p, size_t choice) { return p.grounds()[choice].name; }

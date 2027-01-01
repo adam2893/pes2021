@@ -34,6 +34,9 @@ static void rules() {
   m.balls = {7, 0, 22};   // 7 is not in the list: the next one is taken
   const MatchRules legend({{0, "a"}, {22, "b"}}, 22, m);
   CHECK(legend.choices(Rules::level) == 7 && legend.word(Rules::level, 6).text == 131459 && legend.ball_id() == 0);
+  m.balls = {kRandomBall};
+  const MatchRules cup({{51, "the only one"}}, 22, m);   // a competition's own ball: nothing to choose, not even "Random"
+  CHECK(cup.ball_id() == 51 && cup.choices(Rules::ball) == 1 && cup.locked(Rules::ball) && !cup.locked(Rules::level) && !legend.locked(Rules::ball));
 }
 
 static const std::vector<Ground> kGrounds{{2, "open"}, {7, "snowy", false, true}, {50, "roofed", true}, {80, "arena", false, true}};

@@ -142,10 +142,10 @@ MatchRules::MatchRules(std::vector<Ball> balls, uint16_t usual, const MatchMemor
   values_[home_condition] = r.condition[0];
   values_[away_condition] = r.condition[1];
   values_[injuries] = r.injuries;
-  const auto place = [this](uint16_t id) { return id == kRandomBall ? std::optional(balls_.size()) : place_in(balls_, [&](const Ball& b) { return b.id == id; }); };
+  const auto place = [this](uint16_t id) { return id == kRandomBall && balls_.size() > 1 ? std::optional(balls_.size()) : place_in(balls_, [&](const Ball& b) { return b.id == id; }); };
   std::optional<size_t> at;
   for (size_t i = 0; i < last.balls.size() && !at; ++i) at = place(last.balls[i]);
-  values_[ball] = at ? *at : place(usual).value_or(balls_.size());
+  values_[ball] = at ? *at : place(usual).value_or(ball_choices() - 1);
 }
 
 SettingWord MatchRules::name(Row row) { return {kRuleRows[row].name}; }
@@ -157,7 +157,7 @@ size_t MatchRules::choices(Row row) const {
     case minutes: return kMinutes.size();
     case substitutions: return std::size(kChanges);
     case home_condition: case away_condition: return kMoods;
-    case ball: return balls_.size() + 1;
+    case ball: return ball_choices();
     default: return 2;
   }
 }

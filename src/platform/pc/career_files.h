@@ -70,8 +70,9 @@ std::vector<pes::ml::Regulation> career_load_regulations(const pes::vfs::Vfs& vf
 std::optional<std::set<uint16_t>> stadium_list(const pes::vfs::Vfs& vfs);
 
 // What a match outside a career can choose from (menu/match_lists.h). Empty when a file is absent.
-std::vector<pes::menu::Ground> friendly_grounds(const pes::vfs::Vfs& vfs);
-std::vector<pes::menu::Ball> friendly_balls(const pes::vfs::Vfs& vfs);
+// `european`: in a match of the European championship.
+std::vector<pes::menu::Ground> friendly_grounds(const pes::vfs::Vfs& vfs, bool european = false);
+std::vector<pes::menu::Ball> friendly_balls(const pes::vfs::Vfs& vfs, bool european = false);
 
 // Team.bin id -> the tactics blocks of its coach (ml::load_tactics over Tactics.bin, TacticsFormation.bin and the exe's options). Empty when a table is absent.
 std::map<uint32_t, pes::team::TacticBlocks> career_tactics(const pes::vfs::Vfs& vfs, const std::string& exe);

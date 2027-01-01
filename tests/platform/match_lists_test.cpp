@@ -24,6 +24,13 @@ int main() {
     for (const auto& g : grounds) CHECK(!g.name.empty() && !(g.roofed && g.snow));
   }
   if (balls.size() == 41) CHECK(balls[23].id == 22 && balls[23].name.find("MOMENTO") != std::string::npos);
+  // Those of the European championship, in the order of its page.
+  const auto european = platform::friendly_grounds(v, true);
+  const char* const names[] = {"Fußball Arena München", "Wembley Stadium", "Stadio Olimpico", "Saint Petersburg stadium", "Johan Cruijff ArenA", "eFootball Stadium"};
+  CHECK(european.size() == 6);
+  for (size_t i = 0; i < european.size() && i < 6; ++i) CHECK(european[i].name == names[i]);
+  const auto ball = platform::friendly_balls(v, true);
+  CHECK(ball.size() == 1 && ball[0].name.find("UNIFORIA") != std::string::npos);
   std::printf("%s\n", fails ? "FAILED" : "ok");
   return fails != 0;
 }

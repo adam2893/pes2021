@@ -86,12 +86,13 @@ class MatchRules {
   enum Row : uint8_t { level, minutes, extra_time, penalties, substitutions, home_condition, away_condition, injuries, ball, kRows };
   static constexpr uint8_t kLegend = 6;     // the last level, for who has earned it
 
-  // `balls`: those of a friendly match in the order of the page; "Random" follows them. `usual`: the one taken when nothing is remembered.
+  // `balls`: those of a friendly match in the order of the page; "Random" follows two or more. `usual`: the one taken when nothing is remembered.
   MatchRules(std::vector<Ball> balls, uint16_t usual, const MatchMemory& last, bool legend = false);
 
   static SettingWord name(Row row);
   static uint32_t help(Row row);            // 0 for the ball, which is shown instead
   size_t choices(Row row) const;
+  bool locked(Row row) const { return choices(row) < 2; }   // the one ball of a competition
   SettingWord word(Row row, size_t choice) const;   // without a text: the name of balls()[choice]
   size_t get(Row row) const { return values_[row]; }
   void turn(Row row, int by);               // the last one is followed by the first
@@ -101,6 +102,8 @@ class MatchRules {
   RuleSettings settings() const;
 
  private:
+  size_t ball_choices() const { return balls_.size() > 1 ? balls_.size() + 1 : 1; }
+
   std::vector<Ball> balls_;
   bool legend_;
   std::array<size_t, kRows> values_{};

@@ -12,7 +12,11 @@ using Table = std::vector<uint8_t>;   // the rows of a file without its wrapping
 // Stadium.bin, StadiumOrder.bin and data_st_list.bin: those with a place in the order, then the two of the game's own that have none.
 std::vector<Ground> friendly_grounds(const Table& stadium, const Table& order, const Table& list);
 
-// Ball.bin and BallCondition.bin: those that are bound to no competition.
-std::vector<Ball> friendly_balls(const Table& ball, const Table& condition);
+// The six of the European championship, in the order of its page.
+std::vector<Ground> european_grounds(const Table& stadium, const Table& list);
+
+// Ball.bin and BallCondition.bin: those with this condition.
+inline constexpr uint8_t kNoCompetition = 0, kEuropeanBall = 53;
+std::vector<Ball> friendly_balls(const Table& ball, const Table& condition, uint8_t of = kNoCompetition);
 
 }  // namespace pes::menu

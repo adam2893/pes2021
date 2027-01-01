@@ -340,12 +340,15 @@ std::vector<uint8_t> rows_of(const pes::vfs::Vfs& vfs, const char* name) {
 }
 }  // namespace
 
-std::vector<pes::menu::Ground> friendly_grounds(const pes::vfs::Vfs& vfs) {
+std::vector<pes::menu::Ground> friendly_grounds(const pes::vfs::Vfs& vfs, bool european) {
   constexpr const char* kList = "common/etc/data_st_list.bin";
-  return pes::menu::friendly_grounds(rows_of(vfs, "Stadium"), rows_of(vfs, "StadiumOrder"), vfs.exists(kList) ? vfs.read(kList) : std::vector<uint8_t>{});
+  const std::vector<uint8_t> list = vfs.exists(kList) ? vfs.read(kList) : std::vector<uint8_t>{};
+  return european ? pes::menu::european_grounds(rows_of(vfs, "Stadium"), list) : pes::menu::friendly_grounds(rows_of(vfs, "Stadium"), rows_of(vfs, "StadiumOrder"), list);
 }
 
-std::vector<pes::menu::Ball> friendly_balls(const pes::vfs::Vfs& vfs) { return pes::menu::friendly_balls(rows_of(vfs, "Ball"), rows_of(vfs, "BallCondition")); }
+std::vector<pes::menu::Ball> friendly_balls(const pes::vfs::Vfs& vfs, bool european) {
+  return pes::menu::friendly_balls(rows_of(vfs, "Ball"), rows_of(vfs, "BallCondition"), european ? pes::menu::kEuropeanBall : pes::menu::kNoCompetition);
+}
 
 std::vector<pes::ml::TeamSearchFields> career_team_pass_fields(const pes::vfs::Vfs& vfs, const pes::ml::World& w, bool original_lineup) {
   std::vector<pes::ml::TeamSearchFields> out(w.teams.size());

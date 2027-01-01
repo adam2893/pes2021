@@ -24,7 +24,7 @@ ui::Library& opened(ui::Library& lib, Kind kind) {
   if (kind == Kind::place)
     for (const std::string sky : kSkies)
       for (const std::string look : {"", "_over", "_inactive"})
-        if (const std::string package = kFolder + "matchMenuStadium_tex/matchMenuStadium_" + sky + look + ".bin"; lib.file(package)) lib.open(package);
+        if (look != "_inactive" || (sky != "random" && sky != "sun")) lib.open(kFolder + "matchMenuStadium_tex/matchMenuStadium_" + sky + look + ".bin");   // these two are always possible
   return lib;
 }
 
@@ -32,7 +32,14 @@ ui::Library& opened(ui::Library& lib, Kind kind) {
 
 MatchSettingsView::MatchSettingsView(ui::Library& lib, Kind kind, const std::string& title, std::vector<Row> rows, uint32_t now)
     : kind_(kind), scene_(opened(lib, kind), kind == Kind::rules ? "matchMenuSettingList" : "matchMenuStadium") {
-  ui::headline(scene_, "main/window/headline", title, kPageWidth);
+  ui::headline(scene_, "main/window/headline", title, kPageWidth, true);
+  if (kind == Kind::rules) {   // 1142 wide with a text of 1070 in the movie, as on the pages of the finances
+    ui::Part &plate = scene_.part(kHelp + "/plate"), &words = scene_.part(kHelp + "/text");
+    plate.widen = kPageWidth / 1142;
+    plate.stretch = 1.4f;                                // 225 high in the movie; measured, as is the text's place
+    words.widen = (kPageWidth - 72.5f) / 1070;
+    words.move.second = 22;
+  }
   const auto boxes = scene_.boxes(0);
   for (size_t i = 0; i < rows.size(); ++i) {
     const std::string c = choice(i);

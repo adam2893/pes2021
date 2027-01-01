@@ -21,16 +21,11 @@ std::vector<uint16_t> in_order(std::vector<std::pair<uint16_t, uint16_t>> rows) 
 
 }  // namespace
 
-// Pesdb_LoadStadiums (0x1414F4A80), the page's list 0x140AA6860. The flags are four groups of four bits above a ground's number: the second one is a roof,
-// the third one snow.
-std::vector<Ground> friendly_grounds(const Table& stadium, const Table& order, const Table& list) {
+namespace {
+// Pesdb_LoadStadiums (0x1414F4A80). The flags are four groups of four bits above a ground's number: the second one is a roof, the third one snow.
+std::vector<Ground> grounds(const std::vector<uint16_t>& ids, const Table& stadium, const Table& list) {
   std::map<uint16_t, uint16_t> flags;
   for (size_t o = 0; o + 4 <= list.size(); o += 4) flags[word(list, o)] = word(list, o + 2);
-  std::vector<std::pair<uint16_t, uint16_t>> rows;
-  for (size_t o = 0; o + 8 <= order.size(); o += 8)
-    if (!(word(order, o + 4) >> 7 & 3)) rows.push_back({word(order, o), word(order, o + 2)});   // the others are the orders of other machines
-  std::vector<uint16_t> ids = in_order(std::move(rows));
-  for (const uint16_t own : {uint16_t(60), kFixedGrassGround}) ids.push_back(own);
   const auto names = ml::ground_names(stadium);
   std::vector<Ground> out;
   for (const uint16_t id : ids) {
@@ -42,15 +37,26 @@ std::vector<Ground> friendly_grounds(const Table& stadium, const Table& order, c
   }
   return out;
 }
+}  // namespace
 
-std::vector<Ball> friendly_balls(const Table& ball, const Table& condition) {   // Pesdb_LoadBalls (0x1414F0710), the page's list 0x140EA8DC0
+std::vector<Ground> friendly_grounds(const Table& stadium, const Table& order, const Table& list) {   // the page's list 0x140AA6860
+  std::vector<std::pair<uint16_t, uint16_t>> rows;
+  for (size_t o = 0; o + 8 <= order.size(); o += 8)
+    if (!(word(order, o + 4) >> 7 & 3)) rows.push_back({word(order, o), word(order, o + 2)});   // the others are the orders of other machines
+  std::vector<uint16_t> ids = in_order(std::move(rows));
+  for (const uint16_t own : {uint16_t(60), kFixedGrassGround}) ids.push_back(own);
+  return grounds(ids, stadium, list);
+}
+
+std::vector<Ground> european_grounds(const Table& stadium, const Table& list) { return grounds({31, 83, 6, 84, 70, 60}, stadium, list); }   // 0x140AA6430
+
+std::vector<Ball> friendly_balls(const Table& ball, const Table& condition, uint8_t of) {   // Pesdb_LoadBalls (0x1414F0710), the page's list 0x140EA8DC0
   constexpr size_t kBall = 140, kName = 4;
-  constexpr uint8_t kFree = 0;
   std::map<uint16_t, size_t> at;
   for (size_t o = 0; o + kBall <= ball.size(); o += kBall) at[word(ball, o)] = o;
   std::vector<std::pair<uint16_t, uint16_t>> rows;
   for (size_t o = 0; o + 8 <= condition.size(); o += 8)
-    if (const auto b = at.find(word(condition, o)); b != at.end() && (condition[o + 4] & 0x3F) == kFree) rows.push_back({word(ball, b->second + 2), b->first});
+    if (const auto b = at.find(word(condition, o)); b != at.end() && (condition[o + 4] & 0x3F) == of) rows.push_back({word(ball, b->second + 2), b->first});
   std::vector<Ball> out;
   for (const uint16_t id : in_order(std::move(rows))) {
     const auto name = ball.begin() + std::ptrdiff_t(at[id] + kName);

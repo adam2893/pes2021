@@ -139,6 +139,18 @@ int main(int argc, char** argv) try {
   CHECK(p.app.depth() == 2);
   p.press("b");
   CHECK(p.app.depth() == 1);
+
+  p.press("ada");                             // "Local Match (UEFA EURO 2020)": Europe's national teams at once, its grounds and its ball
+  CHECK(p.app.depth() == 2);
+  p.press("a" "a" "da");
+  CHECK(p.app.depth() == 4);
+  p.press("la" "ldr" "b" "rrra" "b" "lla");    // one of its grounds by day; kick-off
+  CHECK(p.app.depth() == 5);
+  CHECK(profile().matches.places.at(0).ground == 60 && profile().matches.balls.size() == 2);
+  p.press("ra" "b" "b");                      // the teams, home's, and no leagues before them
+  CHECK(p.app.depth() == 2);
+  p.press("b");
+  CHECK(p.app.depth() == 1);
   std::printf("a local match by buttons: %d failures\n", fails);
   return fails != 0;
 } catch (const std::exception& e) {

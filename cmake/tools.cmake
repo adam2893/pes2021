@@ -14,7 +14,7 @@ foreach(t crt_check ball_capture_check body_check)
   add_executable(${t} src/tools/me/${t}.cpp)
   target_link_libraries(${t} PRIVATE pes_platform)
 endforeach()
-add_library(match_port SHARED src/tools/me/match_port.cpp src/tools/me/move_port.cpp)
+add_library(match_port SHARED src/tools/me/match_port.cpp src/tools/me/move_port.cpp src/tools/me/shape_port.cpp)
 target_link_libraries(match_port PRIVATE pes_platform)
 
 # Research oracle driver (src/tools/oracle): production functions on dump-loaded state, for the emulation oracle's comparisons.

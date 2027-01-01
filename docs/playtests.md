@@ -11,9 +11,10 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
-## UI-9b: the news report (in work; build and folder follow after its full pass)
+## UI-9b: the news report (ready, waits for the user)
 
 - **Milestone:** UI-9, second part (`docs/ui9-plan.md`). About 15 minutes.
+- **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-9b/play.sh`. It contains UI-9 as well. Its own folder `saves` holds two careers with Manchester B: place 1 on 31 August 2020, place 2 on 23 September 2020 with two stories.
 - **What it is:** the news at the top of the career's menu: up to eight stories at a stop, with the original's texts, quotes and order.
 
 | # | Task | Expected |

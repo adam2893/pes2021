@@ -12,7 +12,7 @@ Roadmap: `docs/interface-audit.md` section 7. Begun on 1 January 2027, branch `u
 6. The main menu's diary and news have their texts, and the marks of something new appear by the original's rule, or the register names what is missing and why.
 7. Careers without a person stay identical to the reference records; no mechanic changes a career without the user's word.
 8. Pages are compared with captures of the running original; what was read but not seen is said so.
-9. Full pass green, play test by the user, the user's word for the merge. (Pass s165a green on 2 January 2027; the other two are open. The news report of point 6 is stage UI-9b on its own branch.)
+9. Full pass green, play test by the user, the user's word for the merge. (Pass s165a green on 2 January 2027; the other two are open. The news report of point 6 is stage UI-9b on its own branch; its pass s166a is green as well, its play test is open.)
 
 ## 2. State
 

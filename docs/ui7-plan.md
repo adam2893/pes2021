@@ -80,6 +80,7 @@ On 1 January 2027 with the files as their makers distribute them, in `private-re
 | damaged files (cut off, overwritten, empty) of a layout, a font, the texts, the shared parts and the main menu | start of the menus | the game's own are used and each file is named |
 | Football Life 2027, database | a career with Anderlecht from the beginning to 1 August | begins and runs, with the players and clubs of that database. Not tried: a whole season |
 | a career begun with a mod, opened without it, and the other way round | opened and continued | opens; players who are missing in today's database are shown by number, and a note says how many |
+| "Winning Eleven & Japan Menu Mod" by Eduardo Lleite, a mod for Sider (chosen and tried by the user) | put into the mods folder and used in the menus | works without any change to its files (the user's word, 1 January 2027) |
 | layouts of a controls addition for SmokePatch (sides, keys) | read | read; their pages do not exist here yet |
 
 Three forms occur in files of the community that the game's own files do not use, and are read now: pictures in the older compression DXT1 and DXT5 and without compression (the game's own: BC7); pictures inside the game's "WESYS" wrapper with another second byte; a layout whose numbers are stored with the smallest byte first.
@@ -89,3 +90,7 @@ Three forms occur in files of the community that the game's own files do not use
 ## 7. Open
 
 Rows UI-M1 to UI-M5 of `docs/s1b-obligations.md`.
+
+## 8. Closing (1 January 2027)
+
+The user's play test passed (seven tasks, `docs/playtests.md`), pass s163a on `40a320b1` is green, and the user approved the merge. **Accepted is the use of files from folders beside the game**, for the pages that exist. Not accepted and still open: Lua modules (UI-M3) and libraries (`.dll`), which are named and not run; models, kits, stadiums and other graphics, and sounds (UI-M5, with the graphics milestone and AU); the views of a match (UI-M1); flow files (UI-M2); a career with the database of another day (UI-M4). One mod of Sider that works is no statement about others.

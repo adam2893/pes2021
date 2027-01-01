@@ -11,7 +11,7 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
-## UI-7: mods (waits for the user)
+## UI-7: mods (done by the user 1 January 2027; all seven tasks passed)
 
 - **Milestone:** UI-7 (`docs/ui7-plan.md`). About 15 minutes; tasks 1 to 4 in this order.
 - **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-7/play.sh`. Its own folder `saves` holds in place 1 a new career with Anderlecht, begun without mods. The mods lie in `~/Documents/pes2021/private-reference/playtest/ui-7/saves/mods`; which of them are on stands in the text file `mods.txt` there. A line with `#` in front is off. Change the file with TextEdit, save it, start the program again. Your other careers and the game's own folder are not touched.
@@ -29,7 +29,19 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 
 - **Known limits, please ignore:** no page for choosing mods (the original has none); modules (`.lua`, `.dll`) are not run, so the handball mod changes nothing you can see, and the faces of "regen faces" belong to players that only its module would create; kits, stadiums, models and sounds are counted but nothing shows them yet; the match view uses the game's own files only; "Football Life 2027" has English texts only.
 - **Please note:** anything that looks wrong with a mod on, with the report and a screenshot.
-- **Verdict:** open.
+- **Verdict (user, 1 January 2027): all seven tasks passed without unexpected behaviour.**
+
+| # | Result | What was tried |
+|---|---|---|
+| 1 | passed | start of the unmodified game |
+| 2 | passed | replaced database and files of Football Life |
+| 3 | passed | a career begun, continued and saved with the mod |
+| 4 | passed | order of mods and two mods with the same file |
+| 5 | passed | a career with the mod loaded after Football Life was switched off |
+| 6 | passed | the damaged file gave way to the game's own; the mod with a missing requirement was left out |
+| 7 | passed | a mod of the user's own for Sider: **"Winning Eleven & Japan Menu Mod" by Eduardo Lleite**. It worked perfectly and without any change to its files |
+
+- **Approval (user, the same day):** merge into master, push, dashboard, closing. The obligations for Lua modules, libraries, graphics and sound of mods stay registered (UI-M1 to UI-M5).
 
 ## UI-6: a whole career by buttons, languages, movements (done by the user 1 January 2027; all eleven tasks passed)
 

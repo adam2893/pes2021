@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2027-01-01",
-  "focus": "Changes made by the community now work with the original's screens on the Mac: other layouts, textures, fonts and languages from folders beside the game, which itself stays unchanged, with an order, a list of conflicts and a report. All tests pass and the reference careers are unchanged; the project owner's test is next. In work are the settings, the game's start pages and the management of a national team; beside it the match engine goes on with the computer's decisions.",
+  "focus": "Changes made by the community now work with the original's screens on the Mac: other layouts, textures, fonts and languages from folders beside the game, which itself stays unchanged, with an order, a list of conflicts and a report. All tests pass and the reference careers are unchanged; the project owner's test passed. In work are the settings, the game's start pages and the management of a national team; beside it the match engine goes on with the computer's decisions.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -102,7 +102,7 @@
       "runtime": "The parts of more than 100 recorded pictures have their counterparts in ours within one pixel, apart from named exceptions. A transfer window played by buttons gave exactly the same career as the same steps typed as commands, at 58 of 58 points.",
       "uncertainties": "Pages nobody recorded, such as the offers of national teams; Japanese and Chinese line breaks; windows of another shape than 16:9; a real controller.",
       "blocked": "",
-      "next": "The project owner tries the community changes (UI-7). Meanwhile the settings and the start of the game (UI-8) and the rest of the Master League with national squads (UI-9) are in work; then single matches (UI-10).",
+      "next": "The settings and the start of the game (UI-8) and the rest of the Master League with national squads (UI-9) are in work; then single matches (UI-10).",
       "verification": [
         "runtime",
         "static"
@@ -1017,7 +1017,7 @@
     {
       "date": "2027-01-01",
       "title": "Community changes of the interface",
-      "text": "Textures, fonts, layouts and languages made by the community can be put into folders beside the game. The installation is never changed, two changes of the same part are reported, and parts the program does not understand are named and skipped. Shown with real community files; without them everything looks as before. All 262 tests pass and ten reference careers are unchanged. The project owner's test is open."
+      "text": "Textures, fonts, layouts and languages made by the community can be put into folders beside the game. The installation is never changed, two changes of the same part are reported, and parts the program does not understand are named and skipped. Shown with real community files; without them everything looks as before. All 262 tests pass and ten reference careers are unchanged. The project owner's test passed, with a menu change made for another tool that worked without being altered. Small programs that come with some changes are not run yet, and models, kits, stadiums and sounds have nowhere to appear yet."
     }
   ],
   "roadmap": [

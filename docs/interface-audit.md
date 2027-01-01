@@ -215,7 +215,7 @@ If a page turns out to appear after all, it returns to the count.
 
 | Stage | Delivers | Needs | Accepted when | Hours |
 |---|---|---|---|---|
-| **UI-7 Mods** (approved) | as approved on 28 December | | as approved | 4 to 6 |
+| **UI-7 Mods** (closed and merged 1 January 2027) | as approved on 28 December | | as approved | 4 to 6 |
 | **UI-8 Settings and start** | System Settings, Options, Personal Preset, theme, title and first start, offline answers of online entries | | every row opens; values survive a restart and equal the original's defaults and limits; rows without effect say so | 10 to 14 |
 | **UI-9 Master League, the rest** | national squad (S1E-9), schedule, mails, competitions, comments, diary and news | | a national post is played by buttons; careers without a person stay identical to the references | 10 to 15 |
 | **UI-10 Matches outside the career** | Local Match, EURO 2020, Random Selection Match, sides, match menu, Save Team Data, loading pages | stand-in | each way leads to kick-off and back with a result; the draw's rule is read, not invented | 14 to 21 |

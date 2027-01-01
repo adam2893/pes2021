@@ -46,8 +46,15 @@ struct HolderSight {
     bool by_somebody = false;                // it is known who touched it, and he was of
     int32_t by_side = 0;                     // this side
     int32_t by = kNobodyInShape;             // 0 to 21
+    bool flag_69 = false;                    // +69; what it is is open
   } touch;
   LoggedEvent won, taken_over;               // kinds 37 and 12; what they stand for is a guess
+  struct Pass {
+    int32_t known = false, frame = 0, from = kNobodyInShape, to = kNobodyInShape;   // players, 0 to 21
+  } last_pass;                               // kind 24
+  struct {
+    int32_t known = false, his = false, count = 0;
+  } event_8;                                 // kind 8; what it stands for is open
   bool restart_played = false;               // the restart that the match still counts as one has been taken already
   bool way_kept = false;                     // an event of kind 7 is in the log
   int32_t ball_cause = 0;                    // FlightCause
@@ -76,7 +83,18 @@ struct HolderSight {
   bool side_settled = false;                 // +72 is not 0: whom he looks for over there stays as it is (a guess)
   float trunk = 0;                           // where the upper part of his body points, degrees
   int32_t next_action = 0;                   // what he will do next (+20 of what the board knows of him)
+  int32_t next_detail = 25;                  // +32 of it (open; 25: nothing)
+  bool touches_ball = false;                 // he plays the ball in this frame (ActionState +8 bit 0, probable)
+  bool asks_58 = false;                      // +5036 is 3 and +5089 is 0 of what the board knows of him: HolderOrder::flag_58 (open)
   float wants_to = 0, asked = 0;             // ActionState +284 and +292: the way he wants to go, and the one he is asked for
+
+  // Whether he is the one who decides (is_ball_man).
+  bool waits_for_user = false;               // a user plays this side, and steers somebody else of it
+  bool told_apart = false;                   // TeamData +1700 is not 0 for him (open)
+  bool in_his_hands = false;                 // a goalkeeper's ball (ActionState +8 bit 5, probable)
+  bool may_use_hands = false, may_pick_up = false;   // the goalkeeper of his side; and the ball is in his penalty area (kept +152058, +152060)
+  int32_t keepers_man = kNobodyInShape;      // TeamData +19268: the one whom the goalkeeper looks for with a long ball; who chooses him is open
+  float clears_to = 0;                       // where he would clear the ball to now: clearance_way()
 
   const ShapeSight& team() const { return *around->team; }
   const Walker& me() const { return around->walker(player); }

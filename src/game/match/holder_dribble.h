@@ -32,7 +32,7 @@ struct DribbleTouches {
 DribbleTouches decode_dribble_touches(std::span<const uint8_t> section);   // constant_player, ballplayer.o
 
 // What is left of the frames before.
-struct DribbleMemory {
+struct DribbleThoughts {
   float wanted = -1;                         // the direction he would like, and
   int32_t rounds = false;                    // he goes round somebody, until an event of kind 7 is in the log
   float best = -1;                           // the direction he takes
@@ -43,6 +43,6 @@ struct DribbleMemory {
   HolderAnswer answer;
 };
 // At a restart nobody dribbles. `near`: the others around him.
-HolderAnswer dribble(DribbleMemory& memory, const HolderView& view, const AttackImage& image, const NearMen& near, const DribbleTouches& touches);
+HolderAnswer dribble(DribbleThoughts& memory, const HolderView& view, const AttackImage& image, const NearMen& near, const DribbleTouches& touches);
 
 }  // namespace pes::match

@@ -55,6 +55,7 @@ DefenceLine defence_line(const WalkSight& sight);
 struct PlaceWorth {
   float all = 0, forward = 0, behind = 0, sight = 0;
 };
-std::array<PlaceWorth, kShapeMen> places_worth(const WalkSight& sight, const DefenceLine& line);
+// Somebody who is not on the pitch keeps the worth he had `before`.
+std::array<PlaceWorth, kShapeMen> places_worth(const WalkSight& sight, const DefenceLine& line, const std::array<PlaceWorth, kShapeMen>& before = {});
 
 }  // namespace pes::match

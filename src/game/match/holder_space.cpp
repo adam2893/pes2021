@@ -13,14 +13,11 @@ constexpr int32_t kAllPressed = 6;           // HolderSight::user_order
 constexpr int32_t kSecondHalf = 3, kSecondExtraHalf = 7;
 constexpr uint64_t kLongShots = 1ull << 39 | 1ull << 33 | 1ull << 8;   // bits of the skills; which these three are is open
 
-bool lies(const Walker& w) { return (w.action >= 15 && w.action <= 17) || w.stumbles; }
 float squared(const Vec3& d) { return (d.y * d.y + d.x * d.x) + d.z * d.z; }
 float way_between(float a, float b) { return std::fabs(math::turn(a, b)); }
 bool in_corner(const Vec3& ball, const Vec3& from, float way, float width, float metres) {
   return squared(ball - from) <= metres * metres && way_between(way, direction(from, ball)) <= width * 0.5f;
 }
-// He cannot go for the ball now. 0x140A6E450, 0x140A6E0F0, 0x140A6E3C0, 0x140A6E4B0
-bool is_busy(const Walker& w) { return saves_or_picks_up(w.action) || (w.action >= 73 && w.action <= 76) || (w.action >= 79 && w.action <= 89) || lies(w) || w.action == 11 || w.action == 12; }
 
 // How many of the others are at him, and how many are on their way.
 struct Pressure {

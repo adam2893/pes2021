@@ -188,11 +188,11 @@ DefenceLine defence_line(const WalkSight& sight) {
   return line;
 }
 
-std::array<PlaceWorth, kShapeMen> places_worth(const WalkSight& sight, const DefenceLine& line) {
+std::array<PlaceWorth, kShapeMen> places_worth(const WalkSight& sight, const DefenceLine& line, const std::array<PlaceWorth, kShapeMen>& before) {
   const ShapeSight& team = *sight.team;
   const PitchMeasures& pitch = team.pitch;
   const GoalView view = goal_view(sight, 1 - team.side);
-  std::array<PlaceWorth, kShapeMen> worth;
+  std::array<PlaceWorth, kShapeMen> worth = before;
   for (int32_t n = 0; n < kShapeMen; ++n) {
     if (!team.men[static_cast<size_t>(n)].on_pitch) continue;
     const Vec3& place = sight.place(team.player(n));

@@ -13,6 +13,7 @@ namespace pes::match {
 // What is left of the frames before.
 struct PassMemory {
   int32_t long_to = kNobodyInShape;          // once he has found somebody for a long pass, he stays with him
+  int32_t keeper_to = kNobodyInShape;        // the same of a goalkeeper (keeper_answer)
 };
 // What one of the units of passes answers. `unit`: from pass_before_goal to pass_to_target.
 HolderAnswer pass(HolderUnit unit, PassMemory& memory, const HolderView& view, const AttackImage& image);

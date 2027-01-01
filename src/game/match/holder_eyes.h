@@ -43,6 +43,23 @@ struct HolderEyes {
     }
     return count;
   }
+  // How many of the others will be so near to there. Also those who are not on the pitch any more, a fault of the original. 0x140A4E250, 0x140A4F720
+  int32_t others_within(const Vec3& place, float metres, int32_t frames) const { return side_within(others, place, metres, frames); }
+  int32_t side_within(int32_t side, const Vec3& place, float metres, int32_t frames) const {
+    int32_t count = 0;
+    for (int32_t player = side * kShapeMen; player < (side + 1) * kShapeMen; ++player) count += level_squared(place, expected(player, frames)) < metres * metres;
+    return count;
+  }
+  // The one of a side who is nearest to a place now. 0x140A4EE40
+  int32_t nearest_to(const Vec3& place, int32_t side) const {
+    int32_t best = side * kShapeMen;
+    float least = 1e9f;
+    for (int32_t player = side * kShapeMen; player < (side + 1) * kShapeMen; ++player) {
+      const float metres = body(player).takes_part ? level(body(player).position, place) : 10000.0f;
+      if (least > metres) least = metres, best = player;
+    }
+    return best;
+  }
   MenInFan men(int32_t side, const Fan& fan, int32_t frames) const { return men_in_fan(s, side, fan, false, static_cast<float>(frames)); }
   bool nobody(const Fan& fan, int32_t frames) const { return men(others, fan, frames).count == 0; }
 };

@@ -20,7 +20,7 @@ enum class PassHow : int32_t { short_pass, long_pass, cross, through };
 enum class ShotHow : int32_t { none, straight, over_keeper, curled, knuckled, from_air };   // the last two names are guesses
 
 struct HolderAnswer {
-  enum class Does : int32_t { nothing = 0, shot = 1, pass = 2, dribble = 3, feint = 4, clear = 5 };
+  enum class Does : int32_t { nothing = 0, shot = 1, pass = 2, dribble = 3, feint = 4, clear = 5, picks_up = 6 };   // the last one: a goalkeeper, with his hands
   static constexpr int32_t kNoFeint = 44;
   Does does = Does::nothing;
   int32_t how = 0;                           // PassHow, DribbleHow, ShotHow, or the number of the feint

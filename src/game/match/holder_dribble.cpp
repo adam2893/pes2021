@@ -26,7 +26,7 @@ float off(float a, float b) { return std::fabs(math::turn(a, math::wrapped_degre
 float share_of(float share, float much) { return ((share * 100.0f) * much) / 100.0f; }
 
 struct Dribbler {
-  DribbleMemory& memory;
+  DribbleThoughts& memory;
   const HolderView& v;
   const AttackImage& image;
   const NearMen& near;
@@ -459,7 +459,7 @@ DribbleTouches decode_dribble_touches(std::span<const uint8_t> section) {
   return table;
 }
 
-HolderAnswer dribble(DribbleMemory& memory, const HolderView& view, const AttackImage& image, const NearMen& near, const DribbleTouches& touches) {
+HolderAnswer dribble(DribbleThoughts& memory, const HolderView& view, const AttackImage& image, const NearMen& near, const DribbleTouches& touches) {
   Dribbler{memory, view, image, near, touches}.decide();
   return memory.answer;
 }

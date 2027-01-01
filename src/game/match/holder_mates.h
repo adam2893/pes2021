@@ -13,11 +13,11 @@ namespace pes::match {
 // How free the way is, from nobody on it to nobody anywhere.
 enum class Lane : int32_t { closed, narrow, half_open, open, wide, empty };
 // Of a direction: the first three from that of the attack, the other ones from that he looks.
-enum class Turn : int32_t { forwards, backwards, sideways, before_him, beside_him, behind_him };
+enum class Turn : int32_t { forwards, backwards, sideways, before_him, beside_him, behind_him, none };
 
 struct PassWay {
   Lane lane = Lane::closed;
-  Turn goes = Turn::forwards, turns = Turn::before_him;
+  Turn goes = Turn::none, turns = Turn::none;
   Vec3 to;
   struct Near {
     int32_t player = kNobodyInShape;
@@ -33,7 +33,7 @@ struct PassWay {
 
 enum class MateIs : int32_t { nobody, absent, himself, unused, leaves_pitch, takes_restart, offside, saves, staggers, hurt, out_of_play, free };
 struct Mates {
-  std::array<int32_t, 6> lanes{}, turns{};   // how many there are of each
+  std::array<int32_t, 6> lanes{}, turns{};   // how many he has seen of each since he is the one: the original never begins them again, probably a fault
   int32_t line_frames = 0;                   // the offside line is that of so many frames later,
   float line = 0;                            // as x on the pitch
   int32_t frames = 0;                        // until the ball can be played

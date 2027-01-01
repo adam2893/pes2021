@@ -28,13 +28,13 @@ struct AttackImage {
   Route route = Route::forwards, before = Route::forwards;
   int32_t mate = kNobodyInShape;             // whom the plan is for, if it is for one
   float turn = 0, turn_from_attack = 0;      // from the way that he dribbles to `way`, and to the attack's
-  bool blocked = false;                      // he is pressed, or cannot dribble where he wants to
-  bool free = false;                         // hardly anybody is on his way
+  int32_t blocked = false;                      // he is pressed, or cannot dribble where he wants to
+  int32_t free = false;                         // hardly anybody is on his way
   int32_t on_way = 0;                        // so many of the others are
   // What the single plans remember.
   Route basic_route = Route::forwards, curve_route = Route::forwards;
-  bool through_clear = false, through_behind = false;      // nobody is before him in the next second; and the man to get the pass is behind the line already
-  bool cross_clear = false;
+  int32_t through_clear = false, through_behind = false;      // nobody is before him in the next second; and the man to get the pass is behind the line already
+  int32_t cross_clear = false;
   int32_t through_to = kNobodyInShape, long_to = kNobodyInShape, side_to = kNobodyInShape, behind_to = kNobodyInShape;
 };
 

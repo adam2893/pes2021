@@ -34,22 +34,6 @@ struct Passer : HolderEyes {
   bool is_past_line(int32_t player) const { return past_line_by(player) >= 0.0f; }   // 0x1421225E0
   // He is good enough at low passes; one skill helps.
   int32_t low_pass() const { return s.his().low_pass + (s.his().skill(kOneTouchPass) ? 20 : 0); }
-  // The one of a side who is nearest to a place now. 0x140A4EE40
-  int32_t nearest_to(const Vec3& place, int32_t side) const {
-    int32_t best = side * kShapeMen;
-    float least = 1e9f;
-    for (int32_t player = side * kShapeMen; player < (side + 1) * kShapeMen; ++player) {
-      const float metres = body(player).takes_part ? level(body(player).position, place) : 10000.0f;
-      if (least > metres) least = metres, best = player;
-    }
-    return best;
-  }
-  // How many of the others will be so near to there. Also those who are not on the pitch any more, a fault of the original. 0x140A4E250, 0x140A4F720
-  int32_t others_within(const Vec3& place, float metres, int32_t frames) const {
-    int32_t count = 0;
-    for (int32_t player = others * kShapeMen; player < (others + 1) * kShapeMen; ++player) count += level_squared(place, expected(player, frames)) < metres * metres;
-    return count;
-  }
 
   // Questions that several units ask.
   // The pass does not go too far from where he wants to attack. 0x142124CC0

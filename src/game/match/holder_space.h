@@ -7,10 +7,16 @@
 #include <array>
 #include <cstdint>
 
+#include "match/action_groups.h"
 #include "match/holder_mates.h"
 #include "match/holder_sight.h"
 
 namespace pes::match {
+
+// He lies or staggers. 0x140A6E3C0
+inline bool lies(const Walker& w) { return (w.action >= 15 && w.action <= 17) || w.stumbles; }
+// He cannot go for the ball now. 0x140A6E450, 0x140A6E0F0, 0x140A6E3C0, 0x140A6E4B0
+inline bool is_busy(const Walker& w) { return saves_or_picks_up(w.action) || (w.action >= 73 && w.action <= 76) || (w.action >= 79 && w.action <= 89) || lies(w) || w.action == 11 || w.action == 12; }
 
 // The others around one of the team: within the three circles that belong to his place on the pitch, narrower the farther forward he is.
 enum class Room : int32_t { none, little, some, plenty };

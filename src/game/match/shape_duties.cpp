@@ -7,30 +7,19 @@
 #include <vector>
 
 #include "match/shape_duties.h"
+#include "match/shape_helpers.h"
 #include "math/ramp.h"
 #include "math/angle.h"
 
 namespace pes::match {
 namespace {
+using namespace forming;
 using math::ramp_down;
 using math::ramp_up;
 
 constexpr int32_t kBack = 0, kMiddle = 1, kFront = 2, kNoRow = 3;
 constexpr int32_t kTaskFollow = 54, kTaskStayBefore = 58, kTaskFree = 61, kTaskNext50 = 50;
-constexpr size_t at(int32_t n) { return static_cast<size_t>(n); }
-constexpr float sign(float v) { return v >= 0.0f ? 1.0f : -1.0f; }
 int32_t row_number(Role role) { return role == Role::none ? kNoRow : static_cast<int32_t>(row_of(role)); }
-
-// Up the pitch of somebody by more than `metres`. 0x140A4C720, 0x140A4C6E0
-bool ahead_of(float x, float other, float metres, float up) { return up * other > (up * metres + x) * up; }
-
-struct Keyed {
-  int man;
-  float key;
-};
-void sort_by_key(std::vector<Keyed>& men) {   // 0x140A79640
-  std::stable_sort(men.begin(), men.end(), [](const Keyed& a, const Keyed& b) { return a.key < b.key; });
-}
 
 class Duties {
  public:
@@ -58,7 +47,7 @@ class Duties {
   bool plays(int i) const { return man(i).on_pitch && shape.roles[at(i)] != Role::none; }
   bool task(int i, int32_t kind) const { return man(i).task == kind; }
   bool sent_forward(int i) const { return s.before->sent_forward == s.player(i); }
-  bool held_up_front(int i) const { return !s.in_play && s.restart == 4 && s.told(15, s.player(i)); }   // 0x1405CD780
+  bool held_up_front(int i) const { return !s.in_play && s.restart == Restart::corner && s.told(15, s.player(i)); }   // 0x1405CD780
   const RowPlace& row(ShapeRow r) const { return shape.row(Phase::defending, r); }
   float slack(int i) const { return d.last[at(i)].row == kBack ? 3.0f : 0.0f; }
   float ball_squared(int i) const { return level_squared(man(i).place, s.ball); }
@@ -83,12 +72,7 @@ class Duties {
   }
 };
 
-// On the pitch, by their roles. 0x14063FA70
-uint8_t Duties::men_of_roles(ShapeRow r) const {
-  uint8_t n = 0;
-  for (int i = 0; i < kShapeMen; ++i) n += plays(i) && row_of(shape.roles[at(i)]) == r;
-  return n;
-}
+uint8_t Duties::men_of_roles(ShapeRow r) const { return static_cast<uint8_t>(pes::match::men_of_roles(s, shape, r)); }
 uint8_t Duties::men_now(int32_t r) const {
   uint8_t n = 0;
   for (int i = 0; i < kShapeMen; ++i) n += man(i).on_pitch && d.now[at(i)].row == r;
@@ -307,7 +291,7 @@ void Duties::pick_defenders() {
   const uint8_t need = wanted - have;
   const uint32_t left_before = d.left_out;
   d.left_out = 0;
-  const bool crowded = near_line(1 - s.side) >= near_line(s.side) && near_line(1 - s.side) != 0, restart = !s.in_play && (s.restart == 3 || s.restart == 4);
+  const bool crowded = near_line(1 - s.side) >= near_line(s.side) && near_line(1 - s.side) != 0, restart = !s.in_play && (s.restart == Restart::goal_kick || s.restart == Restart::corner);
   const float back = row(ShapeRow::defence).back, band = std::fabs(row(ShapeRow::midfield).back - back) / tune().line_to_midfield + 1.5f;
   const auto one_less = [&] { wanted -= s.one_more_back; };
   for (int i = 0; i < kShapeMen; ++i) {

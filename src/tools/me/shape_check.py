@@ -21,7 +21,10 @@ SECTION = open(os.path.join(os.environ['PES_PRIVATE'], 'gameplay/constant/consta
 # name of the port's step: the original's function, and which of (view, phase, shape, places, lists, extents) it takes
 STEPS = {'extents': ((0x1405FA7C0, 'vfse'),), 'lists': ((0x1405F9CD0, 'vfsl'),), 'rows': ((0x1405FBCB0, 'vsl'),), 'sides': ((0x1405FBE10, 'vsl'),),
          'staying_back': ((0x140681A20, 'vs'),), 'stretch': ((0x140680980, 'vsp'),), 'shift': ((0x14067BC10, 'vsp'),), 'widen': ((0x14067D6D0, 'vsp'),), 'for_passer': ((0x14067D4A0, 'vp'),),
-         'duties': ((0x1405CE4F0, 'dw'),), 'towards_rows': ((0x14067B470, 'vsp'), (0x14067C050, 'vsp'))}
+         'duties': ((0x1405CE4F0, 'dw'),), 'duty_lists': ((0x140682320, 'ovsl'),), 'widths': ((0x140688300, 'vl00'), (0x140688300, 'vl10'), (0x140688300, 'vl20')), 'in_rows': ((0x140682770, 'vsp'),), 'trade': ((0x140685800, 'cvlp'),), 'gaps': ((0x140686190, 'ovsp'),),
+         'stagger': ((0x1406847C0, 'ovsp'),), 'cover': ((0x140683DB0, 'ovp'),), 'hold_outer': ((0x140684390, 'vsp'),), 'wide_men': ((0x140685D70, 'ovsp'),), 'to_ball': ((0x140685270, 'vsp'),),
+         'press': ((0x140682540, 'vsp'),), 'line_up': ((0x1406853F0, 'vsp'),), 'forwards': ((0x1406850E0, 'vsp'),), 'defence': ((0x140681FF0, 'ovplr'),), 'towards_rows': ((0x14067B470, 'vsp'), (0x14067C050, 'vsp'))}
+DEFENDING = ('duty_lists', 'widths', 'in_rows', 'trade', 'gaps', 'stagger', 'cover', 'hold_outer', 'wide_men', 'to_ball', 'press', 'line_up', 'forwards', 'defence')
 ROW_OF = lambda role: 1 if 3 <= role <= 6 else 2 if role >= 7 else 0
 FORMATIONS = ((0, 1, 1, 2, 2, 3, 4, 5, 5, 9, 9), (0, 1, 1, 2, 2, 3, 4, 4, 8, 8, 9), (0, 1, 1, 1, 3, 3, 5, 5, 6, 7, 9), (0, 1, 1, 1, 2, 2, 4, 4, 4, 9, 9), (0, 1, 1, 2, 2, 3, 3, 5, 5, 6, 9), (0, 1, 1, 2, 2, 3, 4, 4, 7, 7, 9))
 
@@ -34,10 +37,12 @@ class Teams:
         self.team = [m.call(TEAM, self.registry, t).rax for t in (0, 1)]
         self.data = [m.call(PLAYER, self.registry, p).rax for p in range(22)]
         self.register = m.pointer(self.registry + 384)
-        sizes = dict(view=VIEW, shape=SHAPE, places=132, lists=312, extents=80, roles=44, params=1024, context=512, kept=156672, real_ball=12, speed=12, touch=64, duties=464, world=448)
+        sizes = dict(view=VIEW, shape=SHAPE, places=132, lists=312, extents=80, roles=44, params=1024, context=512, kept=156672, real_ball=12, speed=12, touch=64, owner=3072, world=448)
         for name, size in sizes.items():
             setattr(self, name, at := m.synthetic(name, size))
             m.define(at, bytes(size), 'made up', 'made up')
+        self.duties = self.owner + 80
+        m.write(self.owner + 2968, struct.pack('<3Q', self.context, self.kept, self.shape))
         self.measures = struct.unpack('<18f', m.read(self.pitch, 72))
         self.now: dict = {}
         answer = lambda va, fn: m.replace(va, lambda e: m.reg('rax', int(fn())))
@@ -57,21 +62,24 @@ class Teams:
         answer(0x140A533A0, lambda: 0)
         answer(0x1408C51F0, lambda: self.now['plan_roles'][arg('r8') - 1][arg('rdx')])
         answer(0x141F9C3B0, lambda: self.now['counts_men'])
+        answer(0x14063FDC0, lambda: (m.write(m.reg('rcx'), struct.pack('<3f', *self.now['ball_soon'])), m.reg('rcx'))[1])
+        for t in self.team: assert struct.unpack('<f', m.read(t + 592, 4))[0] == (90 if struct.unpack('<b', m.read(t + 596, 1))[0] == 1 else 270)
         m.mu.ctl_flush_tb()
 
     def put(self, at: int, kind: str, *values) -> None: self.m.write(at, struct.pack('<' + kind, *values))
 
-    def made_up(self, block: bool, duties: bool) -> bytes:
+    def made_up(self, block: bool, duties: bool, defending: bool, seated: bool) -> bytes:
         """A team in the original's memory; returns the same as the port's sight."""
         r, put, pick = self.r, self.put, self.r.choice
         flip, real = (lambda p: int(r.random() < p)), (lambda a, b: f32(r.uniform(a, b)))
-        side, up, phase = r.randrange(2), pick((1, -1)), flip(0.7)
+        side, up, phase = r.randrange(2), pick((1, -1)), 0 if defending else flip(0.7)
         has_ball = phase if flip(0.8) else 1 - phase
         kind = pick((1, 1, 1, 1, 2, 3)); restart = 1 if block and kind != 1 else pick((0, 1, 2, 3, 4, 5, 6)); restart_kind = flip(0.5); penalty = int(kind != 1 and restart == 5 and flip(0.5))
         roles = [0 if flip(0.02) else v for v in pick(FORMATIONS)]
         before = [pick((1, 2, 3, 4, 5, 6, 7, 8, 9)) if v and flip(0.1) else v for v in roles]
         plan_roles = [[pick((1, 2, 3, 4, 5, 6, 7, 8, 9)) if v and flip(0.15) else v for v in roles] for _ in (0, 1)]
         on = [1 - flip(0.04) for _ in range(MEN)]
+        if defending: on = [o if v or i == 0 else 0 for i, (o, v) in enumerate(zip(on, roles))]   # only the goalkeeper is on the pitch without a role
         styles = [0 if flip(0.5) else sum(1 << n for n in range(20) if flip(0.15)) for _ in range(MEN)]
         ball = (real(-50, 50), real(0.1, 3), pick((real(-33, 33), real(-8, 8), 0.0)))
         real_ball = (f32(ball[0] + real(-3, 3)), ball[1], f32(ball[2] + real(-3, 3)))
@@ -117,6 +125,10 @@ class Teams:
         sent, staying = pick((NOBODY, NOBODY, player())), [pick((NOBODY, player())) for _ in (0, 1)]
         near = (lambda p: (f32(up * p[0] + real(-9, 9)), 0.0, f32(up * p[2] + real(-9, 9)))) if flip(0.6) else lambda p: (real(-50, 50), 0.0, real(-33, 33))
         standing = [near(p) for p in places]
+        if seated:
+            for men in lists:
+                for a, b in zip(men, men[1:]):
+                    if flip(0.4): standing[b] = (*standing[b][:2], f32(standing[a][2] + real(-4, 4)))
         kept_by = [pick((-1, -1, -1, 0, 1)) for _ in range(MEN)]   # not on the register, on it, on it and free
         # the numbers of the file, most of them a little changed
         words = list(struct.unpack('<216I', SECTION))
@@ -126,6 +138,10 @@ class Teams:
         if flip(0.5): words[(528 - 8) // 4] = flip(0.7)
         if flip(0.3): words[(868 - 8) // 4] = flip(0.5)
         if flip(0.5): words[(264 - 8) // 4] = 256 * flip(0.7)
+        if defending:
+            words[(264 - 8) // 4], words[(176 - 8) // 4] = flip(0.1) | flip(0.7) << 8 | flip(0.8) << 16, flip(0.7)
+            words[(308 - 8) // 4] = words[(308 - 8) // 4] & 0xFF00FFFF | flip(0.7) << 16
+        if defending: words[(680 - 8) // 4] = flip(0.9)
         self.section = struct.pack('<216I', *words)
         numbers = [r.randrange(1, 11) for _ in range(5)]
         line_moves, line_way, line_given, given_line = flip(0.3), pick((0.5, 1.0, 0.0, real(0, 1), real(0, 1))), flip(0.3), real(-45, 20)
@@ -157,18 +173,19 @@ class Teams:
         listed = bytearray()
         for men in lists:
             for n in range(MEN): listed += struct.pack('<BBxxf', men[n], roles[men[n]], places[men[n]][2]) if n < len(men) else struct.pack('<BBxxf', 11, 255, 0)
-            listed += struct.pack('<BB', len(men), len(men)) + bytes(14)
+            listed += struct.pack('<BB6x2f', len(men), len(men), real(-34, -3), real(-2, 34))
         m.write(self.lists, bytes(listed))
         put(v, '5Q', self.pitch, m.pointer(self.registry + 64), team, 0, kept), put(v + 40, 'Q', self.info), put(v + 48, '22Q', *self.data), put(v + 224, '4Q', 0, 0, self.params, ctx)
         put(v + 256, '3fBxxxi', along, abs(across), across, phase, side), put(v + 280, '3Q', self.lists, self.extents, self.roles)
         limit = f32(lines[1 - side][3] * up)
         put(v + 304, 'f', limit)
+        elsewhere = [[f32(p[0] + real(-9, 9)), 0.0, f32(p[2] + real(-9, 9))] for p in places]
         shape = bytearray(SHAPE)
         def fill(to: bytearray, roles_: list, formation_: list) -> None:
             for p in (0, 1):
-                for i in range(MEN): struct.pack_into('<3f', to, 15004 + 132 * p + 12 * i, *formation_[p][i]), struct.pack_into('<3f', to, 15268 + 132 * p + 12 * i, *places[i]), struct.pack_into('<2i', to, 31624 + 8 * (11 * p + i), *seats[p][i])
+                for i in range(MEN): struct.pack_into('<3f', to, 15004 + 132 * p + 12 * i, *formation_[p][i]), struct.pack_into('<3f', to, 15268 + 132 * p + 12 * i, *(places[i] if p == phase else elsewhere[i])), struct.pack_into('<2i', to, 31624 + 8 * (11 * p + i), *seats[p][i])
                 for n in range(3): struct.pack_into('<4f2B', to, 31504 + 60 * p + 20 * n, *rows[p][n])
-            struct.pack_into('<11i', to, 16312, *roles_), struct.pack_into('<i', to, 16120, sent), struct.pack_into('<2i', to, 33076, *staying)
+            struct.pack_into('<11i', to, 16312, *roles_), struct.pack_into('<11i', to, 16268, *plan_roles[1]), struct.pack_into('<i', to, 16120, sent), struct.pack_into('<2i', to, 33076, *staying)
         fill(shape, roles, formation)
         m.write(self.shape, bytes(shape))
         then = bytearray(SHAPE)
@@ -199,6 +216,9 @@ class Teams:
         put(self.info + 5960 + 11 * (1 - side), '11B', *(o[0] for o in opponents)), put(other + 41632, '11i', *(o[3] for o in opponents)), put(other + 19456, '11i', *other_roles)
         for i, o in enumerate(opponents): put(self.data[11 * (1 - side) + i] + 1372, '3f', o[1], 0, o[2])
         put(team + 46864, 'B', extra), put(kept + 104 + 4 * side, 'i', 2 if keeps else 0), put(self.touch + 16, 'i', now - since_touch), put(kept + 149572 + 88 * (1 - side), 'f', quickest)
+        self.now['ball_soon'] = soon = (f32(ball[0] + real(-9, 9)), 0.0, f32(ball[2] + real(-9, 9)))
+        restart_side, waits, goes_up, pushes = r.randrange(2), (flip(0.1), flip(0.1)), flip(0.2), flip(0.3)
+        put(self.info + 5464, 'i', restart_side), put(team + 46858, '6B', waits[0], goes_up, 0, waits[1], 0, draws := flip(0.7)), put(team + 42252, 'i', zone := r.randrange(5)), put(team + 49450, 'B', pushes), put(team + 592, 'f', 90 if up == 1 else 270), put(other + 592, 'f', 270 if up == 1 else 90)
         put(self.info + 4516, 'i', part_frames), put(self.info + 4528, 'B', step)
         for i in range(MEN):
             put(self.data[11 * side + i] + 4, 'B', 0), put(self.data[11 * side + i] + 8, '3f', *runs_to[i])
@@ -227,6 +247,10 @@ class Teams:
         struct.pack_into('<11i2i2i', rows_kept, 360, *(pick((0, 33, 34, 35, 500, 500)) for _ in range(MEN)), pick((0, 0, 1, 2, 90)), 0, 11, 11)
         struct.pack_into('<I', rows_kept, 420, r.getrandbits(11) if flip(0.3) else 0), struct.pack_into('<I', rows_kept, 428, r.getrandbits(11) if flip(0.3) else 0), struct.pack_into('<B', rows_kept, 432, not flip(0.1))
         struct.pack_into('<4i2fB', rows_kept, 436, *(pick((11, r.randrange(11))) for _ in (0, 1)), flip(0.5), flip(0.5), real(0, 1), real(0, 1), pick((0, 0, 2)))
+        if seated:   # everybody where the lists have him
+            for i in range(MEN): struct.pack_into('<ib', rows_kept, 8 + 8 * i, 3, -1)
+            for n, men in enumerate(lists):
+                for k, i in enumerate(men): struct.pack_into('<ib', rows_kept, 8 + 8 * i, n, k)
         m.write(self.duties, bytes(rows_kept))
         put(shape_at := self.shape + 16132, '33f', *(f32(up * v) for p in places for v in p)), put(team + 3144 + 16132, '33f', *(f32(up * v) for p in places for v in p))
         self.before = m.read(team + 3144, SHAPE)
@@ -237,7 +261,8 @@ class Teams:
                                                                  *runs_to[i], kept_frames[i], follows[i], apart[i], ranks[0][i], ranks[1][i], line[i], goal[i]))
         given += [struct.pack('<11i', *roles), struct.pack('<20f', *(x for e in extents for x in e)),
                   struct.pack('<fififiiiiiiIif2i3f22f', 54, line_moves, line_way, line_given, given_line, mode == 3, 0 if tier_off else tier // 100, secures, (wins and now - won_at >= 54) or given_to < 22, anchor, long_kick == (3, 3), since, detail, f32(up * restart_x), holder, other_nearest, *speed, *facing)]
-        given += [struct.pack('<i3fi', o[0], o[1], 0, o[2], o[3]) for o in opponents] + [struct.pack('<11i3i2if3i', *other_roles, extra, counts_men, keeps, since_touch, toucher, quickest, kind, part_frames, step)]
+        given += [struct.pack('<i3fi', o[0], o[1], 0, o[2], o[3]) for o in opponents] + [struct.pack('<11i3i2if3i', *other_roles, extra, counts_men, keeps, since_touch, toucher, quickest, kind, part_frames, step),
+                  struct.pack('<3f6i', *soon, restart_side, not any(waits), goes_up, pushes, draws, zone)]
         return b''.join(given)
 
 
@@ -249,21 +274,22 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, on
     steps, seen, wrong = only.split(',') if only else list(STEPS), collections.Counter(), 0
     for n in range(int(count)):
         step = steps[n % len(steps)]
-        given = k.made_up(step in ('rows', 'sides'), step == 'duties')
+        given = k.made_up(step in ('rows', 'sides'), step in ('duties', 'defence', 'trade'), step in DEFENDING, step in DEFENDING[3:-1])
         if step == 'duties' and not (done := m.call(0x1405CC070, k.world, k.context, k.shape, struct.unpack('<i', m.read(k.view + 272, 4))[0], m.read(k.view + 268, 1)[0], 0, k.params)).ok: sys.exit(done.stop)
         if step == 'extents': m.write(k.extents, struct.pack('<5f', -10000, 10000, 10000, -10000, 0) * 4)
         if step == 'lists': m.write(k.lists, (struct.pack('<hxxf', -1, 0) * 11 + bytes(16)) * 3)
+        if step == 'duty_lists': m.write(k.lists, (struct.pack('<hxxf', -1, 0) * 11 + bytes(16)) * 3)
         if step == 'sides': [m.write(k.lists + 104 * n + 88, bytes(16)) for n in range(3)]
         read = lambda: (m.read(k.places, 132), m.read(k.shape, SHAPE), m.read(k.lists, 312), m.read(k.extents, 80), m.read(k.duties, 464))
         places, shape, lists, extents, duties = read()
         for function, takes in STEPS[step]:
-            if not (done := m.call(function, *({'v': k.view, 's': k.shape, 'p': k.places, 'l': k.lists, 'e': k.extents, 'd': k.duties, 'w': k.world, 'f': m.read(k.view + 268, 1)[0]}[x] for x in takes))).ok: sys.exit(f'{step}: the original stopped: {done.stop}')
+            if not (done := m.call(function, *({'v': k.view, 's': k.shape, 'p': k.places, 'l': k.lists, 'e': k.extents, 'd': k.duties, 'o': k.owner, 'c': k.context, 'r': k.roles, 'w': k.world, '0': 0, '1': 1, '2': 2, 'f': m.read(k.view + 268, 1)[0]}[x] for x in takes))).ok: sys.exit(f'{step}: the original stopped: {done.stop}')
         want = read()
         parts = [ctypes.create_string_buffer(x, len(x)) for x in (step.encode(), given, k.section, k.before, shape, places, lists, extents, duties)]
         if bad := lib.match_port_call(b'shape', (Block * len(parts))(*(Block(ctypes.addressof(p), len(p)) for p in parts)), len(parts)): sys.exit(bad.decode())
-        got, compared = tuple(parts[i].raw for i in (5, 4, 6, 7, 8)), {'extents': 4, 'lists': 3, 'duties': 5}.get(step, 2)
+        got, compared = tuple(parts[i].raw for i in (5, 4, 6, 7, 8)), {'extents': 4, 'lists': 3, 'duty_lists': 3, 'widths': 3, 'duties': 5, 'defence': 5}.get(step, 2)
         seen[step, 'changed' if want != (places, shape, lists, extents, duties) else 'same as before'] += 1
-        mens = lambda x: [(x[104 * n + 8 * i], x[104 * n + 8 * i + 1], x[104 * n + 8 * i + 4:104 * n + 8 * i + 8]) for n in range(3) for i in range(x[104 * n + 88])]
+        mens = lambda x: [None if x[104 * n + 8 * i] >= MEN else (x[104 * n + 8 * i], x[104 * n + 8 * i + 1], x[104 * n + 8 * i + 4:104 * n + 8 * i + 8]) for n in range(3) for i in range(x[104 * n + 88])] + ([x[104 * n + 88:104 * n + 90] + x[104 * n + 96:104 * n + 104] for n in range(3)] if step in ('duty_lists', 'widths', 'defence') else [])
         if step == 'lists': got, want = ((x[0], x[1][:31624] + x[1][31800:], *x[2:]) for x in (got, want))   # the original writes the seats after this function
         # 0 / 0 is one value, whatever its sign
         got, want = ((x[0].replace(b'\0\0\xc0\x7f', b'\0\0\xc0\xff'), x[1], mens(x[2]), x[3], x[4])[:compared] for x in (got, want))

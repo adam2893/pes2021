@@ -4,8 +4,7 @@
 #include <stdexcept>
 #include <string>
 
-#include "match/shape_duties.h"
-#include "match/team_shape.h"
+#include "match/shape_defence.h"
 #include "port_memory.h"
 
 using namespace pes::match;
@@ -25,6 +24,7 @@ void team_shape(const Memory& m, TeamShape& s) {
   }
   for (size_t i = 0; i < kShapeMen; ++i) m(16312 + 4 * i, s.roles[i]);
   m(16120, s.sent_forward), m(33076, s.staying_back), m(16132, s.places), m(31800, s.wished_line), m(31804, s.line), m(31824, s.midfield_home);
+  m(31808, s.line_now), m(31812, s.midfield_now), m(32088, s.stands), m(16268, s.plan_roles), m(32096, s.home_rows), m(16128, s.screening);
 }
 
 ShapeSight shape_sight(Packed& in) {
@@ -53,6 +53,7 @@ ShapeSight shape_sight(Packed& in) {
   for (Role& r : s.other_roles) r = in.next<Role>();
   s.one_more_back = flag(), s.counts_men = flag(), s.keeps_duties = flag(), s.since_touch = number(), s.toucher = number(), s.other_to_ball = real(), s.part = number(), s.part_frames = number();
   s.step = static_cast<uint8_t>(number());
+  s.ball_soon = in.next<Vec3>(), s.restart_side = number(), s.row_follows_men = flag(), s.line_to_ball = flag(), s.line_pushes = flag(), s.midfield_to_ball = flag(), s.ball_zone = number();
   return s;
 }
 void duties(const Memory& m, DefendingRows& d) {
@@ -69,12 +70,13 @@ void lists_of_rows(const Memory& m, RowLists& lists) {
       RowMan& to = lists[r].men[i];
       man(0, to.man), man.as<uint8_t>(1, to.role), man(4, to.across);
     }
-    m(104 * r + 88, lists[r].count);
+    const Memory rest = m.at(104 * r + 88);
+    rest(0, lists[r].count), rest(1, lists[r].men_on_pitch), rest(8, lists[r].left), rest(12, lists[r].right);
   }
 }
 
 struct Step {
-  const ShapeSight& sight;
+  ShapeSight& sight;
   RowLists& lists;
   TeamShape& shape;
   ShapePlaces& places;
@@ -88,6 +90,20 @@ const std::map<std::string, void (*)(Step&)> kSteps{
     {"sides", [](Step& s) { place_sides(s.sight, s.shape); }},
     {"staying_back", [](Step& s) { choose_staying_back(s.sight, s.shape); }},
     {"duties", [](Step& s) { keep_duties(s.sight, s.shape, s.rows); }},
+    {"duty_lists", [](Step& s) { s.lists = lists_by_duty(s.sight, s.rows, s.shape); }},
+    {"widths", [](Step& s) { for (size_t r = 0; r < kShapeRows; ++r) set_row_width(s.sight, static_cast<ShapeRow>(r), s.lists[0].count, s.lists[r]); }},
+    {"in_rows", [](Step& s) { place_men_in_rows(s.sight, s.lists, s.shape, s.places); }},
+    {"defence", [](Step& s) { s.lists = place_defence(s.sight, s.rows, s.shape, s.places); }},
+    {"trade", [](Step& s) { trade_places(s.sight, s.lists, s.places); }},
+    {"gaps", [](Step& s) { close_gaps(s.sight, s.rows, s.lists, s.shape, s.places); }},
+    {"stagger", [](Step& s) { stagger_midfield(s.sight, s.shape, s.places); }},
+    {"cover", [](Step& s) { cover_neighbours(s.sight, s.rows, s.lists[0].count, s.places); }},
+    {"hold_outer", [](Step& s) { hold_outer_midfielders(s.sight, s.lists, s.shape, s.places); }},
+    {"wide_men", [](Step& s) { place_wide_men(s.sight, s.rows, s.shape, s.places); }},
+    {"to_ball", [](Step& s) { draw_midfield_to_ball(s.sight, s.shape, s.places); }},
+    {"press", [](Step& s) { press_at_side(s.sight, s.shape, s.places); }},
+    {"line_up", [](Step& s) { line_up_outermost(s.sight, s.shape, s.places); }},
+    {"forwards", [](Step& s) { send_named_forwards(s.sight, s.shape, s.places); }},
     {"stretch", [](Step& s) { stretch_attack(s.sight, s.shape, s.places); }},
     {"shift", [](Step& s) { shift_to_ball_side(s.sight, s.shape, s.places); }},
     {"widen", [](Step& s) { widen_attack(s.sight, s.lists, s.places); }},

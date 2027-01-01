@@ -39,6 +39,11 @@ struct Seat {
   int8_t from_left = -1;
 };
 
+// What a match goes on with after a stop; MoveMatch::restart has the same numbers. Names probable.
+struct Restart {
+  static constexpr int32_t kick_off = 1, throw_in = 2, goal_kick = 3, corner = 4, free_kick = 5, penalty = 6;
+};
+
 using ShapePlaces = std::array<Vec3, kShapeMen>;
 
 // What a team keeps of its shape from one frame to the next.
@@ -127,15 +132,17 @@ struct ShapeTuning {
   float line_by_press = 0;          // +28
   float line_all_out = 0;           // +32: what the line gives up at attack level 3 and 4
   float line_in_mode = 0;           // +36
-  float width_throw_in = 0;         // +40
+  float width_goal_kick = 0;        // +40
   float line_to_midfield = 0;       // +48
   float attack_to = 0;              // +56
   float exchange_ease = 0;          // +76: what a man who has just changed his seat needs less to change again
+  float closes_gaps_at_line = 0;    // +96
   float front_by_compactness = 0;   // +108
   float side_by_compactness = 0;    // +124
   int32_t widening_steps = 0;       // +160; 0: without widening
   float row_overlap = 0;            // +172
   bool late_defenders = false;      // +176: while defenders are out of place, the others form the row alone
+  float trades_from = 0;            // +180
   float exchange_from_ball = 0;     // +192: duties change only farther from the ball than this
   float exchange_along = 0, exchange_across = 0;   // +196, +200
   float pull_to_middle = 0;         // +208: how much of his way to the middle a man gives up when told to close up
@@ -156,14 +163,15 @@ struct ShapeTuning {
   float width_share = 0;            // +340, of the width, before the own goal
   float width_of_three = 0, width_of_four = 0, width_of_five = 0;   // +352, +356, +360: half of it
   float attack_length = 0;          // +344, 0 to 1
-  float attack_length_restart = 0;  // +348, 0 to 1
-  float between_rows_restart = 0;   // +404, 0 to 1
+  float attack_length_goal_kick = 0;  // +348, 0 to 1
+  float between_rows_throw_in = 0;  // +404, 0 to 1
   float attack_depth = 0;           // +432, share of the formation's
-  float width_near_restart = 0;     // +468
-  float width_far_restart = 0;      // +512
+  float width_short_goal_kick = 0;  // +468
+  float width_long_goal_kick = 0;   // +512
   int32_t line_by_passer = 0;       // +528; 0: without it
   float kick_off_back = 0;          // +532
   float width_near_line = 0;        // +536, 0 to 1
+  float covers_in_midfield = 0, covers_in_defence = 0;   // +556, +560: metres from his neighbour
   float front_by_zone = 0, front_by_press = 0, front_defending = 0;   // +540, +544, +548
   float block_length = 0;           // +552
   float side_margin = 0;            // +580
@@ -175,15 +183,17 @@ struct ShapeTuning {
   float rows_apart = 0, rows_apart_level = 0;   // +632, +636
   float front_apart = 0;            // +640
   float gap_least = 0, gap_most = 0;          // +644, +652: between two neighbours of a row
-  float gap_throw_in = 0;           // +648
+  float gap_goal_kick = 0;          // +648
   bool counts_forwards = false;     // +660
   bool widens = false;              // +672
   float widening_from = 0;          // +676
+  bool staggers_midfield = false;   // +680
   int32_t overlap_steps = 0;        // +708; 0: without full backs who go forward
   bool exchanges_in_row = false;    // +716
   int32_t side_shift_steps = 0;     // +736; 0: without the shift
   float side_shift = 0;             // +740
-  float width_goal_kick = 0;        // +836
+  float closes_gaps = 0;            // +792, share of the gap between two men
+  float width_throw_in = 0;         // +836
   bool attack_eases = false;        // +868
 };
 ShapeTuning decode_shape_tuning(std::span<const uint8_t> base_position);   // the section basePosition.o
@@ -197,8 +207,8 @@ struct ShapeSight {
   Phase phase = Phase::defending;
   bool has_ball = false;                                    // as the team knows it now (+597); `phase` follows it
   bool in_play = true;
-  int32_t restart = 0;                                      // what the match goes on with, when it is not in play
-  int32_t restart_kind = 0;                                 // +5316
+  int32_t restart = 0;                                      // the last one, see Restart; also while in play
+  int32_t restart_kind = 0;                                 // +5316; of a goal kick: 0 short, 1 long
   bool penalty_follows = false;                             // 0x140A63880
   bool needs_goals = false;                                 // team +47266: sends a defender forward
   int32_t attack_level = 2;                                 // team +47268, 0 to 4
@@ -245,6 +255,8 @@ struct ShapeSight {
   Vec3 ball_soon;                                           // the ball, or where it is played from in a moment (0x14063FDC0)
   int32_t restart_side = 0;                                 // whose the last restart is or was (+5464)
   bool row_follows_men = true;                              // +46858 and +46861 are both 0
+  int32_t ball_zone = 0;                                    // +42252: in which part of the pitch the ball is (0x140A510F0)
+  bool midfield_to_ball = false;                            // +46863
   bool line_to_ball = false;                                // +46859: the line goes up to the ball
   bool line_pushes = false;                                 // +49450
   bool one_more_back = false;                               // +46864
@@ -270,6 +282,7 @@ Extents extents_of(const TeamShape& shape, Phase phase);                        
 RowLists row_lists(const ShapeSight& sight, const ShapePlaces& formation, TeamShape& shape);   // 0x1405F9CD0, and the seats
 void place_rows(const ShapeSight& sight, TeamShape& shape);                                // 0x1405FBCB0
 void place_sides(const ShapeSight& sight, TeamShape& shape);                               // 0x1405FBE10
+float side_by_compactness(const ShapeSight& sight);                                        // 0x14063F230, metres on each side
 
 // The steps of the attacking shape, in the original's order.
 void choose_staying_back(const ShapeSight& sight, TeamShape& shape);                       // 0x140681A20
@@ -281,6 +294,8 @@ void pull_towards_rows(const ShapeSight& sight, const TeamShape& shape, ShapePla
 
 // He is the outermost man of his row on one side; `near_ball`: on the side of the ball. 0x1406405C0
 bool outermost_of_row(const ShapeSight& sight, const TeamShape& shape, int man, bool near_ball);
+// His men of a row on the pitch, by the roles of `shape`. 0x14063FA70
+int men_of_roles(const ShapeSight& sight, const TeamShape& shape, ShapeRow row);
 // A wide man behind whom the full back may go past him. 0x140A64410
 bool may_come_inside(const ShapeSight& sight, int man);
 

@@ -3,17 +3,16 @@
 #include <algorithm>
 #include <cmath>
 
+#include "match/shape_helpers.h"
 #include "match/team_shape.h"
 #include "math/ramp.h"
 
 namespace pes::match {
 namespace {
+using namespace forming;
 using math::ramp_down;
 using math::ramp_up;
 
-constexpr size_t at(int32_t n) { return static_cast<size_t>(n); }
-constexpr float sign(float v) { return v >= 0.0f ? 1.0f : -1.0f; }
-constexpr int kNoMan = kShapeMen;
 float at_most(float share, float limit) { return share <= limit ? std::fmax(0.0f, share) : limit; }
 
 // Where the ball is between two of the team's own rows, each limit 30 % of the way towards the row in front of it.
@@ -77,7 +76,7 @@ bool outermost_of_row(const ShapeSight& s, const TeamShape& shape, int man, bool
 void choose_staying_back(const ShapeSight& s, TeamShape& shape) {
   const std::array<int32_t, 2> before = shape.staying_back;
   shape.staying_back = {kNobodyInShape, kNobodyInShape};
-  const bool from_goal = !s.in_play && s.restart == 5 && !s.penalty_follows, told = s.told(4);
+  const bool free_kick = !s.in_play && s.restart == Restart::free_kick && !s.penalty_follows, told = s.told(4);
   const int32_t ball_man = s.last_touch <= 21 ? s.last_touch : s.nearest_to_ball;
   std::array<int32_t, 2> best{kNobodyInShape, kNobodyInShape};
   std::array<float, 2> least{100000.0f, 100000.0f};
@@ -89,7 +88,7 @@ void choose_staying_back(const ShapeSight& s, TeamShape& shape) {
     if (!holds && !((told || s.target_man) && man.defends_as == Role::attacking_midfielder)) continue;
     if (man.task > 1 && man.task != 34) continue;
     float cost = s.up * (man.kept_by_referee || p == ball_man ? man.place.x : shape.formation[0][at(i)].x);
-    if (!from_goal && p != ball_man) cost = between(cost, cost + 30.0f, ramp_down(level(man.place, s.ball), 10.0f, 30.0f) * 100.0f);
+    if (!free_kick && p != ball_man) cost = between(cost, cost + 30.0f, ramp_down(level(man.place, s.ball), 10.0f, 30.0f) * 100.0f);
     if (p == before[0]) cost -= 3.0f;
     if (p == before[1]) cost -= 3.0f;
     if (man.defends_as == Role::defensive_midfielder) cost -= 5.0f;
@@ -121,14 +120,14 @@ void stretch_attack(const ShapeSight& s, const TeamShape& shape, ShapePlaces& pl
 
   float wanted = width;
   if (width >= 25.0f) wanted = (through_middle ? 42.0f : 45.0f) - math::table_sine(ramp_down(width, 25.0f, 35.0f) * 90.0f, 1.0f) * 15.0f;
-  if (!open && s.restart == 2) wanted = s.tuning.width_goal_kick;
-  else if (!open && s.restart == 3) wanted = s.restart_kind == 1 ? s.tuning.width_far_restart : s.tuning.width_near_restart;
+  if (!open && s.restart == Restart::throw_in) wanted = s.tuning.width_throw_in;
+  else if (!open && s.restart == Restart::goal_kick) wanted = s.restart_kind == 1 ? s.tuning.width_long_goal_kick : s.tuning.width_short_goal_kick;
   const float widening = width > 0.0f ? wanted / width : 1.0f;
 
   // The whole block goes to the side of the ball.
   const float left = all.left - (wanted - width) * 0.5f;
   float margin = s.tuning.side_margin + (through_middle ? 10.0f : 5.0f);
-  if (!open) margin = s.restart == 2 || s.restart == 3 ? 3.0f : 8.0f;
+  if (!open) margin = s.restart == Restart::throw_in || s.restart == Restart::goal_kick ? 3.0f : 8.0f;
   const float left_at_ball = s.up * across <= 0.0f ? margin - half_width : (half_width - margin) - wanted;
   const float middle = (wanted * 0.5f) + between(left, left_at_ball, ramp_up(aside, 0.0f, box_side) * 100.0f);
 
@@ -155,7 +154,7 @@ void stretch_attack(const ShapeSight& s, const TeamShape& shape, ShapePlaces& pl
     if (may_come_inside(s, i)) share = at_most(share, 0.3f);
     if (man.has_style(7)) share = at_most(share, 0.1f);
     if (outside && !man.has_style(5) && !man.has_style(6)) share = at_most(share, 0.5f);
-    if ((open || s.restart != 5) && role >= Role::defensive_midfielder) place.z = between(place.z, 0.0f, share * s.tuning.pull_to_middle);
+    if ((open || s.restart != Restart::free_kick) && role >= Role::defensive_midfielder) place.z = between(place.z, 0.0f, share * s.tuning.pull_to_middle);
 
     const float end = s.pitch.goal.line - 1.0f;
     place.x = attack.front - (all.front - place.x) * stretch;
@@ -207,7 +206,7 @@ void shift_to_ball_side(const ShapeSight& s, const TeamShape& shape, ShapePlaces
 
 void widen_attack(const ShapeSight& s, const RowLists& lists, ShapePlaces& places) {
   const bool told = s.told(1);
-  if (!s.open_play() && s.restart != 2 && !(s.restart == 3 && told && s.restart_kind == 1)) return;
+  if (!s.open_play() && s.restart != Restart::throw_in && !(s.restart == Restart::goal_kick && told && s.restart_kind == 1)) return;
   if ((!told && s.needs_goals) || !s.tuning.widens) return;
   const auto counts = [&](int man) { return man != kNoMan && s.men[at(man)].on_pitch && s.roles[at(man)] != Role::none; };
   std::array<int, kShapeRows> in_row{};

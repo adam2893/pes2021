@@ -13,7 +13,6 @@ namespace {
 using math::ramp_down;
 using math::ramp_up;
 
-constexpr int32_t kKickOff = 1, kFreeKick = 2, kCorner = 4, kGoalKick = 5;   // `restart`; names probable
 constexpr size_t at(int32_t n) { return static_cast<size_t>(n); }
 float length_of(const Extent& row) { return row.front - row.back; }
 
@@ -72,7 +71,7 @@ void place_line(const ShapeSight& s, TeamShape& shape) {
   const float careful = ramp_down(level, 0.0f, 2.0f);
   bool done = false;
   if (!s.line_moves) {
-    if (s.restart == 3) {
+    if (s.restart == Restart::goal_kick) {
       line -= careful * 5.0f;
     } else if (line > -box) {
       line = std::max(-box, line + ((level == 2.0f ? -5.0f : 0.0f) - ramp_down(level, 1.0f, 2.0f) * 3.75f));
@@ -87,7 +86,7 @@ void place_line(const ShapeSight& s, TeamShape& shape) {
   if (!done) {
     float behind = t.line_behind_ball;
     if (t.line_by_passer > 0) behind *= threat(s, line);
-    line = std::min(line, behind + (s.in_play || s.restart != kGoalKick ? s.ball_along : s.restart_along));
+    line = std::min(line, behind + (s.in_play || s.restart != Restart::free_kick ? s.ball_along : s.restart_along));
     if (!s.secures_result) line = comes_out(s, line);
   }
   if (line > 0.0f) line = 0.0f;
@@ -98,7 +97,7 @@ void place_line(const ShapeSight& s, TeamShape& shape) {
   if (s.front_tier <= 0) front += 10.0f;
   else if (s.front_tier <= 3) front += 10.0f - 2.5f * static_cast<float>(s.front_tier);
   front = (front + line) - (static_cast<float>(s.numbers[3]) - 1.0f) * t.front_by_compactness;
-  if ((s.follows_ball || s.restart == kFreeKick) && s.ball_along > front) front = s.ball_along;
+  if ((s.follows_ball || s.restart == Restart::throw_in) && s.ball_along > front) front = s.ball_along;
   if (front > s.pitch.penalty_mark_x) front = s.pitch.penalty_mark_x;
   if (3.0f - s.pitch.middle > front) front = 3.0f - s.pitch.middle;
   shape.row(s.phase, ShapeRow::attack).front = front;
@@ -110,7 +109,7 @@ void place_attack(const ShapeSight& s, TeamShape& shape) {
   const float box = s.pitch.penalty_area_x, length = s.long_kick_out ? std::fmin(t.block_length, 33.0f) : t.block_length;
   RowPlace& defence = shape.row(s.phase, ShapeRow::defence);
   RowPlace& attack = shape.row(s.phase, ShapeRow::attack);
-  if (!s.in_play && s.restart == kKickOff) {
+  if (!s.in_play && s.restart == Restart::kick_off) {
     defence.back = t.kick_off_back, attack.front = length + t.kick_off_back;
   } else {
     float waits = 20.0f;   // after a kick-off the front row holds back for some seconds
@@ -123,9 +122,9 @@ void place_attack(const ShapeSight& s, TeamShape& shape) {
       const float limit = std::max(s.other_offside_line(), s.up * s.ball.x);
       front = std::min(front, limit < 18.0f ? 20.0f : limit);
     }
-    if (s.restart == 3 && front >= 12.0f) front = 12.0f;
+    if (s.restart == Restart::goal_kick && front >= 12.0f) front = 12.0f;
     attack.front = front;
-    const float share = s.line_moves ? s.line_way : s.in_play || s.restart != 3 ? t.attack_length : s.restart_kind == 1 ? t.attack_length_restart : 0.5f;
+    const float share = s.line_moves ? s.line_way : s.in_play || s.restart != Restart::goal_kick ? t.attack_length : s.restart_kind == 1 ? t.attack_length_goal_kick : 0.5f;
     const float back = front + (-length - ((length * 0.5f - length) * (share * 100.0f)) / 100.0f);
     defence.back = std::min(std::max(-box, back), 2.0f);
   }
@@ -144,7 +143,7 @@ void place_rows_attacking(const ShapeSight& s, TeamShape& shape) {
   const float length = length_of(s.extents[1]) * 1.0f;
   const float stretch = all.front == all.back ? 0.0f : (attack.front - defence.back) / (all.front - all.back);
   const float in_proportion = attack.front - stretch * s.extents[1].to_forwards;
-  const float share = s.in_play || s.restart != kFreeKick ? ramp_up(s.ball_along, -box - 10.0f, box) : t.between_rows_restart;
+  const float share = s.in_play || s.restart != Restart::throw_in ? ramp_up(s.ball_along, -box - 10.0f, box) : t.between_rows_throw_in;
   midfield.front = between(in_proportion, before_attack, share * 100.0f);
   midfield.back = midfield.front - length;
 }
@@ -158,7 +157,7 @@ void place_rows_defending(const ShapeSight& s, TeamShape& shape) {
   float held = ramp_down(level, 2.0f, 4.0f);
   const float depth = std::fmax(3.0f, length_of(s.extents[2])) * 1.0f;
   attack.back = std::fmax(-s.pitch.middle - 12.0f, front - std::fmax(depth, ramp_down(ball, -box - 5.0f, -15.0f) * ((held * 100.0f * 5.0f) / 100.0f + 9.0f) + 5.0f));
-  if (s.restart == kCorner) {
+  if (s.restart == Restart::corner) {
     midfield.front = midfield.back = -s.pitch.penalty_mark_x;
     return;
   }
@@ -171,11 +170,11 @@ void place_rows_defending(const ShapeSight& s, TeamShape& shape) {
     share = between(share, 40.0f, held * 100.0f);
   }
   if (stays) held = 0.0f;
-  const float free_kick = s.restart == kGoalKick && s.restart_detail != 2 && !s.penalty_follows ? ramp_down(s.restart_along, -5.0f, 10.0f) : 0.0f;
+  const float free_kick = s.restart == Restart::free_kick && s.restart_detail != 2 && !s.penalty_follows ? ramp_down(s.restart_along, -5.0f, 10.0f) : 0.0f;
   share = (share + free_kick * 20.0f) - ((1.0f - free_kick) * ramp_down(ball, 15.0f - box, -5.0f)) * t.midfield_share_deep;
   if (!presses) share = share <= 100.0f ? std::fmax(t.midfield_share - t.midfield_share_deep, share) : 100.0f;
-  const bool near_restart = s.restart == 3 && s.restart_kind == 0;
-  if (near_restart) share = std::fmin(30.0f, share);
+  const bool short_goal_kick = s.restart == Restart::goal_kick && s.restart_kind == 0;
+  if (short_goal_kick) share = std::fmin(30.0f, share);
   share = (share + held * t.midfield_by_level) - (ramp_down(ball, 2.0f - box, 8.0f - box) * t.midfield_share_box) * held;
   const bool anchored = s.anchor && t.anchor_counts;
   const float spread = ramp_up(length_of(s.extents[1]), 5.0f, 12.0f);
@@ -187,7 +186,7 @@ void place_rows_defending(const ShapeSight& s, TeamShape& shape) {
   float flat = ramp_down(seen, offside + 20.0f, offside + 40.0f) * t.midfield_flat;
   if (anchored) flat = spread * 0.65f + flat;
   float back = behind - std::fmax(ramp_up(std::fabs(s.ball.z), 10.0f, 22.0f) * 0.06f, flat) * gap;
-  const float apart = presses ? 2.0f : near_restart ? 5.0f : between(t.rows_apart, t.rows_apart_level, held * 100.0f);
+  const float apart = presses ? 2.0f : short_goal_kick ? 5.0f : between(t.rows_apart, t.rows_apart_level, held * 100.0f);
   const float least = apart + line;
   if (least > back) {
     midfield.front = std::fabs(back - least) + middle;
@@ -259,21 +258,22 @@ ShapeTuning decode_shape_tuning(std::span<const uint8_t> section) {
   real(12, t.attack_from), real(16, t.midfield_by_level), real(24, t.line_by_zone), real(28, t.line_by_press), real(32, t.line_all_out), real(36, t.line_in_mode);
   real(48, t.line_to_midfield), real(56, t.attack_to), real(108, t.front_by_compactness), real(124, t.side_by_compactness), field(160).read(t.widening_steps), real(172, t.row_overlap);
   real(208, t.pull_to_middle), real(212, t.midfield_share), real(216, t.midfield_share_near), real(220, t.midfield_share_deep), real(224, t.midfield_share_box), real(252, t.line_step);
-  real(312, t.defence_depth), real(332, t.line_full), real(336, t.line_least), real(344, t.attack_length), real(348, t.attack_length_restart), real(404, t.between_rows_restart);
-  real(432, t.attack_depth), real(468, t.width_near_restart), real(512, t.width_far_restart), field(528).read(t.line_by_passer), real(532, t.kick_off_back), real(540, t.front_by_zone);
+  real(312, t.defence_depth), real(332, t.line_full), real(336, t.line_least), real(344, t.attack_length), real(348, t.attack_length_goal_kick), real(404, t.between_rows_throw_in);
+  real(432, t.attack_depth), real(468, t.width_short_goal_kick), real(512, t.width_long_goal_kick), field(528).read(t.line_by_passer), real(532, t.kick_off_back), real(540, t.front_by_zone);
   real(544, t.front_by_press), real(548, t.front_defending), real(552, t.block_length), real(580, t.side_margin), real(584, t.line_behind_ball), real(608, t.midfield_flat);
   real(620, t.midfield_home), real(632, t.rows_apart), real(636, t.rows_apart_level), real(640, t.front_apart), real(676, t.widening_from), field(708).read(t.overlap_steps);
-  field(736).read(t.side_shift_steps), real(740, t.side_shift), real(836, t.width_goal_kick);
-  real(40, t.width_throw_in), field(176).read_flags(t.late_defenders), field(264).read_flags(t.plain_rows, t.anchor_counts, t.leans), real(268, t.lean_far), real(272, t.lean_near);
+  field(736).read(t.side_shift_steps), real(740, t.side_shift), real(836, t.width_throw_in);
+  real(40, t.width_goal_kick), field(176).read_flags(t.late_defenders), field(264).read_flags(t.plain_rows, t.anchor_counts, t.leans), real(268, t.lean_far), real(272, t.lean_near);
   bool unused[2] = {};
   real(276, t.lean_fades), real(280, t.lean_from), real(284, t.lean), field(308).read_flags(unused[0], unused[1], t.even_seats), real(340, t.width_share), real(352, t.width_of_three);
-  real(356, t.width_of_four), real(360, t.width_of_five), real(536, t.width_near_line), real(644, t.gap_least), real(648, t.gap_throw_in), real(652, t.gap_most);
+  real(356, t.width_of_four), real(360, t.width_of_five), real(536, t.width_near_line), real(644, t.gap_least), real(648, t.gap_goal_kick), real(652, t.gap_most);
   real(76, t.exchange_ease), real(192, t.exchange_from_ball), real(196, t.exchange_along), real(200, t.exchange_across), real(592, t.middle_to_back), real(596, t.front_to_middle);
+  real(96, t.closes_gaps_at_line), real(180, t.trades_from), real(556, t.covers_in_midfield), real(560, t.covers_in_defence), field(680).read_flags(t.staggers_midfield), real(792, t.closes_gaps);
   field(660).read_flags(t.counts_forwards), field(716).read_flags(t.exchanges_in_row), field(672).read_flags(t.widens), field(868).read_flags(t.attack_eases);
   return t;
 }
 
-bool can_place_block(const ShapeSight& s) { return s.in_play || s.restart == kKickOff; }
+bool can_place_block(const ShapeSight& s) { return s.in_play || s.restart == Restart::kick_off; }
 
 Extents extents_of(const TeamShape& shape, Phase phase) {
   Extents e;
@@ -322,12 +322,23 @@ void place_rows(const ShapeSight& s, TeamShape& shape) {
   wait_for_midfield(s, shape);
 }
 
+float side_by_compactness(const ShapeSight& s) {
+  const float compact = s.numbers[3], most = s.tuning.side_by_compactness;
+  if (compact > 5.5f) return -(compact < 10.0f ? (compact - 5.5f) / 4.5f * most : most);
+  return (compact > 1.0f ? (compact - 5.5f) / -4.5f : 1.0f) * most;
+}
+
+int men_of_roles(const ShapeSight& s, const TeamShape& shape, ShapeRow row) {
+  int n = 0;
+  for (size_t i = 0; i < kShapeMen; ++i) n += s.men[i].on_pitch && shape.roles[i] != Role::none && row_of(shape.roles[i]) == row;
+  return n;
+}
+
 void place_sides(const ShapeSight& s, TeamShape& shape) {
-  const float half_width = s.pitch.half_width, goal_area = s.pitch.goal_area_half_width, box_side = s.pitch.penalty_area_half_width, compact = s.numbers[3];
+  const float half_width = s.pitch.half_width, goal_area = s.pitch.goal_area_half_width, box_side = s.pitch.penalty_area_half_width;
   const bool attacking = s.phase == Phase::attacking;
   const float aside = ramp_up(s.ball_side, 6.0f, box_side + 3.0f), ahead = ramp_up(s.ball_along, 10.0f, s.pitch.penalty_area_x * 0.75f);
-  const float wider = compact > 5.5f ? -(compact < 10.0f ? (compact - 5.5f) / 4.5f * s.tuning.side_by_compactness : s.tuning.side_by_compactness)
-                                     : (compact > 1.0f ? (compact - 5.5f) / -4.5f : 1.0f) * s.tuning.side_by_compactness;
+  const float wider = side_by_compactness(s);
   for (int32_t r = 0; r < kShapeRows; ++r) {
     const Extent& e = s.extents[at(r)];
     const float half = (e.right - e.left) * 0.5f;

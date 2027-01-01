@@ -29,6 +29,11 @@ anim::AnimationData made_up() {
   const float half = std::sqrt(0.5f);
   turning.turn = {{0, {}}, {30, {0, half, 0, half}}};
   a.clips.push_back(turning);
+  a.info = anim::read_motion_info([](std::string_view name) {  // in clip 26 the left foot stands for ten seconds
+    std::vector<uint8_t> file(name == "PivotInfo" ? 8 : 0);
+    if (const uint32_t stands = 300 << 13; !file.empty()) std::memcpy(file.data(), &stands, 4);
+    return file;
+  });
   a.blends.resize(94);
   a.blends[80] = {{0, 0.0f}, {1, 1.0f}};
   return a;
@@ -67,10 +72,10 @@ int main() {
     play_clips(walker, 0, kPlayer);
     start_clip(walker, {.clip = 1, .mirrored = mirrored, .fade = 0.2f, .start = 2}, 0, kPlayer);
     const float phase = 0.25f + 1 / kRate + (mirrored ? 0.5f : 0.0f);
-    CHECK(near(walker.now.time, phase * 0.5f));
+    CHECK(near(walker.now.seconds(), phase * 0.5f));
     play_clips(walker, 0, kPlayer), play_clips(walker, 0, kPlayer);  // both now share a stride between 1 s and 0.5 s
-    CHECK(near(walker.now.time / 0.5f, phase + 1 / (kRate * (1 - 0.5f / 10.8f))));
-    CHECK(near(walker.before.time, walker.now.time / 0.5f - (mirrored ? 0.5f : 0.0f)));
+    CHECK(near(walker.now.seconds() / 0.5f, phase + 1 / (kRate * (1 - 0.5f / 10.8f))));
+    CHECK(near(walker.before.seconds(), walker.now.seconds() / 0.5f - (mirrored ? 0.5f : 0.0f)));
   }
 
   // A run between two clips: half of each step, one stride of 0.75 s for both.
@@ -120,6 +125,31 @@ int main() {
   move_body(reaching, motion, {}, false, kPlayer);
   CHECK(near(motion.position.x, motion.position_before.x) && near(motion.position.z - motion.position_before.z, 1 / kRate));
 
+  // A jump that goes further than the clip's: up until `top`, on the ground again in the frame `until`, however high he then was.
+  PlayerBody jumping;
+  motion = {};
+  asked = {};
+  asked.clip = ClipStart{.clip = 0};
+  asked.lift = LiftOrder{.height = 0.4f, .from = 2, .until = 7, .top = 4};
+  for (const float height : {0.0f, 0.2f, 0.4f, 0.3f, 0.2f, 0.1f, 0.0f, 0.0f}) {
+    move_body(jumping, motion, asked, false, kPlayer);
+    CHECK(near(motion.position.y, height));
+    asked = {};
+  }
+  asked.lift = LiftOrder{.height = 0.4f, .from = 1, .until = 5, .top = 3, .curved = true};
+  for (const float height : {0.0f, 0.3f, 0.4f, 0.3f, 0.0f}) {
+    move_body(jumping, motion, asked, false, kPlayer);
+    CHECK(near(motion.position.y, height));
+    asked = {};
+  }
+  asked.lift = LiftOrder{.height = 0.4f, .from = 0, .until = 9, .top = 1};
+  move_body(jumping, motion, asked, false, kPlayer);
+  asked = {};
+  asked.ends_lift = true;
+  motion.position.y = 0.3f;
+  move_body(jumping, motion, asked, false, kPlayer);
+  CHECK(motion.position.y == 0);
+
   // Over the pitch: 90 degrees is along x; tall players step further, up to a limit.
   PlayerBody tall;
   motion = {};
@@ -129,6 +159,20 @@ int main() {
   const Performer giant{kAnimation, 1.5f, kRate};
   move_body(tall, motion, asked, false, giant), move_body(tall, motion, {}, false, giant);
   CHECK(near(motion.position.x, 1.0833f / kRate) && near(motion.position.z, 0) && near(mean_step(tall, 10).x, motion.position.x / 10));
+
+  // A new clip leaves the one that fades its own speed; a speed that a rule sets holds for both.
+  PlayerBody fades;
+  PlayerMovement there;
+  asked = {};
+  asked.clip = ClipStart{.clip = 0, .speed = 0.5f};
+  move_body(fades, there, asked, false, kPlayer), move_body(fades, there, {}, false, kPlayer);
+  asked.clip = ClipStart{.clip = 3, .fade = 0.5f, .speed = 0.1f};
+  move_body(fades, there, asked, false, kPlayer);
+  CHECK(fades.before.speed == 0.5f && fades.now.speed == 0.1f);
+  asked = {};
+  asked.clip_speed = 0.8f;
+  move_body(fades, there, asked, false, kPlayer);
+  CHECK(fades.before.speed == 0.8f && fades.now.speed == 0.8f);
 
   // He turns his upper body to see something: at most 3 degrees in a frame and 112.5 in all, the waist takes 0.3 of it. The rules see it a frame later.
   PlayerBody watcher;
@@ -148,6 +192,36 @@ int main() {
   CHECK(near(watcher.look.turn, 112.5f, 0.1f));
   for (int i = 0; i < 8; ++i) move_body(watcher, still, {}, false, kPlayer);
   CHECK(watcher.look.share == 0 && near(still.body_facing, straight_on));
+
+  // His left foot stands in the clip: it is held where it is, at the height of one that stands, until the clip has drawn it 2 cm away; then it steps after it.
+  PlayerBody waits;
+  PlayerMovement where;
+  waits.now = {.clip = 26, .time = 0.1f * PlayingClip::kTicks}, where.clip = 26;
+  waits.stance = {.pelvis = {0, 0.9f, 0}, .left_foot = {0.15f, 0.125f, 0}, .right_foot = {-0.15f, 0.3f, 0}};
+  BodyOrder rests;
+  rests.feet.at_rest = true;
+  const auto& foot = waits.feet.planting.feet[0];
+  using Foot = FootLeads::Planting::Foot::State;
+  const auto drawn = [&](float x) { waits.stance.left_foot.x += x, lead_feet(waits, where, rests, kPlayer); };
+  drawn(0), drawn(0.01f);
+  CHECK(waits.feet.planting.way == FootLeads::Planting::Way::stands && foot.state == Foot::rests && near(foot.share, 0.99f) && near(foot.place.y, 0.125f) && waits.feet.legs[0].leads());
+  CHECK(waits.feet.planting.feet[1].state == Foot::loose && !waits.feet.legs[1].leads());  // the other one is in the air
+  drawn(0);
+  CHECK(foot.state == Foot::settled);
+  drawn(0);
+  CHECK(foot.share == 0 && !waits.feet.legs[0].leads());
+  drawn(0.04f), drawn(0.01f), drawn(0.01f);
+  CHECK(foot.state == Foot::lifts);
+  drawn(0);
+  CHECK(foot.state == Foot::in_air && near(foot.share, 0.7f) && near(foot.place.y, 0.155f));
+  for (int i = 0; i < 20 && foot.state != Foot::settled && foot.state != Foot::rests; ++i) drawn(0);
+  CHECK(foot.share < 0.2f && near(foot.place.x, 0.22f));
+
+  // His mean step is one of the last frames only, whatever came before.
+  PlayerBody strider;
+  const int32_t kept = static_cast<int32_t>(strider.steps.size());
+  for (int i = 0; i < 25; ++i) strider.step = (strider.step + 1) % kept, strider.steps[static_cast<size_t>(strider.step)] = {static_cast<float>(i), 0, 0};
+  CHECK(mean_step(strider, 1).x == 24 && near(mean_step(strider, 10).x, 19.5f) && near(mean_step(strider, 20).x, 14.5f));
 
   // The state of the match holds all of it: a copy goes on in the same way.
   MatchState state;

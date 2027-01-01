@@ -31,7 +31,7 @@ Vec3 ahead_of_receiver(const Kicker& k, const LoftedPassSetting& s, const Vec3& 
   const float seconds = away / 17.0f <= 2.0f ? std::fmax(0.0f, away / 17.0f) : 2.0f;
   const auto second = static_cast<int32_t>(rate), frames = static_cast<int32_t>(static_cast<float>(second) * seconds);
 
-  Vec3 step = moves_with(receiver, 0.694444418f / rate);
+  Vec3 step = receiver.expected_step(rate);
   float x = 0, z = 0;
   if (frames < second / 2) {
     z = static_cast<float>(frames) * step.z, x = static_cast<float>(frames) * step.x;

@@ -307,6 +307,24 @@ void leave_bar(Ball& ball, const GoalFrame& goal) {
 }
 }  // namespace
 
+std::array<bool, 2> at_hips(std::span<const Contact> contacts, int32_t player, const Hips& hips) {
+  struct Place {
+    Vec3 from_middle;  // metres, of a body of size 1
+    float radius;
+    uint32_t parts;
+  };
+  constexpr std::array<Place, 2> kPlaces{{{{-0.18f, 0.3f, 0}, 0.18f, 0x93}, {{0.2f, 0.25f, 0}, 0.23f, 0x181}}};  // 0x14344E268; parts 0, 1, 4, 7 and 0, 7, 8
+  std::array<bool, 2> touched{};
+  for (size_t i = 0; i < kPlaces.size(); ++i) {
+    const auto& [from_middle, radius, parts] = kPlaces[i];
+    const Vec3 at = hips.at + rotate(hips.turned, hips.size * from_middle);
+    const float reach = radius * hips.size;
+    for (const Contact& c : contacts)
+      touched[i] |= c.player == player && (c.kind == ContactKind::Body || c.kind == ContactKind::OtherBody) && (parts >> c.part & 1) != 0 && reach * reach > square(at - c.place);
+  }
+  return touched;
+}
+
 Shakes resolve_contacts(Ball& ball, const ContactSetting& s) {
   constexpr float kCornerFlagHeight = 1.5f;
   Shakes shakes;
@@ -318,7 +336,7 @@ Shakes resolve_contacts(Ball& ball, const ContactSetting& s) {
   const float ground = off_plateau ? kRaisedPitchSurroundings : kRestingHeight;
 
   if (s.match_runs && ball.resting) {
-    if (s.holder != kNoPlayer) ball.body_player = s.holder, ball.body_detail = s.holder_action;
+    if (s.holder != kNoPlayer) ball.body_player = s.holder, ball.body_detail = s.holder_limb;
   } else if (s.match_runs) {
     const Contacts all = collect(ball, s);
     if (all.gripped) {

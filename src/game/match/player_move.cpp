@@ -30,7 +30,7 @@ float entry_seconds(int32_t clip) {
   }
 }
 
-int32_t MoveRules::direction_index(float angle) {
+int32_t direction_index(float angle) {
   constexpr float kLimits[] = {-180.0f, -157.5f, -112.5f, -67.5f, -22.5f, 0.0f, 22.5f, 67.5f, 112.5f, 157.5f, 180.0f};
   constexpr int32_t kIndex[] = {9, 8, 7, 6, 5, 0, 1, 2, 3, 4};
   for (size_t i = 0; i < 10; ++i) {
@@ -141,17 +141,11 @@ bool MoveRules::runs_sideways() const {
   return (m.run_set >= RunSet::sideways && m.run_set <= RunSet::sideways_low_mirrored) || m.run_set == RunSet::sideways_sprint || m.run_set == RunSet::sideways_sprint_mirrored;
 }
 
-Vec3 MoveNeighbour::expected_step(float rate) const {
-  if (std::fabs(kmh - kStandingKmh) > 0.001f) return step;
-  const float length = 0.69444442f / rate;
-  return {math::table_sine(facing, length), 0.0f, math::table_sine(facing + 90.0f, length)};
-}
-
-int32_t nearest_opponent(const MoveSituation& situation, float facing, float metres, float from, float to) {
+int32_t nearest_opponent(const MoveSituation& situation, float facing, float metres, float from, float to, bool on_ground) {
   for (const MoveOpponent& o : situation.opponents) {
     if (o.player > 21) continue;
     if (o.distance_squared > metres * metres && metres > 0.0f) return 255;
-    if (o.down) continue;
+    if (o.down && !on_ground) continue;
     const float side = std::fabs(math::turn(facing, math::wrapped_degrees(o.way)));
     if (from <= side && side <= to) return o.player;
   }
@@ -187,17 +181,20 @@ int32_t turn_class(float turn) {
   return 9;
 }
 
-int32_t nearest_column(const anim::ClipChoices& choices, int32_t row, float side) {
-  int32_t column = turn_class(side);
-  if (choices.at(row, column).clip >= 0) return column;
+int32_t closest_column(const anim::ClipChoices& choices, int32_t row, float side) {
   float nearest = 360.0f;
-  column = 9;
+  int32_t column = 9;
   for (int32_t i = 0; i < 18; ++i) {
     if (choices.at(row, i).clip < 0) continue;
     const float way = i == 8 ? -0.001f : i == 9 ? 0.001f : static_cast<float>(i <= 8 ? i : i - 1) * 22.5f - 180.0f;
     if (const float off = std::fabs(side - way); nearest > off) column = i, nearest = off;
   }
   return column;
+}
+
+int32_t nearest_column(const anim::ClipChoices& choices, int32_t row, float side) {
+  const int32_t column = turn_class(side);
+  return choices.at(row, column).clip >= 0 ? column : closest_column(choices, row, side);
 }
 
 int32_t column_beside(const anim::ClipChoices& choices, int32_t row, int32_t from) {
@@ -230,7 +227,7 @@ float MoveRules::attention(bool by_kind) const {
 
 // While the ball is dead players slow down some time after its last touch.
 bool MoveRules::only_trots() const {
-  if (s.action == 74 || !in_play() || !s.match.ball_dead || order.speed <= 2 || s.runs_on) return false;
+  if (s.action == 74 || !in_play() || !s.match.ball_dead || order.speed <= 2 || s.by_user) return false;
   int32_t wait = frames(45.0f);
   if (order.kind == 5) {
     const int32_t dead = std::max(0, s.match.dead_until - s.match.frame);
@@ -388,7 +385,7 @@ void MoveRules::step() {
     case MoveState::standing_differently: return standing_otherwise();
     case MoveState::falling: return falling();
     case MoveState::waiting_for_restart: waiting_for_restart(), result.way = p.facing; return;
-    case MoveState::set_piece_taker_waits: taker_waits(), result.way = p.facing; return;
+    case MoveState::keeper_before_penalty: keeper_waits(), result.way = p.facing; return;
     case MoveState::along_the_line: stepping_along_the_line(), result.way = to_target; return;
     case MoveState::gesture: gesturing(), result.way = p.facing; return;
     default: return;

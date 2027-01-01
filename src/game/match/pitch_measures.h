@@ -17,6 +17,7 @@ struct PitchMeasures {
   float penalty_area_x = 0, penalty_area_half_width = 0;
   float net_height = 0, net_back_at_top = 0, net_back_at_ground = 0;  // the backs as x
   float middle = 0;                                       // half the side of the square that counts as the middle of the pitch
+  float penalty_mark_x = 0;
 };
 
 }  // namespace pes::match

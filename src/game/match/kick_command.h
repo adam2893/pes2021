@@ -1,7 +1,9 @@
 // What a player, or the computer for him, asks of a kick.
 #pragma once
 
+#include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 
 #include "match/kick_solver.h"
@@ -21,12 +23,13 @@ struct KickCommand {
   bool chip = false;
   bool turned = false;    // a pass while he looks elsewhere (KickWish::turned_pass; meaning not established)
   bool no_spin = false;   // asked for; needs less than full power
-  uint8_t unused = 0;     // no padding: part of the match state
+  std::array<uint8_t, 2> unused{};  // no padding: part of the match state
   KickRecord wish;        // what else is wanted from the kick
 
   bool high() const { return loft == 3; }
   bool through_air() const { return through == 2; }
 };
+static_assert(offsetof(KickCommand, wish) == 5 * sizeof(float) + 6 + sizeof(KickCommand::unused));
 
 // The kick that a player means to do. The solver makes speed and spin of it, then comes the error.
 struct KickChoice {
@@ -38,6 +41,8 @@ struct KickChoice {
 struct PassHelp {
   bool by_user = false;
   int32_t level = 0;  // of the user who controls the player: 0 none to 3 full
+  static constexpr int32_t kAssisted = 2;
+  int32_t for_shots = 0;   // the same user's setting for shots: kAssisted rules out badly met balls
 };
 inline constexpr int32_t kNoHelp = 0, kFullHelp = 3;  // the computer's players always have full help
 // `tuned`: the constants' own level, -1 for none.

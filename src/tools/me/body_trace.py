@@ -2,7 +2,8 @@
 """Lets the original compute frames from a memory image and writes what the game asks of every player's body (clips, runs, turns) and where he then
 is, one row for each player and frame, for body_check's chained comparison. Research tool.
 
-usage: body_trace.py <exe> <image> <ucrtbase.img> <frames> <output>
+usage: body_trace.py <exe> <image> <ucrtbase.img> <frames> <output> [<output of the trunks>]
+trunks: for every row above the place (3 f32) and rotation (4 f32) of the shape by which others run into the player, as the physics engine has them after the frame (docs/me/slice-c.md).
 The row, little-endian: u32 1, frame, player, phase, asked (1 clip, 2 run, 4 turn, 8 stop of a turn), i32 clip or run set, u32 mirrored, f32 from (of a run its phase),
 speed, fade, i32 how; f32 turn to, i32 frames, u32 long way; f32 pace, body, rate; f32 x, z, facing;
 u32 shift (1 path, 2 with the clip, 4 straight, 8 settles, 16 slides, 32 limited, 64 stop), f32 goal x, z, i32 frames, f32 first step x, z, last step x, z,
@@ -32,7 +33,7 @@ PATH, WITH, STRAIGHT, SETTLE, SLIDE, LIMIT = 0x141EB39A0, 0x141EB3910, 0x141EB36
 SHIFTS = {'path': 1, 'with': 2, 'straight': 4, 'settle': 8, 'slide': 16, 'limit': 32, 'end': 64}
 
 
-def main(exe: str, image: str, crt: str, frames: str, output: str) -> None:
+def main(exe: str, image: str, crt: str, frames: str, output: str, trunks: str | None = None) -> None:
     m = MatchFrames(exe, image, crt)
     players = [m.pointer(PLAYERS + 8 * i) for i in range(22)]
     actions = [m.pointer(p + 2008) for p in players]
@@ -82,6 +83,7 @@ def main(exe: str, image: str, crt: str, frames: str, output: str) -> None:
     m.on(MOVES, look)
     m.mu.ctl_flush_tb()
     start, n = time.time(), 0
+    shapes = open(trunks, 'wb') if trunks else None
     with open(output, 'wb') as out:
         for frame in range(1, int(frames) + 1):
             asked.clear()
@@ -96,6 +98,9 @@ def main(exe: str, image: str, crt: str, frames: str, output: str) -> None:
                 shift = w.get('path') or w.get('with') or w.get('straight') or (0.0, 0.0, 0, 0.0, 0.0, 0.0, 0.0)
                 after = w.get('settle') or w.get('slide') or w.get('limit') or (0, 0.0)
                 x, _, z = struct.unpack('<3f', m.read(p + 1572, 12))
+                if shapes:
+                    shape = m.pointer(m.pointer(m.pointer(m.pointer(p + 2040) + 8) + 16))
+                    shapes.write(m.read(shape + 60, 12) + m.read(shape + 84, 16))
                 out.write(struct.pack(ROW, 1, frame, i, phase, ('clip' in w) | ('run' in w) << 1 | ('turn' in w) << 2 | ('stop' in w) << 3, *clip, *turn[:3], f32(a + 10164), f32(p + 1684), rate, x, z, f32(a + 8 + 24),
                                       sum(bit for name, bit in SHIFTS.items() if name in w), *shift, *after, struct.unpack('<b', m.read(a + 9308, 1))[0], turn[3], *trunk(a)))
             n += 1
@@ -103,5 +108,5 @@ def main(exe: str, image: str, crt: str, frames: str, output: str) -> None:
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 6: sys.exit(__doc__)
+    if len(sys.argv) not in (6, 7): sys.exit(__doc__)
     main(*sys.argv[1:])

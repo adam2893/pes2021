@@ -142,7 +142,7 @@ class Kicks(Situations):
             pace, heads = self.some(0.0, r.uniform(0, 8)) / c.rate, r.uniform(0, 2 * math.pi)
             self.put(data + 1396, '3f', pace * math.sin(heads), 0.0, pace * math.cos(heads))
             c.moves[other] = c.moving(other)
-        self.put(w24 + 149460 + 4 * i, 'f', c.f(c.call(0x140474C40, c.path + 136, c.scratch + 4096, self.a + 8)[0]))      # the match's own table: from the ball to him
+        c.measured(i, self.a)
         self.put(c.m.pointer(c.registry + 624) + 4927, 'B', r.random() < 0.1)
         contact = c.player_data(i) + 1552
         self.put(contact, 'i', self.some(255, r.randrange(22)))

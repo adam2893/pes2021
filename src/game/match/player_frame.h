@@ -6,12 +6,24 @@
 // touch. The original also lets the feet touch the ball by themselves, before or after that frame; not ported.
 #pragma once
 
+#include <array>
+#include <optional>
+
+#include "match/block_choice.h"
+#include "match/dodge_choice.h"
+#include "match/duel_start.h"
 #include "match/kick_buttons.h"
+#include "match/keeper_sends.h"
 #include "match/kick_choice.h"
 #include "match/match_state.h"
 #include "match/player_command.h"
 #include "match/player_skill.h"
 #include "match/player_trap.h"
+#include "match/press.h"
+#include "match/save_choice.h"
+#include "match/stagger_start.h"
+#include "match/slide_choice.h"
+#include "match/tackle_choice.h"
 
 namespace pes::match {
 
@@ -27,6 +39,28 @@ struct PlayerSetting {
   const KickTuning& kicking;
   KickGauge gauge;
   const SkillGestures& gestures;
+  const ContactLimits& contacts;
+  TackleConstants tackling{};
+  SlideConstants sliding{};
+  DuelConstants dueling{};      // nobody begins a duel with these
+  DodgeConstants dodging{};     // nor a dodge
+  PressConstants pressing{};
+  BlockConstants blocking{};    // nobody gets into the way of a kick with these
+  SaveConstants saving{};       // nor saves one
+  HandReach from_hands{};       // nor throws it further than to his feet
+  struct Build {
+    uint8_t physical = 0, jump = 0;       // abilities 40 and 44
+    float height = 180.0f;                // cm
+    float size() const { return height / 180.0f; }
+  };
+  std::array<Build, kPlayers> builds{};   // of all players, as the others see them
+};
+
+// What a goalkeeper is good at, 40 to 99: SaveSituation has the names.
+struct KeeperAbilities {
+  uint8_t awareness = 40, catching = 40, clearing = 40, reflexes = 40, reach = 40;   // abilities 22 and 34 to 37; with the first he gets up faster
+  bool stops_penalties = false, left_handed = false;           // the second: how he throws
+  bool goes_out = false, stays_near = false;   // KeeperPlaceView
 };
 
 // A player as his data and condition have him in this frame.
@@ -37,15 +71,25 @@ struct PlayerTraits {
   KickAbilities kicking;
   uint8_t jump = 0;             // these four: KickView
   uint32_t number = 0;
-  int32_t free_kick_style = 0;
+  int32_t free_kick_style = 0, penalty_style = 0;
   PassHelp help;
   uint8_t place_kicking = 0;    // ability
   uint8_t usual_dribbling = 0, usual_control = 0;  // these three: TrapView
   bool trickster = false;
-  uint8_t ball_winning = 40;       // LooseBall
+  uint8_t ball_winning = 40;    // ability 30
+  uint8_t aggression = 40;      // ability 31
+  bool destroyer = false;       // a playing style of his data (name probable): he goes into tackles that others leave
   uint8_t balance = 40;         // ability 41
+  uint8_t offensive_awareness = 40;   // ability 20
+  uint8_t defensive_awareness = 40;   // ability 21; it enters the rules of his reaction, too
+  KeeperAbilities keeping;
   int32_t skill_controls = -1;  // SkillView::controls
+  RunningStyle running;
+  Proportions proportions;
+  float size() const { return height / 180.0f; }   // in every rule about distances and heights; Runner::body only where his clips carry him and how fast they play
+  Performer performer(const anim::AnimationData& animation, float rate) const { return {animation, runner.body, rate, size(), {running.trunk_with_ball, running.arms_with_ball, running.trunk, running.arms, with_ball.left_footed, number}, proportions}; }
 };
+inline PlayerSetting::Build build_of(const PlayerTraits& traits) { return {traits.kicking.strength, traits.jump, traits.height}; }
 
 struct PlayerFrame {
   bool touches = false;   // his touch went to the ball: MatchState::kicks has it
@@ -54,17 +98,45 @@ struct PlayerFrame {
 };
 
 // Moves the player as `order` asks, with or without the ball. `match`: the state of play and the pitch; what concerns the ball is taken from the state.
-PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& order, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting);
+// `hit`: another player makes him stagger or fall (PlayerContacts::judge); then the rest of the order waits, if his action lets that happen.
+PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& order, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting,
+                              const StaggerSituation* hit = nullptr);
 
 // What every touch that keeps the ball leaves (0x1406E47A0): whose it is, and the foot drawn anew, which takes two random numbers.
 void keep_ball(MatchState& state, const MoveSituation& s, const PlayerTraits& traits, int32_t touch_kind);
 
-// The same as move_player_frame for a player who is given a command, by a user or by the computer; `order` receives what `order_from` makes of it.
-PlayerFrame command_player_frame(MatchState& state, int player, const PlayerCommand& command, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting,
-                                 PlayerOrder* order = nullptr);
+// Of a player and of the last touch, what the touches of a frame ask (ball_control.h). The last touch as it is before the players have played the frame.
+// shortcut: his number on the pitch stands for his place in the squad; replace it when players are changed during a match.
+PlayerAtBall player_at_ball(const MatchState& state, size_t player, const PlayerTraits& traits, const PlayerSetting& setting, float rate);
+LastTouch last_touch_of(const MatchState& state);
 
-// The same for a player whom a user steers with a controller.
-PlayerFrame steer_player_frame(MatchState& state, int player, const Pad& pad, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting,
-                               PlayerOrder* order = nullptr);
+bool nearest_of_team(const MatchState& state, int32_t player);   // to the ball
+int32_t touch_frame(const MatchState& state, size_t player, const anim::AnimationData& animation, float rate);   // of his clip, in which his next touch comes; 0 without one
+int32_t shown_touch_frame(const MatchState& state, size_t player, const anim::AnimationData& animation, float rate);   // as the others see it: that of the last touch stays
+MoveMatch with_ball(MoveMatch match, const MatchState& state);   // the state of play with what the ball does in this frame
+// How he and the players around him stand, for the rules of a movement.
+MoveSituation situation(const MatchState& state, int player, const PlayerOrder& order, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting);
+bool runs_on(int32_t action);   // somebody in this action is thought to go on as he moves now
+
+// While the players act one after the other, everybody sees the others and whose the ball is as the last frame left them: what one has done waits here until all have acted.
+class PlayersInTurn {
+ public:
+  explicit PlayersInTurn(MatchState& state) : state_(state) {}
+  void acted(int player, const MatchState& published);  // after each player's frame
+  void all_acted();
+ private:
+  struct Done { PlayerMovement motion; PlayerBody body; PlayerAction action; };
+  MatchState& state_;
+  std::array<std::optional<Done>, kPlayers> done_;
+  std::optional<BallControl> touched_;   // by the last one of them who touched the ball
+};
+
+// What a player does who is given a command, by a user or by the computer, and what one does whom a user steers with a controller. All decide before anybody moves.
+PlayerDecision command_player(MatchState& state, int player, const PlayerCommand& command, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting);
+AskedKick asked_kick(const PlayerCommand& command);   // of a command to kick
+PlayerCommand user_command(MatchState& state, int player, const Pad& pad, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting);   // once a frame for each user
+PlayerDecision steer_player(MatchState& state, int player, const Pad& pad, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting);
+// The same as move_player_frame for what they decided: a command waits until it has been followed.
+PlayerFrame follow_command(MatchState& state, int player, const PlayerDecision& decision, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting, const StaggerSituation* hit = nullptr);
 
 }  // namespace pes::match

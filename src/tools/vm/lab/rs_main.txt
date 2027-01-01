@@ -1,0 +1,10 @@
+$$ Lab copy only: gives the user's player buttons and sticks from a file, one record of 20 bytes a frame (docs/me/vm-lab.md). $t2 = records, $t3 = their place, $t1 = the next one
+sxd -c2 ".echo AV2; r; kb 25; qd" av
+sxe -c ".echo SSE; gh" sse
+r $t1 = 0
+.foreach /pS 5 (p { .dvalloc 0x80000 }) { r $t3 = ${p} }
+.printf "PADS at %p\n", @$t3
+.readmem C:\games\me_lab\pads.bin @$t3 L?(@$t2*0n20)
+.printf "first %x %x, record %x %x\n", dwo(@$t3), dwo(@$t3+4), dwo(@$t3+0n8), dwo(@$t3+0n12)
+ba0 e1 0x140A64B86 "$$>< C:/games/me_lab/rs_pad.txt"
+g

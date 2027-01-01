@@ -15,7 +15,7 @@ namespace pes::match {
 struct TouchBody {
   Vec3 normal{0.0f, 0.0f, 1.0f};    // from the part of the body that meets the ball towards the ball
   Vec3 velocity;                    // of that part, metres per frame
-  std::optional<Vec3> glide_step;   // the last step of a way that he is drawn along (BodyOrder::Glide), while it goes on;
+  std::optional<Vec3> glide_step;   // the step with which a way ends that he is drawn along (BodyOrder::Glide::last), while it goes on;
   int32_t slide = 0, settling = 0;  // PlayerBody::Glide
   float most_change = 0;
   std::optional<float> turned;      // the direction to which a turn under way has come
@@ -32,9 +32,9 @@ struct TouchAround {
 
 struct TrapTouch {
   KickRecord kick;
-  Vec3 mistake;                     // for note_touch
+  Vec3 mistake;                     // TrapMemory::mistake
   float mistake_size = 0;           // negative when it makes the ball slower; the original keeps it with the touch
-  float lost = 0;
+  float lost = 0;                   // the share of his speed it costs him
 };
 // Nothing for what is not ported: other kinds of traps, and the clips 3650 and 3964, which have lists of touches of their own.
 std::optional<TrapTouch> touch_trapped_ball(const TrapMemory& memory, const PlayerMovement& motion, const TouchAround& around, MatchRandom& random);

@@ -7,6 +7,7 @@
 #include "match/clip_times.h"
 #include "match/player_dribble_rules.h"
 #include "match/trap_rules.h"
+#include "match/trap_touch.h"
 #include "math/ramp.h"
 
 #pragma STDC FP_CONTRACT OFF
@@ -98,12 +99,13 @@ class Trapping {
   DribbleMemory dribble_copy = around.dribble;
   DribbleRules dribbling() { return {around.next, dribble_copy, p, around.dribbling, random}; }
   void enter(TrapStep step) { m.step_before = m.step_now, m.step_now = step; }
-  void leave_for(int32_t action) { result.leaves_for = action; }
+  void leave_for(int32_t action) { result.leaves_for = action, result.speed_class = now.speed_class(), result.feet.lets_go = true; }   // the class: 0x140797C90
 
   void begin();                     // 0x140795A40
   void take_movement();             // 0x140795AB0
   bool look_again();                // 0x1407A0410
   void turn_body();                 // 0x14079CB50
+  void lead_foot();                 // 0x1407A1310
   void touch();                     // 0x14079DD40
   void go_on();                     // 0x140796CE0
   bool asks(bool may_go, bool past);                                 // 0x14079EB70
@@ -122,15 +124,15 @@ void Trapping::frame() {
       if (view.ball_diverted) enter(TrapStep::to_touch);
       if (m.looks_left != 0) --m.looks_left;
       if (m.looks_left != 0 && m.step_now == TrapStep::may_look_again && look_again()) return;
+      m.pushed = m.pushed + view.push;   // 0x1407A1400
+      lead_foot();
       turn_body();
       [[fallthrough]];
     case TrapStep::to_touch:
       if (m.touches) touch();
       [[fallthrough]];
     case TrapStep::going_on:
-      go_on();
-      if (result.touches && now.touches() - 1 == view.touch && (m.step_now == TrapStep::may_look_again || m.step_now == TrapStep::to_touch)) enter(TrapStep::going_on);
-      return;
+      return go_on();
     case TrapStep::after_bad_touch: return after_bad_touch();
   }
   result.missing = true;
@@ -138,7 +140,7 @@ void Trapping::frame() {
 
 void Trapping::begin() {
   take_movement();
-  m.kept = 1.0f, m.mistake = {}, m.bad_touch = false;
+  m.kept = 1.0f, m.mistake = m.pushed = {}, m.bad_touch = false;
   m.aim_at_begin = m.aim;
 }
 
@@ -154,11 +156,17 @@ void Trapping::take_movement() {
   const int32_t touch_60 = anim::match_frames(meets.frame, 1.0f, 60.0f), in = rules.frames_to_touch(clip, m.skipped, m.play_speed);
   const float from = (static_cast<float>(touch_60) - static_cast<float>(in) * 60.0f * m.play_speed / rate()) / 60.0f;
 
+  const Vec3 ball = now.ball_in(in + 1);
   Vec3 place = m.place;
-  if (!m.placed) place = place_for_ball(s.animation, clip, chosen.mirrored, 0, {p.position, p.facing, now.last_step(), body, rate()}, math::wrapped_degrees(m.touch_way), now.ball_in(in + 1));
+  if (!m.placed) place = place_for_ball(s.animation, clip, chosen.mirrored, 0, {p.position, p.facing, now.last_step(), body, rate()}, math::wrapped_degrees(m.touch_way), ball);
   m.placed = false;
+  DribbleMemory& kept = around.dribble;
+  kept.turn_class = static_cast<int8_t>(m.column), kept.meant_way = m.aim, kept.asked_way = math::wrapped_degrees(m.way_after), kept.way_before_step = p.facing;
+  kept.touch_place = s.animation.info.touches.of(clip).size() > 1 ? place + math::turned(ball_from_body(s.animation, clip, chosen.mirrored, 0, body), math::wrapped_degrees(m.touch_way))
+                     : m.pace_after != 0 ? place : ball;
   const Vec3 step = math::turned(step_at_touch(s.animation, clip, chosen.mirrored, 0, m.play_speed, body, rate()), wrapped_sum(m.turns_from, m.turn)), off = m.step - step;
   const float change = kmh_from(std::sqrt(off.x * off.x + off.y * off.y + off.z * off.z), rate());
+  result.ends_lift = result.ends_spin = true;
   result.glide = {.to = place, .frames = in + 1, .first = now.last_step(), .last = m.step, .settle = static_cast<int32_t>(rate() * (change / 20.0f))};
 
   // Where in the clip the body turns: with the clip's own turn when there is time for it before the touch.
@@ -178,9 +186,14 @@ void Trapping::take_movement() {
   result.clip = ClipStart{.clip = clip, .mirrored = chosen.mirrored, .fade = fade, .speed = m.play_speed, .from = from};
   result.touch = 0, result.way = math::wrapped_degrees(m.way_after);
   if (clip == 3298) m.touches = false;
-  // 0x14079D830: the original aims the foot at the ball here, with three random numbers that come to nothing. What they decide is only seen.
-  if ((!constants.judges_juggling || constants.always_reaches || m.touches) && rules.stretched(clip) && meets.reach_to > 0)
+  // 0x14079D830, with three random numbers that come to nothing.
+  const float front = math::wrapped_degrees(m.touch_way + meets.body_angle * (chosen.mirrored ? -1.0f : 1.0f));
+  result.feet = {.stands = FeetOrder::Stand{front, FeetOrder::Stand::Turn::with_spin_and_clip}, .lets_go = true};
+  m.leads_foot = (!constants.judges_juggling || constants.always_reaches || m.touches) && rules.stretched(clip) && meets.reach_to > 0;
+  if (m.leads_foot) {
     for (int n = 0; n < 3; ++n) random.below(2426579);
+    result.feet.meets = {.ball = ball, .facing = front};
+  }
   enter(m.looks_again ? TrapStep::may_look_again : TrapStep::to_touch);
   m.looks_left = static_cast<int32_t>(rate() / 60.0f * static_cast<float>(touch_60));
 }
@@ -195,6 +208,14 @@ bool Trapping::look_again() {
   take_movement();
   m.aim_at_begin = m.aim;
   return true;
+}
+
+void Trapping::lead_foot() {
+  if (!m.leads_foot) return;
+  const float from = now.clip == 645 ? rate() * 0.125f : now.clip == 741 ? rate() * 0.354f : static_cast<float>(anim::match_frames(s.animation.info.touches.at(now.clip, static_cast<size_t>(view.touch)).reach_from, 1.0f, rate()));
+  if (static_cast<float>(now.played()) < from) return;
+  result.feet.starts = {.spot = m.contact};
+  m.leads_foot = false;
 }
 
 void Trapping::turn_body() {
@@ -216,9 +237,15 @@ void Trapping::turn_body() {
 void Trapping::touch() {
   if (view.touch == now.touches()) return;
   const int32_t frame = now.touch_frame(view.touch);
-  const bool meets = passes(frame);
-  if (!meets && (TrapRules(p, view).with_head(now.clip) || !passes(frame - 1))) return;
-  result.touches = true, result.meets = meets, result.touch = view.touch + 1;
+  const bool comes = passes(frame);
+  if (!comes && (TrapRules(p, view).with_foot(now.clip) || !passes(frame - 1))) return;
+  result.touches = true, result.meets = comes && square(m.pushed.x) + square(m.pushed.z) < 0.010000001f;
+  if (!around.touch) return;
+  const std::optional<TrapTouch> played = touch_trapped_ball(m, p, *around.touch, random);
+  if (!played) return void(result.missing = true);
+  result.kick = played->kick;
+  m.mistake = played->mistake, m.kept = 1.0f - played->lost;
+  m.bad_touch = m.runs_on && std::fabs(m.mistake.x) > per_frame(5.0f, rate());
 }
 
 void Trapping::go_on() {
@@ -276,7 +303,6 @@ bool Trapping::may_dribble(int32_t first, int32_t last, bool past, int32_t& reas
 bool Trapping::leave(bool asked, bool goes, bool past, int32_t reason) {
   if (!asked && !goes) return false;
   const auto go_away = [&](bool dribbles) {
-    if (!dribbles) result.speed_class = now.speed_class();
     leave_for(dribbles ? kDribbles : kRunsOn);
     return true;
   };
@@ -339,23 +365,23 @@ void Trapping::turn_to_ball() {
 void take_trap(const TrapChoice& c, TrapMemory& m) {
   const uint8_t looks_again = m.looks_again, undecided = m.undecided;
   const float aim_at_begin = m.aim_at_begin;
+  const Vec3 pushed = m.pushed;
   const TrapStep step = m.step_now, before = m.step_before;
   m = {.kind = c.kind, .row = c.row, .column = c.column, .skipped = c.skipped, .contact = c.contact, .pace = c.pace, .pace_after = c.pace_after, .asked_after = c.asked_after, .height = c.height,
        .comes = c.comes, .facing = c.again ? c.again->facing : c.facing, .turn = c.turn, .wanted_turn = c.wanted_turn, .aim = c.aim, .play_speed = c.play_speed + c.faster, .way_after = c.way_after, .step = c.step,
-       .place = c.place.value_or(Vec3{}), .turns_from = c.facing, .touch_way = wrapped_sum(c.facing, c.turn), .aim_at_begin = aim_at_begin, .step_now = step, .step_before = before,
+       .place = c.place.value_or(Vec3{}), .turns_from = c.facing, .touch_way = wrapped_sum(c.facing, c.turn), .aim_at_begin = aim_at_begin, .pushed = pushed, .step_now = step, .step_before = before,
        .left = c.left, .runs_on = c.runs_on, .from_below = c.from_below, .from_above = c.from_above, .placed = c.place.has_value(), .stops = c.stops, .steady = c.steady,
        .touches = c.may_juggle, .looks_again = looks_again, .undecided = undecided};
+}
+
+void finish_touch(TrapMemory& m, bool last) {
+  if (last && (m.step_now == TrapStep::may_look_again || m.step_now == TrapStep::to_touch)) m.step_before = m.step_now, m.step_now = TrapStep::going_on;
 }
 
 TrapResult trap_frame(TrapMemory& memory, const PlayerMovement& motion, const TrapAround& around, MatchRandom& random) {
   Trapping trapping(memory, motion, around, random);
   trapping.frame();
   return trapping.result;
-}
-
-void note_touch(TrapMemory& memory, const Vec3& mistake, float lost, float rate) {
-  memory.mistake = mistake, memory.kept = 1.0f - lost;
-  memory.bad_touch = memory.runs_on && std::fabs(mistake.x) > per_frame(5.0f, rate);
 }
 
 bool may_leave_trap(const TrapMemory& m, int32_t action, const PlayerMovement& motion, const TrapView& view) {

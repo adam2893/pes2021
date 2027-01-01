@@ -25,6 +25,7 @@ struct ClipEnd {  // Animation
   int blend_out = 0;          // from this frame on the next movement may take over
   Point way_at_blend_out;     // of the root; no height
   Point way_at_first_frame;
+  int way_turn = -360;        // degrees that the root's way turns in the clip (probable)
   bool derived = false;       // bit 21 of the second word; meaning not established
   bool has_derivations = false;
 };
@@ -38,15 +39,27 @@ struct Touch {  // HitData: a touch of the ball that the movement is made for
   Point way_step;                    // of the root in the frame of the touch
   float body_angle = 0;
   std::array<float, 6> margins{};    // how far the ball may be off: to the sides (0, 1; they change places in a mirrored clip), then not established
-  Point offset;                      // meaning not established
+  Point offset;                      // from the ankle to the point of the foot that meets the ball, in the axes of foot_point (limb.h)
 };
 struct SubTouch {  // SubHitData: another point of the same movement at which the ball may be met
   int frame = 1;
   uint8_t touch = 0;  // the Touch it belongs to
   Point ball, way;
 };
+struct Hold {  // HoldData: the ball is in his hands from `from` to `to`
+  int from = 0, to = 4;
+  uint8_t part = 8;  // the hand that it is fixed to, as in Touch
+  Point offset;      // from the wrist to the ball, in the original's axes of a hand
+};
 struct Jump {
   int from = 0, to = 2;
+};
+struct Danger {  // DangerData: he reaches out with a limb from `from` to `to`
+  int from = 0, to = 8;
+};
+struct OwnForm {  // PersonalizedData: where the player's own form of running is laid over the movement
+  bool other_case = false;  // nothing read so far asks for these records
+  bool trunk = false, left_arm = false, right_arm = false;
 };
 struct Cancel {  // the movement may be left for another one here
   int frame = 0;
@@ -64,8 +77,16 @@ struct Follow {  // DemoConnectData: here another movement may be joined on in t
   int frame = 0;
   uint8_t stride = 0;  // 0 to 15; the rules read so far ask for 2 to 4. Meaning of the numbers not established
 };
-struct Pivot {  // PivothitInfo: about the standing leg at the touch (name from the file)
-  int from = 0;
+struct Pivot {  // PivothitInfo: the foot that stands beside the ball at the touch
+  int from = 0, to = 1;    // it comes down, and goes up again
+  int planned = 0;         // frame in which `place` is meant
+  bool right = false, on_toes = false;
+  Point place;             // of the ankle, from the root
+};
+struct Stand {  // PivotInfo: a foot is on the ground
+  int from = 0, to = 0;
+  bool right = false;      // of the clip as it is stored
+  bool as_shown = false;   // the clip's own height of the ankle is kept
 };
 struct BallWay {  // BallData: where the ball may come from, degrees
   float level_least = 0, level_most = 0;    // to the sides; they change places, negated, in a mirrored clip
@@ -106,13 +127,17 @@ struct MotionInfo {
   ClipTable<ClipEnd> ends;
   ClipTable<Touch> touches;
   ClipTable<SubTouch> sub_touches;
+  ClipTable<Hold> holds;
   ClipTable<Jump> jumps;
+  ClipTable<Danger> dangers;
+  ClipTable<OwnForm> own_forms;
   ClipTable<Cancel> cancels;
   ClipTable<BodyTurn> turns;
   ClipTable<Step> steps;
   ClipTable<Follow> follows;
   ClipTable<BallWay> ball_ways;
   ClipTable<Pivot> pivots;
+  ClipTable<Stand> stands;
 };
 
 // `file(name)` gives the content of common/anime/Mbinfo/bin/<name>.bin. Throws Error when a size is no multiple of the record's.

@@ -7,6 +7,7 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <span>
 #include <type_traits>
@@ -28,9 +29,16 @@ enum class DribbleStep : uint8_t {
   running_after,   // the ball is ahead, no touch planned
   closing_in,      // the same, to stop it
   stopping_ball,   // a step to a place he was told to face
-  step_10, received, step_12,
+  turning_to_point,  // on the spot, to look at a place he was told
+  received,        // has the ball under control, or waits with it before an opponent
+  close_step,      // with an opponent at his side
   turning_after,   // turns after a ball beside or behind him
-  step_14, step_15, step_16, step_17, step_18, step_19, step_20, step_21,
+  checking,        // breaks a step off to go to the other side or to stop
+  checking_other_foot,
+  slow_checking, slow_checking_other_foot,  // the same out of standing
+  stopping_turn,   // turns on the spot and stops the ball
+  step_19,
+  after_check, after_slow_check,  // the steps that follow
   catching_up,     // a clip that runs up to a ball too far ahead for a step
   received_moving, step_24
 };
@@ -38,7 +46,7 @@ enum class DribbleStep : uint8_t {
 // The clips a step is taken from (0 to 17 in the original). Names from use, probable.
 enum class DribbleSeries : uint8_t {
   normal, start, start_fast, speeding_up, speeding_up_2, halt, halt_10, from_side_start, from_side_speeding, short_touches, halt_and_face, start_11, start_12, close,
-  series_14, series_15, dodge, series_17
+  after_check, after_slow_check, dodge, series_17
 };
 
 // What a dribbling player keeps from frame to frame.
@@ -66,13 +74,14 @@ struct DribbleMemory {
   float asked_way = 0;             // the last way asked for
   float bend = 0;
   float way_before_step = 0;       // his direction when the step began
+  float meant_way = 0;             // the way his last step with the ball was meant for, of any action
   Vec3 look_at;
   Vec3 touch_place;                // where he stands at the next touch, as planned; of clips that turn to any side, where the ball is then
   int32_t high_frame = -1;         // match frame of the last look at a high ball
   uint16_t long_touch_rest = 0;    // frames until the next long touch is a full one; counts down in every frame of the match
   uint16_t unused = 0;             // no padding: part of the match state
 };
-static_assert(std::is_trivially_copyable_v<DribbleMemory> && sizeof(DribbleMemory) == 16 + 10 * sizeof(float) + 2 * sizeof(Vec3) + 2 * sizeof(int32_t));
+static_assert(std::is_trivially_copyable_v<DribbleMemory> && sizeof(DribbleMemory) == 16 + 11 * sizeof(float) + 2 * sizeof(Vec3) + 2 * sizeof(int32_t));
 
 // What the decision or the controller asks of him.
 struct DribbleOrder {
@@ -87,6 +96,7 @@ struct DribbleOrder {
   bool long_touch = false;  // pushes the ball far ahead (probable)
   bool chases = false;      // goes for the ball at once (probable)
   float wait = -1.0f;       // meaning not established
+  float highest = 0;        // TrapOrder::highest, for a ball that gets too high for a step
 };
 
 struct DribbleAbilities {   // live ones, 0 to 99 unless noted
@@ -105,8 +115,14 @@ struct DribbleAbilities {   // live ones, 0 to 99 unless noted
 // From the section "dribble.o" of the game's constant_player.bin.
 struct DribbleConstants {
   float most_sprinting = 0, most_running = 0, most_close = 0;  // the widest turn at full speed out of these paces, degrees; wider ones are cut
+  bool checks_steps = false;       // DribbleStep::checking and slow_checking
+  bool steps_close = false, always_steps_close = false;        // DribbleStep::close_step, with an opponent so many metres away or without one
+  float close_metres = 0;
 };
 DribbleConstants decode_dribble_constants(std::span<const uint8_t> section);
+
+struct TableEntry;   // player_table_dribble.h
+struct TrapOrder;    // trap_choice.h
 
 struct DribbleSituation {
   const MoveSituation& around;
@@ -121,8 +137,16 @@ struct DribbleSituation {
   int32_t action_frames = 0;          // since his action began, at most 255 (+10266 of the original's action object)
   std::array<int32_t, 2> frames_since{};  // since action 16 or DribbleStep 12 began, and since he last began to trap the ball (72); at most 255 (+10260, +10262)
   bool crossfades = false;             // the clip before is still being faded out (0x141AF4120)
+  int32_t since_dodge = 255;           // frames since he left a dodge, at most 255 (+10261)
+  uint32_t number = 0;                 // in the game's data, for the few who have clips of their own
+  bool steps_on_ball = false;          // Skill::StepOnSkillControl
+  const TableEntry* table = nullptr;   // the dribble by the table, which then takes over in some of his steps (leaves_for kTableDribble); without one it is switched off
+  const std::function<bool(const TrapOrder&)>* begins_trap = nullptr;   // looks for a movement that takes a ball too high for a step, and begins it (leaves_for kBallTrap); without one there is none
   std::optional<Vec3> glide_extra;     // while a way of BodyOrder::Glide is under way: what it adds to each step so that he arrives (0x141EB3320, 0x141EB3330)
 };
+
+inline constexpr int32_t kBallTrap = 7;       // DribbleResult::leaves_for: DribbleSituation::begins_trap has found a movement; it is to begin in this very frame
+inline constexpr int32_t kTableDribble = 93;   // DribbleResult::leaves_for: a row of the table was found and is played from the next frame on
 
 struct DribbleResult : BodyOrder {
   bool touches = false;                // the clip meets the ball in this frame
@@ -139,12 +163,18 @@ DribbleResult dribble(const DribbleOrder& order, DribbleMemory& memory, const Pl
 
 // Whether a kick may take over from this step: not between the step's own touch and the point where its clip may be left. 0x1407B9280
 bool may_kick_out_of_dribble(DribbleStep step, const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float rate);
+// Whether a duel may: like a kick, but a stop with the ball has to be over. 0x1407B9280
+bool may_duel_out_of_dribble(DribbleStep step, const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float rate);
+// Whether it lets something surprise him: a new step only at its beginning and when it is over. 0x1407B9280
+bool may_be_surprised_in_dribble(DribbleStep step, const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float rate);
+// Whether he may dodge: like a kick, and in the steps with the ball also when the clip has gone on for a third of a second.
+bool may_dodge_out_of_dribble(const DribbleMemory& d, const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float rate);
 // How fast he leaves the action, as the class with which his next one begins (MoveSituation::speed_class). `clip_frames`: match frames the clip has
 // played. 0x1407B3650
 int32_t speed_class_after(const DribbleMemory& memory, const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float kmh, float rate);
 
 // How fast he is in his step, 1 to 5; what an action asks that takes over from it. `touch_frame`: match frame of the clip's touch. 0x1407B3D70
-int32_t dribble_class(DribbleStep step, const PlayerMovement& motion, const MoveSituation& situation, int32_t touch_frame);
+int32_t dribble_class(DribbleStep step, const PlayerMovement& motion, const anim::AnimationData& animation, int32_t clip_frames, int32_t touch_frame, float kmh, float rate);
 
 // The touch as the ball takes it: `planned` is DribbleResult::kick, to be solved like every kick (solve_kick); no error is added to it. `place` is the
 // player's at the touch, `ball_way` the direction the ball comes in. 0x1407A5650

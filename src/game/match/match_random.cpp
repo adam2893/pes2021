@@ -34,6 +34,11 @@ int32_t MatchRandom::below(int32_t limit) {
   return std::min(v, 32767) % (limit != 0 ? limit : 1);
 }
 
+int32_t MatchRandom::share_of(int32_t limit) {
+  if (limit <= 0) return 0;
+  return std::min(static_cast<int32_t>(static_cast<float>(next()) * 0x1p-31f * static_cast<float>(limit)), limit - 1);
+}
+
 int32_t MatchRandom::either_way(int32_t limit) {
   const bool negative = below(100) >= 50;
   const int32_t v = below(limit);

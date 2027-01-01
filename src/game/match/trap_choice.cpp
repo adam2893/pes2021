@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "match/body_height.h"
+#include "match/next_play.h"
 #include "match/player_move_rules.h"
 #include "match/section_reader.h"
 #include "match/trap_rules.h"
@@ -15,7 +16,9 @@ namespace pes::match {
 TrapConstants decode_trap_constants(std::span<const uint8_t> section) {
   TrapConstants c;
   SectionReader root(section);
-  root.skip(1);
+  SectionReader release = root.part();
+  release.read(c.release.after_touch);
+  release.part().read_flags(c.release.feet, c.release.shins, c.release.thighs);
   SectionReader fades = root.part(), leaving = root.part();
   fades.read(c.fade), fades.read(c.fade_share), fades.read(c.fixed_fade);
   leaving.read(c.leaving.from_touch), leaving.read(c.leaving.kicks), leaving.read(c.leaving.others), leaving.read(c.leaving.applies);
@@ -41,7 +44,8 @@ TrapConstants decode_trap_constants(std::span<const uint8_t> section) {
   rebound.read(c.rebound.seconds), rebound.read(c.rebound.passes_too), rebound.read(c.rebound.running_degrees), rebound.read(c.rebound.degrees), rebound.read(c.rebound.applies);
   SectionReader jumping = root.part();
   jumping.part().read(c.leaves_jump);
-  root.skip(1);
+  SectionReader contested = root.part();
+  contested.read(c.contested.height), contested.read(c.contested.metres), contested.read(c.contested.kmh_up), contested.skip(2), contested.read(c.contested.applies);
   SectionReader going_on = root.part();
   going_on.read(c.going_on.later), going_on.read(c.going_on.latest);
   SectionReader abilities = going_on.part();
@@ -66,49 +70,26 @@ TrapConstants decode_trap_constants(std::span<const uint8_t> section) {
   root.read(c.low_ball);
   root.skip(2);
   SectionReader waiting = root.part();
-  waiting.read(c.waiting.after_others), waiting.skip(1), waiting.read(c.waiting.after_mate), waiting.read(c.waiting.after_shot), waiting.read(c.waiting.after_fast_shot);
+  waiting.read(c.waiting.after_others), waiting.read(c.waiting.owned), waiting.read(c.waiting.after_mate), waiting.read(c.waiting.after_shot), waiting.read(c.waiting.after_fast_shot);
   root.skip(1);
   SectionReader skipped = root.part();
   skipped.read(c.most_skipped), skipped.read(c.short_skipped);
   return c;
 }
 
-float TrapRules::play_speed_extra() const {
-  const int32_t tired = s.runner.short_energy <= 20 ? s.runner.short_energy - 20 : 0;
-  const float share = math::ramp_up(static_cast<float>(s.runner.acceleration + tired), 40.0f, 99.0f);
-  return share * share * 0.1f + faster_when_small(s.runner.body);
+float TrapRules::play_speed_extra(const Runner& runner) {
+  const int32_t tired = runner.short_energy <= 20 ? runner.short_energy - 20 : 0;
+  const float share = math::ramp_up(static_cast<float>(runner.acceleration + tired), 40.0f, 99.0f);
+  return share * share * 0.1f + faster_when_small(runner.body);
 }
+int32_t TrapRules::soonest(const Runner& runner, float rate) { return frames_at(20.0f, play_speed_extra(runner) + kUsualSpeed, rate); }
 
 float TrapRules::ball_kmh(int32_t match_frames) const {
   const Vec3 step = ball_at(match_frames + 1) - ball_at(match_frames);
   return kmh_from(std::sqrt(squared(step)), rate());
 }
 
-// The point of the path nearest to a place: between two bounces by halving, then the best of the parts.
-int32_t TrapRules::nearest_frame(const Vec3& place) const {
-  const auto far = [&](int32_t i) { return level_squared(ball_at(i), place); };
-  const auto within = [&](int32_t from, int32_t to) {            // 0x140A54770
-    const int32_t last = to - 1;
-    int32_t part = (to - from) / 2 + (to - from) % 2, at = std::min(part + from, last);
-    while (part != 1) {
-      const bool ahead = far(at) > far(at + 1);
-      part = part % 2 + part / 2;
-      at = ahead ? std::min(part + at, last) : std::max(at - part, from);
-    }
-    if (far(at) > far(at + 1)) return at + 1;
-    return at > from && far(at) > far(at - 1) ? at - 1 : at;
-  };
-  constexpr int32_t kLast = BallPath::kPoints - 1;
-  int32_t from = 0, best = -1;
-  while (from < kLast) {                                         // 0x140A54910
-    const auto& bounces = s.ball.bounces.frames;
-    const auto next = std::find_if(bounces.begin(), bounces.end(), [&](int32_t f) { return f > from; });
-    const int32_t to = next == bounces.end() ? kLast : *next, found = within(from, to);
-    if (best < 0 || far(best) > far(found)) best = found;
-    from = to + 1;
-  }
-  return best;
-}
+int32_t TrapRules::nearest_frame(const Vec3& place) const { return match::nearest_frame(s.ball, place); }
 
 int32_t TrapRules::pace() const {
   const float side = std::fabs(math::turn(p.facing, math::direction_degrees(last_step())));

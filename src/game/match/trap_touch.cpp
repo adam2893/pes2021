@@ -506,7 +506,7 @@ KickRecord Touching::to_next() {
   const float frames = rate() * static_cast<float>(of_60(view.touch + 1) - of_60(view.touch)) / 60.0f / around.trap.dribbling.clip_speed;
   KickRecord kick;
   kick.kind = 7, kick.method = KickMethod::Given;
-  kick.note.aim = way + s.ball.point(0).position;
+  kick.note.aim = way + around.trap.dribble.touch_place;
   kick.given_velocity = {way.x / frames, way.y / frames, way.z / frames};
   return kick;
 }

@@ -4,8 +4,8 @@
 // Source: PES2021.exe 1.01.00, the action 0x1425E2358: looking 0x140724CC0, the plan 0x14071DD80, begin 0x1407266B0, step 0x140719F20 (start 0x14071AB70,
 // run-up 0x14071A250, going on 0x14071B350, stepping on 0x1406DEED0 and 0x1406DE380), a changed command 0x1407253D0, the way to the ball 0x140727230,
 // leaving 0x140724820 and 0x14071CAC0, end 0x140719BB0.
-// fidelity: the rules are ported one by one and compared with the original in play (docs/me/slice-b.md, B6). Not included: opponents who break the kick
-// off (0x140718950), getting in the way of an opponent's kick, the height of the body in jumps, what only arms, look and foot placement show.
+// fidelity: the rules are ported one by one and compared with the original in play (docs/me/slice-b.md, B6). Opponents who spoil it:
+// kick_break.h. Not included: getting in the way of an opponent's kick, the height of the body in jumps, what only arms, look and foot placement show.
 #pragma once
 
 #include <array>
@@ -22,7 +22,7 @@ namespace pes::match {
 enum class KickStep : uint8_t {
   entering = 0,
   knuckle_shot = 12, rising_shot = 13, past_keeper = 14,  // manners of a shot, drawn when it begins (names probable)
-  broken_off = 15,
+  broken_off = 15,   // also: out of balance after a badly met ball (KickFrame::stumble)
   running_up = 16,
   stepping_on = 17,   // the ball is gone, the first step of his next way
   changed = 18,       // another movement has just replaced the one before
@@ -75,6 +75,7 @@ static_assert(sizeof(KickPlan) == 2 * sizeof(Vec3) + 5 * sizeof(float));
 static_assert(sizeof(KickMemory) == sizeof(KickPlan) + sizeof(KickCommand) + 2 * sizeof(Vec3) + 22 * sizeof(float));
 
 // Beside the view of the kick: the clip that plays, and where he is to go next.
+struct KickSpoilers;   // kick_break.h
 struct KickAround {
   const KickView& view;
   const MoveOrder& next;
@@ -83,6 +84,7 @@ struct KickAround {
   float clip_speed = 1.0f;
   Vec3 earlier_step;                     // his step 3/60 s ago
   std::array<int32_t, 2> frames_since{};  // DribbleSituation::frames_since
+  const KickSpoilers* spoilers = nullptr;  // none: nobody can spoil the kick
 };
 
 struct KickResult : BodyOrder {
@@ -105,6 +107,10 @@ KickResult kick_frame(const KickOrder* order, KickMemory& memory, const PlayerMo
 int32_t end_kick(KickMemory& memory, const PlayerMovement& motion, const KickAround& around);
 // Whether the kick lets go of him for a skill move, which can also come out of the swing: a movement that only looks like a kick lets go until 6/60 s before its touch. 0x140724820
 bool may_leave_kick_for_skill(const KickMemory& memory, const anim::AnimationData& animation, int32_t clip, int32_t clip_frames, float rate);
+// Whether a stagger or a fall may interrupt it. in_the_air: PlayerAction::in_the_air. 0x140724820
+bool may_stagger_in_kick(const KickMemory& memory, int32_t clip, bool in_the_air);
+// Whether he may break it off for a duel: until 3/60 s before the touch, which is `until_touch` frames away. 0x140724820
+bool may_duel_in_kick(const KickMemory& memory, const anim::AnimationData& animation, int32_t clip, int32_t until_touch, bool in_the_air, float rate);
 // What the movement tells the shot.
 ShotStyle shot_style(const KickMemory& memory, int32_t action);  // 0x140723990
 

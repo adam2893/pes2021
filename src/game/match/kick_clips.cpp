@@ -6,6 +6,7 @@
 
 #include "match/ball_motion.h"
 #include "match/body_height.h"
+#include "match/kick_bend.h"
 #include "match/kick_clip_rules.h"
 #include "match/player_move_rules.h"
 #include "math/ramp.h"
@@ -19,7 +20,6 @@ using math::ramp_up;
 
 constexpr int32_t kHeights = anim::KickRows::kHeights;
 
-float against(float degrees) { return math::wrapped_degrees(degrees * -1.0f); }
 float wrapped_after_sum(float a, float b) { return math::wrapped_degrees(a + b); }
 Vec3 turned_by(const Vec3& v, float degrees) { return math::turned(v, math::wrapped_degrees(degrees)); }
 float clamped(float v, float most) { return v > most ? most : std::fmax(-most, v); }
@@ -181,25 +181,21 @@ int32_t KickRules::may_skip(int32_t type, int32_t column, int32_t height) const 
   return static_cast<int32_t>(rate() * static_cast<float>(static_cast<int32_t>(v + 0.45f)) / 60.0f + 0.5f);
 }
 
-// Whether a ball at this height can be met with a clip made for another one. 0x1407187C0, 0x14071C910
+float KickRules::jumps_further(int32_t clip, int32_t type, int32_t height, bool in_run, float ball, float made_for) const {
+  if (!touch_in_jump(clip)) return 0.0f;
+  const float tall = std::fmax(1.0f, body()), usual = tall * 0.21737187f;
+  if (ball <= made_for) return height > 7 ? usual : 0.0f;
+  if (height == 9) return (jump_reach(s.height, view.jump, in_run) - 0.335f) + (1.0f - body()) * 0.44368595f;
+  if (one_of(type, {42, 46, 57, 58, 60, 61}) && height >= 2) return usual * 0.25f;
+  if (header(type) && height == 7) return tall * (in(type, 10, 13) || in(type, 121, 134) ? 0.054342967f : kBallRadius);
+  return usual;
+}
+
+// Whether a ball at this height can be met with a clip made for another one. 0x1407187C0
 bool KickRules::height_fits(int32_t clip, int32_t type, int32_t height, float ball) const {
   const anim::Touch touch = animation.info.touches.at(clip);
   const float made_for = static_cast<float>(touch.ball.y) * 0.01f * body(), tall = std::fmax(1.0f, body());
   const bool higher = ball > made_for, reaches = touch.reach_to > 0;
-  float more = 0;
-  if (touch_in_jump(clip)) {
-    if (!higher) {
-      if (height > 7) more = tall * 0.21737187f;
-    } else if (height == 9) {
-      more = (jump_reach(s.height, view.jump, k.in_run) - 0.335f) + (1.0f - body()) * 0.44368595f;
-    } else if (one_of(type, {42, 46, 57, 58, 60, 61}) && height >= 2) {
-      more = (tall * 0.21737187f) * 0.25f;
-    } else if (header(type) && height == 7) {
-      more = tall * (in(type, 10, 13) || in(type, 121, 134) ? 0.054342967f : kBallRadius);
-    } else {
-      more = tall * 0.21737187f;
-    }
-  }
   float most = tall * (reaches ? 0.27171484f : kBallRadius);
   if (higher) {
     if (reaches && height >= 4) most = most * 0.4f;
@@ -207,7 +203,7 @@ bool KickRules::height_fits(int32_t clip, int32_t type, int32_t height, float ba
   } else if (!reaches && type == 17) {
     most = most * 1.5f;
   }
-  return most + more > std::fabs(made_for - ball);
+  return most + jumps_further(clip, type, height, k.in_run, ball, made_for) > std::fabs(made_for - ball);
 }
 
 // Which height of the type's movements to take for a ball in this part of the body's height; it may also move the column. 12: none. 0x140838CA0
@@ -593,7 +589,7 @@ KickRules::Search KickRules::begin(int32_t type, KickFoot feet, KickFit& found, 
     const Pitch pitch{m.goal.line, m.half_width, m.penalty_area_x, m.penalty_area_half_width, m.goal_area_x, m.goal_area_half_width};
     const auto touches = static_cast<uint8_t>(animation.info.touches.of(kicker.clip).size());
     const KickSpinSetting setting{.speed = {s.ball, view.world, k.aim, k.power, view.now.special_action, view.now.opponent_strength}, .pitch = pitch, .attacks = k.attacks, .goal_distance = view.goal_distance,
-                                  .asked_bend = k.bend, .cross = k.cross, .clip_touches = touches, .bend = static_cast<Bend>(view.bend), .limb = view.now.limb, .now = &view.now};
+                                  .asked_bend = k.bend, .cross = k.cross, .clip_touches = touches, .bend = kick_bend(view, p, {k.aim, k.wish, k.cross, k.cross && view.now.low_cross, view.now.receiver}), .limb = view.now.limb, .now = &view.now};
     for (const bool left : {false, true}) {
       kicker.with_left = left;
       f.curve[left] = kick_spin(kicker, setting, random).spin.y * (group == 2 ? 1.5f : 1.0f);

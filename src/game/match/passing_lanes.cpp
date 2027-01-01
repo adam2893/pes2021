@@ -16,7 +16,6 @@ namespace {
 using math::ramp_down;
 using math::ramp_up;
 
-constexpr float kLeastSpeed = 0.694444418f;  // metres per second
 constexpr uint8_t kLobAbility = 80;          // low pass
 
 Vec3 after(const PitchPlayer& p, int32_t steps) {
@@ -69,11 +68,6 @@ int32_t opponent_near_way(const PitchView& pitch, int32_t kicker, const Vec3& ta
     if (std::fabs(beside) <= (side == Side::Any ? widest : 22.5f) && std::fabs(least) > std::fabs(beside)) least = beside, nearest = n.player;
   }
   return nearest;
-}
-
-Vec3 moves_with(const PitchPlayer& p, float least) {
-  if (p.gait != 1 && (p.gait != 5 || square(least) <= square(p.velocity.z) + square(p.velocity.x))) return p.velocity;
-  return {math::table_sine(p.facing, least), 0.0f, math::table_sine(p.facing + 90.0f, least)};
 }
 
 float interception_risk(const PitchView& pitch, int32_t kicker, int32_t receiver, const Vec3& target, float distance, const Vec3& from, float more, float rate) {
@@ -145,7 +139,7 @@ bool changes_sides(const PitchView& pitch, int32_t kicker, int32_t receiver, con
   const auto side = static_cast<float>(team.side);
   const PitchPlayer& to = pitch.players[static_cast<size_t>(receiver)];
   if (ball.x * side > to.position.x * side && std::fabs(to.position.x - ball.x) > 10.0f) return false;
-  const Vec3 run = moves_with(to, kLeastSpeed / rate);
+  const Vec3 run = to.expected_step(rate);
   if (std::sqrt(run.z * run.z + run.x * run.x) > (100.0f / (rate * 22.5f)) * 0.7f) {
     const float runs = math::direction_degrees(run);
     if (angle(runs, direction(to.position, target)) > 65.0f && angle(team.attack_direction, runs) > 65.0f) return false;

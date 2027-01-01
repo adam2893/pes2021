@@ -60,7 +60,9 @@ class TrapRules {
 
   TrapChoice fill(const TrapOrder& order) const;                          // 0x14084DB00
 
-  float play_speed_extra() const;                                         // 0x1407987F0
+  static float play_speed_extra(const Runner& runner);                    // 0x1407987F0
+  float play_speed_extra() const { return play_speed_extra(s.runner); }
+  static int32_t soonest(const Runner& runner, float rate);               // 0x1407981F0: the frames that a ball must be away at least for him to trap it
 
   // One movement for the choice as it stands.
   anim::Choice clip_of(const TrapChoice& c) const;                        // 0x14084B310, 0x14084B2D0
@@ -106,7 +108,7 @@ class TrapRules {
   bool stretched(int32_t clip) const;                                     // 0x140847F80: a foot is drawn to the ball
   float turn_angle(anim::Choice clip) const;                              // 0x1406B1C70
   float way_after(const TrapChoice& c, anim::Choice clip) const;          // 0x14084BAF0
-  bool with_head(int32_t clip) const;                                     // 0x140847F40; the parts 3 and 6 (which ones is not established)
+  bool with_foot(int32_t clip) const;                                     // 0x140847F40
 
  private:
   const PlayerMovement& p;

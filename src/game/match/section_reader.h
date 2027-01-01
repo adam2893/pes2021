@@ -32,11 +32,12 @@ class SectionReader {
     return inner;
   }
   void skip(size_t fields) { at_ += 4 * fields; }
-  // The two flags share one 4-byte field.
-  void read_flags(bool& first, bool& second) {
-    const uint32_t word = next();
-    first = (word & 0xFF) != 0;
-    second = (word >> 8 & 0xFF) != 0;
+  // Up to four flags share one 4-byte field.
+  template <typename... Flags>
+  void read_flags(Flags&... flags) {
+    static_assert(sizeof...(Flags) <= 4);
+    uint32_t word = next();
+    ((flags = (word & 0xFF) != 0, word >>= 8), ...);
   }
 
  private:

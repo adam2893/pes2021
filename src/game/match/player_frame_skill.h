@@ -4,6 +4,7 @@
 // touch. What player_skill.h leaves out comes back as `missing`.
 #pragma once
 
+#include "match/body_parts.h"
 #include "match/player_frame.h"
 
 namespace pes::match {
@@ -22,13 +23,13 @@ class SkillFrame {
   // One frame of it. `next`: how he would dribble on. `asked_again`: the next skill move is ordered already. In `leaves_for`: the action that takes over;
   // a dribble does so in this very frame, and then nothing of him has moved yet.
   PlayerFrame play(const DribbleSituation& dribbling, const DribbleOrder& next, bool asked_again, std::optional<int32_t>& leaves_for);
+  bool meets_ball();                      // after the pose: whether he plays the ball in this frame, and what comes of it
   bool may_leave(int32_t action) const;
   // The skill move ends. Returns MoveSituation::speed_class for what follows.
   int32_t end();
 
  private:
-  bool reaches_ball(int32_t touch) const;
-  void touch_ball(const KickRecord& planned);
+  void touch_ball(const KickRecord& planned, BallTouch touch);
 
   MatchState& state_;
   const PlayerTraits& traits_;
@@ -40,6 +41,8 @@ class SkillFrame {
   PlayerAction& action_;
   MatchRandom& random_;
   SkillView view_;
+  std::optional<KickRecord> due_;        // the touch of his movement in this frame
+  int32_t due_touch_ = 0;
 };
 
 }  // namespace pes::match

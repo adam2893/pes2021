@@ -231,6 +231,46 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
   - *Finding 2, known gap:* the line "not ported yet" appears while the right stick alone is held in a dribble (shielding the ball, **probable**; needs opponents, slice C). It also shows for a moment before a skill move that works, which misleads.
 - **Verdict:** open: feel compared with PES 2021 not judged; a real controller is untried (UI-P8).
 
+## Match engine V2: one against one, with two users (open)
+
+- **Milestone:** match engine slice C (`docs/me/slice-c.md`, criterion C-10). About 15 minutes. A second person makes it better; alone it works too, see task 5. It does not hold up other work.
+- **Build:** `sh ~/Documents/pes2021/private-reference/playtest/me-v2/play.sh duel`. The folder stays as it is while the project goes on. Two controllers, or one controller for the player with the ball and the keyboard for the opponent.
+- **What it is:** the picture of V1 with an opponent (red) and a goalkeeper (orange) who decides for himself. What happens when the two men meet is computed by our own engine from the data of your installed game: who gives way, who stumbles or falls, who gets the ball.
+- **Buttons of the man without the ball:** A (keyboard K), held: go for the ball and tackle. B (L): slide. The other buttons are those of V1. As soon as he has the ball the buttons change sides.
+
+| # | Task | Expected |
+|---|---|---|
+| 1 | Run at the goal with the ball; the opponent comes from the front and holds the button to press (3 minutes) | he closes in and tackles by himself when he is near enough; sometimes he wins the ball, sometimes he is beaten |
+| 2 | Run beside each other, shoulder to shoulder, at a jog and at a sprint; the one without the ball steers into the other (3 minutes) | they push each other; the arms go up; the weaker or slower one loses a step; after some seconds of leaning the man with the ball stumbles more easily |
+| 3 | Slide from the front, from the side and from behind, near and too far away (3 minutes) | a slide that comes too early misses; one that meets the leg brings the man down |
+| 4 | Pass or shoot while the opponent stands in the way or slides into the way (2 minutes) | the ball bounces off him; he puts a leg or his body into the way of a shot near him |
+| 5 | Alone: `play.sh alone`. The opponent stands in the way and you have all buttons. Go past him close by, at a jog and at a sprint, and use skill moves (4 minutes) | he is a body that you can run into, not a ghost |
+
+- **Look at:** do two men who meet feel like in PES 2021; is it too easy or too hard to win the ball; do they ever stand inside each other.
+- **Placeholders in it:** the view (plain shapes); the opponent has no mind of his own; no team mates, no referee, so a foul is not whistled and a ball that leaves the pitch rolls on until you call it back (Start or Backspace).
+- **Known limits:** register ME-C3 to ME-C8 (`docs/s1b-obligations.md`). Arms and legs of two men can lie in each other for a few frames.
+- **If something looks wrong:** remember roughly when it was. Everything pressed is written to `recordings/` beside the program and can be played again exactly.
+- **Verdict:** open.
+
+## Match engine V3: the goalkeeper and the penalty (open)
+
+- **Milestone:** match engine slice C (`docs/me/slice-c.md`, criterion C-10). About 15 minutes, for one person. It does not hold up other work.
+- **Build:** `sh ~/Documents/pes2021/private-reference/playtest/me-v2/play.sh keeper` for tasks 1 to 4, `play.sh penalty` for task 5.
+- **What it is:** nobody steers the goalkeeper. He chooses his place, comes out, saves, gets up and picks the ball up by the rules of the original. After a catch your controller has him until the ball is gone.
+
+| # | Task | Expected |
+|---|---|---|
+| 1 | Shoot from 25, 16 and 11 metres, low and high, straight at him and into the corners (4 minutes) | he moves along his line with the ball, dives, catches weak shots and turns hard ones aside |
+| 2 | Run at him with the ball, straight and from the side; shoot late or go round him (4 minutes) | he comes out at some point and throws himself at the ball |
+| 3 | Roll the ball towards him slowly; let it lie near his goal (2 minutes) | he picks it up, or clears it with his foot |
+| 4 | After a catch: walk with him, throw (A or K), throw into space (Y or I), punt (B or L), put the ball down (RB or left Shift twice) (2 minutes) | he does each; after six seconds without a button he punts by himself |
+| 5 | Ten penalties: direction with the left stick, hold X (J) for the power; low, high, into the middle (3 minutes) | he guesses a side or waits; some go in, some are saved; Start or Backspace sets up the next one |
+
+- **Look at:** does he save about as much as a goalkeeper of the game does; does he ever stand still when he should not, or dive when nothing comes.
+- **Placeholders in it:** the view; nobody receives his throws and punts; no referee, no restart after a goal.
+- **Known limits:** in the penalty nobody else stands on the pitch and there is no run-up to choose; register ME-C1, ME-C2, ME-C6.
+- **Verdict:** open.
+
 ## MD1, part 6: the match engine's window beside the career (prepared 27 December 2026, accepted 28 December 2026 after a repair)
 
 - **Purpose:** you see your own next match in the match engine's window and steer your own players in it, with the abilities they have in the career.

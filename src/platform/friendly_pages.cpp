@@ -19,10 +19,12 @@
 #include "ml/career_view.h"
 #include "ml/game_plan.h"
 #include "ml/match_exchange.h"
+#include "ml/random_selection.h"
 #include "option_pages.h"
 #include "pc/career_files.h"
 #include "pc/construct_world.h"
 #include "profile.h"
+#include "random_selection_pages.h"
 #include "screens/match_menu_view.h"
 #include "screens/side_choice_view.h"
 #include "setting_pages.h"
@@ -40,7 +42,7 @@ using screens::TeamPairView;
 
 // texts of the game
 constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029, kNo = 0x6C0007, kYes = 0x6C0006, kSides[] = {6946829, 6946830}, kRandom = 131252, kCoachMode = 65575,
-                   kEditPreset = 4522016, kSelectPreset = 4521993, kLiveUpdate = 7078246, kAskLiveUpdate = 34537659, kLeaveMenu = 13238447, kKeeper = 6619137;
+                   kEditPreset = 4522016, kSelectPreset = 4521993, kLiveUpdate = 7078246, kAskLiveUpdate = 34537659, kLeaveMenu = 13238447, kLeaveDrawn = 13172791, kBaseTeams = 13172767, kSelectBase = 65594, kOk = 7077913, kKeeper = 6619137;
 enum Entry : size_t { strip, stadium, kick_off, game_plan, general, camera, system_settings, kEntries };
 constexpr uint32_t kEntryTexts[kEntries] = {19661331, 19661332, 19661333, 19661334, 19661335, 786577, 60948712};   // 0x1401C3570
 constexpr int kEuropeanNations = 33;                  // the competition of its match (0x1412EAA00) and its picture
@@ -50,7 +52,7 @@ constexpr uint16_t kUsualBall = 22;                   // "MOMENTO", when nothing
 struct Friendly {
   Friendly(Pages& p, CareerSession& s, LocalMatch m, bool& a)
       : pages(p), session(s), contents(s), match(std::move(m)), asked(a), sides(match.settings.user.values.preset), memory(read_profile(s.files).matches),
-        grounds(friendly_grounds(s.vfs, match.european)), balls(friendly_balls(s.vfs, match.european)), strips(team_strips(s.vfs)) {}
+        grounds(friendly_grounds(s.vfs, match.european())), balls(friendly_balls(s.vfs, match.european())), strips(team_strips(s.vfs)) {}
 
   Pages& pages;
   CareerSession& session;
@@ -63,6 +65,9 @@ struct Friendly {
   std::vector<menu::Ball> balls;
   std::map<uint32_t, std::vector<menu::Strip>> strips;   // by the team's number in the files
   std::array<uint32_t, 2> teams{};                   // home, away
+  size_t own_teams = session.career.world.teams.size();   // of the game; what follows them is drawn
+  size_t choice_depth = 0;                           // the pages up to the one the teams are chosen on
+  RandomCategories categories;                       // of a Random Selection Match
 
   const ml::World& world() const { return session.career.world; }
   menu::SystemSettings& settings() const { return match.settings.user.values; }
@@ -83,7 +88,7 @@ class MatchMenuPage : public Page {
       const auto strips = f_->strips.find(view::team_id(f_->teams[k]));
       strips_.lists[k] = strips == f_->strips.end() || strips->second.empty() ? menu::usual_strips() : strips->second;
     }
-    strips_.chosen = menu::strips_apart(strips_.lists[0], strips_.lists[1], f_->teams[0] == f_->teams[1]);
+    strips_.chosen = menu::strips_apart(strips_.lists[0], strips_.lists[1], view::team_id(f_->teams[0]) == view::team_id(f_->teams[1]));
     show();
   }
 
@@ -91,7 +96,7 @@ class MatchMenuPage : public Page {
     Pages& pages = f_->pages;
     if (in.step) { view_.move(*in.step, now); return; }
     if (in.back) {
-      pages.ask({"", pages.text(kLeaveMenu), {{pages.text(kNo)}, {pages.text(kYes)}}}, [this](size_t answer, uint32_t then) { if (answer) leave(f_->pages.depth() - 1, then); }, 0, now);
+      pages.ask({"", pages.text(f_->match.random() ? kLeaveDrawn : kLeaveMenu), {{pages.text(kNo)}, {pages.text(kYes)}}}, [this](size_t answer, uint32_t then) { if (answer) leave(then); }, 0, now);
       return;
     }
     if (!in.confirm) return;
@@ -113,10 +118,10 @@ class MatchMenuPage : public Page {
   std::vector<ui::ButtonHint> hints() const override { return {{ui::kConfirmButton, f_->pages.text(kConfirm)}, {ui::kReturnButton, f_->pages.text(kReturn)}}; }
 
  private:
-  void leave(size_t depth, uint32_t now) {   // what was changed of the plans is lost
+  void leave(uint32_t now) {   // to the choice of the teams; what was changed of the plans is lost
     for (const ml::Team& plan : plans_) ml::set_game_plan(f_->session.career.world, plan);
     const Shared keep = f_;
-    keep->pages.close_to(depth, now);
+    keep->pages.close_to(keep->choice_depth, now);
   }
   std::vector<std::string> names() const {
     std::vector<std::string> out;
@@ -148,8 +153,8 @@ class MatchMenuPage : public Page {
         if (g.regulation >= 0 && std::count(g.clubs.begin(), g.clubs.end(), t.team)) league[k] = g.regulation;
     }
     // As seen: the league's badge between two clubs of the same one. What chooses it is not read.
-    if (f_->match.european) c.competition = kEuropeanNations;
-    else if (league[0] && league[0] == league[1]) c.competition = f_->session.names.competition_picture(*league[0]);
+    if (f_->match.european()) c.competition = kEuropeanNations;
+    else if (!f_->match.random() && league[0] && league[0] == league[1]) c.competition = f_->session.names.competition_picture(*league[0]);
     view_.content(c);
   }
 
@@ -176,8 +181,8 @@ class MatchMenuPage : public Page {
     const size_t depth = f_->pages.depth();
     open_full_time(f_->pages, s, {.setup = setup_kept, .report = match::stand_in_match(*setup_kept, s.tables.development.rating), .clubs = {club(0), club(1)}},
                    {.rematch = [f = f_, this, depth](uint32_t then) { f->pages.close_to(depth, then); play(then); },
-                    .teams = [this, depth](uint32_t then) { leave(depth - 1, then); },
-                    .leave = f_->match.leave}, now);
+                    .teams = [this](uint32_t then) { leave(then); },
+                    .leave = f_->match.leave, .teams_text = f_->match.random() ? kSelectBase : 0}, now);
   }
   // 5, "Random": every player has one drawn for him, as is read; how is not (UI-M10). Here it is the draw of a career's match days.
   void conditions(match::SetupSide& side, uint8_t chosen) {
@@ -204,7 +209,7 @@ class TeamChoicePage : public Page {
  public:
   TeamChoicePage(Shared f, uint32_t now) : f_(std::move(f)), groups_(team_groups(f_->pages, f_->session, ClubWheel{.nations = true})), view_(f_->pages.lib()) {
     for (const auto side : {TeamPairView::home, TeamPairView::away}) {
-      if (f_->match.european) teams(side, europe(), 0, now);
+      if (f_->match.european()) teams(side, europe(), 0, now);
       else leagues(side, now);
     }
     view_.active(at_, now);
@@ -214,7 +219,7 @@ class TeamChoicePage : public Page {
     if (in.step) { view_.move(at_, *in.step); return; }
     Column& c = columns_[at_];
     if (in.back) {
-      if (c.group && !f_->match.european) { c.group.reset(); leagues(at_, now); }
+      if (c.group && !f_->match.european()) { c.group.reset(); leagues(at_, now); }
       else if (at_ == TeamPairView::home) { f_->pages.close(now); return; }
       else { at_ = TeamPairView::home; view_.ready(at_, false, now); }
       view_.active(at_, now);
@@ -227,10 +232,14 @@ class TeamChoicePage : public Page {
       teams(at_, c.place, 0, now);
       view_.active(at_, now);
     } else if (in.confirm) {
-      const size_t team = view_.wheel(at_).focus();
-      f_->teams[at_] = groups_.groups[*c.group].clubs[team];
-      c.team = team;
-      if (at_ == TeamPairView::away) { f_->pages.open(std::make_shared<MatchMenuPage>(f_, now)); return; }
+      c.team = view_.wheel(at_).focus();
+      if (at_ == TeamPairView::away) {
+        for (size_t k = 0; k < 2; ++k) f_->teams[k] = groups_.groups[*columns_[k].group].clubs[columns_[k].team];   // both: two drawn squads may have stood there
+        f_->choice_depth = f_->pages.depth();
+        if (f_->match.random()) draw_squads(now);
+        else f_->pages.open(std::make_shared<MatchMenuPage>(f_, now));
+        return;
+      }
       view_.ready(at_, true, now);
       at_ = TeamPairView::away;
       view_.active(at_, now);
@@ -250,16 +259,36 @@ class TeamChoicePage : public Page {
   void leagues(TeamPairView::Side side, uint32_t now) { view_.fill(side, f_->pages.text(kSides[side]), "", groups_.cards, columns_[side].place, now); }
   void teams(TeamPairView::Side side, size_t group, size_t focus, uint32_t now) {
     std::vector<screens::TeamWheel::Card> cards;
-    for (const uint32_t team : groups_.groups[group].clubs) cards.push_back(team_card(f_->session, f_->contents, team));
+    for (const uint32_t team : groups_.groups[group].clubs) {
+      cards.push_back(team_card(f_->session, f_->contents, team));
+      if (f_->match.random()) cards.back().strength.reset();
+    }
     view_.fill(side, f_->pages.text(kSides[side]), groups_.cards[group].name, std::move(cards), focus, now);
     columns_[side].group = group;
     columns_[side].place = group;
+  }
+  // The two drawn squads play as teams of their own at the end of the list, with the number and so the name, the emblem and the strips of the base teams.
+  void draw_squads(uint32_t now) {
+    std::vector<ml::Team>& all = f_->session.career.world.teams;
+    all.erase(all.begin() + ptrdiff_t(f_->own_teams), all.end());
+    const std::array<uint32_t, 2> bases = f_->teams;
+    const auto ready = [f = f_, bases](const std::array<ml::Squad, 2>& squads, uint32_t then) {
+      ml::World& w = f->session.career.world;
+      for (size_t k = 0; k < 2; ++k) {
+        ml::Team drawn = ml::with_squad(w, f->session.tables.development, *w.team_of(bases[k]), squads[k]);
+        drawn.handle = f->teams[k] = view::team_id(bases[k]) << 14 | uint32_t(w.teams.size());
+        w.teams.push_back(std::move(drawn));
+      }
+      f->pages.open(std::make_shared<MatchMenuPage>(f, then));
+    };
+    const ml::Chance chance{[f = f_](uint32_t n) { return f->below(n); }, [f = f_] { return float(f->session.lots() >> 8) / float(1u << 24); }};
+    open_random_selection(f_->pages, {f_->session, f_->contents, bases, f_->main_side(), chance, ready, [f = f_](uint32_t then) { f->pages.close_to(f->choice_depth, then); }}, f_->categories, now);
   }
   // 0x140C94860: a group, then a team of it that is not the one with the focus, each time all equally likely.
   void random(uint32_t now) {
     const Column& c = columns_[at_];
     const std::optional<uint32_t> now_on = c.group ? std::optional(groups_.groups[*c.group].clubs[view_.wheel(at_).focus()]) : std::nullopt;
-    const size_t group = f_->match.european ? europe() : f_->below(uint32_t(groups_.groups.size()));
+    const size_t group = f_->match.european() ? europe() : f_->below(uint32_t(groups_.groups.size()));
     std::vector<size_t> others;
     const auto& clubs = groups_.groups[group].clubs;
     for (size_t i = 0; i < clubs.size(); ++i)
@@ -328,7 +357,10 @@ class SideChoicePage : public Page {
   }
   void next(uint32_t now) {
     Pages& pages = f_->pages;
-    const auto teams = [f = f_](uint32_t then) { f->pages.open(std::make_shared<TeamChoicePage>(f, then)); };
+    const auto teams = [f = f_](uint32_t then) {
+      f->pages.open(std::make_shared<TeamChoicePage>(f, then));
+      if (f->match.random()) f->pages.ask({"", f->pages.text(kBaseTeams), {{f->pages.text(kOk)}}}, [](size_t, uint32_t) {}, {}, then);
+    };
     if (std::exchange(f_->asked, true)) { teams(now); return; }
     const size_t depth = pages.depth();
     pages.open(std::make_shared<NothingPage>());
@@ -356,7 +388,7 @@ class SideChoicePage : public Page {
 void open_local_match(Pages& pages, CareerSession& session, LocalMatch match, bool& asked, uint32_t now) {
   session.open = session.unsaved = false;
   session.career.world = world_before_career(session.vfs, session.exe);
-  if (match.european) pages.stand_before(std::make_shared<const ui::Scene>(ui::picture_background(pages.lib(), "systemBgEuroMenu")), true);
+  if (match.european()) pages.stand_before(std::make_shared<const ui::Scene>(ui::picture_background(pages.lib(), "systemBgEuroMenu")), true);
   match.leave = [&pages, leave = std::move(match.leave)](uint32_t then) { pages.stand_before(nullptr); leave(then); };
   pages.open(std::make_shared<SideChoicePage>(std::make_shared<Friendly>(pages, session, std::move(match), asked), now));
 }

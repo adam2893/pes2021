@@ -13,10 +13,52 @@
 #include "ui/shared_parts.h"
 
 namespace pes::platform {
+
+namespace view = ml::view;
+
+// "Player Details": what its page `page` says of him ----------------------------------------------------------------------------------------------------------
+constexpr size_t kFirstAbilities = 17;                       // on the first of their two pages
+
+screens::PlanDetails::Man card_details(const CareerSession& session, const view::PlayerCard& c, size_t page) {
+  constexpr size_t kStyles = 5, kSkillRows = 10;   // abilities on the first of their pages
+  constexpr int kFirstStyle = 60;
+  screens::PlanDetails::Man m;
+  const auto& names = session.names;
+  const auto& dev = session.tables.development;
+  if (page == 0) {
+    auto& f = m.facts;
+    f.role = names.text(c.role), f.age = std::to_string(c.player.age);
+    f.height = std::to_string(c.player.field(view::Field::Height)), f.weight = std::to_string(c.player.field(view::Field::Weight));
+    f.style = names.text(c.playing_style);
+    const int foot = c.player.field(view::Field::StrongerFoot);
+    using Foot = screens::PlayerPictures::Foot;
+    f.foot = foot == 0 ? Foot::right : foot == 1 ? Foot::left : Foot::both;
+    f.pitch = c.positions;
+    for (size_t i = 0; i < f.inspires.size(); ++i) f.inspires[i] = view::inspire_stars(c.player, view::Inspires(i));
+  } else if (page < 3) {
+    const auto& order = dev.dev.ability_ids;
+    for (size_t i = page == 1 ? 0 : kFirstAbilities; i < (page == 1 ? std::min(kFirstAbilities, order.size()) : order.size()); ++i) {
+      const int value = view::written_ability(c.player, view::Field(order[i]));
+      m.abilities.push_back({std::to_string(value), view::ability_class(view::Field(order[i]), value)});
+    }
+  } else {
+    for (const int32_t s : dev.dev.skill_ids) if (c.player.fields[size_t(s)] == 1 && m.skills.size() < kSkillRows) m.skills.push_back(names.text(ml::player_field_text(s)));
+    for (int s = kFirstStyle; m.styles.size() < kStyles && s < kFirstStyle + 7; ++s) if (c.player.fields[size_t(s)] == 1) m.styles.push_back(names.text(ml::player_field_text(s)));
+  }
+  return m;
+}
+
+std::vector<std::string> ability_names(const CareerSession& session, size_t page) {
+  const auto& order = session.tables.development.dev.ability_ids;
+  std::vector<std::string> out;
+  if (page == 1 || page == 2)
+    for (size_t i = page == 1 ? 0 : kFirstAbilities; i < (page == 1 ? std::min(kFirstAbilities, order.size()) : order.size()); ++i) out.push_back(session.names.text(ml::player_field_text(order[i])));
+  return out;
+}
+
 namespace {
 
 namespace plan = ml::plan;
-namespace view = ml::view;
 using View = screens::GamePlanView;
 using ui::Direction;
 using Desk = std::shared_ptr<PlanDesk>;
@@ -41,34 +83,10 @@ void turned_to(const PlanDesk& d, View::Judged& j, uint8_t man, size_t place) {
 
 // His playing style counts at the position `style_at`.
 screens::PlanDetails::Man details_of(const PlanDesk& d, uint8_t man, int position, std::optional<int> style_at, size_t page) {
-  constexpr size_t kFirst = 17, kStyles = 5, kSkillRows = 10;   // abilities on the first of their pages
-  constexpr int kFirstStyle = 60;
   const view::PlayerCard& c = *d.card(man);
-  screens::PlanDetails::Man m;
+  screens::PlanDetails::Man m = card_details(d.session, c, page);
   m.judged = d.judged(man, position);
-  const auto& names = d.session.names;
-  const auto& dev = d.session.tables.development;
-  if (page == 0) {
-    auto& f = m.facts;
-    f.role = names.text(c.role), f.age = std::to_string(c.player.age);
-    f.height = std::to_string(c.player.field(view::Field::Height)), f.weight = std::to_string(c.player.field(view::Field::Weight));
-    f.style = names.text(c.playing_style);
-    f.style_active = style_at && view::playing_style_active(dev.training, c.player.fields[59], *style_at);
-    const int foot = c.player.field(view::Field::StrongerFoot);
-    using Foot = screens::PlayerPictures::Foot;
-    f.foot = foot == 0 ? Foot::right : foot == 1 ? Foot::left : Foot::both;
-    f.pitch = c.positions;
-    for (size_t i = 0; i < f.inspires.size(); ++i) f.inspires[i] = view::inspire_stars(c.player, view::Inspires(i));
-  } else if (page < 3) {
-    const auto& order = dev.dev.ability_ids;
-    for (size_t i = page == 1 ? 0 : kFirst; i < (page == 1 ? std::min(kFirst, order.size()) : order.size()); ++i) {
-      const int value = view::written_ability(c.player, view::Field(order[i]));
-      m.abilities.push_back({std::to_string(value), view::ability_class(view::Field(order[i]), value)});
-    }
-  } else {
-    for (const int32_t s : dev.dev.skill_ids) if (c.player.fields[size_t(s)] == 1 && m.skills.size() < kSkillRows) m.skills.push_back(names.text(ml::player_field_text(s)));
-    for (int s = kFirstStyle; m.styles.size() < kStyles && s < kFirstStyle + 7; ++s) if (c.player.fields[size_t(s)] == 1) m.styles.push_back(names.text(ml::player_field_text(s)));
-  }
+  m.facts.style_active = style_at && view::playing_style_active(d.session.tables.development.training, c.player.fields[59], *style_at);
   return m;
 }
 
@@ -110,8 +128,7 @@ class DetailsPage : public Page {
       turned_to(*d_, p.left.judged, left, *second_), turned_to(*d_, p.right->judged, right, first_);
     }
     for (size_t i = 0; i < p.inspires.size(); ++i) p.inspires[i] = d_->text(kInspires[i]);
-    const auto& order = d_->session.tables.development.dev.ability_ids;
-    for (size_t i = 0; i < p.left.abilities.size(); ++i) p.names.push_back(d_->text(ml::player_field_text(order[i + (page_ == 2 ? order.size() - p.left.abilities.size() : 0)])));
+    p.names = ability_names(d_->session, page_);
     scene_.emplace(screens::plan_details(d_->pages.lib(), p, d_->board()));
   }
   Desk d_;

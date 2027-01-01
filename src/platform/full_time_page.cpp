@@ -21,7 +21,7 @@ constexpr struct { uint32_t text; const char* icon; } kButtons[kEntries] = {
 class FullTimePage : public Page {
  public:
   FullTimePage(Pages& pages, const CareerSession& s, const PlayedMatch& m, AfterMatch after, uint32_t now)
-      : pages_(pages), after_(std::move(after)), view_(pages.lib(), content(s, m), buttons(pages), rematch, now) {}
+      : pages_(pages), after_(std::move(after)), view_(pages.lib(), content(s, m), buttons(pages, after_.teams_text), rematch, now) {}
 
   void act(const MenuInput& in, uint32_t now) override {
     if (in.step) { view_.move(*in.step, now); return; }
@@ -39,9 +39,9 @@ class FullTimePage : public Page {
   std::vector<ui::ButtonHint> hints() const override { return {{ui::kConfirmButton, pages_.text(kConfirm)}}; }
 
  private:
-  static std::vector<FullTimeView::Button> buttons(const Pages& pages) {
+  static std::vector<FullTimeView::Button> buttons(const Pages& pages, uint32_t teams_text) {
     std::vector<FullTimeView::Button> out;
-    for (const auto& b : kButtons) out.push_back({pages.text(b.text), b.icon});
+    for (const auto& b : kButtons) out.push_back({pages.text(teams_text && out.size() == teams ? teams_text : b.text), b.icon});
     return out;
   }
   static FullTimeView::Content content(const CareerSession& s, const PlayedMatch& m) {

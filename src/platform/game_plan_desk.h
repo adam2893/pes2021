@@ -25,6 +25,10 @@ inline constexpr std::array<uint32_t, 3> kPresets{36700612, 4325428, 327728};   
 // The seven instructions of a tactic in the game's words: style, build up, zone, positioning; style, containment area, pressure.
 std::array<std::string, 7> instruction_words(const CareerNames& names, const pes::team::TacticBlock& block);
 
+// "Player Details", here and in the Random Selection Match: what its page `page` says of him but for his head, and the names of the abilities on it.
+screens::PlanDetails::Man card_details(const CareerSession& session, const ml::view::PlayerCard& card, size_t page);
+std::vector<std::string> ability_names(const CareerSession& session, size_t page);
+
 class PlanDesk {
  public:
   using View = screens::GamePlanView;

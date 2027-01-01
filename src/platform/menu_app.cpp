@@ -74,8 +74,9 @@ class MenuApp::MainPage : public Page {
       }
       return;
     }
-    if (taken->id == menu::kLocalMatch || taken->id == menu::kEuropeanMatch) {
-      open_local_match(*app_.pages_, app_.session(), {app_.settings_menu(), [this, depth = app_.pages_->depth()](uint32_t then) { app_.pages_->close_to(depth, then); }, taken->id == menu::kEuropeanMatch}, app_.live_update_asked_, now);
+    if (taken->id == menu::kLocalMatch || taken->id == menu::kEuropeanMatch || taken->id == menu::kRandomSelection) {
+      using Kind = LocalMatch::Kind;
+      open_local_match(*app_.pages_, app_.session(), {app_.settings_menu(), [this, depth = app_.pages_->depth()](uint32_t then) { app_.pages_->close_to(depth, then); }, taken->id == menu::kEuropeanMatch ? Kind::european : taken->id == menu::kRandomSelection ? Kind::random_selection : Kind::ordinary}, app_.live_update_asked_, now);
       return;
     }
     app_.pages_->missing(app_.pages_->text(taken->text));

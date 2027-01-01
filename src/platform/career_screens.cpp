@@ -4,6 +4,7 @@
 
 #include "ml/calendar.h"
 #include "ml/career_view.h"
+#include "ml/diary.h"
 #include "ml/mailbox.h"
 #include "ml/regulation_queries.h"
 
@@ -75,7 +76,10 @@ pes::screens::CareerMenuContent CareerScreens::menu() const {
     c.hashtag = s_.names.text(kHashtag, {club(own)});
     c.followers = grouped(view::finance_view(w).followers);
   }
-  // The diary, the news and their pictures: the career does not write those texts yet (register S1D-8, UI-P11), so nothing is made up here.
+  // One remark a day: the original draws another each time the menu is built, from the career's own generator, which a page must not move here (S1b-M8).
+  pes::competition::Xorshift128 draws{{w.date, 362436069, 521288629, 88675123}};
+  if (const auto diary = pes::ml::diary_line(w, s_.tables, draws)) c.diary = s_.names.line(w, *diary, s_.manager);
+  // The news and the pictures: the career does not write those texts yet (register S1D-8, UI-P11), so nothing is made up here.
 
   if (m.league) {
     const auto rows = view::table_view(w, *m.league).rows;

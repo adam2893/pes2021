@@ -201,6 +201,7 @@ bool close_scene(World& w, const MlTables& t, std::optional<int> answer, pes::co
   const int id = w.scene_wait.open.front();
   if (scene_asks(t.scenes, id) != answer.has_value() || (answer && (*answer < 0 || *answer > 2))) return false;
   if (answer) w.scenes[size_t(id)].answer = uint32_t(*answer);
+  if (id != 184) w.last_scene = id;   // 0x140BAA2C0, which leaves this one out in the Master League
   apply_effect(w, t, id, rng);
   w.scene_wait.open.erase(w.scene_wait.open.begin());
   return true;

@@ -570,6 +570,7 @@ struct World {
   // capture without that block, which then shows none until the next season resets them.
   std::vector<SceneRecord> scenes;
   uint32_t scenes_day = kDateInvalid;  // the last stop whose scenes were judged (next_scene)
+  int last_scene = -1;                 // the scene he saw last (+0x10C1958 of a saved career; without a day of its own: its record has it); -1: none
   SceneWait scene_wait;                // not saved: a career with an open scene cannot be saved
   std::vector<TitleRace> title_races;  // the titles his club plays for (ml/title_race.h)
   // The followers of the manager's club (EditData +0x1798B8C..+0x1798BA4; +0x1798B80, the base, is Finance::fans).

@@ -36,6 +36,7 @@ struct PlayerCard {
   std::array<int, 4> personality{};              // -100 to 100: towards the left or the right word of personality_text
   int impact = 0;                                // 0 to kMostImpact
 };
+int affection_of(const World& w, uint32_t player);   // PlayerCard::affection alone
 PlayerCard player_card(const World& w, const MlTables& t, uint32_t player);
 std::vector<PlayerCard> squad_cards(const World& w, const MlTables& t, uint32_t team);   // by the places of its line-up: the eleven, then the others
 

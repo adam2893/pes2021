@@ -241,9 +241,9 @@ std::string CareerNames::value(const pes::ml::World& w, const TextValue& v, cons
     case TextValue::Kind::Coach: return v.value ? coach(uint32_t(v.value)).name : manager;
     case TextValue::Kind::Country: return country(int(v.value));
     case TextValue::Kind::Player: {
-      if (players.size() < 2) return player(w, pes::ml::view::player_of(v.value).value_or(UINT32_MAX));
+      if (players.size() < 2) return listed_player(w, pes::ml::view::player_of(v.value).value_or(UINT32_MAX));
       std::string all;
-      for (const uint64_t p : players) all += (all.empty() ? "" : ", ") + player(w, pes::ml::view::player_of(p).value_or(UINT32_MAX));
+      for (const uint64_t p : players) all += (all.empty() ? "" : ", ") + listed_player(w, pes::ml::view::player_of(p).value_or(UINT32_MAX));
       return all;
     }
     case TextValue::Kind::Team: return team(uint32_t(v.value));

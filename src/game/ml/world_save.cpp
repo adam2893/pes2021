@@ -335,6 +335,7 @@ template <class A> void f(A& a, World& w) {
   since<49>(a, w.auto_save);
   since<49>(a, w.transfer_news);
   since<49>(a, w.season_managers);
+  since<50>(a, w.last_scene);
   if (a.session) fields(a, w.objective_latch, w.renew_thr, w.renew_thr_set, w.agents.index, w.agents.plans);
 }
 template <class A> void f(A& a, WorldSave& s) {

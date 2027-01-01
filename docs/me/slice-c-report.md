@@ -4,6 +4,8 @@ Opponent and goalkeeper (M5). 2026-12-27 to 2027-01-01. Criteria, tables and lim
 
 ## In plain words
 
+**Merged into master on 2027-01-01 with open points** (user). The approval covers integration and further work, not full fidelity: the 99 % of the overlap (C-1), the ragdoll (ME-C4), the 49 other misses (ME-C14), the ball's speed after a parry (ME-C16) and the user's tests V1 to V3 stay open.
+
 **Slice C is not fully verified against the original yet.** How deep two bodies overlap misses its target (73 % of the frames instead of 99 %), and the user's own tests are open. What that means for the next slice is answered below ("Does this undermine slice D?").
 
 **Two people can play one against one, and there is a goalkeeper.** With a keyboard and controllers a defender presses, tackles, slides, blocks and holds an opponent off; whoever is hit staggers or falls as in the original, and a ball that meets a body bounces off it. The goalkeeper keeps his

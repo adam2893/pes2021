@@ -4,8 +4,8 @@ Updated 2027-01-01. Scope, decisions and criteria: `docs/me/README.md`. Evidence
 
 ## State
 
-- **Slice C, state (2027-01-01):** one against one with a goalkeeper on portable code: two bodies meet, tackle, slide, press, block, duel, stagger, fall; the goalkeeper moves, saves, catches, throws and kicks; penalties. Branch `worktree-me-slice-c`, master 91a7d6b2 taken in. Report: `slice-c-report.md`; details: `slice-c.md`.
-  **Not fully verified:** the overlap of two bodies reaches 73 % instead of 99 % (C-1); ragdoll and the 49 other misses are mandatory open work (ME-C4, ME-C14, milestone M10). No blocking dependency for slice D was found; duels last longer or shorter because of it. The user's tests V2 and V3 are open. The merge into master waits for the user's word.
+- **Slice C, state (2027-01-01):** one against one with a goalkeeper on portable code: two bodies meet, tackle, slide, press, block, duel, stagger, fall; the goalkeeper moves, saves, catches, throws and kicks; penalties. **Merged into master on 2027-01-01 with open points** (`README.md` 72). Report: `slice-c-report.md`; details: `slice-c.md`.
+  **Not fully verified:** the overlap of two bodies reaches 73 % instead of 99 % (C-1); ragdoll and the 49 other misses are mandatory open work (ME-C4, ME-C14, milestone M10). No blocking dependency for slice D was found; duels last longer or shorter because of it. The ball's speed after a parry is not the original's (ME-C16). The user's tests V1 to V3 are open.
 - **Slice B, state:** merged on 2026-12-28 with open points (`README.md` 63 to 68; ME-B5, B6, B10, B16, B17). One player is played with controller or keyboard: he runs, turns, dribbles, traps, kicks and does skill moves. Report: `slice-b-report.md`; details and named gaps: `slice-b.md`.
 - **Slice A, state:** contacts, kicks and the whole frame of the ball are portable C++ (`src/game/match/`). In running matches from six images the port took the place of the original for 514 frames without a difference. From the recorded kicks alone it carried the ball
   through 38 recorded matches, 1,232,990 frames equal in every byte. `pes_host --data <dir> --kick <file>` plays one kick without the original. Players, their decisions and their animations are inputs until slices B to D.
@@ -41,10 +41,10 @@ Updated 2027-01-01. Scope, decisions and criteria: `docs/me/README.md`. Evidence
 
 ## Next
 
-1. The user's answer to the report on slice C (merge into master with C-1 expressly open), and the user's tests V1 to V3 (`docs/playtests.md`). A finding is repeated from its recording, then compared with the original.
-2. Right after the merge: estimate slice D anew, from the pace of slice C (156,000 instructions between 27 December and 1 January) and from the functions that exist already. Aim: the shortest path, supported by evidence, to a match of eleven against eleven that can be watched (`README.md` 70). What the computer's players are
+1. The user's tests V1 to V3 (`docs/playtests.md`), beside the work. A finding is repeated from its recording, then compared with the original.
+2. Estimate slice D anew as more of the original's frames are measured (`README.md` 73), from the pace of slice C (156,000 instructions between 27 December and 1 January) and from the functions that exist already. Aim: the shortest path, supported by evidence, to a match of eleven against eleven that can be watched (`README.md` 70). What the computer's players are
    told to do most in running matches gives the order: keep their place (63 % of the man-frames), mark (19), wait (5), delay, run to a cross, cover, dribble, get a pass.
-3. Slice D begins with the sample D1: being led to the ball (ME-B7).
+3. Slice D is in work on branch `worktree-me-slice-d`. It begins with the formation: where each of the eleven belongs at every moment. Being led to the ball (ME-B7) is part of going to the ball, the third layer.
 4. M10 (ragdoll, last millimetres of the overlap) after the first match to watch and before slice D is accepted.
 
 Later:

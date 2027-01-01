@@ -275,12 +275,12 @@ ShapeTuning decode_shape_tuning(std::span<const uint8_t> section) {
 
 bool can_place_block(const ShapeSight& s) { return s.in_play || s.restart == Restart::kick_off; }
 
-Extents extents_of(const TeamShape& shape, Phase phase) {
+Extents extents_of(const ShapePlaces& formation, const std::array<Role, kShapeMen>& roles) {
   Extents e;
   for (int i = 0; i < kShapeMen; ++i) {
-    const Role role = shape.roles[at(i)];
+    const Role role = roles[at(i)];
     if (role == Role::none) continue;
-    const Vec3& p = shape.formation[at(static_cast<int32_t>(phase))][at(i)];
+    const Vec3& p = formation[at(i)];
     for (Extent* to : {&e[at(static_cast<int32_t>(row_of(role)))], &e[kShapeRows]})
       to->front = std::max(to->front, p.x), to->back = std::min(to->back, p.x), to->left = std::min(to->left, p.z), to->right = std::max(to->right, p.z);
   }

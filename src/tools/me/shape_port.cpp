@@ -6,6 +6,7 @@
 
 #include "match/shape_attack.h"
 #include "match/shape_defence.h"
+#include "match/shape_frame.h"
 #include "port_memory.h"
 
 using namespace pes::match;
@@ -57,6 +58,8 @@ ShapeSight shape_sight(Packed& in) {
   s.ball_soon = in.next<Vec3>(), s.restart_side = number(), s.row_follows_men = flag(), s.line_to_ball = flag(), s.line_pushes = flag(), s.midfield_to_ball = flag(), s.ball_zone = number();
   s.target = number(), s.at_ball.can_turn = flag(), s.at_ball.wants_to = real(), s.at_ball.runs_to = real(), s.at_ball.ball_way = real(), s.holder_level = number(), s.spare_back = flag(), s.restart_z = real();
   for (Role& r : s.plan_with_ball) r = in.next<Role>();
+  for (ShapeMan& m : s.men) m.in_air = in.next<AerialAbility>(), m.in_air_listed = in.next<AerialAbility>();
+  s.plan_forwards = in.next<std::array<int32_t, 3>>();
   return s;
 }
 void duties(const Memory& m, DefendingRows& d) {
@@ -87,7 +90,7 @@ struct Step {
   DefendingRows& rows;
 };
 const std::map<std::string, void (*)(Step&)> kSteps{
-    {"extents", [](Step& s) { s.extents = extents_of(s.shape, s.sight.phase); }},
+    {"extents", [](Step& s) { s.extents = extents_of(s.shape.formation[static_cast<size_t>(s.sight.phase)], s.shape.roles); }},
     {"lists", [](Step& s) { s.lists = row_lists(s.sight, s.shape.moved[static_cast<size_t>(s.sight.phase)], s.shape); }},
     {"rows", [](Step& s) { place_rows(s.sight, s.shape); }},
     {"sides", [](Step& s) { place_sides(s.sight, s.shape); }},
@@ -119,6 +122,10 @@ const std::map<std::string, void (*)(Step&)> kSteps{
     {"push_up", [](Step& s) { push_up(s.sight, s.shape, s.places); }},
     {"last_men", [](Step& s) { spread_last_men(s.sight, s.shape, s.places); }},
     {"attack", [](Step& s) { place_attack(s.sight, s.lists, s.shape, s.places); }},
+    {"keeper", [](Step& s) { s.places[0] = keeper_place(s.sight); }},
+    {"sent", [](Step& s) { choose_sent_forward(s.sight, s.shape); }},
+    {"best", [](Step& s) { choose_best_target(s.sight, s.shape); }},
+    {"frame", [](Step& s) { place_team(s.sight, s.rows, s.shape); }},
     {"towards_rows", [](Step& s) { pull_towards_rows(s.sight, s.shape, s.places); }},
 };
 }  // namespace

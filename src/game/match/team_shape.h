@@ -48,8 +48,8 @@ using ShapePlaces = std::array<Vec3, kShapeMen>;
 
 // What a team keeps of its shape from one frame to the next.
 struct TeamShape {
-  std::array<ShapePlaces, 2> formation;                          // of each phase, before the ball is taken into account
-  std::array<ShapePlaces, 2> moved;                              // of each phase: the shape as it is now
+  std::array<ShapePlaces, 2> formation;                          // [0] in play, [1] at a restart: before the ball is taken into account
+  std::array<ShapePlaces, 2> moved;                              // the same two as the shape is now, on the pitch
   std::array<Role, kShapeMen> roles{};
   std::array<std::array<RowPlace, kShapeRows>, 2> rows;     // of each phase
   std::array<std::array<Seat, kShapeMen>, 2> seats;         // of each phase
@@ -61,7 +61,7 @@ struct TeamShape {
   float line_now = 0, midfield_now = 0;                     // of the last defending shape (+31808)
   std::array<Role, kShapeMen> plan_roles{};                 // +16268
   std::array<int32_t, kShapeMen> home_rows{};               // of each man while defending, by his role (+32096)
-  int32_t screening = kNobodyInShape;                       // the midfielder who goes before the defence; 0 to 21 (+16128)
+  int32_t screening = kNobodyInShape;                       // the midfielder who goes before the defence (+16128). Nobody ever: what should choose him, 0x1405FC2F0, only writes 255
   int32_t sent_forward = kNobodyInShape;                    // a defender who plays as a forward while the team needs goals; 0 to 21
   int32_t best_target = kNobodyInShape;                     // the forward whom the others gather at; 0 to 21 (+16124)
   int32_t overlapping = kNobodyInShape;                     // the full back who goes forward with the attack; 0 to 21 (+33016)
@@ -97,6 +97,11 @@ struct AdvancedInstruction {
   int32_t kind = 0, player = kNobodyInShape;
 };
 
+// What counts for a ball in the air.
+struct AerialAbility {
+  uint8_t heading = 0, jump = 0, height = 0;                // the height in centimetres
+};
+
 // What the shape reads of one of the eleven.
 struct ShapeMan {
   bool on_pitch = true;
@@ -115,6 +120,7 @@ struct ShapeMan {
   float followed_squared = 0;
   uint8_t rank_from_line = 10, rank_from_goal = 10;         // the how manieth of his team from the own goal line, and from the own goal
   float from_line = 0, goal_squared = 0;                    // metres; the distance from the goal squared
+  AerialAbility in_air, in_air_listed;                      // as he is now, and as the roster has him
   bool has_style(int number) const { return (styles >> number & 1) != 0; }
 };
 
@@ -266,6 +272,7 @@ struct ShapeSight {
   bool spare_back = false;                                  // +46824: one man stays between the centre backs, and the full backs go up
   float restart_z = 0;                                      // where the last restart was taken, on the pitch
   std::array<Role, kShapeMen> plan_with_ball{};             // of the game plan (0x1408C51F0)
+  std::array<int32_t, 3> plan_forwards{-1, -1, -1};         // whom the game plan sends forward first, 0 to 10 (0x1408C5060); -1: nobody
 
   // Who defends where.
   std::array<ShapeOther, kShapeMen> others;
@@ -296,7 +303,7 @@ struct ShapeSight {
 
 // Where the block stands. Only for a match that runs, and for the kick-off: what other restarts change is not here, and can_place_block() says so.
 bool can_place_block(const ShapeSight& sight);
-Extents extents_of(const TeamShape& shape, Phase phase);                                   // 0x1405FA7C0
+Extents extents_of(const ShapePlaces& formation, const std::array<Role, kShapeMen>& roles);     // 0x1405FA7C0
 RowLists row_lists(const ShapeSight& sight, const ShapePlaces& formation, TeamShape& shape);   // 0x1405F9CD0, and the seats
 void place_rows(const ShapeSight& sight, TeamShape& shape);                                // 0x1405FBCB0
 void place_sides(const ShapeSight& sight, TeamShape& shape);                               // 0x1405FBE10

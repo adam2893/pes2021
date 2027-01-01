@@ -27,7 +27,8 @@ STEPS = {'extents': ((0x1405FA7C0, 'vfse'),), 'lists': ((0x1405F9CD0, 'vfsl'),),
          'stagger': ((0x1406847C0, 'ovsp'),), 'cover': ((0x140683DB0, 'ovp'),), 'hold_outer': ((0x140684390, 'vsp'),), 'wide_men': ((0x140685D70, 'ovsp'),), 'to_ball': ((0x140685270, 'vsp'),),
          'press': ((0x140682540, 'vsp'),), 'line_up': ((0x1406853F0, 'vsp'),), 'forwards': ((0x1406850E0, 'vsp'),), 'defence': ((0x140681FF0, 'ovplr'),), 'towards_rows': ((0x14067B470, 'vsp'), (0x14067C050, 'vsp')),
          'full_backs': ((0x14067EC20, 'vsp'),), 'build_up': ((0x1405F3840, 'ovsp'),), 'spare_man': ((0x1406805A0, 'vsp'),), 'leave_side': ((0x14067B540, 'vsp'),), 'target': ((0x14067C130, 'vsp'),),
-         'push_up': ((0x14067E450, 'vsp'),), 'last_men': ((0x14067E6C0, 'vsp'),), 'attack': ((0x14067B640, 'ovp'),)}
+         'push_up': ((0x14067E450, 'vsp'),), 'last_men': ((0x14067E6C0, 'vsp'),), 'attack': ((0x14067B640, 'ovp'),),
+         'keeper': ((0x1405EC1D0, 'pck'),), 'sent': ((0x1405FC860, 'vs'),), 'best': ((0x1405FC500, 'vs'),)}
 DEFENDING = ('duty_lists', 'widths', 'in_rows', 'trade', 'gaps', 'stagger', 'cover', 'hold_outer', 'wide_men', 'to_ball', 'press', 'line_up', 'forwards', 'defence')
 ATTACKING = ('full_backs', 'build_up', 'spare_man', 'leave_side', 'target', 'push_up', 'last_men', 'attack')
 ROW_OF = lambda role: 1 if 3 <= role <= 6 else 2 if role >= 7 else 0
@@ -43,7 +44,7 @@ class Teams:
         self.data = [m.call(PLAYER, self.registry, p).rax for p in range(22)]
         self.action = [m.call(0x140A48910, self.registry, p).rax for p in range(22)]
         self.register = m.pointer(self.registry + 384)
-        sizes = dict(view=VIEW, shape=SHAPE, places=132, lists=312, extents=80, roles=44, params=1024, context=512, kept=156672, real_ball=12, speed=12, touch=64, owner=3072, world=448)
+        sizes = dict(view=VIEW, shape=SHAPE, places=132, lists=312, extents=80, roles=44, params=1024, context=512, kept=156672, real_ball=12, speed=12, touch=64, owner=3072, world=448, keeper=4)
         for name, size in sizes.items():
             setattr(self, name, at := m.synthetic(name, size))
             m.define(at, bytes(size), 'made up', 'made up')
@@ -70,6 +71,12 @@ class Teams:
         answer(0x140A3E190, lambda: self.touch)
         answer(0x140A74EC0, lambda: self.now['since'])
         answer(0x140A533A0, lambda: 0)
+        answer(0x1408C5060, lambda: NOBODY if (n := self.now['plan_forwards'][arg('rdx')]) < 0 else n)   # the men whom the game plan sends forward first,
+        answer(0x140A3B000, lambda: arg('rdx'))                                                            # by their place in the team
+        records = [m.call(0x140A489D0, self.registry, t).rax for t in (0, 1)]
+        self.listed = [m.call(0x141B59E20, m.call(0x140A3AF90, records[p // 11], p).rax).rax for p in range(22)]
+        self.live = [m.call(0x14124DAD0, m.call(0x140A489F0, self.registry, p).rax).rax for p in range(22)]
+        self.needs_goals = 0.3
         answer(0x1408C51F0, lambda: self.now['plan_roles'][arg('r8') - 1][arg('rdx')])
         answer(0x141F9C3B0, lambda: self.now['counts_men'])
         answer(0x14063FDC0, lambda: (m.write(m.reg('rcx'), struct.pack('<3f', *self.now['ball_soon'])), m.reg('rcx'))[1])
@@ -84,7 +91,7 @@ class Teams:
         flip, real = (lambda p: int(r.random() < p)), (lambda a, b: f32(r.uniform(a, b)))
         side, up, phase = r.randrange(2), pick((1, -1)), 0 if defending else 1 if attacking else flip(0.7)
         has_ball = phase if flip(0.8) else 1 - phase
-        kind = 1 if attacking == 'build_up' else pick((1, 1, 1, 1, 2, 3)); restart = 1 if block and kind != 1 else pick((0, 1, 2, 3, 4, 5, 6)); restart_kind = flip(0.5); penalty = int(kind != 1 and restart == 5 and flip(0.5))
+        kind = 1 if attacking in ('build_up', 'keeper') else pick((1, 1, 1, 1, 2, 3)); restart = 1 if block and kind != 1 else pick((0, 1, 2, 3, 4, 5, 6)); restart_kind = flip(0.5); penalty = int(kind != 1 and restart == 5 and flip(0.5))
         roles = [0 if flip(0.02) else v for v in pick(FORMATIONS)]
         before = [pick((1, 2, 3, 4, 5, 6, 7, 8, 9)) if v and flip(0.1) else v for v in roles]
         plan_roles = [[pick((1, 2, 3, 4, 5, 6, 7, 8, 9)) if v and flip(0.15) else v for v in roles] for _ in (0, 1)]
@@ -106,7 +113,7 @@ class Teams:
         whom = [NOBODY if kind_ not in (8, 10, 15) and flip(0.9) else 11 * side + r.randrange(MEN) for kind_ in advanced]
         player = lambda: 11 * side + r.randrange(MEN)
         nearest, last_touch, receiver = player(), pick((player(), player(), NOBODY)), pick((player(), 11 * (1 - side) + r.randrange(MEN), NOBODY))
-        needs_goals, level, in_hands, target_man = flip(0.3), r.randrange(5), flip(0.1), flip(0.3)
+        needs_goals, level, in_hands, target_man = flip(self.needs_goals), r.randrange(5), flip(0.1), flip(0.3)
         target, holder_level, spare_back, restart_z = pick((NOBODY, NOBODY, player())), r.randrange(4), flip(0.3), real(-34, 34)
         turns = [pick((0.0, 180.0, real(0, 360))) for _ in range(3)]; wants_to, man_way, ball_way = (f32((a + real(-40, 40)) % 360) for a in turns); gait = pick((0, 2, 3, 1, 5, 7))
         best_target, overlapping = pick((NOBODY, player(), player())), pick((NOBODY, player()))
@@ -279,6 +286,14 @@ class Teams:
         given += [struct.pack('<i3fi', o[0], o[1], 0, o[2], o[3]) for o in opponents] + [struct.pack('<11i3i2if3i', *other_roles, extra, counts_men, keeps, since_touch, toucher, quickest, kind, part_frames, step),
                   struct.pack('<3f6i', *soon, restart_side, not any(waits), goes_up, pushes, draws, zone),
                   struct.pack('<2i3f2if11i', target, gait not in (1, 5), wants_to, man_way, ball_way, holder_level, spare_back, restart_z, *plan_roles[0])]
+        # heading, jump and height: now and in the roster
+        in_air = [[(r.randrange(40, 100), r.randrange(40, 100), r.randrange(160, 200)) for _ in (0, 1)] for _ in range(MEN)]
+        self.now['plan_forwards'] = forwards = [pick((-1, r.randrange(1, MEN))) for _ in range(3)]
+        for i in range(MEN):
+            for at, offsets, values in ((self.live, (29, 44, 49), in_air[i][0]), (self.listed, (37, 52, 57), in_air[i][1])):
+                for offset, value in zip(offsets, values): put(at[11 * side + i] + offset, 'B', value)
+        put(kept + 141524, '2f', 270, 90), put(self.keeper, 'i', 11 * side)
+        given += [bytes(v for one in both for v in one) for both in in_air] + [struct.pack('<3i', *forwards)]
         return b''.join(given)
 
 
@@ -290,7 +305,8 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, on
     steps, seen, wrong = only.split(',') if only else list(STEPS), collections.Counter(), 0
     for n in range(int(count)):
         step = steps[n % len(steps)]
-        given = k.made_up(step in ('rows', 'sides', *ATTACKING), step in ('duties', 'defence', 'trade'), step in DEFENDING, step in DEFENDING[3:-1], step if step in ATTACKING else '')
+        k.needs_goals = 0.8 if step in ('sent', 'best') else 0.3
+        given = k.made_up(step in ('rows', 'sides', 'keeper', *ATTACKING), step in ('duties', 'defence', 'trade'), step in DEFENDING, step in DEFENDING[3:-1], step if step in (*ATTACKING, 'keeper') else '')
         if step == 'duties' and not (done := m.call(0x1405CC070, k.world, k.context, k.shape, struct.unpack('<i', m.read(k.view + 272, 4))[0], m.read(k.view + 268, 1)[0], 0, k.params)).ok: sys.exit(done.stop)
         if step == 'extents': m.write(k.extents, struct.pack('<5f', -10000, 10000, 10000, -10000, 0) * 4)
         if step == 'lists': m.write(k.lists, (struct.pack('<hxxf', -1, 0) * 11 + bytes(16)) * 3)
@@ -299,7 +315,7 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, on
         read = lambda: (m.read(k.places, 132), m.read(k.shape, SHAPE), m.read(k.lists, 312), m.read(k.extents, 80), m.read(k.duties, 464))
         places, shape, lists, extents, duties = read()
         for function, takes in STEPS[step]:
-            if not (done := m.call(function, *({'v': k.view, 's': k.shape, 'p': k.places, 'l': k.lists, 'e': k.extents, 'd': k.duties, 'o': k.owner, 'c': k.context, 'r': k.roles, 'w': k.world, '0': 0, '1': 1, '2': 2, 'f': m.read(k.view + 268, 1)[0]}[x] for x in takes))).ok: sys.exit(f'{step}: the original stopped: {done.stop}')
+            if not (done := m.call(function, *({'v': k.view, 's': k.shape, 'p': k.places, 'l': k.lists, 'e': k.extents, 'd': k.duties, 'o': k.owner, 'c': k.context, 'r': k.roles, 'w': k.world, 'k': k.keeper, '0': 0, '1': 1, '2': 2, 'f': m.read(k.view + 268, 1)[0]}[x] for x in takes))).ok: sys.exit(f'{step}: the original stopped: {done.stop}')
         want = read()
         parts = [ctypes.create_string_buffer(x, len(x)) for x in (step.encode(), given, k.section, k.before, shape, places, lists, extents, duties)]
         if bad := lib.match_port_call(b'shape', (Block * len(parts))(*(Block(ctypes.addressof(p), len(p)) for p in parts)), len(parts)): sys.exit(bad.decode())

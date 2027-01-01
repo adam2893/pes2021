@@ -5,6 +5,7 @@
 #include <set>
 
 #include "competition/club_ranking.h"
+#include "menu/match_lists.h"
 #include "ml/career_formations.h"
 #include "ml/career_population.h"
 #include "formats/pesdb/pesdb.h"
@@ -329,6 +330,22 @@ std::optional<std::set<uint16_t>> stadium_list(const pes::vfs::Vfs& vfs) {
   for (size_t o = 0; o + 4 <= b.size(); o += 4) ids.insert(uint16_t(b[o] | b[o + 1] << 8));
   return ids;
 }
+
+namespace {
+std::vector<uint8_t> rows_of(const pes::vfs::Vfs& vfs, const char* name) {
+  const std::string path = std::string("common/etc/pesdb/") + name + ".bin";
+  if (!vfs.exists(path)) return {};
+  const auto b = vfs.read(path);
+  return pesdb::unwrap(b.data(), b.size());
+}
+}  // namespace
+
+std::vector<pes::menu::Ground> friendly_grounds(const pes::vfs::Vfs& vfs) {
+  constexpr const char* kList = "common/etc/data_st_list.bin";
+  return pes::menu::friendly_grounds(rows_of(vfs, "Stadium"), rows_of(vfs, "StadiumOrder"), vfs.exists(kList) ? vfs.read(kList) : std::vector<uint8_t>{});
+}
+
+std::vector<pes::menu::Ball> friendly_balls(const pes::vfs::Vfs& vfs) { return pes::menu::friendly_balls(rows_of(vfs, "Ball"), rows_of(vfs, "BallCondition")); }
 
 std::vector<pes::ml::TeamSearchFields> career_team_pass_fields(const pes::vfs::Vfs& vfs, const pes::ml::World& w, bool original_lineup) {
   std::vector<pes::ml::TeamSearchFields> out(w.teams.size());

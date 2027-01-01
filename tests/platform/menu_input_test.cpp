@@ -1,4 +1,6 @@
 // What a user presses, as a menu gets it: keyboard and controller events in, steps and actions out; and the count of pictures from a clock.
+#include <SDL3/SDL.h>
+
 #include <cstdio>
 
 #include "menu_window.h"
@@ -30,7 +32,41 @@ static SDL_Event stick(SDL_GamepadAxis a, int value) {
 }
 static bool is(const platform::MenuInput& in, Direction d, bool fresh) { return in.step && in.step->direction == d && in.step->fresh == fresh; }
 
+// Two controllers that exist only in SDL: the first operates the menus, the second is a guest.
+static void guests() {
+  if (!SDL_Init(SDL_INIT_GAMEPAD)) { std::printf("FAIL no controllers: %s\n", SDL_GetError()); ++failures; return; }
+  MenuButtons b;
+  const auto pass_on = [&] { SDL_Event e; while (SDL_PollEvent(&e)) b.take(e); };
+  const auto attach = [] {
+    SDL_VirtualJoystickDesc d;
+    SDL_INIT_INTERFACE(&d);
+    d.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+    d.naxes = SDL_GAMEPAD_AXIS_COUNT;
+    d.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+    return SDL_AttachVirtualJoystick(&d);
+  };
+  const SDL_JoystickID first = attach(), second = attach();
+  CHECK(first && second);
+  pass_on();
+  auto in = b.next(0);
+  CHECK(in.guests[0].connected && !in.guests[1].connected);
+  const auto press = [&](SDL_JoystickID id, SDL_GamepadButton which, bool down) { SDL_Event e = button(which, down); e.gbutton.which = id; b.take(e); };
+  press(second, SDL_GAMEPAD_BUTTON_DPAD_RIGHT, true), press(second, SDL_GAMEPAD_BUTTON_NORTH, true), press(second, SDL_GAMEPAD_BUTTON_EAST, true);
+  in = b.next(16);
+  CHECK(in.guests[0].sideways == 1 && in.guests[0].y && !in.step && !in.y && !in.back);   // a guest does not operate the menus
+  CHECK(b.next(32).guests[0].sideways == 0);
+  press(first, SDL_GAMEPAD_BUTTON_DPAD_LEFT, true);
+  in = b.next(48);
+  CHECK(is(in, Direction::left, true) && in.guests[0].sideways == 0);
+  SDL_DetachVirtualJoystick(second);
+  pass_on();
+  CHECK(!b.next(64).guests[0].connected);
+  SDL_DetachVirtualJoystick(first);
+  pass_on();
+}
+
 int main() {
+  guests();
   {  // a tap shorter than a picture counts once; a held key repeats by the original's rhythm, whatever the system repeats
     MenuButtons b;
     b.take(key(SDL_SCANCODE_DOWN, true)), b.take(key(SDL_SCANCODE_DOWN, false));

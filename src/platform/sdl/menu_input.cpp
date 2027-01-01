@@ -12,6 +12,7 @@ constexpr int kStickOn = 32767 / 2, kStickOff = 32767 / 3;   // apart, so that a
 
 MenuButtons::~MenuButtons() {
   if (controller_) SDL_CloseGamepad(controller_);
+  for (const Guest& g : guests_) if (g.pad) SDL_CloseGamepad(g.pad);
 }
 
 void MenuButtons::press(Source& from, Direction d, bool down) {
@@ -20,7 +21,38 @@ void MenuButtons::press(Source& from, Direction d, bool down) {
   held = down;
 }
 
+namespace {
+// Of a control that is let go at a third and counts at a half: 1, -1 or 0 for its middle.
+int leaning(int value, int before) { return std::abs(value) > (before ? kStickOff : kStickOn) ? (value > 0 ? 1 : -1) : 0; }
+}  // namespace
+
+void MenuButtons::take_guest(Guest& g, const SDL_Event& e) {
+  if (e.type == SDL_EVENT_GAMEPAD_REMOVED) {
+    SDL_CloseGamepad(g.pad);
+    g = {};
+  } else if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
+    if (e.gbutton.button == SDL_GAMEPAD_BUTTON_DPAD_LEFT) g.pressed.sideways = -1;
+    if (e.gbutton.button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT) g.pressed.sideways = 1;
+    if (e.gbutton.button == SDL_GAMEPAD_BUTTON_NORTH) g.pressed.y = true;
+  } else if (e.type == SDL_EVENT_GAMEPAD_AXIS_MOTION && e.gaxis.axis == SDL_GAMEPAD_AXIS_LEFTX) {
+    const int to = leaning(e.gaxis.value, g.leant);
+    if (to && to != g.leant) g.pressed.sideways = to;
+    g.leant = to;
+  } else if (e.type == SDL_EVENT_GAMEPAD_AXIS_MOTION && (e.gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || e.gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)) {
+    const bool right = e.gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
+    bool& held = g.pulled[right];
+    const bool now = leaning(e.gaxis.value, held) > 0;
+    if (now && !held) g.pressed.trigger = right ? 1 : -1;
+    held = now;
+  }
+}
+
 void MenuButtons::take(const SDL_Event& e) {
+  const bool of_pad = e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || e.type == SDL_EVENT_GAMEPAD_BUTTON_UP || e.type == SDL_EVENT_GAMEPAD_AXIS_MOTION || e.type == SDL_EVENT_GAMEPAD_REMOVED;
+  if (of_pad) {
+    const SDL_JoystickID which = e.type == SDL_EVENT_GAMEPAD_AXIS_MOTION ? e.gaxis.which : e.type == SDL_EVENT_GAMEPAD_REMOVED ? e.gdevice.which : e.gbutton.which;
+    for (Guest& g : guests_) if (g.pad && SDL_GetGamepadID(g.pad) == which) { take_guest(g, e); return; }
+  }
   const bool down = e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN;
   switch (e.type) {
     case SDL_EVENT_KEY_DOWN:
@@ -108,6 +140,10 @@ void MenuButtons::take(const SDL_Event& e) {
     }
     case SDL_EVENT_GAMEPAD_ADDED:
       if (!controller_) controller_ = SDL_OpenGamepad(e.gdevice.which);
+      else if (SDL_GetGamepadID(controller_) != e.gdevice.which) {
+        const auto free = std::find_if(guests_.begin(), guests_.end(), [](const Guest& g) { return !g.pad; });
+        if (free != guests_.end()) free->pad = SDL_OpenGamepad(e.gdevice.which);
+      }
       break;
     case SDL_EVENT_GAMEPAD_REMOVED:
       if (controller_ && SDL_GetGamepadID(controller_) == e.gdevice.which) SDL_CloseGamepad(std::exchange(controller_, nullptr));
@@ -125,7 +161,11 @@ void MenuButtons::take(const SDL_Event& e) {
 MenuInput MenuButtons::next(uint64_t now_ms) {
   ui::DirectionRepeat::Buttons held;
   for (size_t i = 0; i < held.size(); ++i) held[i] = keys_.held[i] || cross_.held[i] || stick_.held[i] || pressed_[i];   // a short tap counts too
-  MenuInput in{repeat_.step(now_ms, held, pressed_), std::exchange(confirm_, false), std::exchange(back_, false), std::exchange(y_, false), std::exchange(turn_, 0), std::exchange(trigger_, 0), std::exchange(x_, false), std::exchange(typed_, {}), std::exchange(erase_, false), confirming_[0] || confirming_[1], lean_, std::exchange(flick_, 0), std::exchange(stick_pressed_, false), std::exchange(help_, false), held};
+  MenuInput in{repeat_.step(now_ms, held, pressed_), std::exchange(confirm_, false), std::exchange(back_, false), std::exchange(y_, false), std::exchange(turn_, 0), std::exchange(trigger_, 0), std::exchange(x_, false), std::exchange(typed_, {}), std::exchange(erase_, false), confirming_[0] || confirming_[1], lean_, std::exchange(flick_, 0), std::exchange(stick_pressed_, false), std::exchange(help_, false), {}, held};
+  for (size_t i = 0; i < guests_.size(); ++i) {
+    in.guests[i] = std::exchange(guests_[i].pressed, {});
+    in.guests[i].connected = guests_[i].pad != nullptr;
+  }
   pressed_ = {};
   return in;
 }

@@ -14,6 +14,9 @@ int lineup_cap(const World& w, const Match& m);
 // it replaces. No draws.
 pes::match::Setup match_setup(const World& w, const DevelopmentTables& t, const Match& m, uint64_t seed);
 
+// The same for a match that belongs to no career: both teams as they stand in `w`, with their own elevens. The rules, the place and the ball are the caller's.
+pes::match::Setup friendly_setup(const World& w, const DevelopmentTables& t, uint32_t home, uint32_t away, uint64_t seed);
+
 // What the simulation (match/match_day.h) decided, as a report. `home`, `away`: the teams it was given.
 pes::match::Report simulated_report(const pes::match::MatchGoalsOut& out, const Team& home, const Team& away);
 

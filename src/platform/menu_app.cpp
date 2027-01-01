@@ -8,6 +8,7 @@
 #include "career_pages.h"
 #include "career_start_pages.h"
 #include "file_storage.h"
+#include "friendly_pages.h"
 #include "save_pages.h"
 #include "system_pages.h"
 #include "pc/career_names.h"
@@ -71,6 +72,10 @@ class MenuApp::MainPage : public Page {
         for (const std::string& note : s.load(*slot)) std::printf("%s\n", note.c_str());
         open_career(*app_.pages_, s, now);
       }
+      return;
+    }
+    if (taken->id == menu::kLocalMatch) {
+      open_local_match(*app_.pages_, app_.session(), {app_.settings_menu(), [this, depth = app_.pages_->depth()](uint32_t then) { app_.pages_->close_to(depth, then); }}, app_.live_update_asked_, now);
       return;
     }
     app_.pages_->missing(app_.pages_->text(taken->text));

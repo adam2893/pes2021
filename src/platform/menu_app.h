@@ -56,6 +56,7 @@ class MenuApp {
   vfs::ModSet mods_;
   std::vector<TextLanguage> languages_;       // whose texts are installed
   menu::SystemSettings settings_;
+  bool live_update_asked_ = false;            // before a local match, since the program began
   std::optional<std::string> to_language_;    // chosen on a page just now
   std::optional<ui::Library> lib_;
   std::optional<Pages> pages_;

@@ -1,0 +1,147 @@
+// "Local Match" by the buttons: the sides, the question about the live update, both teams, the menu before the match with its pages, kick-off with a result and
+// the three ways on from there. The elevens, their order, the captains and the numbers are those the original showed (lab, FINDINGS 2027-01-02).
+//   menu_local_match_test <empty folder>      needs PES_DATA; 77 without it
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+#include "file_storage.h"
+#include "menu/lineup_order.h"
+#include "menu_app.h"
+#include "ml/career_view.h"
+#include "profile.h"
+
+using pes::platform::MenuApp;
+using pes::ui::Direction;
+namespace menu = pes::menu;
+
+static int fails = 0;
+#define CHECK(c) do { if (!(c)) { std::printf("FAIL line %d: %s\n", __LINE__, #c); ++fails; } } while (0)
+
+namespace {
+
+struct Person {
+  MenuApp app;
+  uint32_t now = 90;
+  void press(const std::string& keys) {   // u d l r: the directions; a: take; b: back; x, y: the left and the upper button; t: a trigger
+    for (const char k : keys) {
+      pes::platform::MenuInput in;
+      if (k == 'a') in.confirm = true;
+      else if (k == 'b') in.back = true;
+      else if (k == 'x') in.x = true;
+      else if (k == 'y') in.y = true;
+      else if (k == 't') in.trigger = 1;
+      else in.step = pes::ui::Step{k == 'd' ? Direction::down : k == 'u' ? Direction::up : k == 'r' ? Direction::right : Direction::left, true};
+      if (!app.act(in, now)) throw std::runtime_error("the program has ended");
+      now += 90;
+      if (app.draw(now).empty()) throw std::runtime_error("an empty picture");
+    }
+  }
+};
+
+std::vector<std::string> listed(const pes::platform::CareerSession& s, uint32_t id) {
+  const pes::ml::World& w = s.career.world;
+  for (const pes::ml::Team& t : w.teams) {
+    if (pes::ml::view::team_id(t.handle) != id) continue;
+    const auto v = pes::ml::view::team_view(w, t.handle);
+    std::array<int, 11> positions;
+    for (size_t i = 0; i < 11; ++i) positions[i] = int(v.formation[i]);
+    std::vector<std::string> out;
+    for (const size_t i : menu::match_menu_order(positions)) {
+      const uint32_t p = v.squad.at(size_t(v.places[i]));
+      out.push_back(s.names.listed_player(w, p) + (v.places[i] == v.captain ? " (C)" : ""));
+    }
+    return out;
+  }
+  return {};
+}
+
+}  // namespace
+
+int main(int argc, char** argv) try {
+  const char* data = std::getenv("PES_DATA");
+  if (!data) return 77;
+  if (argc != 2) return 1;
+  std::filesystem::remove_all(argv[1]);
+  pes::platform::FileStorage files(argv[1]);
+  const auto profile = [&] { return pes::platform::read_profile(files); };
+  MenuApp::Options o{data, argv[1], "eng", {}, 5};
+  Person p{MenuApp(o)};
+
+  p.press("aa");                              // Kick Off, Local Match: the sides
+  CHECK(p.app.depth() == 2);
+  p.press("rylyt");                           // to the other side, the coach there and off again by going home, the next user
+  p.press("xddrb");                           // "Edit Personal Preset" of that user, one row changed, back to the sides
+  CHECK(p.app.depth() == 2 && profile().settings.presets[1].rows != menu::first_preset().rows);
+  p.press("a");                               // the question about the live update, over an empty page
+  CHECK(p.app.depth() == 4);
+  p.press("b");                               // back
+  CHECK(p.app.depth() == 2);
+  p.press("a");                               // it is not put again: the teams
+  CHECK(p.app.depth() == 3);
+  p.press("dddda" "ddda");                    // the fifth league, its fourth club: Dijon stands ready
+  p.press("b" "a");                           // given back and taken again
+  p.press("ddddddddda" "a");                  // for the away side the tenth league's first club
+  CHECK(p.app.depth() == 4);
+  const pes::platform::CareerSession* s = p.app.career();
+  if (!s) throw std::runtime_error("no session");
+  CHECK(!s->open);
+  CHECK((listed(*s, 1328) == std::vector<std::string>{"A. GOMIS", "B. ÉCUÉLÉ MANGA (C)", "S. COULIBALY", "H. MENDYL", "F. CHAFIK", "R. AMALFITANO", "D. NDONG", "M. CHOUIAR",
+                                                      "MAMA BALDÉ", "Y. BENZIA", "JÚLIO TAVARES"}));
+  CHECK((listed(*s, 1973) == std::vector<std::string>{"ANDRÉ MOREIRA", "GONÇALO SILVA (C)", "C. AKAS", "NUNO COELHO", "NILTON VARELA", "TIAGO ESGAIO", "ANDRÉ SANTOS", "SHOW",
+                                                      "S. VARELA", "LICÁ", "M. CASSIERRA"}));
+  for (const pes::ml::Team& t : s->career.world.teams) {   // Costa Rica's numbers, as on the page after its match
+    if (pes::ml::view::team_id(t.handle) != 42) continue;
+    const int numbers[] = {1, 19, 3, 15, 4, 22, 20, 5, 17, 12, 9};
+    for (size_t i = 0; i < 11; ++i) CHECK(s->career.world.players[t.roster.at(i)].nation_shirt == numbers[i]);
+  }
+
+  p.press("b" "b");                           // leave? "return" is "No"
+  CHECK(p.app.depth() == 4);
+  p.press("l" "a" "dr" "b");                  // Stadium: by day
+  p.press("rrr" "a" "r" "dr" "b");            // General Settings: a higher level, a longer match
+  p.press("r" "ab" "r" "a");                  // Camera Settings; System Settings
+  CHECK(p.app.depth() > 4);
+  p.press("b");
+  while (p.app.depth() > 4) p.press("b");
+  p.press("lll" "a");                         // Game Plan: the question about the simple settings, then the page itself
+  CHECK(p.app.depth() > 4);
+  p.press("aa");
+  CHECK(p.app.depth() > 4);
+  for (int i = 0; i < 4 && p.app.depth() > 4; ++i) p.press("b");
+  CHECK(p.app.depth() == 4);
+  CHECK(profile().matches.places.empty());     // nothing is remembered before a match
+  p.press("l" "a");                           // Kick Off
+  CHECK(p.app.depth() == 5);
+  CHECK(p.app.title().find("stand-in") != std::string::npos);
+  const menu::MatchMemory memory = profile().matches;
+  CHECK(memory.rules.level == 3 && memory.rules.minutes == 11);
+  CHECK(memory.places.size() == 1 && memory.places.at(0).ground == menu::kHomeGround && memory.places.at(0).hour == menu::Hour::day && memory.balls.size() == 1);
+  p.press("a");                               // Rematch
+  CHECK(p.app.depth() == 5);
+  p.press("ra");                              // Select Team: the away side's club has the focus
+  CHECK(p.app.depth() == 3);
+  p.press("a");
+  CHECK(p.app.depth() == 4);
+  p.press("a" "rra");                         // kick off; Top Menu
+  CHECK(p.app.depth() == 1);
+
+  p.press("aa" "a");                          // once more: no question
+  CHECK(p.app.depth() == 3);
+  p.press("y" "a" "y" "a");                   // two random teams
+  CHECK(p.app.depth() == 4);
+  p.press("b" "ra");                          // and back by "Yes": the teams, then home's list, the leagues, the sides, the main menu
+  CHECK(p.app.depth() == 3);
+  p.press("b" "b" "b" "b");
+  CHECK(p.app.depth() == 2);
+  p.press("b");
+  CHECK(p.app.depth() == 1);
+  std::printf("a local match by buttons: %d failures\n", fails);
+  return fails != 0;
+} catch (const std::exception& e) {
+  std::printf("menu_local_match_test: %s\n", e.what());
+  return 1;
+}

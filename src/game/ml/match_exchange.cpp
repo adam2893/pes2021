@@ -13,7 +13,9 @@
 namespace pes::ml {
 namespace {
 
-pes::match::SetupSide setup_side(const World& w, const DevelopmentTables& t, uint32_t team, int cap) {
+enum class Eleven : uint8_t { of_the_day, as_it_stands };
+
+pes::match::SetupSide setup_side(const World& w, const DevelopmentTables& t, uint32_t team, int cap, Eleven eleven = Eleven::of_the_day) {
   const view::TeamView v = view::team_view(w, team);
   pes::match::SetupSide s;
   s.team = v.team;
@@ -27,10 +29,10 @@ pes::match::SetupSide setup_side(const World& w, const DevelopmentTables& t, uin
   const Team* record = w.team_of(team);
   if (!record) return s;
   Team side = *record;
-  if (v.managed) {
+  if (eleven == Eleven::of_the_day && v.managed) {
     // The day step repaired his line-up when this day began (run_day); a career saved before it did so may still hold an injured starter.
     choose_team_lineup(w, side, t.rating, cap, true);
-  } else {
+  } else if (eleven == Eleven::of_the_day) {
     auto sim = sim_team(w, side);
     sim.user_match = true;
     const auto places = pes::match::auto_lineup_slots(sim, t.rating, cap);
@@ -70,6 +72,14 @@ pes::match::Setup match_setup(const World& w, const DevelopmentTables& t, const 
   const Team* host = w.team_of(m.home);
   s.stadium = match_venue_needed(w, m) || !host ? m.venue : host->stadium;
   s.night = m.night;
+  s.seed = seed;
+  return s;
+}
+
+pes::match::Setup friendly_setup(const World& w, const DevelopmentTables& t, uint32_t home, uint32_t away, uint64_t seed) {
+  constexpr int kSquad = 23;
+  pes::match::Setup s;
+  s.sides = {setup_side(w, t, home, kSquad, Eleven::as_it_stands), setup_side(w, t, away, kSquad, Eleven::as_it_stands)};
   s.seed = seed;
   return s;
 }

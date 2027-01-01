@@ -713,12 +713,23 @@ void ask_first(Desk desk, uint32_t now) {
 
 }  // namespace
 
+namespace {
+void open_plan(const Desk& desk, uint32_t now) {
+  if (desk->to_come(Profile::ask_simple)) ask_first(desk, now);
+  else open_menu(desk, desk->world().simple_plan, now);
+}
+}  // namespace
+
 void open_game_plan(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t team, uint32_t now) {
   if (!session.career.world.team_of(team)) return;
   const auto desk = std::make_shared<PlanDesk>(pages, session, contents, team, false);
   desk->show_opponent(now);
-  if (desk->to_come(Profile::ask_simple)) ask_first(desk, now);
-  else open_menu(desk, session.career.world.simple_plan, now);
+  open_plan(desk, now);
+}
+void open_match_plan(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t team, uint32_t other, bool home, uint32_t now) {
+  const auto desk = std::make_shared<PlanDesk>(pages, session, contents, team, false);
+  desk->show_opponent(other, home, now);
+  open_plan(desk, now);
 }
 bool open_team_plan(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t team, uint32_t now) {
   if (const ml::Team* t = session.career.world.team_of(team); !t || t->roster.empty()) return false;

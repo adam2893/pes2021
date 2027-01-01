@@ -12,6 +12,14 @@
 
 namespace pes::platform {
 
+// A controller beside the one that operates the menus: of use only where a match is prepared.
+struct GuestPad {
+  bool connected = false;
+  int sideways = 0;                                          // pressed just now: left (-1) or right (1)
+  bool y = false;
+  int trigger = 0;
+};
+
 struct MenuInput {
   std::optional<ui::Step> step;
   bool confirm = false, back = false;
@@ -26,6 +34,8 @@ struct MenuInput {
   int flick = 0;                                             // the right stick to the left (-1) or right (1); comma and full stop on the keyboard
   bool stick_pressed = false;                                // the right stick pushed in; R on the keyboard
   bool help = false;                                         // the small button left of the middle; B on the keyboard
+  static constexpr size_t kGuests = 7;
+  std::array<GuestPad, kGuests> guests{};
   ui::DirectionRepeat::Buttons down{};                       // the directions held now: for the pages that repeat in a time of their own
 };
 

@@ -73,6 +73,7 @@ class PlanDesk {
   void turn_icons() { icons = icons == View::Icons::position ? View::Icons::condition : View::Icons::position; }
   void turn_formation(int by);
   void show_opponent(uint32_t now);                         // on the day of a match of his club
+  void show_opponent(uint32_t team, bool home, uint32_t now);   // home: the plan's own team is at home
   ui::DrawList beside(ui::DrawList page, uint32_t now) const;   // the page and, below it, the opponent's plan
   // What is shown to a user only once: still to come, and done with.
   bool to_come(Profile::PlanOnce what) const { return !look && !(profile_.plan_seen & what); }

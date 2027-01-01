@@ -9,6 +9,7 @@
 #include "career_screens.h"
 #include "career_session.h"
 #include "menu_pages.h"
+#include "ml/player_search.h"
 #include "screens/team_wheel_view.h"
 
 namespace pes::platform {
@@ -31,6 +32,13 @@ struct ClubWheel {
   std::function<bool(uint32_t club)> unavailable;     // may be missing
   std::function<void(uint32_t club, uint32_t now)> taken;
 };
+// The first level of that page: each group of clubs or national teams with its card; and the card of a team on the second.
+struct TeamGroups {
+  std::vector<ml::view::ClubGroup> groups;
+  std::vector<screens::TeamWheel::Card> cards;
+};
+TeamGroups team_groups(const Pages& pages, const CareerSession& session, const ClubWheel& wheel);
+screens::TeamWheel::Card team_card(const CareerSession& session, const CareerScreens& contents, uint32_t team, bool unavailable = false);
 void open_club_wheel(Pages& pages, const CareerSession& session, const CareerScreens& contents, ClubWheel wheel, uint32_t now);
 
 // What the pages a league is chosen on tell about it.

@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "menu/match_settings.h"
 #include "ml/career_budgets.h"
 #include "ml/creation_job.h"
 #include "ml/career_players.h"
@@ -67,6 +68,10 @@ std::vector<pes::ml::Regulation> career_load_regulations(const pes::vfs::Vfs& vf
 // The stadium ids Stadium_BuildAvailableSet (0x1414FEB50) reads from common/etc/data_st_list.bin: bits 0-15 of each u32 entry (the
 // four flag nibbles are not used by the availability test). nullopt when the file is absent.
 std::optional<std::set<uint16_t>> stadium_list(const pes::vfs::Vfs& vfs);
+
+// What a match outside a career can choose from (menu/match_lists.h). Empty when a file is absent.
+std::vector<pes::menu::Ground> friendly_grounds(const pes::vfs::Vfs& vfs);
+std::vector<pes::menu::Ball> friendly_balls(const pes::vfs::Vfs& vfs);
 
 // Team.bin id -> the tactics blocks of its coach (ml::load_tactics over Tactics.bin, TacticsFormation.bin and the exe's options). Empty when a table is absent.
 std::map<uint32_t, pes::team::TacticBlocks> career_tactics(const pes::vfs::Vfs& vfs, const std::string& exe);

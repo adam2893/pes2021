@@ -115,6 +115,44 @@ Load load_files(const pes::vfs::Vfs& vfs, const std::string& exe, uint32_t club,
 
 }  // namespace
 
+namespace {
+// What the files say of a team besides its squad: the coach's tactics, the captain, who takes the set pieces and the numbers; and a national team's squad,
+// which a career names itself.
+void file_teams(pes::ml::World& w, const pes::vfs::Vfs& vfs, const std::string& exe) {
+  const auto tactics = career_tactics(vfs, exe);
+  const auto squads = career_assignments(vfs);
+  // A squad may name a second record of a player whom the population holds by another (ml/career_population.h "held": 299 rows, all with the same abilities).
+  const auto himself = [](uint32_t id) { return id & 0x8FFBFFFFu; };
+  std::map<uint32_t, uint32_t> record, held;
+  for (size_t i = 0; i < w.players.size(); ++i) {
+    record.emplace(w.players[i].id30, uint32_t(i));
+    held.emplace(himself(w.players[i].id30), uint32_t(i));
+  }
+  for (pes::ml::Team& t : w.teams) {
+    const uint32_t id = view::team_id(t.handle);
+    if (const auto p = tactics.find(id); p != tactics.end()) t.tactics.blocks = p->second;
+    const auto found = squads.find(id);
+    if (found == squads.end()) continue;
+    const FileSquad& file = found->second;
+    if (t.national) t.roster.clear();
+    std::vector<uint8_t> place(file.roster.size(), pes::ml::squad_detail::kEmpty);   // of a row of the file in the squad
+    for (size_t k = 0; k < file.roster.size(); ++k) {
+      auto r = record.find(file.roster[k]);
+      if (r == record.end()) r = held.find(himself(file.roster[k]));
+      if (r == record.end() || r == held.end()) continue;
+      if (t.national) t.roster.push_back(r->second);
+      const auto at = std::find(t.roster.begin(), t.roster.end(), r->second);
+      if (at == t.roster.end()) continue;
+      place[k] = uint8_t(at - t.roster.begin());
+      (t.national ? w.players[r->second].nation_shirt : w.players[r->second].shirt) = file.shirts[k];
+    }
+    const auto placed = [&](uint8_t row) { return row < place.size() ? place[row] : pes::ml::squad_detail::kEmpty; };
+    t.captain = placed(file.captain);
+    std::transform(file.takers.begin(), file.takers.end(), t.tactics.takers.begin(), placed);
+  }
+}
+}  // namespace
+
 pes::ml::World world_before_career(const pes::vfs::Vfs& vfs, const std::string& exe) {
   pes::ml::World w;
   const CareerSettings settings;
@@ -122,6 +160,7 @@ pes::ml::World world_before_career(const pes::vfs::Vfs& vfs, const std::string& 
   const auto rosters = load.rosters();
   const auto bt = pes::ml::build_teams(load.teams.clubs, load.teams.others, load.teams.league_keys, 0, settings.own_fake_slots, load.stadiums ? &*load.stadiums : nullptr);
   w.teams = bt.teams;
+  w.coaches = bt.coaches;
   w.club_ranking = bt.club_ranking;
   const auto bp = pes::ml::build_players(load.players, load.clubs);
   w.players = bp.players;
@@ -131,6 +170,7 @@ pes::ml::World world_before_career(const pes::vfs::Vfs& vfs, const std::string& 
   std::map<uint32_t, uint32_t> handle;
   for (const auto& t : w.teams) handle.emplace(view::team_id(t.handle), t.handle);
   pes::ml::set_regulation_state(w, pes::ml::build_creation_regulations(load.regulations, read_kickoff_table(exe), load.teams.key_teams, handle, read_regulation_rules(exe, vfs)));
+  file_teams(w, vfs, exe);
   return w;
 }
 

@@ -264,8 +264,12 @@ ShapeTuning decode_shape_tuning(std::span<const uint8_t> section) {
   real(544, t.front_by_press), real(548, t.front_defending), real(552, t.block_length), real(580, t.side_margin), real(584, t.line_behind_ball), real(608, t.midfield_flat);
   real(620, t.midfield_home), real(632, t.rows_apart), real(636, t.rows_apart_level), real(640, t.front_apart), real(676, t.widening_from), field(708).read(t.overlap_steps);
   field(736).read(t.side_shift_steps), real(740, t.side_shift), real(836, t.width_goal_kick);
-  bool other = false;
-  field(264).read_flags(other, t.anchor_counts), field(672).read_flags(t.widens), field(868).read_flags(t.attack_eases);
+  real(40, t.width_throw_in), field(176).read_flags(t.late_defenders), field(264).read_flags(t.plain_rows, t.anchor_counts, t.leans), real(268, t.lean_far), real(272, t.lean_near);
+  bool unused[2] = {};
+  real(276, t.lean_fades), real(280, t.lean_from), real(284, t.lean), field(308).read_flags(unused[0], unused[1], t.even_seats), real(340, t.width_share), real(352, t.width_of_three);
+  real(356, t.width_of_four), real(360, t.width_of_five), real(536, t.width_near_line), real(644, t.gap_least), real(648, t.gap_throw_in), real(652, t.gap_most);
+  real(76, t.exchange_ease), real(192, t.exchange_from_ball), real(196, t.exchange_along), real(200, t.exchange_across), real(592, t.middle_to_back), real(596, t.front_to_middle);
+  field(660).read_flags(t.counts_forwards), field(716).read_flags(t.exchanges_in_row), field(672).read_flags(t.widens), field(868).read_flags(t.attack_eases);
   return t;
 }
 

@@ -4,6 +4,7 @@
 #include <stdexcept>
 #include <string>
 
+#include "match/shape_duties.h"
 #include "match/team_shape.h"
 #include "port_memory.h"
 
@@ -23,7 +24,7 @@ void team_shape(const Memory& m, TeamShape& s) {
     }
   }
   for (size_t i = 0; i < kShapeMen; ++i) m(16312 + 4 * i, s.roles[i]);
-  m(16120, s.sent_forward), m(33076, s.staying_back), m(31800, s.wished_line), m(31804, s.line), m(31824, s.midfield_home);
+  m(16120, s.sent_forward), m(33076, s.staying_back), m(16132, s.places), m(31800, s.wished_line), m(31804, s.line), m(31824, s.midfield_home);
 }
 
 ShapeSight shape_sight(Packed& in) {
@@ -41,13 +42,25 @@ ShapeSight shape_sight(Packed& in) {
   for (uint8_t& v : s.numbers) v = static_cast<uint8_t>(number());
   for (AdvancedInstruction& a : s.advanced) a.kind = number();
   for (AdvancedInstruction& a : s.advanced) a.player = number();
-  for (ShapeMan& m : s.men) m.on_pitch = flag(), m.task = number(), m.spare = flag(), m.defends_as = in.next<Role>(), m.styles = in.next<uint32_t>(), m.place = in.next<Vec3>(), m.kept_by_referee = flag(), m.told_x = real(), m.next_task = number(), m.next_x = real();
+  for (ShapeMan& m : s.men) m.on_pitch = flag(), m.task = number(), m.spare = flag(), m.defends_as = in.next<Role>(), m.styles = in.next<uint32_t>(), m.place = in.next<Vec3>(), m.kept_by_referee = flag(), m.told_x = real(), m.next_task = number(), m.next_x = real(),
+    m.runs_to = in.next<Vec3>(), m.task_frames = number(), m.follows = number(), m.followed_squared = real(), m.rank_from_line = static_cast<uint8_t>(number()), m.rank_from_goal = static_cast<uint8_t>(number()), m.from_line = real(), m.goal_squared = real();
   for (Role& r : s.roles) r = in.next<Role>();
   s.extents = in.next<Extents>();
   s.rate = real(), s.line_moves = flag(), s.line_way = real(), s.line_given = flag(), s.given_line = real(), s.line_mode = flag(), s.front_tier = number(), s.secures_result = flag();
   s.follows_ball = flag(), s.anchor = flag(), s.long_kick_out = flag(), s.since_kick_off = in.next<uint32_t>(), s.restart_detail = number(), s.restart_along = real();
   s.holder = number(), s.other_nearest = number(), s.ball_velocity = in.next<Vec3>(), s.facing = in.next<std::array<float, 22>>();
+  for (ShapeOther& o : s.others) o.on_pitch = flag(), o.place = in.next<Vec3>(), o.task = number();
+  for (Role& r : s.other_roles) r = in.next<Role>();
+  s.one_more_back = flag(), s.counts_men = flag(), s.keeps_duties = flag(), s.since_touch = number(), s.toucher = number(), s.other_to_ball = real(), s.part = number(), s.part_frames = number();
+  s.step = static_cast<uint8_t>(number());
   return s;
+}
+void duties(const Memory& m, DefendingRows& d) {
+  size_t place = 8;
+  for (std::array<Seat, kShapeMen>* seats : {&d.now, &d.home, &d.last, &d.own})
+    for (Seat& seat : *seats) m(place, seat.row), m(place + 4, seat.from_left), place += 8;
+  m(360, d.frames), m(404, d.pause), m(420, d.exchanged), m(428, d.left_out), m.as<uint8_t>(432, d.started), m.as<uint8_t>(460, d.wide_count);
+  for (size_t k = 0; k < 2; ++k) m(436 + 4 * k, d.wide[k].man), m.as<int32_t>(444 + 4 * k, d.wide[k].back), m(452 + 4 * k, d.wide[k].share);
 }
 void lists_of_rows(const Memory& m, RowLists& lists) {
   for (size_t r = 0; r < kShapeRows; ++r) {
@@ -66,6 +79,7 @@ struct Step {
   TeamShape& shape;
   ShapePlaces& places;
   Extents& extents;
+  DefendingRows& rows;
 };
 const std::map<std::string, void (*)(Step&)> kSteps{
     {"extents", [](Step& s) { s.extents = extents_of(s.shape, s.sight.phase); }},
@@ -73,6 +87,7 @@ const std::map<std::string, void (*)(Step&)> kSteps{
     {"rows", [](Step& s) { place_rows(s.sight, s.shape); }},
     {"sides", [](Step& s) { place_sides(s.sight, s.shape); }},
     {"staying_back", [](Step& s) { choose_staying_back(s.sight, s.shape); }},
+    {"duties", [](Step& s) { keep_duties(s.sight, s.shape, s.rows); }},
     {"stretch", [](Step& s) { stretch_attack(s.sight, s.shape, s.places); }},
     {"shift", [](Step& s) { shift_to_ball_side(s.sight, s.shape, s.places); }},
     {"widen", [](Step& s) { widen_attack(s.sight, s.lists, s.places); }},
@@ -81,8 +96,8 @@ const std::map<std::string, void (*)(Step&)> kSteps{
 };
 }  // namespace
 
-// Blocks: the step's name, the sight packed by shape_check.py, the tuning section, the shape before, the shape, the places, the lists of the rows, the extents. The
-// last four are changed.
+// Blocks: the step's name, the sight packed by shape_check.py, the tuning section, the shape before, the shape, the places, the lists of the rows, the extents, the
+// duties. The last five are changed.
 void run_shape(std::span<const PortBlock> b) {
   Packed in(b[1]);
   ShapeSight sight = shape_sight(in);
@@ -96,7 +111,9 @@ void run_shape(std::span<const PortBlock> b) {
   sight.before = &before;
   ShapePlaces places;
   Memory(b[5], false)(0, places);
-  Step step{sight, lists, shape, places, extents};
+  DefendingRows rows;
+  duties(Memory(b[8], false), rows);
+  Step step{sight, lists, shape, places, extents, rows};
   kSteps.at(std::string(reinterpret_cast<const char*>(b[0].data), b[0].size))(step);
-  team_shape(Memory(b[4], true), shape), Memory(b[5], true)(0, places), lists_of_rows(Memory(b[6], true), lists), Memory(b[7], true)(0, extents);
+  team_shape(Memory(b[4], true), shape), Memory(b[5], true)(0, places), lists_of_rows(Memory(b[6], true), lists), Memory(b[7], true)(0, extents), duties(Memory(b[8], true), rows);
 }

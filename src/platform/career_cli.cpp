@@ -1546,7 +1546,7 @@ class Program {
     who.resize(who.size() - n.size() - 1);
     const uint32_t i = player_arg(who, true);
     const auto wanted = number(n, "shirt");
-    if (wanted < 1 || wanted > kNoShirtLeft || !change_shirt(world(), i, uint16_t(wanted))) throw Refused("a player of your club, and a number from 1 to 999");
+    if (wanted < 1 || wanted > kNoShirtLeft || !w.user_team() || !change_shirt(world(), *w.user_team(), i, uint16_t(wanted))) throw Refused("a player of your club, and a number from 1 to 999");
     unsaved_ = true;
     std::printf("%s has the number %d.\n", player(i).c_str(), w.players[i].shirt);
   }

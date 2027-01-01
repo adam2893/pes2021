@@ -147,8 +147,9 @@ int main() {
         const size_t o = 0xADF4BC + size_t(r.handle & 0x3FFF) * 0x690;
         std::vector<uint16_t> rn;
         for (size_t k = 0; k < r.roster.size(); ++k) rn.push_back(uint16_t(eb[o + 0x29A + 2 * k] | eb[o + 0x29B + 2 * k] << 8));
-        const auto cn = c.national.numbers.find(t.handle);
-        num_eq += cn != c.national.numbers.end() && cn->second == rn;
+        std::vector<uint16_t> numbers;
+        for (uint32_t i : t.roster) numbers.push_back(c.world.players[i].nation_shirt);
+        num_eq += numbers == rn;
         slots_eq += req && t.slots == r.slots;
         cap_eq += req && t.captain == r.captain;
         if (!req && nat - roster_eq <= 3) {

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <bit>
 #include <span>
+#include <unordered_map>
 
 namespace pes::ml {
 
@@ -38,6 +39,16 @@ int first_league_regulation(const World& w, uint32_t team) {
 int regulation_parent_or_self(const World& w, int reg) {
   const World::RegWords* r = reg_of(w, reg);
   return r && r->w76 != -1 ? r->w76 : reg;
+}
+
+std::vector<std::vector<const Match*>> matches_by_day(const World& w) {
+  std::unordered_map<int, const Match*> of;
+  for (const Match& m : w.matches) of.emplace(int(m.record), &m);
+  std::vector<std::vector<const Match*>> out(w.day_matches.size());
+  for (size_t d = 0; d < out.size(); ++d)
+    for (const int record : w.day_matches[d])
+      if (const auto it = of.find(record); it != of.end()) out[d].push_back(it->second);
+  return out;
 }
 
 std::vector<int> regulation_children(const World& w, int reg) {

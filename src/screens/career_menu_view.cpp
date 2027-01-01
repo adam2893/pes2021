@@ -125,7 +125,7 @@ void CareerMenuView::fill_page() {
   const std::string info = "main/window/p_info";
   info_.part(info).label = on_colour;
   info_.part(info + "/emblemBaseFollower").tint = tint;
-  info_.part(info + "/emblem_follower").file = team_emblem(lib_, c.team, width(boxes, info + "/emblem_follower"), ground);
+  info_.part(info + "/emblem_follower").file = team_emblem(lib_, c.followed, width(boxes, info + "/emblem_follower"), ground);
   put(info + "/follower_listHeader", text(kFollowers));
   put(info + "/follower_hashtag", c.hashtag);
   put(info + "/follower_number", c.followers);

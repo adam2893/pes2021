@@ -16,8 +16,8 @@
 //      slot + 1 (the numbering flag), team slot 1 = the team.
 //   5. tactic +0x248..+0x24D = 0xFF, then Team_AutoSelectLineup mode 3 with Lineup_Context_Init's cap 0x17 (match::auto_lineup_slots) and
 //      Lineup_FinaliseA (match::lineup_captain) from the load's captain index.
-// Not modelled (no World field): squad numbers in the World (returned beside it), team slot 1 (+0x130), the six tactic bytes, the kind-10
-// branch (+0x1798AB4) and the user national squad (+0x1798AC8; flag 0 here).
+// Not modelled (no World field): team slot 1 (+0x130), the six tactic bytes, the kind-10 branch (+0x1798AB4) and the user national squad
+// (+0x1798AC8; flag 0 here), which is always the roster of the manager's nation.
 //
 // Player_UpdateDerivedState writes only the player's 15 competition discipline entries (+0xF0, 4 bytes each): by the confederation of the
 // nationality's national team it frees some competition ids and adds others (FUN_14158A740). It reads nothing the pick writes, and no
@@ -25,6 +25,7 @@
 #pragma once
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -38,7 +39,6 @@ struct NationalSquads {
   size_t teams = 0;         // national teams picked
   size_t mode3 = 0;         // teams that needed the mode 3 pass
   size_t short_squads = 0;  // teams left with an empty slot after it
-  std::map<uint32_t, std::vector<uint16_t>> numbers;  // team handle -> squad number per roster entry (team +0x29A)
 };
 
 // --- In season ---
@@ -49,11 +49,25 @@ inline constexpr int kCallUpDay = 21;  // the calendar event of the six days a y
 // September and October of a leap year all but South America.
 bool names_squad(const World& w, uint32_t nation);
 
-// The national squads' part of ML_DayStep_Outer (0x141318C70): on a call-up day every national team picks its 23 players anew, without squad numbers.
+// The competition a day's call-up is for (0x141516C90); nullopt when `date` is neither a call-up day nor the day after. 56, the friendlies, without a national
+// team. With one: of the tournaments and qualifying rounds of its confederation the one that plays next, whoever takes part; 56 when none has a fixture with both teams known.
+std::optional<int> call_up_competition(const World& w, uint32_t date);
+
+// The national squads' part of ML_DayStep_Outer (0x141318C70): on a call-up day every national team picks its 23 players anew and numbers them by the rule of ml/shirt_numbers.h.
 // The manager's team keeps the squad once named for him (UserNationalSquad_Update 0x141318100): a new one only when he has taken over the team since,
-// else its line-up is repaired. No draws. His own changes to the squad are a command of the menus and not ported.
-// Fidelity: exact on ten captured call-up days (national_squads_day_test).
+// else its line-up is repaired. No draws. Fidelity: exact on ten captured call-up days (national_squads_day_test).
 void national_squads_day(World& w, const pes::team::RatingTables& t, std::vector<std::string>* issues = nullptr);
+
+// --- The manager's own choice ("National Team selection") ---
+
+// He can change the squad of his nation only on a call-up day (0x140F0F9C0, entry 0x47).
+bool may_choose_national_squad(const World& w);
+// Who can come in, in record order (0x141520CB0, kind 13): every player of the nation who is not in the squad; the injured are not left out.
+std::vector<uint32_t> national_candidates(const World& w);
+// One man for another (0x1415229C0): the new one stands last in the squad and gets a number by the rule; the line-up is made anew and the takers of set
+// pieces are forgotten. False, and nothing changes, when it is not the day, `leaves` is not in the squad or `comes` cannot be chosen.
+// Fidelity: exact on two captured exchanges (national_squads_day_test).
+bool change_national_player(World& w, const pes::team::RatingTables& t, uint32_t leaves, uint32_t comes);
 
 // load_captains: team handle -> the load's captain as a roster index into the team's file roster (formation +0x251; 0xFF none). Teams
 // need their formation positions (Team::pos) set. Sets each national team's roster, slots and captain.

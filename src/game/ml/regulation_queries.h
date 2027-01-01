@@ -32,6 +32,8 @@ int first_league_regulation(const World& w, uint32_t team);
 int regulation_parent_or_self(const World& w, int reg);
 // Competition_Regulation_GetChildIds (0x141548B00): the regulations whose parent it is, the groups of a group stage, in the order of their numbers.
 std::vector<int> regulation_children(const World& w, int reg);
+// The matches of each day of the year, in the day table's order (its rows hold record numbers).
+std::vector<std::vector<const Match*>> matches_by_day(const World& w);
 // A competition's regulations (Competition_Code_ListRegulations 0x14150B860) by the place of their period in one of two lists (0x1414CE390): its stages,
 // or with `groups` its parts, the groups in place of the group stage.
 std::vector<int> competition_regulations(const World& w, int code, bool groups = false);

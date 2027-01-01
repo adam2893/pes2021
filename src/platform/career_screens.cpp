@@ -52,13 +52,12 @@ pes::screens::Manager CareerScreens::manager(pes::ui::Library& lib, uint16_t coa
 
 pes::menu::CareerDay CareerScreens::day() const {
   const view::CalendarView c = view::calendar_view(world());
-  const view::ManagerView m = view::manager_view(world());
   pes::menu::CareerDay d;
   constexpr uint16_t kSeasonEnds = 25;   // an event of the calendar; it goes before a match (0x140C907F0)
   if (pes::ml::calendar_has_event(world(), kSeasonEnds, world().date)) d.kind = pes::menu::CareerDay::Kind::season_end;
   else if (c.match) d.kind = pes::menu::CareerDay::Kind::match_day;
   d.transfer_deadline = c.deadline_hours > 0;
-  d.nation_only = m.club == kNoTeam && m.nation != kNoTeam;
+  d.nation_plays = d.kind == pes::menu::CareerDay::Kind::match_day && world().team_of(c.match->home) && world().team_of(c.match->home)->national;
   return d;
 }
 
@@ -67,7 +66,8 @@ pes::screens::CareerMenuContent CareerScreens::menu() const {
   const view::ManagerView m = view::manager_view(w);
   const uint32_t own = m.club != kNoTeam ? m.club : m.nation;
   pes::screens::CareerMenuContent c;
-  c.team = number_of(own);
+  c.team = number_of(day().nation_plays ? m.nation : own);   // on such a day the page has the nation's badge and colour, and all else of the club
+  c.followed = number_of(own);
   c.national = m.club == kNoTeam && m.nation != kNoTeam;
   if (const auto colour = colours_.find(c.team); colour != colours_.end()) c.colour = colour->second;
   if (own != kNoTeam) {

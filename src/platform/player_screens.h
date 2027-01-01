@@ -21,8 +21,8 @@ std::string salary_amount(const CareerSession& s, int32_t salary);     // a year
 std::string salary_word(const CareerSession& s);                       // "Annual salary", "Weekly salary"
 
 std::string out_for(const CareerSession& s, int days);                 // how long a player is out: "5 day(s)", "2 week(s)"; nothing for 0
-std::vector<std::string> squad_list_titles(const CareerSession& s);      // the seven lists of values that the triggers turn through
-screens::PlayerListView::Row squad_row(const CareerSession& s, const CareerScreens& screens, const ml::view::PlayerCard& p);
+std::vector<std::string> squad_list_titles(const CareerSession& s, bool nation = false);   // the lists of values that the triggers turn through: seven, five for a national squad
+screens::PlayerListView::Row squad_row(const CareerSession& s, const CareerScreens& screens, const ml::view::PlayerCard& p, bool nation = false);
 
 inline constexpr uint32_t kTrainingEffect = 3342463;                     // "Effect of Training and Team Role"
 inline constexpr size_t kPlayerPages = 9, kRolePage = 6;                 // of the panel, from 0

@@ -206,7 +206,7 @@ size_t send_mails(World& w, const MlTables& t, const std::vector<World::Message>
     if (const auto it = mail_of(w, t.competitions, *newcomer)) send(*it, newcomer->date);
   if (own && calendar_has_event(w, 22, w.date)) {
     Mail calls = mail(own_player_called(w, *own) ? 22 : 23, own->handle);
-    calls.reg = 56;  // shortcut: a manager with a national team gets its next competition instead (0x141516C90); every captured one is this
+    calls.reg = *call_up_competition(w, w.date);
     send(calls, w.date);
   }
   if (calendar_has_event(w, 12, w.date) && date_year(w.date) > kFirstYear) send(mail(30), w.date);

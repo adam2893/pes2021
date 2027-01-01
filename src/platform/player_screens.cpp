@@ -149,21 +149,22 @@ std::string salary_amount(const CareerSession& s, int32_t salary) { return amoun
 std::string signed_salary(const CareerSession& s, int32_t salary) { return signed_amount(s, ml::shown_salary(s.career.world, salary)); }
 std::string salary_word(const CareerSession& s) { return s.names.text(ml::salary_text(s.career.world)); }
 
-std::vector<std::string> squad_list_titles(const CareerSession& s) {
+std::vector<std::string> squad_list_titles(const CareerSession& s, bool nation) {
   std::vector<std::string> out;
-  for (const uint32_t t : {kRating, 0u, kValue, kReleaseFee, kAffection, kContractEnds, kUnavailable}) out.push_back(t ? s.names.text(t) : salary_word(s));
+  for (const uint32_t t : {kRating, 0u, kValue, kReleaseFee, kAffection, kContractEnds, kUnavailable})
+    if (!nation || (t != kAffection && t != kContractEnds)) out.push_back(t ? s.names.text(t) : salary_word(s));
   return out;
 }
 
-PlayerListView::Row squad_row(const CareerSession& s, const CareerScreens& c, const view::PlayerCard& p) {
+PlayerListView::Row squad_row(const CareerSession& s, const CareerScreens& c, const view::PlayerCard& p, bool nation) {
   using Kind = PlayerListView::Value::Kind;
   PlayerListView::Row r{s.names.listed_player(s.career.world, p.player.player), int(p.player.position), {}};
   r.values.push_back({Kind::rating, std::to_string(p.player.rating), {}});
   r.values.push_back(p.draws_salary ? PlayerListView::Value{Kind::right, salary_amount(s, p.player.salary), {}} : PlayerListView::Value{Kind::middle, "-", {}});
   r.values.push_back({Kind::right, amount(s, p.player.value), {}});
   r.values.push_back({Kind::right, p.release_fee ? amount(s, *p.release_fee) : "", {}});
-  r.values.push_back({Kind::blocks, "", std::clamp(p.affection / 10, 0, 10)});
-  r.values.push_back({Kind::middle, p.final_season ? s.names.text(kFinalSeason) : p.contract_end ? c.date(p.contract_end) : "-", {}});
+  if (!nation) r.values.push_back({Kind::blocks, "", std::clamp(p.affection / 10, 0, 10)});
+  if (!nation) r.values.push_back({Kind::middle, p.final_season ? s.names.text(kFinalSeason) : p.contract_end ? c.date(p.contract_end) : "-", {}});
   r.values.push_back({Kind::absent, out_for(s, p.player.days_injured), {}});
   return r;
 }

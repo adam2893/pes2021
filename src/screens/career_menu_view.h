@@ -20,7 +20,8 @@ namespace pes::screens {
 
 // What stands on the page. Teams and competitions by their emblems' numbers.
 struct CareerMenuContent {
-  uint32_t team = 0;                       // the manager's club, or his national team
+  uint32_t team = 0;                       // whose badge stands on top: the manager's club or his national team
+  uint32_t followed = 0;                   // whose followers are counted
   ClubColour colour;
   std::string hashtag, followers;          // "" = none of the two
   bool national = false;                   // decides the partners' logos

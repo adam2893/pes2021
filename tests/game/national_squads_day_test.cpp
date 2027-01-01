@@ -1,5 +1,5 @@
 // The call-up day (ml/national_squads.h national_squads_day) on captured careers: the squads of the stop before, named anew with the players as they
-// stand on the call-up day, must be the squads captured on it: players in order, line-up and captain of all 102 national teams.
+// stand on the call-up day, must be the squads captured on it: players in order, line-up, captain and shirt numbers of all 102 national teams.
 // The last six pairs belong to a manager who has a national team beside his club. Then the friendlies he gets on 5 August (season_build.h
 // national_friendlies), in both captured careers: the opponents, days and kick-offs captured, from the one point of the game's own draws that gives
 // this list of opponents (found by a search over 1.2 and 6 million draws). Skips (77) without PES_DATA / PES_PRIVATE.
@@ -13,10 +13,13 @@
 #include <map>
 #include <sstream>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
 #include "match/match_day.h"
+#include "ml/career_view.h"
+#include "ml/date.h"
 #include "ml/messages.h"
 #include "ml/ml_day.h"
 #include "ml/national_squads.h"
@@ -48,7 +51,8 @@ int main() {
   for (const auto& [before, after] : days) {
     const World old = load(dir + before), ref = load(dir + after);
     World w = ref;
-    size_t teams = 0, changed = 0, rosters = 0, lineups = 0;
+    size_t teams = 0, changed = 0, rosters = 0, lineups = 0, numbers = 0, in_order = 0;
+    for (size_t i = 0; i < w.players.size() && i < old.players.size(); ++i) w.players[i].nation_shirt = old.players[i].nation_shirt;
     for (size_t i = 0; i < w.teams.size(); ++i)
       if (w.teams[i].national) {
         w.teams[i].roster = old.teams[i].roster, w.teams[i].slots = old.teams[i].slots, w.teams[i].captain = old.teams[i].captain;
@@ -61,6 +65,8 @@ int main() {
       const Team &a = w.teams[i], &b = ref.teams[i];
       if (!a.national) continue;
       rosters += a.roster != b.roster;
+      for (size_t k = 0; k < b.roster.size() && a.roster == b.roster; ++k)
+        numbers += w.players[b.roster[k]].nation_shirt != ref.players[b.roster[k]].nation_shirt, in_order += ref.players[b.roster[k]].nation_shirt == k + 1;
       lineups += a.slots != b.slots || a.captain != b.captain;
       if ((a.roster != b.roster || a.slots != b.slots || a.captain != b.captain) && rosters + lineups < 4) {
         std::printf("   team %#x kind %d user %d: captain %d / %d;", a.handle, a.kind, a.user, a.captain, b.captain);
@@ -69,9 +75,53 @@ int main() {
         std::printf("\n");
       }
     }
-    const bool ok = teams == 102 && !rosters && !lineups && issues.empty() && w.job.squad_nation == ref.job.squad_nation;
+    const bool ok = teams == 102 && !rosters && !lineups && !numbers && issues.empty() && w.job.squad_nation == ref.job.squad_nation;
     named += changed, bad += !ok;
-    std::printf("%s %s: %zu of %zu squads changed in the game; port: %zu squads and %zu line-ups differ\n", ok ? "ok  " : "BAD ", after, changed, teams, rosters, lineups);
+    std::printf("%s %s: %zu of %zu squads changed in the game; port: %zu squads, %zu line-ups and %zu numbers differ (%zu in order)\n", ok ? "ok  " : "BAD ", after, changed, teams, rosters, lineups, numbers, in_order);
+  }
+  // The manager's own choice ("National Team selection", 25 May 2023): a goalkeeper and a midfielder taken out of Spain's squad in the running original, the
+  // career's state before and after each.
+  const std::pair<const char*, const char*> choices[] = {{"ui9/cap/sw1.bin", "ui9/cap/sw2.bin"}, {"ui9/cap/sw2.bin", "ui9/cap/sw3.bin"}};
+  for (const auto& [before, after] : choices) {
+    World w = load(dir + before);
+    const World ref = load(dir + after);
+    const Team &old = *w.team_of(w.national_job), &want = *ref.team_of(ref.national_job);
+    const auto missing = [](const Team& from, const Team& in) {
+      std::vector<uint32_t> out;
+      std::copy_if(from.roster.begin(), from.roster.end(), std::back_inserter(out), [&](uint32_t p) { return std::find(in.roster.begin(), in.roster.end(), p) == in.roster.end(); });
+      return out;
+    };
+    const auto leaves = missing(old, want), comes = missing(want, old);
+    const size_t candidates = national_candidates(w).size();   // the page shows "1/964"
+    bool ok = leaves.size() == 1 && comes.size() == 1 && candidates == 964;
+    ok = ok && !change_national_player(w, t.development.rating, comes[0], leaves[0]) && change_national_player(w, t.development.rating, leaves[0], comes[0]);
+    const Team& got = *w.team_of(w.national_job);
+    size_t numbers = 0;
+    for (size_t i = 0; i < ref.players.size(); ++i) numbers += w.players[i].nation_shirt != ref.players[i].nation_shirt;
+    ok = ok && got.roster == want.roster && got.slots == want.slots && got.captain == want.captain && got.tactics.takers == want.tactics.takers && got.tactics.joins == want.tactics.joins && !numbers;
+    bad += !ok;
+    std::printf("%s %s: %zu candidates, %zu numbers differ\n", ok ? "ok  " : "BAD ", after, candidates, numbers);
+  }
+  {  // The page "Schedule" of the nation, as shown by the running original in the winter of 2022/23: days and opponents; then which competition a call-up is for
+    World w = load(dir + "s1e/cap/r3_20221029.bin");
+    const auto all = view::national_schedule(w, t.competitions);
+    const std::tuple<view::Day, uint32_t> shown[] = {{{2023, 4, 2}, 31}, {{2023, 4, 5}, 9}, {{2023, 6, 6}, 45}, {{2023, 6, 9}, 8}, {{2023, 7, 17}, 5}, {{2023, 7, 23}, 14}};
+    bool ok = all.size() == 2 + std::size(shown);
+    for (size_t i = 0; ok && i < std::size(shown); ++i) {
+      const auto& x = all[i + 2];   // the two of November were over
+      const Team* opponent = w.team_of(x.opponent);
+      ok = x.day == std::get<0>(shown[i]) && x.competition == kNationalFriendlies && opponent && opponent->national && (x.opponent >> 14) == std::get<1>(shown[i]);
+    }
+    ok = ok && call_up_competition(w, w.date) == 56 && !call_up_competition(w, make_date(2022, 10, 28));
+    // No captured call-up is for a competition: his next match made one of Europe's qualifying round counts for a European nation.
+    constexpr int kQualifying = 36;
+    for (Match& m : w.matches) if (m.reg == kNationalFriendlies && m.date == make_date(2022, 11, 11)) m.reg = kQualifying;
+    w.reg_words[kQualifying].w230 = 1;
+    ok = ok && call_up_competition(w, w.date) == kQualifying;
+    w.national_job = pes::competition::kInvalidTeamHandle;
+    ok = ok && call_up_competition(w, w.date) == 56 && view::national_schedule(w, t.competitions).empty();
+    bad += !ok;
+    std::printf("%s the nation's schedule: %zu matches\n", ok ? "ok  " : "BAD ", all.size());
   }
   {  // March 2021, the year after a leap year: only European teams name a squad (seen from 7 to 16 March; the 15th itself was not captured)
     const World old = load(dir + "probe33/edit33.bin"), ref = load(dir + "probe42/edit42_1.bin");

@@ -9,7 +9,9 @@
 #include "ml/calendar.h"
 #include "ml/career_view.h"
 #include "ml/date.h"
+#include "ml/regulation_queries.h"
 #include "ml/season_build.h"
+#include "ml/season_detail.h"
 #include "scout/day_calendar.h"
 
 namespace pes::ml::view {
@@ -97,6 +99,49 @@ std::vector<ScheduleDayView> season_schedule(const World& w) {
     v.until_reached = false;
     v.round = round_text(w, m);
   }
+  return out;
+}
+
+std::vector<NationalFixture> national_schedule(const World& w, const CompetitionTables& t) {
+  const uint32_t nation = w.national_job;
+  std::vector<std::pair<uint32_t, NationalFixture>> found;
+  if (nation == kNoTeam) return {};
+  const auto add = [&](uint32_t date, const Match& m, uint32_t opponent) { found.push_back({date, {day_of(date), m.reg, round_text(w, m), opponent}}); };
+  const auto his = [&](const Match& m) { return m.home == nation || m.away == nation; };
+  const auto in_round = [&](const Match& m) {
+    return std::any_of(w.matches.begin(), w.matches.end(), [&](const Match& o) { return o.reg == m.reg && o.round == m.round && his(o); });
+  };
+  constexpr int kFriendlies = 56, kThirdPlace = 54;
+  const int group = nation_group(w, nation);
+  int last = -1;
+  for (const auto& day : matches_by_day(w))
+    for (const Match* one : day) {
+      const Match& m = *one;
+      const World::RegWords* r = reg_of(w, m.reg);
+      if (date_before(m.date, w.date) || !r || r->w230 != 1 || !in_round(m)) continue;
+      if (his(m)) {
+        add(m.date, m, m.home == nation ? m.away : m.home);
+        if (m.reg != kFriendlies) last = m.reg;
+        break;
+      }
+      if (const int of = confederation_group(w, m.reg); m.home == kNoTeam && (of == group || of == 6)) { add(m.date, m, kNoTeam); break; }
+    }
+  if (const World::RegWords* r = last < 0 ? nullptr : reg_of(w, last)) {
+    Match open;
+    open.reg = r->type == 3 ? r->w76 : r->next;
+    for (const auto& d : season_detail::date_list(w, t, open.reg).value_or(std::vector<pes::competition::RoundDate>{})) {
+      if (d.round == kThirdPlace) continue;
+      // The year: of the season's start, one later for its second half (0x141575EA0), and one later again for a day that is over.
+      uint32_t date = season_detail::season_date(w, d.day);
+      if (!date_before(w.date, date)) date = make_date(date_year(date) + 1, date_month(date), date_day(date));
+      open.round = d.round;
+      open.rules.leg = d.flags & 3;
+      add(date, open, kNoTeam);
+    }
+  }
+  std::stable_sort(found.begin(), found.end(), [](const auto& a, const auto& b) { return date_before(a.first, b.first); });
+  std::vector<NationalFixture> out;
+  for (auto& [_, f] : found) out.push_back(std::move(f));
   return out;
 }
 

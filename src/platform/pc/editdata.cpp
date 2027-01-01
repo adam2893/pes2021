@@ -255,6 +255,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     pl.team0 = u32(e, p + 0x12C);
     pl.id30 = u32(e, p + 0x30);
     pl.shirt_wanted = uint16_t(u32(e, p + 0x140) >> 7 & 0x3FF);
+    pl.nation_shirt_wanted = uint16_t(u32(e, p + 0x140) >> 17 & 0x3FF);
     pl.joined = u32(e, p + 0x168);
     pl.home_club = u32(e, p + 0x14C);
     pl.w13c = u32(e, p + 0x13C);
@@ -300,6 +301,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       if (id >= w.players.size()) continue;
       tm.roster.push_back(uint32_t(id));
       if (is_club_team(tm)) w.players[id].shirt = u16(e, t + 0x29A + 2 * k);
+      else if (tm.national) w.players[id].nation_shirt = u16(e, t + 0x29A + 2 * k);
     }
     tm.search = read_team_search_fields(e, t);
     for (size_t k = 0; k < tm.competitions.size(); ++k) {  // +0x2EC: 15 competition slots of 0x14 bytes

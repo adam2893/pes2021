@@ -16,7 +16,7 @@ constexpr CareerEntry kEntries[] = {
     {106, 17039435}, {67, 131213},
 };
 
-struct Group { uint8_t title; std::vector<uint8_t> club, nation; };   // the tab, and its entries for the manager of a club or only of a nation
+struct Group { uint8_t title; std::vector<uint8_t> club, nation; };   // the tab, and its entries, on a day his club plays or none, and on one his national team plays (0x140CD3490)
 const Group kGroups[] = {
     {2, {9, 11, 10, 16, 12, 13, 14}, {9, 11, 10, 12, 13}},
     {3, {18, 6, 19, 20, 21, 23, 25}, {69, 70, 26}},
@@ -49,7 +49,7 @@ std::vector<CareerTab> career_tabs(const CareerDay& day) {
   std::vector<CareerTab> out;
   for (const Group& g : kGroups) {
     CareerTab& t = out.emplace_back(CareerTab{entry_of(g.title), {}});
-    for (const uint8_t id : day.nation_only ? g.nation : g.club) if (shown(id, day)) t.entries.push_back(entry_of(id));
+    for (const uint8_t id : day.nation_plays ? g.nation : g.club) if (shown(id, day)) t.entries.push_back(entry_of(id));
   }
   return out;
 }

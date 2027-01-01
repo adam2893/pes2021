@@ -68,6 +68,7 @@ std::vector<std::string> CareerSession::load(int number, pes::ml::SlotFile which
   std::vector<std::string> notes;
   if (read.world_version < 40) notes = pes::ml::complete_tactics(career.world, career_tactics(vfs, exe), teams_of_coaches(vfs), tables.development.rating);
   if (read.world_version < 45) pes::ml::complete_shirts(career.world);
+  if (read.world_version < 50) pes::ml::complete_nation_shirts(career.world);
   // Players and teams are kept by their numbers, so a career goes with the database it was begun with (docs/ui7-plan.md section 4).
   size_t strangers = 0;
   for (const auto& p : career.world.players) strangers += p.id30 != 0 && !names.knows_player(p.id30);

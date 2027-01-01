@@ -158,6 +158,16 @@ struct ScheduleDayView {
 std::vector<ScheduleDayView> season_schedule(const World& w);   // 365 days from the first of the month in which the career's year begins
 TextLine event_line(int event);  // the words of a calendar event; text 0 when it has none
 
+// The matches of his national team from today on (0x141511410): of its competitions' fixtures at most one a day, and after them the days on which the next
+// stage of the last of these competitions is played, if it has one.
+struct NationalFixture {
+  Day day;
+  int competition = 0;
+  TextLine round;
+  uint32_t opponent = kNoTeam;   // not known yet
+};
+std::vector<NationalFixture> national_schedule(const World& w, const CompetitionTables& t);
+
 // How strong the original calls a team: its lines from 0 to 100 and one to five stars by halves.
 struct StrengthView { int forwards = 0, midfield = 0, defence = 0; float stars = 0; };
 StrengthView strength_view(const World& w, const DevelopmentTables& t, uint32_t team);

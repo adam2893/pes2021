@@ -28,8 +28,8 @@ namespace world_state {
 // the sizes below include them. B7a step 6 (C8): the full objective records and
 // World::objective_latch (process state) form the "objectives" component; World::club_job (+0x1798AB0) and World::scene_active
 // (EditData +0x178947C), saved management fields, form "management"; B7a streaks: World::streaks (manager record +0x2B0/+0x2B4) joins it.
-// UI-4: Player::shirt and shirt_wanted are in no component: no rule but their own reads them (ml/shirt_numbers.h). shirt_numbers_test compares them with the game's.
-static_assert(sizeof(pes::ml::Player) == 108, "Player changed: serialise the new field in put(Player) and update this size");
+// UI-4, UI-9: Player::shirt, shirt_wanted, nation_shirt and nation_shirt_wanted are in no component: no rule but their own reads them (ml/shirt_numbers.h). shirt_numbers_test compares them with the game's.
+static_assert(sizeof(pes::ml::Player) == 112, "Player changed: serialise the new field in put(Player) and update this size");
 // S1E-4: of Team::tactics and Coach::tactics only the positions are written here, as before, so that the reference careers stay comparable; places, settings and
 // set-piece takers belong in a component of their own at the next migration of the references. A save holds them, and career_formations_test compares them.
 static_assert(sizeof(pes::ml::Team) == 1008, "Team changed: serialise the new field in put(Team) and update this size");

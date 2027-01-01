@@ -18,6 +18,6 @@ void open_club_performance(Pages& pages, const CareerSession& session, const Car
 // What the players of any club did in its competitions this season.
 void open_player_records(Pages& pages, const CareerSession& session, const CareerScreens& contents, uint32_t team);
 void open_team_roles(Pages& pages, const CareerSession& session, uint32_t now);   // "Team Role List"
-void open_shirt_numbers(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t now);
+void open_shirt_numbers(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t team, uint32_t now);   // of his club or his national team
 
 }  // namespace pes::platform

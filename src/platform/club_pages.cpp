@@ -36,8 +36,8 @@ constexpr uint32_t kNationalTeam = 1704187, kReleased = 1704619, kRetires = 3997
 
 class ShirtNumbersPage : public Page {
  public:
-  ShirtNumbersPage(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t now)
-      : pages_(pages), s_(session), contents_(contents), head_(club_head(pages, session, contents)), view_(pages.lib(), holders(), now) {}
+  ShirtNumbersPage(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t team, uint32_t now)
+      : pages_(pages), s_(session), contents_(contents), team_(team), head_(screens::team_header(pages.lib(), view::team_id(team), contents.club(team))), view_(pages.lib(), holders(), now) {}
 
   void act(const MenuInput& in, uint32_t now) override {
     if (in.step) { view_.move(*in.step, now); return; }
@@ -48,7 +48,7 @@ class ShirtNumbersPage : public Page {
       return;
     }
     if (in.x) {
-      if (const auto p = players_.find(view_.number()); p != players_.end()) open_number_player(pages_, s_, contents_, p->second, now);
+      if (const auto p = players_.find(view_.number()); p != players_.end()) open_number_player(pages_, s_, contents_, team_, p->second, now);
       return;
     }
     if (!in.confirm || !view_.can_confirm()) return;
@@ -71,8 +71,8 @@ class ShirtNumbersPage : public Page {
     const ml::World& w = s_.career.world;
     std::map<uint16_t, screens::ShirtNumbersView::Holder> out;
     players_.clear();
-    for (const view::PlayerView& p : view::squad_view(w, s_.tables.development, view::manager_view(w).club)) {
-      const uint16_t number = w.players[p.player].shirt;
+    for (const view::PlayerView& p : view::squad_view(w, s_.tables.development, team_)) {
+      const uint16_t number = w.team_of(team_)->national ? w.players[p.player].nation_shirt : w.players[p.player].shirt;
       players_[number] = p.player;
       out[number] = {int(p.position), s_.names.listed_player(w, p.player)};
     }
@@ -82,8 +82,8 @@ class ShirtNumbersPage : public Page {
   void exchange(uint16_t from, uint16_t to, uint32_t now) {
     const auto a = players_.find(from), b = players_.find(to);
     if (a != players_.end() || b != players_.end()) {
-      if (a != players_.end()) ml::change_shirt(s_.career.world, a->second, to);
-      else ml::change_shirt(s_.career.world, b->second, from);
+      if (a != players_.end()) ml::change_shirt(s_.career.world, *s_.career.world.team_of(team_), a->second, to);
+      else ml::change_shirt(s_.career.world, *s_.career.world.team_of(team_), b->second, from);
       s_.unsaved = true;
     }
     view_.pick(0, now);
@@ -93,6 +93,7 @@ class ShirtNumbersPage : public Page {
   Pages& pages_;
   CareerSession& s_;
   const CareerScreens& contents_;
+  uint32_t team_;
   std::map<uint16_t, uint32_t> players_;   // who has a number
   ui::Scene head_;
   screens::ShirtNumbersView view_;
@@ -304,8 +305,8 @@ void open_player_records(Pages& pages, const CareerSession& session, const Caree
   pages.open(std::make_shared<PlayerResultsPage>(pages, session, contents, team));
 }
 
-void open_shirt_numbers(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t now) {
-  if (session.career.world.user_team()) pages.open(std::make_shared<ShirtNumbersPage>(pages, session, contents, now));
+void open_shirt_numbers(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t team, uint32_t now) {
+  if (session.career.world.team_of(team)) pages.open(std::make_shared<ShirtNumbersPage>(pages, session, contents, team, now));
 }
 
 }  // namespace pes::platform

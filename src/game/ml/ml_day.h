@@ -140,6 +140,8 @@ struct Player {
   uint32_t joined = kDateInvalid;     // +0x168: the day he joined his club for good (a loan and its end leave it; execute_moves)
   uint16_t shirt = 0;                 // his number in his club (team +0x29A by the place in the squad); 0 in no club. ml/shirt_numbers.h
   uint16_t shirt_wanted = 0;          // +0x140 bits 7-16: the number he had when the career was made. Belongs to the running program: no save holds it
+  uint16_t nation_shirt = 0;          // the same two for the squad of his national team; 0 when he is not in it
+  uint16_t nation_shirt_wanted = 0;   // +0x140 bits 17-26: his number there in the game's files
   uint32_t id30 = 0;                  // +0x30: the record id, the high dword of every squad ref to this record (a regen keeps it: FINDINGS 2026-11-18)
 };
 

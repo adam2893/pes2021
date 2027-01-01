@@ -713,10 +713,9 @@ void ask_first(Desk desk, uint32_t now) {
 
 }  // namespace
 
-void open_game_plan(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t now) {
-  const uint32_t club = ml::view::manager_view(session.career.world).club;
-  if (!session.career.world.team_of(club)) return;
-  const auto desk = std::make_shared<PlanDesk>(pages, session, contents, club, false);
+void open_game_plan(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t team, uint32_t now) {
+  if (!session.career.world.team_of(team)) return;
+  const auto desk = std::make_shared<PlanDesk>(pages, session, contents, team, false);
   desk->show_opponent(now);
   if (desk->to_come(Profile::ask_simple)) ask_first(desk, now);
   else open_menu(desk, session.career.world.simple_plan, now);

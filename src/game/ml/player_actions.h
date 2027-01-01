@@ -27,7 +27,7 @@ enum class PlayerAction : uint8_t {
 struct PlayerActions { std::vector<PlayerAction> renewal, transfer, management; };   // the groups of the menu, in its order; an empty one is left out
 
 // The lists of players that only show them: the club's squad, who a scout or the search has found, and the manager's "Listed Players".
-enum class PlayerListKind : uint8_t { squad, found, listed };
+enum class PlayerListKind : uint8_t { squad, found, listed, nation };   // nation: the squad of his national team, where he can only compare
 // The menu of a player there, which has no groups (0x140EA0FD0 with the entries that 0x140C73EA0 takes out again).
 std::vector<PlayerAction> list_actions(const World& w, PlayerListKind kind, uint32_t player);
 // "Listed Players", by their numbers (0x141520CB0, kind 5).

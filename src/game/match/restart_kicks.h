@@ -17,6 +17,7 @@ struct PenaltyConstants {
   float least_speed = 0, power_adds = 0, height_adds = 0;  // at full power, at the crossbar
   float power_from = 0, power_to = 0;
   float ability_adds = 0, ability_from = 0, ability_to = 0;  // for a taker with a strong kick, over this part of the power
+  float aim_from_bar = 0, aim_from_post = 0;  // how close to them a user can aim, in radii of the ball
 };
 // Throws std::runtime_error on a truncated section.
 PenaltyConstants decode_penalty_constants(std::span<const uint8_t> section);

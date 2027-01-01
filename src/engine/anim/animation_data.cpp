@@ -28,6 +28,7 @@ std::vector<Clip> load_clips(const vfs::Vfs& files, const std::vector<std::strin
 
 AnimationData load_animation_data(const vfs::Vfs& files, const std::vector<std::string>& names) {
   const auto table = [&](std::string_view name) { return files.read(std::string(kFolder) + "AnimeTable/bin/" + std::string(name) + ".bin"); };
+  const auto rig = files.read(std::string(kFolder) + "FoxAnim/Body/CharacterAssets/body_skel.frig");
   return {load_clips(files, names),
           read_skeleton(files.read(std::string(kFolder) + "FoxAnim/Body/CharacterAssets/body_anim_skel.ask")),
           read_motion_info([&](std::string_view name) { return files.read(std::string(kFolder) + "Mbinfo/bin/" + std::string(name) + ".bin"); }),
@@ -36,7 +37,8 @@ AnimationData load_animation_data(const vfs::Vfs& files, const std::vector<std::
           read_blends(table("Parametricblendtable")),
           KickRows(table("Idletable"), table("Movetable")),
           PersonalClips(files.read(std::string(kFolder) + "playerID/bin/Derivationdatatable.bin")),
-          PersonalTricks(files.read(std::string(kFolder) + "playerID/bin/Definedatatable.bin"))};
+          PersonalTricks(files.read(std::string(kFolder) + "playerID/bin/Definedatatable.bin")),
+          {read_mask(rig, "UBody"), read_mask(rig, "UBodyLArm"), read_mask(rig, "UBodyRArm"), read_mask(rig, "LRArm")}};
 }
 
 }  // namespace pes::anim

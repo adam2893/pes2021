@@ -36,7 +36,8 @@ OWNED = ((8, 'h', 'row'), (10, 'B', 'column'), (11, 'B', 'pace'), (12, 'B', 'pac
          (68, 'f', 'aim'), (72, 'f', 'turn'), (76, 'f', 'play speed'), (81, 'B', 'looks left'), (84, 'f', 'way at the touch'), (88, 'f', 'way after'), (92, 'f', 'step at the touch x'),
          (100, 'f', 'step at the touch z'), (104, 'B', 'stops'), (105, 'B', 'asked after'), (106, 'B', 'touches'), (133, 'B', 'contact'), (134, 'B', 'steady'))
 SOLVED = ((52, 'f', 'kept'), (120, 'f', 'mistake x'), (124, 'f', 'mistake y'), (128, 'f', 'mistake z'), (132, 'B', 'bad touch'))      # by the touch
-KEPT = ((9308, 'b', 'step'), (9309, 'b', 'step before'), (9329, 'B', 'touch'))
+KEPT = ((9308, 'b', 'step'), (9309, 'b', 'step before'), (9329, 'B', 'touch'), (9311, 'b', 'turn class'), (3044, 'f', 'asked way'), (9340, 'f', 'way before'), (15000, 'f', 'meant way'),
+        (9976, 'f', 'touch place x'), (9980, 'f', 'touch place y'), (9984, 'f', 'touch place z'))
 
 
 class Reader(Asked):

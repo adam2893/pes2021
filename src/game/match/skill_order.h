@@ -19,7 +19,7 @@ struct SkillCommand {
 struct SkillAsker {
   Vec3 place;
   float facing = 0;
-  Vec3 goal;                     // that he attacks
+  float goal_way = 0;            // to the goal he attacks, as the match keeps it: from him, for a feinted kick from the ball
   std::optional<Vec3> on_way_to; // where his commands so far lead him
   int32_t controls = -1;         // SkillView::controls
   int32_t frame = 0;             // of the match

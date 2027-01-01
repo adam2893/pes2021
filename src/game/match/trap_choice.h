@@ -9,6 +9,7 @@
 #include <optional>
 #include <span>
 
+#include "match/ball_parts.h"
 #include "match/kick_motion.h"
 #include "match/player_move.h"
 #include "match/trap_tables.h"
@@ -35,13 +36,15 @@ struct TrapConstants {
     int32_t later = 0, latest = 0;     // added at most, and the latest after the touch
     int32_t to = 0, from = 0;          // abilities: with the first one nothing is added, with the second one all of it
   };
+  TrapRelease release;
   float fade = 0, fade_share = 0;      // of the time to the touch: the crossfade into long movements and into the others,
   int32_t fixed_fade = 0;              // if this is set
   Leaving leaving;
   int32_t leaves_jump = 0;             // 60ths of a second after he has jumped during which he may still leave
   GoingOn going_on;
-  // For so many seconds after the last touch nobody takes the ball (trap_order.cpp): a mate's pass, a shot, one above 80 km/h, any other touch.
-  struct Waiting { float after_mate = 0, after_shot = 0, after_fast_shot = 0, after_others = 0; } waiting;
+  // For so many seconds after the last touch nobody takes the ball (take_ball.cpp): a mate's pass, a shot, one above 80 km/h, any other touch.
+  // `owned`: for so long an opponent leaves it to the player who has it.
+  struct Waiting { float owned = 0, after_mate = 0, after_shot = 0, after_fast_shot = 0, after_others = 0; } waiting;
   // The ball has just come off somebody else and is not slow: he stops it, unless he looks where he wants to go (trap_order.cpp).
   struct Rebound {
     float seconds = 0;                 // since that touch
@@ -62,6 +65,8 @@ struct TrapConstants {
     struct Factor { float most = 0, least = 0, share = 1.0f; } asked_long, asked_runs_on;               // the length times this, within these limits
     ByPace chasing;                    // when he goes for the ball at once
   } after_touch;
+  // When an opponent who has the ball at his feet keeps another from taking it with a trap (self_tackle.cpp): it hardly rises or falls, is lower than this, and further away than that.
+  struct Contested { float height = 0, metres = 0, kmh_up = 0; int32_t applies = 0; } contested;
   bool wide_sides = false;             // see TrapRules::ball_range
   bool strict_sides = false;           // the ball has to come from about the direction the movement is made for. Off in the game's own file
   float reach_kmh = 0;                 // meaning not established
@@ -87,7 +92,7 @@ struct TrapView {
   bool left_footed = false;            // 52
   uint64_t skills = 0;                 // a bit for each Skill
   uint32_t number = 0;                 // his number in the game's data: some players have movements of their own
-  float facing_before = 0;             // his front when the present action began (KickMemory::facing_before)
+  float facing_before = 0;             // his front when he took the present movement (DribbleMemory::way_before_step)
   uint8_t gait = 0;                    // of his present movement: 1 and 5 stand for one without speed (probable)
   int32_t touch = 0;                   // number of the touch that is next in his present clip
   bool steered = false;                // by a controller
@@ -96,6 +101,7 @@ struct TrapView {
   float clip_seconds = 0;              // his present clip has played
   int32_t task = 0, task_variant = 0;  // of the action request: a KickTask and others
   std::optional<Vec3> glide_extra;     // DribbleSituation::glide_extra
+  Vec3 push;                           // how far others have pushed him in the last frame
   int32_t flight_kind = 0;             // KickRecord::kind of the kick the ball comes from
   bool ball_diverted = false;          // Ball::collided, hit_goal or kicked: it is on another way than in the frame before
   struct Other {                       // what each player is about; the entry of the player himself is not read
@@ -130,7 +136,7 @@ struct TrapChoice {
   static constexpr int32_t kNoRow = 3045, kNoColumn = 18, kNobody = 255;
   int32_t kind = 14;
   bool from_above = false, from_below = false;     // the ball meets him steeply; see TrapRules::rise_fits
-  bool from_above_only = false;        // of kind 2
+  bool from_above_only = false;        // of a movement found only with wider limits; the original has that search (0x140857CB0, 0x140857930), but nobody asks for it
   bool runs_on = false;                // asked for
   float way_after = 0;
   bool may_juggle = true;

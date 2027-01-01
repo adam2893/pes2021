@@ -1,10 +1,11 @@
 // How a kick goes wrong. The game first works out the perfect launch and spoils it when the foot meets the ball: the situation and the ability
 // give each of direction, height and speed a limit, a spread and a likely side, and there are three ways to hit the ball badly.
 // Ports the size of the error (0x14083CC30, with 0x1408413C0, 0x1408414A0 and 0x140840570), Kick_ApplyError (0x1408397A0) without the choice
-// of the animation for a stumble, the limits that hold after it (0x14083C590) and the step that decides whether both take place (0x140717C50).
+// of the animation for a stumble (KickFrame::stumble), the limits that hold after it (0x14083C590) and the step that decides whether both take place (0x140717C50).
 // fidelity: exact against the original functions run in the emulation oracle (docs/me/slice-a.md).
 #pragma once
 
+#include <functional>
 #include <optional>
 
 #include "match/kick_ability.h"
@@ -69,6 +70,8 @@ struct Stumble {
   uint8_t clip_touches = 0;  // see KickSpinSetting
   float pace = 0;         // see KickErrorSetting
 };
+// Asked when it is known how badly he meets the ball. Empty: never.
+using LosesBalance = std::function<std::optional<Stumble>(Mishit)>;
 struct SpoiledKick {
   Vec3 velocity;           // metres per frame
   Vec3 spin;
@@ -76,8 +79,9 @@ struct SpoiledKick {
   bool no_spin = false;    // the planned flight without spin takes place
   KickDeviation deviation;
   bool with_the_ball = false;  // see ErrorSize
+  std::optional<Stumble> stumble;
 };
-SpoiledKick add_kick_error(Kicker kicker, const PlannedKick& plan, KickErrorSetting setting, const std::optional<Stumble>& stumble, MatchRandom& random);
+SpoiledKick add_kick_error(Kicker kicker, const PlannedKick& plan, KickErrorSetting setting, const LosesBalance& balance, MatchRandom& random);
 
 // What the movement cannot do: more than 45 degrees aside of the body, or a rise and a speed out of its range.
 struct LimitedKick {
@@ -98,6 +102,6 @@ struct FootKick {
   std::optional<int32_t> pass;    // note for a pass: 0 kick type 31, 1 kick type 101, 2 technique 11. Meaning not established
 };
 FootKick kick_with_foot(const Kicker& kicker, const PlannedKick& plan, const KickErrorSetting& setting, const Touch& touch,
-                        const std::optional<Stumble>& stumble, MatchRandom& random);
+                        const LosesBalance& balance, MatchRandom& random);
 
 }  // namespace pes::match

@@ -4,13 +4,16 @@ namespace pes::match {
 namespace {
 // Player_GetField's numbers. The match keeps the same values in a block of bytes: ability n of the career stands at byte n + 6, skill n at bit n - 67. The
 // original fills height, weight, foot and positions in 0x141F50A40 (read); every byte from 0 to 59 and the skills were compared with the fields of the
-// same player for the 22 players of a recorded match, and each equals one field only.
+// same player for the 22 players of a recorded match, and each equals one field only. Byte 51 is 0 for all 22: that it is the stronger hand, the one field left, is probable.
 enum Field {
-  kDefensiveAwareness = 15, kDribbling = 17, kBallControl, kTightPossession, kFinishing, kLowPass, kLoftedPass, kHeading, kBallWinning, kPlaceKicking = 26, kCurl,
-  kWeakFootAccuracy = 32, kSpeed, kPhysicalContact, kBalance, kKickingPower, kAcceleration, kJump, kStrongerFoot = 42, kWeakFootUsage = 44, kHeight = 46,
-  kDribblingStyle = 50, kFreeKickStyle = 55,  // named after what the match does with them
+  kOffensiveAwareness = 14, kDefensiveAwareness, kGkAwareness, kDribbling, kBallControl, kTightPossession, kFinishing, kLowPass, kLoftedPass, kHeading, kBallWinning, kAggression, kPlaceKicking, kCurl,
+  kGkCatching, kGkClearing, kGkReflexes, kGkReach, kWeakFootAccuracy, kSpeed, kPhysicalContact, kBalance, kKickingPower, kAcceleration, kJump, kStrongerFoot = 42, kStrongerHand, kWeakFootUsage, kHeight = 46,
+  kDribblingStyle = 50, kTrunkWithBall, kArmsWithBall, kTrunk, kArms, kFreeKickStyle, kPenaltyStyle,  // named after what the match does with them
+  kPlayingStyle = 59,
   kTrickster = 60, kFirstSkill = 67, kFields = 108
 };
+// Of kPlayingStyle. The match has a bit for each: 76, 83 and 84 of the skills, compared with the same 22 players.
+constexpr int kDestroyer = 9, kOffensiveGoalkeeper = 16, kDefensiveGoalkeeper = 17;
 }  // namespace
 
 PlayerTraits traits_of(const SetupPlayer& player) {
@@ -28,7 +31,11 @@ PlayerTraits traits_of(const SetupPlayer& player) {
                  .lifts = t.kicking.has(Skill::Sombrero)};
   t.jump = of(kJump), t.free_kick_style = of(kFreeKickStyle), t.place_kicking = of(kPlaceKicking);
   t.usual_dribbling = of(kDribbling), t.usual_control = of(kBallControl), t.trickster = of(kTrickster) != 0;
-  t.ball_winning = of(kBallWinning), t.balance = of(kBalance);
+  t.ball_winning = of(kBallWinning), t.aggression = of(kAggression), t.balance = of(kBalance), t.offensive_awareness = of(kOffensiveAwareness), t.defensive_awareness = of(kDefensiveAwareness);
+  t.keeping = {.awareness = of(kGkAwareness), .catching = of(kGkCatching), .clearing = of(kGkClearing), .reflexes = of(kGkReflexes), .reach = of(kGkReach), .stops_penalties = t.kicking.has(Skill::PenaltySaver),
+               .left_handed = of(kStrongerHand) != 0, .goes_out = of(kPlayingStyle) == kOffensiveGoalkeeper, .stays_near = of(kPlayingStyle) == kDefensiveGoalkeeper};
+  t.destroyer = of(kPlayingStyle) == kDestroyer, t.penalty_style = of(kPenaltyStyle);
+  t.running = {.trunk_with_ball = of(kTrunkWithBall), .arms_with_ball = of(kArmsWithBall), .trunk = of(kTrunk), .arms = of(kArms)};
   return t;
 }
 

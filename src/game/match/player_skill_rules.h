@@ -51,6 +51,7 @@ class SkillPlay {
   void turn_on();                     // the second part of a turn of the body
   void one_touch();                   // 0x1407D3E30
   void several_touches();             // 0x1407D29A0
+  bool leads_on_by_table();
   void step_over();                   // 0x1407D4D00
   bool step_again();                  // 0x1407D5810
   bool repeat();                      // 0x1407D5AE0

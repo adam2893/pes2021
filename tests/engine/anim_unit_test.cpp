@@ -3,8 +3,11 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <utility>
 #include <vector>
 
+#include "formats/anim/bends.h"
+#include "formats/anim/limb.h"
 #include "formats/anim/motion_info.h"
 #include "formats/anim/selection.h"
 #include "formats/strcode/strcode.h"
@@ -53,6 +56,13 @@ int main() {
   CHECK(none.turns.of(7).empty() && none.turns.at(7).angle == -878 && none.turns.of(a::kNoClip).size() == 1 && none.ends.of(-1).empty() && none.touches.of(3650).size() == 34);
   const auto too_many = [](std::string_view name) { Buf b(name == "HitData" ? 7 * 108 : 0); return b; };  // seven touches of clip 17
   CHECK(a::read_motion_info(too_many).touches.of(17).size() == 5);
+  const auto one_stand = [](std::string_view name) {  // clip 28: a right foot from frame 3 to 40, at the height it has
+    Buf b(name == "PivotInfo" ? 8 : 0);
+    if (!b.empty()) put(b, 0, 2 | 40 << 13 | 3 << 22 | 1 << 30), put(b, 4, 1);
+    return b;
+  };
+  const a::Stand stand = a::read_motion_info(one_stand).stands.at(28);
+  CHECK(stand.from == 3 && stand.to == 40 && stand.right && stand.as_shown && none.stands.of(28).empty());
   const auto cut = [](std::string_view name) { return Buf(name == "RotData" ? 9 : 0); };
   try { a::read_motion_info(cut); CHECK(false); } catch (const a::Error&) {}
   CHECK(a::match_frames(10, 1, 54) == 18 && a::match_frames(10, 0, 60) == 20 && a::match_frames(3, 1.07f, 54) == 5);
@@ -66,6 +76,86 @@ int main() {
   put(dribbles, 28, 1), put(dribbles, 56, 1);  // numbers 0, 1, 1
   const a::DribbleClips d(dribbles);
   CHECK(d.group(0, 0, false, 0).size() == 1 && d.group(0, 0, false, 1).size() == 1 && d.group(0, 0, true, 1).empty() && d.group(13, 0, false, 0).empty());  // the last record is not counted
+
+  // A rig file with one mask: parts at 12, way to the masks at 28; a mask is a hash, its name and one share per part.
+  Buf rig(32 + 12 + 16 + 15 * 4);
+  put(rig, 12, 15), put(rig, 28, 32), put(rig, 32, 15), put(rig, 36, 1), put(rig, 40, 12);
+  std::memcpy(&rig[48], "UBody", 5);
+  for (size_t part = 0; part < 15; ++part) put(rig, 60 + 4 * part, std::bit_cast<uint32_t>(float(part) / 8));
+  const a::Mask mask = a::read_mask(rig, "UBody");
+  for (size_t part = 0; part < 15; ++part) CHECK(mask.parts[part] == float(part) / 8);
+  const auto no_mask = [](const Buf& b, std::string_view name) {
+    try { a::read_mask(b, name); } catch (const a::Error&) { return true; }
+    return false;
+  };
+  CHECK(no_mask(rig, "UBod") && no_mask(rig, "UBodyLArm") && no_mask(Buf(rig.begin(), rig.end() - 1), "UBody"));
+  put(rig, 12, 14);
+  CHECK(no_mask(rig, "UBody"));
+
+  // Legs of 40 and 42 cm with knees a little bent: the foot comes to its place, a place out of reach only stretches the leg, and a pelvis turns over standing feet.
+  a::Skeleton bones{};
+  bones[0].at = {0, 1, 0}, bones[2].at = {0.1f, -0.05f, 0}, bones[5].at = {-0.1f, -0.05f, 0};
+  for (const auto [bone, on] : {std::pair<size_t, int>{1, 0}, {2, 1}, {3, 2}, {4, 3}, {5, 1}, {6, 5}, {7, 6}}) bones[bone].on = on;
+  for (const size_t shin : {3u, 6u}) bones[shin].at = {0, -0.4f, 0}, bones[shin + 1].at = {0, -0.42f, 0};
+  a::Pose stands{};
+  for (a::Rotation& turn : stands.turns) turn = {0, 0, 0, 1};
+  for (const size_t thigh : {2u, 5u}) stands.turns[thigh] = {std::sin(-0.15f), 0, 0, std::cos(-0.15f)}, stands.turns[thigh + 1] = {std::sin(0.3f), 0, 0, std::cos(0.3f)};
+  const auto apart = [](const a::Point& p, const a::Point& q) { return std::hypot(p.x - q.x, p.y - q.y, p.z - q.z); };
+  const auto ankle = [&](const a::Pose& pose, bool left) { return a::foot_point(pose, bones, left, {}); };
+  const a::Point before = ankle(stands, true), other = ankle(stands, false), hip = a::hip_of(stands, bones, true);
+  for (const a::Point& off : {a::Point{0.05f, 0.1f, 0.1f}, a::Point{-0.08f, 0.05f, -0.1f}}) {
+    const a::Point there{before.x + off.x, before.y + off.y, before.z + off.z};
+    a::Pose led = stands;
+    a::lead_foot(led, bones, true, there, {}, 1.0f);
+    CHECK(apart(ankle(led, true), there) < 0.01f && apart(ankle(led, false), other) == 0);
+    a::Pose none = stands;
+    a::lead_foot(none, bones, true, there, {}, 0.0f);
+    CHECK(apart(ankle(none, true), before) < 1e-6f);
+  }
+  a::Pose reaches = stands;
+  a::lead_foot(reaches, bones, true, {hip.x, hip.y - 1.2f, hip.z + 0.9f}, {}, 1.0f);
+  const a::Point end = ankle(reaches, true);
+  CHECK(apart(end, hip) < 0.8201f && apart(end, hip) > 0.81f && std::fabs((end.z - hip.z) / (hip.y - end.y) - 0.75f) < 0.02f);
+  a::Pose turned = stands;
+  a::turn_pelvis(turned, bones, 0.3f);
+  CHECK(apart(ankle(turned, true), before) < 0.01f && apart(ankle(turned, false), other) < 0.01f && apart(a::hip_of(turned, bones, true), hip) > 0.02f);
+
+  // Arms that hang to the sides, elbows a little bent: a hand comes to its place without the other one, and parts turned by hand go the way their names say.
+  for (const auto [bone, on] : {std::pair<size_t, int>{8, 0}, {9, 8}, {12, 9}, {13, 12}, {14, 13}, {15, 14}, {16, 9}, {17, 16}, {18, 17}, {19, 18}}) bones[bone].on = on;
+  bones[8].at = {0, 0.1f, 0}, bones[9].at = {0, 0.2f, 0};
+  for (const auto [collar, side] : {std::pair<size_t, float>{12, 1.0f}, {16, -1.0f}}) {
+    bones[collar].at = {0.05f * side, 0.2f, 0}, bones[collar + 1].at = {0.12f * side, 0, 0}, bones[collar + 2].at = {0.28f * side, 0, 0}, bones[collar + 3].at = {0.26f * side, 0, 0};
+    stands.turns[collar + 2] = {0, -side * std::sin(0.2f), 0, std::cos(0.2f)};
+  }
+  const auto joint = [&](const a::Pose& pose, size_t bone) { return a::joints_of(pose, bones)[bone].at; };
+  for (const bool left : {true, false}) {
+    const size_t mine = left ? a::kLeftHand : a::kRightHand, his = left ? a::kRightHand : a::kLeftHand;
+    const a::Point from = joint(stands, mine);
+    a::Pose led = stands;
+    a::lead_hand(led, bones, left, {from.x * 0.8f, from.y + 0.15f, from.z + 0.1f}, 1.0f);
+    CHECK(apart(joint(led, mine), {from.x * 0.8f, from.y + 0.15f, from.z + 0.1f}) < 0.01f && apart(joint(led, his), joint(stands, his)) == 0);
+    a::lead_hand(led = stands, bones, left, {0, 0, 0}, 0.0f);
+    CHECK(apart(joint(led, mine), from) < 1e-6f);
+    // Bones that are drawn with a bent elbow go straight all the same when the ball is out of reach.
+    a::Skeleton bent = bones;
+    bent[mine - 1].at.z = -0.03f, bent[mine].at.z = 0.05f;
+    a::lead_hand(led = stands, bent, left, {0, 0, 3}, 1.0f);
+    const auto at = a::joints_of(led, bent);
+    CHECK(std::fabs(apart(at[mine].at, at[mine - 2].at) - apart(at[mine].at, at[mine - 1].at) - apart(at[mine - 1].at, at[mine - 2].at)) < 1e-4f);
+
+    const auto arm = [&](const a::Bends::Arm& bends) {
+      a::Bends all;
+      all.arms[left ? 0 : 1] = bends;
+      const a::Pose pose = a::bent(stands, bones, all);
+      CHECK(apart(joint(pose, his), joint(stands, his)) == 0);
+      return std::pair{joint(pose, mine), apart(joint(pose, mine), joint(pose, mine - 2))};
+    };
+    const float long_way = apart(from, joint(stands, mine - 2));
+    CHECK(arm({.ahead = 20}).first.z > from.z + 0.1f && arm({.up = 10}).first.y > from.y + 0.05f && std::fabs(arm({.ahead = 20}).second - long_way) < 1e-5f);
+    CHECK(arm({.closed = 45}).second < long_way - 0.05f && std::fabs(arm({.closed = -90}).second - 0.54f) < 1e-5f);   // straight, and no farther
+  }
+  const a::Pose leans = a::bent(stands, bones, {.hips_back = 5, .belly_back = 15, .chest_back = 15});
+  CHECK(joint(leans, a::kLeftHand).z < joint(stands, a::kLeftHand).z - 0.1f && apart(ankle(leans, true), before) < 1e-5f);
 
   CHECK(pes::strcode32("run_2_0") == 1914981404u && pes::strcode32("kick_long_4_0_inside_y0_000_punch") == 1649381241u);
   std::printf("anim: %d failures\n", failures);

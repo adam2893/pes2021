@@ -130,9 +130,9 @@ void compare_dribbles(const DribbleClips& mine, const std::vector<uint8_t>& thei
     const auto byte = [&](size_t o) { return theirs[at + o]; };
     const auto word = [&](size_t o) { return get<uint32_t>(theirs, at + o); };
     const auto same = [&](size_t o, float f) { return word(o) == std::bit_cast<uint32_t>(f); };
-    if (!(word(0) == static_cast<uint32_t>(c.number) && word(4) == static_cast<uint32_t>(c.clip) && byte(8) == c.bit_8_2 && byte(9) == c.bits_4_27 && same(12, c.angle) && same(16, c.word_6) &&
-          same(20, c.word_5) && same(24, c.word_3) && same(28, c.word_4) && byte(32) == c.bits_4_29 && byte(33) == c.bit_8_5 && byte(34) == c.second_kind && byte(35) == c.bit_8_4 &&
-          byte(38) == c.bit_8_6 && word(40) == c.bits_4_15 && word(44) == c.bits_8_0 && word(48) == c.bits_4_23 && word(52) == c.bits_4_19))
+    if (!(word(0) == static_cast<uint32_t>(c.number) && word(4) == static_cast<uint32_t>(c.clip) && byte(8) == c.mirrored && byte(9) == c.touch && same(12, c.added_turn) && same(16, c.word_6) &&
+          same(20, c.word_5) && same(24, c.ball_ahead) && same(28, c.ball_kmh) && byte(32) == c.strain && byte(33) == c.bit_8_5 && byte(34) == c.other_foot && byte(35) == c.bit_8_4 &&
+          byte(38) == c.keeps_facing && word(40) == c.pace && word(44) == c.use && word(48) == c.from && word(52) == c.to))
       differ("dribble record", static_cast<long>(i), c.number, c.clip);
   }
   for (int g = 0; g < static_cast<int>(kGroups); ++g) {

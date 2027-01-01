@@ -50,9 +50,9 @@ bool MoveRules::must_turn(bool early) const {
 
 // Small steps that keep the height of his team's last line.
 bool MoveRules::step_along_the_line() {
-  if (one_of(order.kind, {1, 5, 54, 61}) || !s.team_defends || s.player > 21 || m.now.speed_class == 3 || want != 0 || !look_elsewhere || style > 2) return false;
+  if (one_of(order.kind, {1, 5, 54, 61}) || !s.team_has_ball || s.player > 21 || m.now.speed_class == 3 || want != 0 || !look_elsewhere || style > 2) return false;
   const float kmh = last_kmh(), x = s.attack_side * p.position.x, line = s.attack_side * s.last_line;
-  if (kmh >= 16.0f || (std::fabs(turn) >= 22.5f && kmh >= 2.5f) || std::fabs(look_side) >= 22.5f || std::fabs(turn_between(to_target, s.own_goal)) >= 67.5f) return false;
+  if (kmh >= 16.0f || (std::fabs(turn) >= 22.5f && kmh >= 2.5f) || std::fabs(look_side) >= 22.5f || std::fabs(turn_between(to_target, s.attacks())) >= 67.5f) return false;
   if (x <= line - 1.8f || line + 1.0f <= x) return false;
   const int32_t index = direction_index(turn_between(to_look, to_target)), column = kDirectionColumn[static_cast<size_t>(index)];
   if (straight_back(column)) return false;
@@ -372,7 +372,7 @@ void MoveRules::stepping_along_the_line() {
   const ClipPhases c = clip_phases();
   const float size = std::fabs(turn);
   const bool to_pass = s.gets_pass && size < 90.0f && !look_elsewhere && want > 2;
-  if (c.now < std::max(c.out, c.last) && order.kind != 5 && !to_pass && !s.runs_on && s.team_defends) {
+  if (c.now < std::max(c.out, c.last) && order.kind != 5 && !to_pass && !s.by_user && s.team_has_ball) {
     if (c.now < c.second) return;
     if ((size <= 67.5f || target_distance <= 1.0f) && want <= 0 && std::fabs(look_side) <= 90.0f) return;
   }

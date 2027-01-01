@@ -61,7 +61,7 @@ struct Reach {
 };
 Reach receiver_reach(const PitchPlayer& p, const Vec3& kicker, float side, float distance, float rate) {
   const PlayerMotion& m = p.motion;
-  const Vec3 step = moves_with(p, 0.694444418f / rate);
+  const Vec3 step = p.expected_step(rate);
   Vec3 far = p.position;
   go(far, p.facing, 0.3f);
   Vec3 near = far;
@@ -72,7 +72,7 @@ Reach receiver_reach(const PitchPlayer& p, const Vec3& kicker, float side, float
   float turning = 0;
   if (m.in_special_action && (std::fabs(math::turn(math::direction_degrees(step), m.direction)) > 45.0f || std::fabs(math::turn(p.facing, m.direction)) > 90.0f))
     turning = ramp_up(static_cast<float>(m.frames), 0.0f, static_cast<float>(8 * static_cast<uint32_t>(rate) / 100));
-  if (m.first_touch == 0.0f) turning = 0;
+  if (m.may_leave == 0.0f) turning = 0;
 
   bool runs_on = turning >= 1.0f || m.sprints;
   if (!runs_on && std::fabs(math::turn(p.facing, math::direction_degrees(step))) < 30.0f)
@@ -90,14 +90,14 @@ Reach receiver_reach(const PitchPlayer& p, const Vec3& kicker, float side, float
   }
   if (!runs_on) kmh = std::fmin(kmh, 13.5f);
   else if (m.sprints) kmh = std::fmax(kmh, 16.0f);
-  if (turning > 0.0f) kmh = kmh_from(std::sqrt(square(m.step_at_touch.x) + square(m.step_at_touch.z)), rate);
+  if (turning > 0.0f) kmh = kmh_from(std::sqrt(square(m.step_when_leaving.x) + square(m.step_when_leaving.z)), rate);
   float slowest = kmh > 22.0f ? (runs_on ? 16.0f : 11.0f) : kmh > 13.5f ? (runs_on ? 11.0f : 5.0f) : kmh > 8.0f && runs_on ? 5.0f : 0.0f;
   if (angle(math::direction_degrees(way), side * 90.0f) > 90.0f) slowest = std::fmin(slowest, 5.0f);
 
   // The frames before he reacts to the ball.
   auto before = static_cast<int32_t>(static_cast<uint32_t>(rate) / 3);
   if (turning > 0.0f) {
-    before = std::max(0, static_cast<int32_t>(rate * m.first_touch + 0.5f) - static_cast<int32_t>(m.frames));
+    before = std::max(0, static_cast<int32_t>(rate * m.may_leave + 0.5f) - static_cast<int32_t>(m.frames));
     const float half = static_cast<float>(before) * 0.5f;
     near = plus(near, half, step), far = plus(far, half, step);
     go(near, m.direction, 0.4f), go(far, m.direction, 0.7f);

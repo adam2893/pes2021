@@ -525,7 +525,7 @@ void MoveRules::sharp_turn() {
   ClipPhases c = clip_phases();
   c.to = std::min(c.to, c.out);
   // Two of the clips are played to their end, unless he runs on anyway or the ball has gone for a while.
-  const bool held = (p.clip == 3017 || p.clip == 3093) && !s.runs_on && !(order.kind == 5 && static_cast<uint32_t>(s.match.frame - s.match.touch_frame) > static_cast<uint32_t>(frames(12.0f)));
+  const bool held = (p.clip == 3017 || p.clip == 3093) && !s.by_user && !(order.kind == 5 && static_cast<uint32_t>(s.match.frame - s.match.touch_frame) > static_cast<uint32_t>(frames(12.0f)));
   if (c.now >= c.from && c.now <= (c.to + c.from) / 2) spin_to_goal(c, 22.5f);
 
   const float bent = std::fabs(turn_between(m.goal, to_target)), look = std::fabs(turn_between(m.goal, to_look)), look_from_facing = std::fabs(turn_between(facing, to_look));

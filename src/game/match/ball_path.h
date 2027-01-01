@@ -40,7 +40,7 @@ struct KickDeviation {
 // What a kick record says beyond the ball: the match passes it on to everybody who reads the path.
 struct KickNote {
   Vec3 aim;                             // the record's target; 0 when several players kicked
-  Vec3 second;                          // meaning not established
+  Vec3 second;                          // where the receiver is to get it; (0, -1, 0) in an order that names no place (probable)
   KickDeviation deviation;
 };
 
@@ -63,8 +63,8 @@ struct BallPath {
   std::array<BallPoint, kPoints> points{};
   Vec3 velocity;                // of the ball in this frame, metres per second
 
-  // Point i, or the last one for a larger i.
-  const BallPoint& point(int i) const { return points[static_cast<size_t>(i < kPoints ? i : kPoints - 1)]; }
+  // Point i, or the last one where there is none, before the first as well as after the last.
+  const BallPoint& point(int i) const { return points[static_cast<size_t>(i >= 0 && i < kPoints ? i : kPoints - 1)]; }
   // The way of the step that leads to point i, in metres; for i = 0 the one the ball has just made.
   Vec3 step(int i, float steps_per_second) const {
     if (i != 0) return point(i).position - point(i - 1).position;

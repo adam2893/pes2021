@@ -25,6 +25,7 @@ from unicorn.x86_const import UC_X86_REG_XMM0, UC_X86_REG_XMM1, UC_X86_REG_XMM2,
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'oracle'))
 from match_frames import MatchFrames  # noqa: E402
+from outdated_board import OutdatedBoard, kept_values  # noqa: E402
 from port_check import write_calls  # noqa: E402
 
 REGISTRY, PLAYERS, FRAME_RATE = 0x1436F3DC8, 0x1436F3FC0, 0x14351AE54
@@ -76,6 +77,7 @@ class Case:
         self.kinds: dict[tuple[int, int], bool] = {}
         self.moves = [self.moving(p) for p in range(22)]
         self.made: dict[str, int] = {}              # what replaced readers return
+        self.board = OutdatedBoard(m)
         for name, address in (('energy', 0x140A58550), ('short', 0x140A581C0), ('elapsed', 0x1406E6960), ('takes', 0x140A638C0), ('covers', 0x140A62960),
                               ('wet', 0x140A3F560), ('staged', 0x1423E7FD0), ('gets_pass', 0x140A54130), ('number', 0x140A62D90)):
             m.replace(address, lambda e, name=name: e.reg('rax', self.made[name]))
@@ -135,7 +137,13 @@ class Case:
         data, slow = self.player_data(p), 0.6944444 / self.rate
         v = struct.unpack('<3f', self.vector(self.call(0x140A6C6D0, data, self.scratch + 4096, floats=(None, None, slow))[0]))
         length = struct.unpack('<f', struct.pack('<f', math.sqrt(math.fsum(x * x for x in v))))[0]
-        return self.vector(data + 1372) + self.vector(data + 1396) + struct.pack('<fff', self.f(data + 1364), self.call(0x140458740, data, floats=(None, slow))[1], length * self.rate * 3600 / 1000)
+        return self.vector(data + 1372) + self.vector(data + 1396) + struct.pack('<fff', self.f(data + 1364), self.call(0x140458740, data, floats=(None, slow))[1], length * self.rate * 3600 / 1000) + self.vector(data + 1456)[:4]
+
+    def measured(self, i: int, action: int) -> None:
+        """The match has its distances from a little beside where everybody and the ball are now. He himself is where his movement has him."""
+        at = self.player_data(i) + 1372
+        before = self.vector(at)
+        self.m.write(at, self.vector(action + 8)), self.board.fill(), self.m.write(at, before)
 
     def neighbours(self) -> bytes:
         out = b''
@@ -177,9 +185,7 @@ class Case:
         side = struct.unpack('<b', m.read(team_data + 596, 1))[0]
         kmh = self.call(0x1406EA110, a + RUN, 1)[1]
         to_line = self.call(0x140439F90, w24, side & 0xffffffff, i)[1] if i < 22 else 0.0
-        ends = self.f(w24 + 141524), self.f(w24 + 141528)
-        own = side == 1
-        out += struct.pack('<4f2i3f', kmh, float(self.made['team_frames']), side, self.f(w24 + (64 if team else 84)), self.b(team_data + 597) != 0, self.made['gets_pass'], to_line, ends[own], ends[not own])
+        out += struct.pack('<4f2if', kmh, float(self.made['team_frames']), side, self.f(w24 + (64 if team else 84)), self.b(team_data + 597) != 0, self.made['gets_pass'], to_line)
         out += struct.pack('<iii', self.b(a + 10266), ability(40), ability(41))
         out += self.vector(self.call(0x140A76240, data)[0]) if data else bytes(12)
         out += self.vector(a + 764)
@@ -197,7 +203,7 @@ class Case:
         wanted = self.i(team_data + 120) == i or self.i(team_data + 632 + 64 * slot) == 50 or self.b(team_data + 47300 + slot) != 0
         keeper = self.call(0x140A62690, self.world, team)[0] & 0xffffffff
         out += struct.pack('<3i', keeper == i, any(flags) or (i < 22 and self.made['number'] == 115894), wanted)
-        return out + struct.pack('<2f', self.call(0x1406FAB90, a)[1], self.call(0x1406FAE00, a)[1])
+        return out + struct.pack('<2f', self.call(0x1406FAB90, a)[1], self.call(0x1406FAE00, a)[1]) + struct.pack('<180fi', *kept_values(m, w24), 1)
 
 
 class Makers:
@@ -223,7 +229,8 @@ class Makers:
 
     def surroundings(self, i: int) -> None:
         c, r = self.c, self.r
-        c.made = {'energy': self.some(100, 60, 19, 3), 'short': self.some(100, 60, 19, 8, 0), 'elapsed': r.randrange(0, 90), 'may_run': r.random() < 0.3, 'takes': r.random() < 0.2,
+        keeps = c.call(0x140A62690, c.world, 1 if 10 < i < 22 else 0)[0] & 0xffffffff == i      # 0x140A638C0 asks the same of one player
+        c.made = {'energy': self.some(100, 60, 19, 3), 'short': self.some(100, 60, 19, 8, 0), 'elapsed': r.randrange(0, 90), 'may_run': r.random() < 0.3, 'takes': (r.random(), keeps)[1],
                   'covers': self.some(i, 255) if i < 22 else 255, 'team_frames': self.some(0, 100, 500), 'wet': r.random() < 0.3, 'staged': r.random() < 0.05, 'gets_pass': r.random() < 0.3, 'number': self.some(115894, *[7] * 15)}
         size = random.Random(str(c.made)).choice(SIZES)   # 155 to 203 cm; from its own numbers, so that the other values of a seed stay as they were
         self.put(self.a + 15128, 'f', size)
@@ -273,6 +280,7 @@ class Makers:
             place = [at[0] + r.uniform(-1.2, 1.2), 0.0, at[2] + r.uniform(-1.2, 1.2)]
             w24 = c.m.pointer(c.m.pointer(a + INFO + 0x3008) + 24)
             self.put(w24 + 142924 + 200 * i + (0 if i > 10 else 88), 'if', other, (at[0] - place[0]) ** 2 + (at[2] - place[2]) ** 2)
+            self.put(w24 + 142924 + 200 * i + 178 + other, 'B', 0)      # his rank: other rules find the distance by it
             self.put(w24 + 141524 + 5800 + 88 * i + 4 * other, 'f', math.degrees(math.atan2(at[0] - place[0], at[2] - place[2])) % 360.0)
         facing = r.uniform(0, 360)
         direction = self.some(0, 0, 0, 5) if state in (3, 9, 10) else r.randrange(10)

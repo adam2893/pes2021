@@ -36,7 +36,7 @@ SkillOrder skill_order(const SkillCommand& command, const SkillAsker& who) {
     case 11: order.aim = wrapped_sum(facing, other ? -90.0f : 90.0f); break;
     case 12:
       order.undirected = command.strength == 0.0f;
-      order.aim = order.undirected ? direction(who.place, who.goal) : way;
+      order.aim = order.undirected ? who.goal_way : way;
       break;
     case 20: case 22: case 23: order.aim = within(135.0f, facing, way); break;
     case 28: order.aim = within(5.0f, wrapped_sum(facing, -45.0f), way); break;

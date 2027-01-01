@@ -43,6 +43,15 @@ struct Limbs {
   Quaternion part3, part6, part7, part8;
 };
 
+// Where the middle of a player's pelvis is and how it is turned.
+struct Hips {
+  Vec3 at;
+  Quaternion turned;
+  float size = 1;      // of his body
+};
+// Whether the ball touches his trunk or thighs right beside one of two points at his hips (0x1406E4290).
+std::array<bool, 2> at_hips(std::span<const Contact> contacts, int32_t player, const Hips& hips);
+
 struct ContactSetting {
   const BallPath& path;  // as it is after this frame's kicks
   const BallWorld& world;
@@ -50,8 +59,8 @@ struct ContactSetting {
   std::span<const Contact> contacts;
   const std::array<Limbs, kPlayers>& limbs;
   bool match_runs = true;  // false while the match changes from one part of play to the next: no contacts then (PlayStep in ball_frame.h)
-  int holder = kNoPlayer;  // the first player who holds the ball, and his action
-  uint8_t holder_action = 0;
+  int holder = kNoPlayer;  // the first player who holds the ball, and the part of him that has it (PlayerAtBall::limb)
+  uint8_t holder_limb = 0;
 };
 
 // How hard the ball shakes the goal or a corner flag. For the presentation only.

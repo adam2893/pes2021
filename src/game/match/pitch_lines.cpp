@@ -1,0 +1,40 @@
+#include "match/pitch_lines.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace pes::match {
+
+std::optional<Vec3> crossing(const Vec3& a, const Vec3& a_end, const Vec3& b, const Vec3& b_end) {
+  const Vec3 u = a_end - a, v = b_end - b, w = b - a;
+  const float across = u.x * v.z - u.z * v.x;
+  if (std::fabs(across) < 1.1920929e-07f) return std::nullopt;
+  const float s = (w.x * v.z - w.z * v.x) / across, t = (w.x * u.z - w.z * u.x) / across;
+  if (s < 0.0f || s > 1.0f || t < 0.0f || t > 1.0f) return std::nullopt;
+  return Vec3{a.x + s * u.x, 0.0f, a.z + s * u.z};
+}
+
+std::optional<Vec3> foot_on(const Vec3& a, const Vec3& b, const Vec3& place) {
+  const Vec3 line = b - a;
+  const float squared = line.z * line.z + line.x * line.x;
+  if (0.00000011920929f > squared) return {};
+  const float share = ((line.x * place.x + place.y * 0.0f + line.z * place.z) - (line.x * a.x + 0.0f + line.z * a.z)) / squared;
+  if (0.0f > share || share > 1.0f) return {};
+  return Vec3{line.x * share + a.x, std::max(line.y * share + a.y, 0.0f), line.z * share + a.z};
+}
+
+bool in_lane(const Vec3& place, const Vec3& from, float way, float half_width, float length, float back) {
+  const Vec3 at = math::turned(place - from, -way);
+  return at.x > -half_width && at.x < half_width && at.z > -back && at.z < length;
+}
+
+int32_t behind_goal_line(int32_t before, const Vec3& at, const PitchMeasures& pitch) {
+  constexpr float kMargin = 1.0f;
+  const float x = std::fabs(at.x), z = std::fabs(at.z), half = pitch.goal.half_width, back = pitch.net_back_at_ground;
+  if (pitch.goal.line > x) return 0;
+  if (before == 0) return half <= z ? 2 : 1;
+  if (before == 1) return x > back + kMargin || z > half + kMargin ? 2 : 1;
+  return back - kMargin > x && half - kMargin > z ? 1 : 2;
+}
+
+}  // namespace pes::match

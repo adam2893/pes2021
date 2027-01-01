@@ -40,7 +40,8 @@ struct BallReport {
   uint8_t body_detail = 0;
   Obstacle hit = Obstacle::None;
   bool touched_body = false, resting = false, moved = false, collided = false, hit_goal = false, kicked = false, special_action = false;
-  std::array<uint8_t, 3> unused{};
+  std::array<bool, 2> at_hips{};      // at_hips() for body_player
+  uint8_t unused = 0;
   KickRecord kick;                    // the last one that counted
 };
 static_assert(sizeof(BallReport) == 2 * 12 + 8 + 3 * 12 + 4 * 4 + 12 + sizeof(KickRecord));

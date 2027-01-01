@@ -91,6 +91,20 @@ The keyboard reaches the player in Free Training, so a scripted player needs nei
 - **Limits:** the recording has the commands the game made of the keys, not the keys; what a player looks at is not in it. Frames that were read while the game changed them end a stretch.
 - **Made so far:** `b12s` (12 stretches) and `b12t` (4), together 13,629 frames, about four minutes, in `private-reference/me/lab/`.
 
+## A scripted controller with both sticks (31 December 2026)
+
+The keyboard has no right stick and only eight directions. The debugger can write a whole controller record (buttons, two sticks, 20 bytes) into the game just after it has read the pad (0x140A64B86), so every button and both sticks can be played without a driver or a device.
+It changes nothing but this record of the running lab copy.
+
+- **Records:** `src/tools/me/lab_pads.py gestures|duel|mix <file> <seed> [<frames>]`, then `base64` into a `.txt` for `push_probe.sh`. Scripts: `rs_run.ps1` (task `me_lab_pads`), `rs_main.txt`, `rs_pad.txt`, all in `src/tools/vm/lab/`. Record at the same time with
+  `me_record.ps1 -Follow 0,1,...,21`; start the recorder about ten seconds before the debugger.
+- **On the pitch with opponents:** in the training menu of Free Training "COM players" 11 and the level "Top Player", then kick off with X before the records begin: while they run, keys and pad are not heard. A long table needs a short pass now and then, because a restart waits for the button.
+- **One debugger run for each start of the game.** The debugger has to end with its breakpoint cleared and the game running (`bc 0; g`). Ending it from inside a breakpoint (`qd`) or killing it leaves every thread stopped and the debug port taken; `rs_resume.ps1` lets the threads run again,
+  but a second debugger cannot attach. Afterwards stop the recorder with `me_record.stop`, then close the lab game.
+- **Cuts and comparison:** `live_cuts.py <prefix> <folder>`, `live_stretches.py <library> 12 <folder>/*[0-9].gz`, `live_kicks.py <library> 8 <folder>/*[0-9].gz`.
+- **Made so far**, in `private-reference/me/lab/`: `rs1` (72 gestures of the right stick), `du1` and `du4` (duels), `mx1` (everything mixed). `du1` was recorded before the recorder kept every player's orders, so `live_stretches.py` cannot use it.
+- **Limits:** the rate is that of the game under the debugger, about real time; frames read while the game changed them end a cut. The records are those of one user with one set of settings.
+
 ## Back to the clean state
 
 1. Stop the lab game (only the process from `C:\games\PES2021_lab`).

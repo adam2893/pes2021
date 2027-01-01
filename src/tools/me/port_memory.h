@@ -78,9 +78,18 @@ class Packed {
 
 // The movement ports (move_port.cpp).
 void run_move(std::span<const PortBlock> blocks);
+namespace pes::anim { struct AnimationData; }
+const pes::anim::AnimationData& animation();  // of the installed game (PES_DATA)
+void run_keeper_move(std::span<const PortBlock> b);
+void run_reach_time(std::span<const PortBlock> b);
 void run_move_frame(std::span<const PortBlock> blocks);
+void run_arm(std::span<const PortBlock> blocks);
+void run_planting(std::span<const PortBlock> blocks);
 void run_follow(std::span<const PortBlock> blocks);
+void run_contact_follow(std::span<const PortBlock> blocks);
+void run_look_ahead(std::span<const PortBlock> blocks);
 void run_dribble(std::span<const PortBlock> blocks);
+void run_table(std::span<const PortBlock> blocks);
 void run_kick_situation(std::span<const PortBlock> blocks);
 void run_kick_fit(std::span<const PortBlock> blocks);
 void run_kick_choice(std::span<const PortBlock> blocks);

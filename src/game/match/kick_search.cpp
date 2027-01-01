@@ -10,7 +10,6 @@
 
 namespace pes::match {
 namespace {
-float against(float degrees) { return math::wrapped_degrees(degrees * -1.0f); }
 }  // namespace
 
 // Shared rules.

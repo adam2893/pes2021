@@ -171,8 +171,7 @@ class Traps:
             x, y, z = struct.unpack_from('<3f', data, at)
             struct.pack_into('<3f', data, at, x + off[0], y, z + off[1])
         c.m.write(c.path + 136, bytes(data))
-        table = c.m.pointer(c.m.pointer(b.action + INFO + 0x3008) + 24) + 149460 + 4 * b.i
-        b.make.put(table, 'f', c.f(c.call(0x140474C40, c.path + 136, c.scratch + 4096, b.action + 8)[0]))
+        c.measured(b.i, b.action)
 
     def some(self, *values): return self.b.make.r.choice(values)
 
@@ -228,12 +227,9 @@ class Traps:
                 put(act + 1, 'B', self.some(7, 7, 8, 9, 10)), put(act + 26, '2H', r.randrange(12), r.randrange(24))
                 if r.random() < 0.4 and n // 11 == b.i // 11: put(c.player_data(n) + 1372, '3f', place[0] + r.uniform(-1, 1), 0.0, place[2] + r.uniform(-1, 1))
                 c.moves[n] = c.moving(n)
-        # The match's own tables: the direction from the ball to everybody, the list of his team, nearest first, and everybody's rank in it.
+        c.measured(b.i, b.action)
+        # The match's own tables: the list of his team, nearest first, and everybody's rank in it.
         squads = c.m.pointer(c.m.pointer(b.action + INFO + 0x3008) + 24)
-        ball = struct.unpack('<3f', c.m.read(c.m.call(BALL_NOW, c.path).rax, 12))
-        for n in range(22):
-            c.m.write(self.scratch, struct.pack('<3f', *(x - y for x, y in zip(struct.unpack('<3f', c.m.read(c.player_data(n) + 1372, 12)), ball))))
-            c.m.call(DIRECTION, self.scratch, squads + 149460 + 4 * n)
         lists, side = squads + 142924 + 200 * b.i, b.i // 11
         places = {n: struct.unpack('<3f', c.m.read(c.player_data(n) + 1372, 12)) for n in range(11 * side, 11 * side + 11)}
         squares = {n: get(struct.pack('<f', (at[2] - place[2]) ** 2 + (at[0] - place[0]) ** 2), 0, 'f') for n, at in places.items()} | {b.i: 0.0}

@@ -42,7 +42,9 @@ enum KickAction : int32_t {
   kPenalty = 54,
   kGoalKick = 63,
   kGoalKickPass = 64,
-  kPunt = 65,  // of the goalkeeper
+  kPunt = 65,          // of the goalkeeper, as the next two
+  kKeeperThrow = 66,
+  kDropsBall = 68,     // out of his hands, to go on with his feet
 };
 constexpr bool is_open_play_kick(int32_t action) { return action >= kAirPass && action <= kShot; }
 
@@ -87,15 +89,19 @@ enum class Skill : uint8_t {
   OutsideCurler = 15,
   Rabona = 16,
   LowLoftedPass = 17,
+  LowPunt = 18,
   LongThrow = 19,
+  LongKeeperThrow = 20,
   AcrobaticClear = 24,     // technique 5 and 6 with clip request 8
   FightingSpirit = 27,     // headers of technique 1 below the knee
   NoLookPass = 28,
   PenaltySpecialist = 29,
+  PenaltySaver = 30,
   ChipShotControl = 31,    // clip request 11
   StepOnSkillControl = 32,
   DippingShot = 33,
   RisingShot = 34,
+  HighPunt = 35,
   DoubleTouch = 37,
   CrossOverTurn = 38,
   LongRangeShooting = 39,

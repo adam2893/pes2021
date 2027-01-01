@@ -23,8 +23,8 @@ Read in the machine code and seen in traces of offline frames (**confirmed** unl
 **The border.** Everything behind the action request (steps 7 to 10) is the same for a steered player and for a computer player. So the action request is the seam: slice B replaces what lies behind it for all outfield players, and slice D later only has to
 produce requests. The swap test uses the same seam.
 
-**Messages of movement** (**confirmed**: read; dribbling and passing also run offline, see below): without the ball 0x34, with button 11 0x35, with button 9 0x37; with the ball 0x46, with button 11 0x47, with button 9 0x4A, and 0x44 when only the second
-stick is moved. That button 11 is the sprint and button 9 the slow pace is **probable**: offline the same player reaches 17 km/h with the ball after 60 frames of 0x47 and 13 km/h after 60 frames of 0x46 (that run held a skill command for another player in frames 39 to 42, which the game drops). All movement messages pack the direction in bits 0 to 8 and the strength in bits 9 to 15 of the word at byte 4. Skill moves are message 0x5C: direction (bytes 4, 5), strength (8), number of the skill 0 to 43 (9), side (bit 0 of byte 10), and the number of the player it is meant for (bits 1 to 7 of byte 10): 0x140927600 drops a skill command for anybody but the steered player, and kicks have the same check (**confirmed**: read and run). Which stick movement gives which skill
+**Messages of movement** (**confirmed**: read; dribbling and passing also run offline, see below): without the ball 0x34, with button 11 0x35, with button 9 0x37; with the ball 0x46, with button 11 0x47, and 0x4A when only the second
+stick is moved (corrected 1 January; bit 25 of its second word tells that the stick has just been pushed). With button 9 and the ball the message stays 0x46 and only bit 24 of its second word is set (corrected 29 December): two runs of the original over 120 frames with and without that bit, stick held, with two sharp turns, are equal in place, speed, facing, action and movement. Who reads the bit is not known. That button 11 is the sprint and button 9 the slow pace is **probable**: offline the same player reaches 17 km/h with the ball after 60 frames of 0x47 and 13 km/h after 60 frames of 0x46 (that run held a skill command for another player in frames 39 to 42, which the game drops). All movement messages pack the direction in bits 0 to 8 and the strength in bits 9 to 15 of the word at byte 4. Skill moves are message 0x5C: direction (bytes 4, 5), strength (8), number of the skill 0 to 43 (9), side (bit 0 of byte 10), and the number of the player it is meant for (bits 1 to 7 of byte 10): 0x140927600 drops a skill command for anybody but the steered player, and kicks have the same check (**confirmed**: read and run). Which stick movement gives which skill
 is looked up in a list of entries of 292 bytes (**confirmed**); that the list comes from a data file is **probable**.
 
 ## Size
@@ -55,7 +55,7 @@ Each function is counted once, in the first part that needs it.
   **What B6 takes** (as planned; what came of it is under Progress): the request of a steered player, the picture of the situation, the test whether a clip fits, the choice of clip, row and column for balls on the ground, run-up, pull to the ball, steps, contact and end. **What it reports as missing:**
   kicks at balls in the air (0x1408272A0, 0x14082D2D0), an opponent in the way (0x14082C5D0, slice C), the rescue on the goal line (0x140831EA0), and the requests the computer and set pieces make (slice D).
   **State (2026-12-26):** what a player sees before he kicks (`kick_situation.h`, 0x140833CD0) is ported: 200 made-up situations on a recorded match image gave 200 equal results, random numbers included. The way
-  round the opponents (0x1406D9A90) and the frame in which somebody else will touch the ball are taken from the original in this check and are not worked out by the port. Next: the choice of the clip (0x1408364D0, 0x140829E80).
+  round the opponents (0x1406D9A90) and the frame in which somebody else will touch the ball are taken from the original in this check (the way round is ported since 31 December, slice C). Next: the choice of the clip (0x1408364D0, 0x140829E80).
 - Reading of the running part is far ahead of the rest: highest speed, change of speed, steering, 12 of 24 movement states, turns, slips and the way from clip to position are read, the numbers among them compared with the original (`animation.md`).
 
 **Which functions matter for the match** (offline test: one function of the original returns at once, all recorded areas of 22 players and the ball are compared over 12 frames, two images):
@@ -267,7 +267,7 @@ The rules of action 4 (0x1425E2440: begin 0x1407BB320, choose 0x1407B37D0, end 0
 
 ### B6 kick by command
 
-One player dribbles, turns, shoots and scores by buttons, on portable code only: `pes_host --control docs/me/shoot-example.txt` (state `367cf7e87f7e0092`). The way is buttons, message, waiting order, aim, movement, touch, ball.
+One player dribbles, turns, shoots and scores by buttons, on portable code only: `pes_host --control docs/me/shoot-example.txt`. The way is buttons, message, waiting order, aim, movement, touch, ball.
 
 **From the buttons to the order** (`kick_buttons.cpp`, `kick_order.cpp`)
 
@@ -275,8 +275,8 @@ One player dribbles, turns, shoots and scores by buttons, on portable code only:
   button that has the word. A fresh press of through pass takes over from a long pass or a shot that is still asked for (0x1408B20D0).
 - The gauge fills in 0.30 s for passes, 0.25 s for a shot and 0.12 s for a cross (`pes15Test.o`, read from the game's files). A clearance always carries full power, however short the press (0x1408B1490). Long pass becomes a cross near
   the opponents' goal line (0x1408BA240). In the own half the shot button clears the ball.
-- **An order waits** (0x140933450, 0x1409307C0): if he cannot follow a command to kick yet, it is kept, its aim is taken anew in each frame, and the kick begins by itself when he can (19 frames later in one scene). Until then he goes on the way of his present step (rule in B9). It ends when another player
-  owns the ball. Through pass and cross are given again in every frame until the touch, so their aim follows the runner, and each time one random number is drawn.
+- **An order waits** (0x140933450, 0x1409307C0): if he cannot follow a command to kick yet, it is kept, its aim is taken anew in each frame, and the kick begins by itself when he can (19 frames later in one scene). Until then he goes on the way of his present step (rule in B9). When it
+  ends: slice-c.md, "Shots at a ball that comes". Through pass and cross are given again in every frame until the touch, so their aim follows the runner, and each time one random number is drawn.
 - Lengths without a receiver, with p the power: short pass 8 + 22 x ramp(p from 0.2 to 0.9) m, long pass 15 + 30 p m, cross 15 + 32 x ramp(0.2 to 1) m, through pass 5 + 20 p m from his own place and pulled inside the pitch.
 - **Exact:** 4,703 made-up frames of the original's own units, four seeds, 0 different (`command_check.py kicks`); 2,957 orders, 0 different within 0.1 mm (`command_check.py aims`). Passes and clearances are equal to the bit; the
   aim of a shot differs in the last digit in about one of seven orders (at most 0.015 mm).
@@ -319,7 +319,7 @@ One image, one player; about a quarter of the situations end with a movement, an
 - **Personal movements** (0x1406B3560, 0x1406B3780): some players, and all players by their chosen free kick style, have other clips for a lofted kick. The table is `common/anime/playerID/bin/Derivationdatatable.bin`:
   six lists of 8, 35, 23, 15, 16 and 9 records of 8 bytes. Kicks in open play ask the fourth by the player's number and then the second by the style. A changed file takes effect; the lengths of the lists are fixed as in the original.
 - **Replaced in both during the comparison, so not verified:** an opponent in the way (0x14082C5D0, 0x140824CE0: nobody; slice C), the second try for headers 11 and 13 (0x14082D2D0), the side on which he goes round an
-  opponent (0x1406D9A90, given), the player with his own tap-in (0x140A641D0, given).
+  opponent (0x1406D9A90, given; ported since 31 December, slice C), the player with his own tap-in (0x140A641D0, given).
 - **Kept as the original has it:** with the weaker foot a ground pass compares the ball's place without turning it to his side; the ability test for low passes in 0x140823010 has no effect; type 137 is tried at every shot speed under
   high pressure (0x140830380).
 - **A flag of the match at +4927**, beside a player's number at +4928, turns off flicks and the rescue. Its meaning is not established (`KickView::singled_out`).
@@ -331,7 +331,7 @@ One image, one player; about a quarter of the situations end with a movement, an
 
 - **Opponents** (slice C): one who breaks the kick off (0x140718950) or stands in its way (0x14082C5D0, 0x140824CE0), and the strength of the nearest challenger within 2 m at the touch (0x1406EA340).
 - **Receivers** (slice D): with help on, the original looks for a team mate. The port gives the lengths above.
-- **Trap after a kick** (B7): a steered player who is still near the ball after his kick is asked for action 72. A kick at a ball that has yet to arrive waits for B7 as well.
+- **Trap after a kick** (B7): a steered player who is still near the ball after his kick is asked for action 72. A kick at a ball that has yet to arrive is ported since 2026-12-29 (slice-c.md).
 - **Super cancel** (0x1408B66B0) lies in the protected area and is not on the approved list. It is reached by a plain press of sprint, so the comparison of the buttons leaves sprint out.
 - Manual shot and manual through pass as user settings; the pause of 0.1 and 0.2 s before kick buttons open after a change; the body's height in jumps; movements with two touches.
 - **Behavioural:** the speed of the foot at the touch is 20 m/s instead of the joint's own (0x1406E6D10). It only counts for a moving ball while the foot is slower than 20 km/h against the body.
@@ -375,9 +375,9 @@ touch is drawn anew, as after every touch (0x1406E47A0).
 
 **In running frames** (`trap_live.py`: two moments in which a pass arrives, 24 made-up ways of holding the sticks): 687 calls compared, 686 equal; the other one was a reading fault of the checker.
 
-- **Behavioural:** whether the ball is reached is judged from the place where the clip has it, within the original's reach for that part of the body; the original asks the posed body.
+- **Behavioural in slice B, exact since slice C (1 January):** whether the ball is reached. It was judged from the place where the clip has it; now the posed body is asked, as in the original (slice-c.md, "When a touch happens").
 - **Not ported:** kinds of traps other than the usual one (`missing`), being pushed while he waits for the ball, and leaving the trap with a long touch at a sprint (`missing`).
-- **Input until the other players decide for themselves:** the original asks how soon each opponent could be at the ball (`TrapView::Other::frames_to_ball`, 0x14092ED30). It comes from the match's own estimate (slices C and D); until then nobody is near.
+- **Input until the other players decide for themselves:** the original asks how soon each opponent could be at the ball (`TrapView::Other::frames_to_ball`, 0x14092ED30). The estimate is ported (slice-c.md, "Where players meet the ball").
 
 ### B8 skill moves
 
@@ -397,8 +397,8 @@ A user's gestures become a skill move in five steps: gesture, command, waiting o
 - The command goes out as message 0x5C with way, strength, number and side, before the kick buttons are asked. A kick button pressed in the same frame loses its word.
 - An order he cannot follow at once waits, like one to kick. A user's order has no limit of time: it ends when a new order to kick comes, when another player has the ball, when the last touch of the ball was his own trap, and in some falls (0x1409323D0). The
   limit of 10 match frames (54 during a trap) that the first reading gave is for orders of the computer.
-- **While an order waits he goes on the way of his present step**, whatever the stick says, and changes no step before the touch (0x1409F72C0; request number 7; how fast: B9). The stick counts again when a high ball is at his feet, when the ball
-  rolls towards him, when he slows down facing elsewhere, and in a skill move. This holds for orders to kick (B6), too; no recording had shown it, because every kick in them began at once.
+- **While an order waits he goes on the way of his present step**, whatever the stick says, and changes no step before the touch (0x1409F72C0; request number 7; how fast: B9). He stays where he is instead when a high ball is at his feet, when the ball
+  rolls towards him, when he slows down facing elsewhere, and in a skill move (corrected 2026-12-29: the stick does not count then either; seen running for kicks, read for skill moves). This holds for orders to kick (B6), too; no recording had shown it, because every kick in them began at once.
 - An order that waits is not changed by another one, with three exceptions: a through pass takes over from a long pass, a cross and a shot, a kick feint from any kick, and a kick from any skill move.
 - Number 14 is no movement of its own but a manner of dribbling: steps on the ball at sprinting pace, the way the stick points, until his next touch or until the stick is let go. Numbers 15 and 16 become the same when no opponent is there to be passed.
 - **Feinting a kick:** short pass, pressed anew while another kick has the word, sends message 0x5B (`ThinkUnitKickFeint`). The order is skill move 12, with the power of the kick as its strength; the kick's order ends. A fresh press of any kick button may take
@@ -435,7 +435,7 @@ compared. What the second record of the touch log stands for (0x1806FC, asked by
 
 **Not ported, and what it means**
 
-- Two of the actions a skill order can lead to: a slide with the ball (5, `SlideDribble`) and movements from the data-driven table (93, `AnimeDataDriven`). The port says so (`missing`) and he goes on dribbling.
+- One of the actions a skill order can lead to: a slide with the ball (5, `SlideDribble`), out of the parries (commands 36 to 40). The port says so (`missing`) and he goes on dribbling. The movements from the data-driven table (93, `AnimeDataDriven`) came with slice C.
 - Switches of `command.o` for the steps on the ball (off in the game's own file).
 - Opponents: tricks that go past one never find one here (slice C).
 
@@ -539,6 +539,6 @@ executable. The rest was found by a search or is noticed by a recording, with th
 ### Early question: 0x1406F19F0
 
 It is **foot planting**: it follows both feet (joints 3 and 6), pins the one that stands to a point on the ground (height 0.12 x body size) and draws the legs there by inverse
-kinematics; a second part (0x1406FD740) does the same for the standing foot of a kick. **Confirmed** by reading. Switched off for 60 frames in three match images: no player chose another action and the ball stayed equal. Differences: one outfield player
+kinematics; a second part (0x1406FD740) does the same for the standing foot beside the ball, of dribbles, traps, kicks and skill moves (ported in slice C, `foot_lead.h`). **Confirmed** by reading. Switched off for 60 frames in three match images: no player chose another action and the ball stayed equal. Differences: one outfield player
 up to 1.7 cm and the goalkeeper up to 0.9 cm in two images; in the third the goalkeeper up to 95 cm and one more player below 1 cm. All others stayed equal to the last bit (`src/tools/me/drift.py`). The part for the
 standing foot of a kick alone (0x1406FD740) changed nothing in 60 frames. Longer scenes (B-11b, above) show more: outfield players up to 5 cm off beside a dribble or skill move, and 1.37 m in one case after the ball had met a foot 3 cm elsewhere. It stays out of slice B as a known limit (ME-B6); goalkeepers and the contacts of the limbs will need it.

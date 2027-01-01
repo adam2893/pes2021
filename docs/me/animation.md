@@ -56,16 +56,16 @@ found by comparing records with the named values in `anim_infos.json`: **confirm
 | Animation | 36 | 4,345 | 0 | 13-22 last frame, 29-30 emotional value, 31 has derivations, 42-51 blend-out frame; root at blend-out z +8, x +12; root at frame 1 x +20, z +24; cancel speed +28; end move angle +32 |
 | HitData | 108 | 2,925 | 17 | 13-20 **hit frame**, 21-26 IK end, 27-31 bone + 1, 32-36 IK start; IK target z +12, x +16, y +20; joint z +24, x +28, y +32; **ball z +36, y +40, x +44**; **root x +48, z +56**; root step x +60, z +64; body angle +68; offset z +84, x +88, y +92; root at IK end x +100, z +104; IK margins +8, +52, +72, +76, +80, +96 |
 | SubHitData | 32 | 44 | 97 | 11-14 hit frame + 1; ball y +4, z +12, x +20; root x +8, z +16; root step z +24, x +28 |
-| HoldData | 16 | 242 | 99 | 13-20 end + 4, 21-26 start, bone above (place not settled); offset z +4, y +8, x +12 |
+| HoldData | 16 | 242 | 99 | 13-20 end + 4, 21-26 start, 27-30 body part + 8 (0x1406B0840); offset z +4, y +8, x +12: from the wrist to the ball. In the port `Hold` |
 | JumpData | 4 | 772 | 17 | 13-20 end + 2, 21-28 start |
 | CancelData | 12 | 4,819 | 0 | 13-22 frame; root z +4, x +8 |
 | RotData | 8 | 4,345 | 0 | 13-23 angle + 878, 32-41 end + 1, 42-51 start + 517 |
 | DemoConnectData | 4 | 919 | 85 | 13-21 frame, 22-25 state. In the port `Follow`: another movement may be joined on here in the middle of a stride |
-| PersonalizedData | 4 | 71 | 588 (12 bits) | 13 body parts |
+| PersonalizedData | 4 | 71 | 588 (12 bits) | 13 another case (nothing read asks for it), 14 trunk, 15 left arm, 16 right arm. In the port `OwnForm` |
 | FootType | 4 | 14,455 | 16 | 13-21 frame, 22-23 type |
 | DangerData | 4 | 119 | 79 | 13-18 end + 8, 19-22 start |
-| PivotInfo | 8 | 1,895 | 26 | 13-21 end, 22-29 start, 30 left or right, 31 end state, 32 start state |
-| PivothitInfo | 16 | 1,516 | 523 (12 bits) | 12-17 end + 1, start above (place not settled), 24-28 start state, 29 left or right, 30 end state; position y +4, x +8, z +12. In the port `Pivot`; only the start is used |
+| PivotInfo | 8 | 1,895 | 26 | 13-21 end, 22-29 start, 30 right, 32 the ankle keeps the height it has in the clip; 31 unread. In the port `Stand`: the foot is on the ground |
+| PivothitInfo | 16 | 1,516 | 523 (12 bits) | 12-18 end + 1, 19-23 start, 24-28 frame in which the place is meant, 29 right, 30 on the toes; place y +4, x +8, z +12. In the port `Pivot` |
 | BallData | 20 | 4,345 | 0 | ball angle limits: level min +4, height max +8, level max +12, height min +16 |
 | JointPosInfo | 16 | 748 | 190 (11 bits) | 11-17 frame, 18-21 joint + 3; position y +4, x +8, z +12 |
 | CameraPickupInfo | 4 | 245 | 238 | 13-21 end, 24-28 start (offsets not settled) |
@@ -190,13 +190,21 @@ were written down. Then the step was computed again from the clip files only and
 1. **Step of one clip** = root position at its present time minus the root position at its time one frame before, in the clip's own axes. The sideways part is negated when
    mirrored. Clip frame = 30 x time, counted from 0; between two keys the root moves in a straight line. At the end of a loop the rest and the beginning are added.
 2. **Direction:** the step is turned by the player's facing before the frame minus the clip's own turn (yaw of its root rotation) at that time.
-3. **Size:** the step is multiplied by the player's body factor at player +1684, kept between 0.9167 and 1.0833 (copies at action object +2560 and +13564). It is near height / 180
-   but not equal: three players of 178 cm have 0.9885, 0.9961 and 0.9986. How it is made is not read (**guess:** leg length).
+3. **Size:** the step is multiplied by the player's body factor at player +1684, kept between 0.9166 and 1.0833 (copies at action object +2560 and +13564). It is near height / 180
+   but not equal: three players of 178 cm have 0.9885, 0.9961 and 0.9986. Rules about distances and heights take height / 180 itself (action object +15128), see `slice-c.md`, "Two sizes of a player". How it is made is not read (**guess:** leg length).
 4. **Running mixes two paces.** A run is a set of six clips (probably from slow to fast); two neighbours have a weight above 0, for example 22 % `run_3_3` and 78 % `run_4_4`. The
    steps are added with these weights. The clips run at different rates so that their strides stay together: both share one phase (time / length), which
    advances per frame by (1/54) / (weighted mean of the two lengths), with the weights of the same frame (**confirmed**: 3,117 recorded steps, median error 4e-7).
 5. **A change of clip is a straight crossfade.** Share of the new clip in frame k = k / (length x 54), k = 1 in the first frame. Lengths seen: 4, 5, 6 and 9 thirtieths of
    a second (20, 38, 34 and 2 times). In its first frame the new clip itself adds no step.
+   The bodies are mixed **bone by bone**, each bone turning on the shorter arc by that share, and the length counts in seconds, not in whole frames (0.2333 s = 12.6 frames). **Confirmed** (29 December) on
+   the change from clip 675 to 672 in slide scene d: both ankles within 2 mm of the original in all 12 frames. Mixing the places of the joints instead, as the port did before, was up to 12 cm off.
+   **Speeds in a crossfade.** A new clip brings its own play speed and the old one keeps its own. A rule that sets the play speed (0x1406F4E60, or a slow change to it) sets it for all clips that play at that moment, also for the one that fades
+   (0x141AF6E40). **Confirmed** on the starts in ten recorded saves.
+   **The clock of a clip** counts in ticks of 1/4800 second and is rounded to whole ones; rules that ask whether a frame of the clip has just been passed compare with the difference of the last two rounded times, not with play speed / rate. **Confirmed**: 175 of
+   175 recorded times equal bit by bit.
+   **Turns.** A rule turns the player in one of three ways: evenly, in place of the clip's turn (0x141EB34B0 with 5th argument 0); evenly, on top of it (argument 1: getting up, the tackle after the touch); or at once, before the clip's turn of the same
+   frame is added (0x141EB56D0 with argument 0).
 6. **A change inside a change:** only the two newest clips go on playing. An older clip stays as its last own step, which turns with the player, and all fades go on.
 7. **Upper-body clips** (`layer_...`) run beside the others and never move the player.
 
@@ -327,15 +335,35 @@ gives the clip; clips and pace give the position. Pace, steering and position ar
 
 The clips alone do not give the direction of a player's trunk. Two layers of the engine turn it further, after the clips are mixed (**confirmed** by reading, and by recomputing every frame of the runs below):
 
-- **Lean** (layer `HumanSlantIk`, +184 of the layers' object): the belly is tilted sideways by the lean of a runner (0x1406CBC10), in front of its own rotation.
+- **Lean** (layer `HumanSlantIk`, +184 of the layers' object): the belly is tilted sideways by the lean of a runner (0x1406CBC10), in front of its own rotation. A second angle does the same with the pelvis, and with it everything above and the legs; the outer leg follows only 81 percent of it, the hips go down by up to 13 cm (at 45 degrees), and the ankle of that leg stays 10 cm above the ground (0x141B29550; the numbers are the same in all 22 live layers, 31 December).
 - **Look** (layer `HumanLookAtIk` for the waist, +192; 0x141B2AE20): the angle from the belly to the thing he looks at is limited to 112.5 degrees on either side of the hips. Each frame closes a part of what is left: (left / 90 degrees) squared, between
-  0.5 and 1, times a tenth, and never more than 3 degrees. Three tenths of the angle reached turn the belly. The layer fades in and out within 0.1 s.
+  0.5 and 1, times a tenth, and never more than 3 degrees. Three tenths of the angle reached turn the belly, a quarter each the chest and the pelvis, and minus four tenths both collars, so that the arms stay behind (read from the live layers, 28 December). The layer fades in and out within 0.1 s.
+  Two more layers of the same class turn only the neck (+200) and only the head (+208). The port has the shares of belly, chest, collars and pelvis; the pelvis turns while both ankles stay (`anim::turn_pelvis`).
+- **Second clip over the upper body** (arms that reach for an opponent, gestures): which parts it moves is a mask of the rig file `body_skel.frig` (15 parts; number of parts at +12, way to the masks at +28). `UBody` has 0.3 for the belly and 1 from the chest to the hands;
+  `UBodyLArm` and `UBodyRArm` are its versions for one arm. It is laid on before lean and look.
+- **Running form** (layer `AnimModifyPlugin`): whole degrees in front of the clip's own rotations, by the player's form of running and by his speed; see `slice-c.md`, "Running form". The bend itself is ported (`anim::bent`, 0x141B17960) for hips, belly, chest and
+  both arms, because saves use it; each angle turns its part about an axis at rest, after the clip's rotation: hips, belly and chest about x, upper arm and elbow about the vertical, the lift of the arm about the axis across its bone. An elbow never opens
+  beyond the straight arm, and the legs do not follow leaning hips. The choice of the angles for running: `next_form` (`running_form.h`).
 - The action object keeps the direction of the trunk (+40) one frame late.
 - **When he looks:** while moving (0x1406F0C20) and while dribbling (0x1407C1AD0) under conditions on pace, step and clip; not in a trap (0x14079C130), a kick (0x140726C80), a feint (0x1407E06D0) or a dodge (0x14073DD10).
 - **What he looks at** is a decision: 22 kinds, 0x1409F4D40 and 0x140A01BE0. What his steps keep in view is another one (0x140515610). Both belong to slice D; until then the port gives the ball for both.
 
 This was the "slow twist" of up to 18 degrees that slice B first listed without a cause. It matters for the match: rules for turns with the ball and for skill moves read the direction of the trunk. Recomputed over chained frames of three moments, the
 direction of the trunk is off by 0.035 degrees in the middle case, by less than 0.6 in nine of ten frames, by less than 2.2 in 99 of 100 and at most by 3.7 (crossfades of three clips).
+
+### Layers and fades (2026-12-31)
+
+How a clip that moves only a part of the body (the arms that carry a ball) lies over the others, and how one clip passes into the next. Confirmed: read, and measured bone by bone in the running original during a punt, a throw and a drop.
+
+- **Order.** The layer is laid over each clip that still goes on, before these are mixed: `mix(mix(left stack, layered(older), its share), layered(newest), its share)`. Poses that were left behind stay as they were.
+- **Left stack.** Up to ten poses of clips that no longer run, each frozen at the frame in which it was left (0x141B11EE0, 0x141B119C0). A layer that starts during a crossfade freezes the older clip and lets that clip fade in over it again, with the fade of the newest one.
+- **Share of a layer.** 0.01 in its first frame, then the time over the fade; at its end from at most 0.99 down over that fade (0x141B11280).
+- **Fades are kept for each of 15 parts of the rig,** not for the body as a whole (0x1423B56A0, 0x1423A0740, 0x141B11DF0): 0 to 2 root and hips, 3 to 6 legs and feet, 7 belly, 8 chest, 9 neck, 10 head, 11 left arm, 12 left hand, 13 right arm, 14 right hand. When a new clip starts,
+  the parts that a running layer covers wholly go on with their older fade, and the older clip stays alive until every part has done.
+- **Masks** (`body_skel.frig`, by the number in 0x1406F0AA0): 0 `LRArm`, 1 `LArm`, 2 `RArm`, 4 `UBody`, 5 `UBodyLArm`, 6 `UBodyRArm`; 3 is not known.
+- **Steps on the pitch** are taken from bone 0 of the mixed pose (0x141AFD400), and the facing is read back from it (0x141EB6080).
+- `shortcut:` the port keeps one fade for all covered parts together. The original keeps fifteen; two kinds of arm clips within one fade would show the difference.
+- Not ported: the modifiers after the mixing for neck and head (0x141B16140).
 
 ## What this changes in the plan
 

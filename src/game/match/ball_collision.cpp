@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
+#include <ranges>
 
 #include "match/ball_path.h"
 #include "match/pitch_math.h"
@@ -12,7 +13,6 @@ namespace {
 
 constexpr float kSteps = 256;           // times are counted in parts of the movement
 constexpr int kHalvings = 8, kWalk = 8;
-constexpr float kCore = 0.9f;           // the search takes a smaller ball: glancing touches do not count
 constexpr float kNothing = 0.000001f, kTiny = 0.00000011920929f;
 constexpr float kReach = kBallRadius + 0.01f;  // faces are put in order for a slightly larger ball
 constexpr size_t kMostFaces = 32;       // of one body: the nearest ones
@@ -128,19 +128,17 @@ class Simplex {
   float weight_[16][4]{};
 };
 
-// Does the smaller ball meet the face anywhere on its way from `a` to `b`? `axis` keeps the last direction between the two for
-// the next search.
-bool meets(const Vec3& a, const Vec3& b, const Face& face, Vec3& axis) {
+// Does the ball, or for a face a smaller one, meet the target anywhere on its way from `low` to `high`? `axis` keeps the last direction between
+// the two for the next search.
+template <typename Target>
+bool meets(const Movement& way, float low, float high, const Target& target, Vec3& axis) {
+  const Vec3 a = way.at(low), b = way.at(high);
   Simplex simplex;
   Vec3 v = axis;
   for (float before = 4000000.0f;;) {
-    const float size = dot_zxy(v, v), stretch = size < kNothing ? 0 : kBallRadius * kCore / std::sqrt(size);
-    const Vec3 ball = plus(dot_zxy(b - a, v) < 0 ? b : a, -stretch, v);
-    const Vec3* corner = &face.corners[0];
-    float most = dot_zxy(*corner, v);
-    for (const Vec3& c : face.corners)
-      if (const float far = dot_zxy(c, v); far > most) most = far, corner = &c;
-    const Vec3 apart = ball - *corner;
+    const float size = dot_zxy(v, v), stretch = size < kNothing ? 0 : 1 / std::sqrt(size);
+    const Vec3 ball = plus(dot_zxy(b - a, v) < 0 ? b : a, -stretch * (kBallRadius * Target::kCore), v);
+    const Vec3 apart = ball - target.farthest(low, high, v, stretch);
     if (dot_zxy(apart, v) > 0) {
       axis = v;
       return false;
@@ -189,13 +187,55 @@ Closest closest_point(const Face& face, const Vec3& to) {
   return inside(face, foot) ? Closest{std::fabs(height), foot} : best;
 }
 
-// When the ball touches the face, in steps. Halving finds the time roughly, a walk in small steps makes it exact.
-std::optional<float> time_of_contact(const Movement& ball, const Face& face) {
-  Vec3 axis = ball.from - face.corners[0];
-  if (!meets(ball.at(0), ball.at(kSteps), face, axis)) return {};
+struct StillFace {
+  static constexpr float kCore = 0.9f;  // the search takes a smaller ball: glancing touches do not count
+  const Face& face;
+
+  Vec3 first_axis(const Vec3& ball) const { return ball - face.corners[0]; }
+  Vec3 farthest(float, float, const Vec3& v, float) const {
+    const Vec3* corner = &face.corners[0];
+    float most = dot_zxy(*corner, v);
+    for (const Vec3& c : face.corners)
+      if (const float far = dot_zxy(c, v); far > most) most = far, corner = &c;
+    return *corner;
+  }
+  float distance(float, const Vec3& ball) const { return closest_point(face, ball).distance; }
+};
+
+struct MovingRod {
+  static constexpr float kCore = 1.0f;
+  const BodyPart& part;
+
+  BodyPart::Place at(float time) const {
+    const float share = time / kSteps;
+    const auto &[from, first] = part.before;
+    const auto &[to, last] = part.now;
+    const float same = first.x * last.x + first.y * last.y + first.z * last.z + first.w * last.w < 0 ? -share : share, rest = 1 - share;
+    return {plus(from, share, to - from), normalised({rest * first.x + same * last.x, rest * first.y + same * last.y, rest * first.z + same * last.z, rest * first.w + same * last.w})};
+  }
+  static Vec3 first_axis(const Vec3&) { return {}; }
+  // Turned as it is at the begin of the time (kept as it is).
+  Vec3 farthest(float low, float high, const Vec3& v, float stretch) const {
+    const BodyPart::Place a = at(low);
+    const Vec3 b = at(high).middle, along = math::rotate(a.turned, {0, part.half, 0});
+    const Vec3 end = plus(dot_zxy(b - a.middle, v) > 0 ? b : a.middle, dot_zxy(along, v) >= 0 ? 1.0f : -1.0f, along);
+    return plus(end, stretch * part.radius, v);
+  }
+  Vec3 closest(const BodyPart::Place& place, const Vec3& ball) const {
+    const Vec3 along = math::rotate(place.turned, {0, 1, 0});
+    return plus(place.middle, std::clamp(dot(ball - place.middle, along), -part.half, part.half), along);
+  }
+  float distance(float time, const Vec3& ball) const { return math::length(ball - closest(at(time), ball)) - part.radius; }
+};
+
+// When the ball touches the target, in steps. Halving finds the time roughly, a walk in small steps makes it exact.
+template <typename Target>
+std::optional<float> time_of_contact(const Movement& ball, const Target& target) {
+  Vec3 axis = target.first_axis(ball.from);
+  if (!meets(ball, 0, kSteps, target, axis)) return {};
   float low = 0, middle = kSteps / 2, half = kSteps / 2;
   for (int i = 0;; ++i) {
-    const bool hit = meets(ball.at(low), ball.at(middle), face, axis);
+    const bool hit = meets(ball, low, middle, target, axis);
     if (i == kHalvings - 1) {
       if (!hit) low = std::min(kSteps, low + half);
       break;
@@ -204,7 +244,7 @@ std::optional<float> time_of_contact(const Movement& ball, const Face& face) {
     if (!hit) low = middle;
     middle = std::min(kSteps, low + half);
   }
-  const auto touches = [&](float time) { return closest_point(face, ball.at(time)).distance < kBallRadius; };
+  const auto touches = [&](float time) { return target.distance(time, ball.at(time)) < kBallRadius; };
   const float step = half + half;
   float time = std::max(0.0f, low - step * 6);
   if (!touches(time)) {
@@ -289,6 +329,26 @@ Solid make_solid(ContactKind kind, std::span<const geom::Mesh> meshes) {
   return out;
 }
 
+std::vector<Contact> find_body_contacts(const Vec3& from, const Vec3& to, std::span<const BodyPart> parts, float rate) {
+  constexpr float kPhysicsRate = 60.0f;  // the physics library is told that a frame lasts 1/60 s, so bodies seem faster than they are (kept as it is)
+  const Movement ball{from, to - from};
+  std::vector<Contact> contacts;
+  for (const BodyPart& part : parts | std::views::reverse) {
+    if (part.state == 2 || part.state == 3 || part.state == 7 || part.state == 8) continue;
+    const MovingRod rod{part};
+    const float time = time_of_contact(ball, rod).value_or(0);
+    const Vec3 place = ball.at(time);
+    const BodyPart::Place there = rod.at(time);
+    const Vec3 inside = rod.closest(there, place);
+    const float distance = math::length(place - inside), depth = part.radius + kBallRadius - distance;
+    if (depth <= 0) continue;
+    const Vec3 normal = distance > 0 ? 1 / distance * (place - inside) : Vec3{0, 1, 0};
+    contacts.push_back({.kind = part.kind, .part = part.part, .state = part.state, .player = part.player, .gap = depth, .place = plus(inside, part.radius - depth / 2, normal), .normal = normal,
+                        .object_place = part.now.middle, .velocity = kPhysicsRate / rate * (part.now.middle - part.before.middle)});
+  }
+  return contacts;
+}
+
 std::vector<Contact> find_contacts(const Vec3& from, const Vec3& to, std::span<const Solid> solids) {
   const Movement ball{from, to - from};
   struct Candidate {
@@ -307,7 +367,7 @@ std::vector<Contact> find_contacts(const Vec3& from, const Vec3& to, std::span<c
       const auto group = std::span(candidates).subspan(first, std::min(kGroup, candidates.size() - first));
       std::optional<float> earliest;
       for (const Candidate& candidate : group)
-        if (const auto time = time_of_contact(ball, *candidate.face); time && (!earliest || *time < *earliest)) earliest = time;
+        if (const auto time = time_of_contact(ball, StillFace{*candidate.face}); time && (!earliest || *time < *earliest)) earliest = time;
       const Vec3 place = ball.at(earliest.value_or(0));  // a ball that touches at the start and moves away still counts
       // The first face in order that touches then, not always the one that was touched first.
       const auto hit = std::ranges::find_if(group, [&](const Candidate& c) { return closest_point(*c.face, place).distance < kBallRadius; });

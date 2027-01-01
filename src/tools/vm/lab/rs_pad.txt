@@ -1,0 +1,4 @@
+.if ((@$t1 % 0n500) == 0) { .printf "PAD %u frame %u\n", @$t1, dwo(poi(poi(0x1436F3DC8)+0n624)+0n4504) }
+.if (@$t1 < @$t2) { ed @r14 dwo(@$t3+@$t1*0n20) dwo(@$t3+@$t1*0n20+4) dwo(@$t3+@$t1*0n20+8) dwo(@$t3+@$t1*0n20+0n12) dwo(@$t3+@$t1*0n20+0n16) }
+r $t1 = @$t1 + 1
+.if (@$t1 > @$t2) { .echo PADS END; bc 0; g } .else { gc }

@@ -18,15 +18,30 @@ add_library(pes_game STATIC
   src/game/match/ball_control.cpp
   src/game/match/ball_frame.cpp
   src/game/match/ball_launch.cpp
+  src/game/match/ball_meeting.cpp
+  src/game/match/ball_pick_up.cpp
+  src/game/match/ball_plans.cpp
   src/game/match/ball_motion.cpp
   src/game/match/ball_path.cpp
   src/game/match/ball_reach.cpp
+  src/game/match/ball_parts.cpp
+  src/game/match/body_parts.cpp
+  src/game/match/body_push.cpp
+  src/game/match/clearance_way.cpp
   src/game/match/clip_times.cpp
+  src/game/match/contact_judge.cpp
+  src/game/match/contact_record.cpp
+  src/game/match/contact_reach.cpp
+  src/game/match/flick_order.cpp
   src/game/match/foot_contact.cpp
   src/game/match/goal_net.cpp
+  src/game/match/hands_law.cpp
   src/game/match/ground_pass.cpp
   src/game/match/kick_ability.cpp
+  src/game/match/kept_distances.cpp
+  src/game/match/kick_break.cpp
   src/game/match/kick_buttons.cpp
+  src/game/match/keeper_kicks.cpp
   src/game/match/kick_choice.cpp
   src/game/match/kick_clips.cpp
   src/game/match/kick_error.cpp
@@ -37,6 +52,7 @@ add_library(pes_game STATIC
   src/game/match/kick_search_pass.cpp
   src/game/match/kick_search_shot.cpp
   src/game/match/kick_search_volley.cpp
+  src/game/match/kick_bend.cpp
   src/game/match/kick_situation.cpp
   src/game/match/kick_solver.cpp
   src/game/match/kick_speed.cpp
@@ -51,15 +67,35 @@ add_library(pes_game STATIC
   src/game/match/player_body.cpp
   src/game/match/player_look.cpp
   src/game/match/player_command.cpp
+  src/game/match/player_contacts.cpp
   src/game/match/player_dribble.cpp
   src/game/match/player_dribble_clips.cpp
+  src/game/match/player_dribble_opponent.cpp
   src/game/match/player_dribble_run.cpp
   src/game/match/player_dribble_step.cpp
   src/game/match/player_dribble_touch.cpp
+  src/game/match/player_dribble_turns.cpp
   src/game/match/player_frame.cpp
   src/game/match/player_frame_kick.cpp
+  src/game/match/player_frame_penalty.cpp
+  src/game/match/penalty_kick.cpp
+  src/game/match/player_frame_pick_up.cpp
+  src/game/match/player_frame_ready.cpp
   src/game/match/player_frame_skill.cpp
+  src/game/match/player_frame_stagger.cpp
+  src/game/match/player_frame_tackle.cpp
+  src/game/match/player_frame_slide.cpp
+  src/game/match/player_frame_dodge.cpp
+  src/game/match/player_frame_surprise.cpp
+  src/game/match/player_frame_keeper.cpp
+  src/game/match/player_frame_block.cpp
+  src/game/match/player_frame_duel.cpp
   src/game/match/player_frame_trap.cpp
+  src/game/match/player_frame_table_dribble.cpp
+  src/game/match/player_table_dribble.cpp
+  src/game/match/table_dribble_rows.cpp
+  src/game/match/table_dribble_search.cpp
+  src/game/match/table_dribble_touch.cpp
   src/game/match/player_kick.cpp
   src/game/match/player_move.cpp
   src/game/match/player_move_change.cpp
@@ -68,11 +104,73 @@ add_library(pes_game STATIC
   src/game/match/player_move_stand.cpp
   src/game/match/player_move_walk.cpp
   src/game/match/player_pace.cpp
+  src/game/match/reach_time.cpp
   src/game/match/player_skill.cpp
   src/game/match/player_skill_touch.cpp
+  src/game/match/player_step_on.cpp
   src/game/match/player_trap.cpp
+  src/game/match/possession.cpp
+  src/game/match/gait.cpp
+  src/game/match/next_play.cpp
+  src/game/match/press.cpp
+  src/game/match/pitch_lines.cpp
+  src/game/match/block_choice.cpp
   src/game/match/restart_aim.cpp
   src/game/match/restart_kicks.cpp
+  src/game/match/ball_in_hands.cpp
+  src/game/match/player_frame_release.cpp
+  src/game/match/player_frame_save.cpp
+  src/game/match/player_frame_save_end.cpp
+  src/game/match/player_frame_save_up.cpp
+  src/game/match/save_clips.cpp
+  src/game/match/save_flags.cpp
+  src/game/match/save_hands.cpp
+  src/game/match/save_kick.cpp
+  src/game/match/save_kick_table.cpp
+  src/game/match/keeper_after_catch.cpp
+  src/game/match/keeper_claim.cpp
+  src/game/match/keeper_mind.cpp
+  src/game/match/keeper_play.cpp
+  src/game/match/match_board.cpp
+  src/game/match/reaction_time.cpp
+  src/game/match/ease_off.cpp
+  src/game/match/keeper_penalty.cpp
+  src/game/match/keeper_place.cpp
+  src/game/match/keeper_press.cpp
+  src/game/match/high_ball.cpp
+  src/game/match/keeper_out.cpp
+  src/game/match/keeper_ready.cpp
+  src/game/match/keeper_run.cpp
+  src/game/match/keeper_sends.cpp
+  src/game/match/keeper_work.cpp
+  src/game/match/take_ball.cpp
+  src/game/match/way_plan.cpp
+  src/game/match/keeper_move.cpp
+  src/game/match/keeper_move_next.cpp
+  src/game/match/keeper_move_start.cpp
+  src/game/match/keeper_move_link.cpp
+  src/game/match/keeper_move_change.cpp
+  src/game/match/keeper_move_tables.cpp
+  src/game/match/keeper_move_feet.cpp
+  src/game/match/save_recoil.cpp
+  src/game/match/save_request.cpp
+  src/game/match/save_change.cpp
+  src/game/match/save_rise.cpp
+  src/game/match/body_lift.cpp
+  src/game/match/save_rules.cpp
+  src/game/match/save_search.cpp
+  src/game/match/save_start.cpp
+  src/game/match/save_step.cpp
+  src/game/match/save_table.cpp
+  src/game/match/save_touch.cpp
+  src/game/match/save_trial.cpp
+  src/game/match/save_decision.cpp
+  src/game/match/save_block.cpp
+  src/game/match/save_clear.cpp
+  src/game/match/save_late_block.cpp
+  src/game/match/save_ways.cpp
+  src/game/match/save_dive.cpp
+  src/game/match/save_judge.cpp
   src/game/match/set_piece.cpp
   src/game/match/setup_traits.cpp
   src/game/match/shot.cpp
@@ -80,6 +178,24 @@ add_library(pes_game STATIC
   src/game/match/skill_fit.cpp
   src/game/match/skill_gestures.cpp
   src/game/match/skill_order.cpp
+  src/game/match/stagger_end.cpp
+  src/game/match/stagger_start.cpp
+  src/game/match/self_tackle.cpp
+  src/game/match/slide_aim.cpp
+  src/game/match/slide_choice.cpp src/game/match/slide_touch.cpp
+  src/game/match/tackle_choice.cpp
+  src/game/match/arm_reach.cpp
+  src/game/match/duel_move.cpp
+  src/game/match/duel_hands.cpp
+  src/game/match/duel_run.cpp
+  src/game/match/dodge_aside.cpp
+  src/game/match/dodge_choice.cpp
+  src/game/match/surprise_choice.cpp
+  src/game/match/duel_start.cpp
+  src/game/match/foot_lead.cpp
+  src/game/match/limb_lead.cpp
+  src/game/match/running_form.cpp
+  src/game/match/tackle_touch.cpp
   src/game/match/stand_in.cpp
   src/game/match/through_pass.cpp
   src/game/match/trap.cpp

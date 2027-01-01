@@ -1,4 +1,4 @@
-// A window with the practice match (practice.h) from above: one player whom a user steers with a controller or the keyboard.
+// A window with the practice match (practice.h) from above: one player whom a user steers with a controller or the keyboard, and the goalkeeper before him.
 // Presentation only: it draws the state of the match and passes on what the user holds. Plain on purpose, until the real match is drawn.
 #pragma once
 #include <string>

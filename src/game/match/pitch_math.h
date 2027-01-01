@@ -1,6 +1,7 @@
 // Small sums that all kicks share. The order of the operations is the original's: results stay equal to the last bit.
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <optional>
@@ -24,6 +25,7 @@ inline float level_squared(const Vec3& a, const Vec3& b) { return square(a.z - b
 inline float level(const Vec3& a, const Vec3& b) { return std::sqrt(level_squared(a, b)); }
 inline float direction(const Vec3& from, const Vec3& to) { return math::direction_degrees(to - from); }
 inline float angle(float a, float b) { return std::fabs(math::turn(math::wrapped_degrees(a), math::wrapped_degrees(b))); }
+inline float against(float degrees) { return math::wrapped_degrees(degrees * -1.0f); }  // 0x140581CE0: the turn back
 inline void go(Vec3& place, float heading, float metres) {
   place.x = math::table_sine(heading, metres) + place.x;
   place.z = math::table_sine(heading + 90.0f, metres) + place.z;
@@ -35,6 +37,14 @@ inline std::optional<float> meeting(const Vec3& a, const Vec3& b, const Vec3& c,
   if (!(std::fabs(across) >= 0.00000011920929f)) return {};
   return ((d.z - c.z) * (c.x - a.x) - (d.x - c.x) * (c.z - a.z)) / across;
 }
+// The point of the way from a to b, seen from above, that is nearest to c. Nothing when c is not beside it. 0x140A90FD0
+inline std::optional<Vec3> beside(const Vec3& a, const Vec3& b, const Vec3& c) {
+  const float x = b.x - a.x, z = b.z - a.z, squared = z * z + x * x;
+  if (squared < 0.00000011920929f) return {};
+  const float share = ((x * c.x + z * c.z) - (x * a.x + z * a.z)) / squared;
+  if (share < 0.0f || share > 1.0f) return {};
+  return Vec3{x * share + a.x, std::max(0.0f, (b.y - a.y) * share + a.y), z * share + a.z};
+}
 // The two ways a-b and c-d cross, seen from above. Touching does not count.
 inline bool cross(const Vec3& a, const Vec3& b, const Vec3& c, const Vec3& d) {
   if (!(((d.z - a.z) * (a.x - b.x) + (a.x - d.x) * (a.z - b.z)) * ((c.z - a.z) * (a.x - b.x) + (a.x - c.x) * (a.z - b.z)) < 0.0f)) return false;
@@ -44,6 +54,26 @@ inline bool cross(const Vec3& a, const Vec3& b, const Vec3& c, const Vec3& d) {
 
 inline float between(float at_0, float at_1, float percent) { return ((at_1 - at_0) * percent) / 100.0f + at_0; }
 inline float per_frame(float kmh, float rate) { return kmh * 1000.0f / (rate * 3600.0f); }
+// The level part of a velocity as the record of a touch keeps it: in sixteenths of a metre per second. 0x140A6CC80, 0x140A6CBD0
+inline Vec3 as_recorded(const Vec3& velocity) {
+  const auto kept = [](float v) { return static_cast<float>(static_cast<int32_t>(std::clamp(v * 16.0f, -32768.0f, 32767.0f))) * 0.0625f; };
+  return {kept(velocity.x), 0.0f, kept(velocity.z)};
+}
 inline float kmh_from(float per_frame, float rate) { return ((rate * 60.0f) * 60.0f) / 1000.0f * per_frame; }
+
+// Kinds of gait: 2 starts, 3 runs, 4 runs with the ball (names probable), 0 an action that has none.
+inline constexpr int32_t kGaitStands = 1, kGaitSlows = 5;
+constexpr bool gait_stands(int32_t gait) { return gait == kGaitStands || gait == kGaitSlows; }
+// The step the others count on, metres in a frame: of somebody who stands, or slows down and hardly moves, a small one the way he faces. 0x140A6C6D0
+inline Vec3 expected_step(const Vec3& step, float facing, int32_t gait, float rate) {
+  const float least = 0.69444442f / rate;
+  if (gait != kGaitStands && (gait != kGaitSlows || square(least) <= square(step.z) + square(step.x))) return step;
+  return {math::table_sine(facing, least), 0.0f, math::table_sine(facing + 90.0f, least)};
+}
+// His step, but none of such a one. 0x140A6C990
+inline Vec3 step_if_moves(const Vec3& step, int32_t gait, float rate) {
+  const bool stands = gait == kGaitStands || (gait == kGaitSlows && square(0.69444442f / rate) > square(step.z) + square(step.x));
+  return stands ? Vec3{} : step;
+}
 
 }  // namespace pes::match

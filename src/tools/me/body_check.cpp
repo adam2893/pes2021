@@ -1,7 +1,7 @@
 // The player's body (player_body.h) against recorded matches: with the clips that the game started, does he go where the game took him?
 //
 // usage: body_check <rows of body_record.py>... [print=<n>] [detail=1] [from=<player>,<frame>]     needs PES_DATA (the game's Data folder)
-//        body_check chain <rows of body_trace.py>... [print=<n>] [detail=1]     frames of the emulator, where the turns are known: once the clips of a player are
+//        body_check chain <rows of body_trace.py>... [print=<n>] [detail=1] [trunks=<n>]     frames of the emulator, where the turns are known: once the clips of a player are
 //        known he goes on, without being put back to the original's place
 // Every frame is one step from the recorded place and direction. Turns to a fixed direction are not in the recordings: the frames themselves have to show
 // them (docs/me/slice-b.md, B2).
@@ -105,7 +105,8 @@ std::vector<bool> movement_clips(const anim::AnimationData& animation) {
 
 int chained(const anim::AnimationData& animation, std::span<char*> names) {
   const std::vector<bool> movement = movement_clips(animation);
-  int print = 0, detail = 0;
+  int print = 0, detail = 0, late = -1;  // late: with the trunks' places beside the rows (<rows>.trunks), so many frames after the rows
+  std::vector<std::array<float, 2>> capsules;
   std::map<int, std::vector<std::array<float, 2>>> drift;  // by tenths of a second since he was last put in place
   std::vector<std::array<float, 2>> steps;
   std::vector<std::array<float, 2>> ball;
@@ -113,9 +114,10 @@ int chained(const anim::AnimationData& animation, std::span<char*> names) {
   std::map<uint32_t, int> unknown;  // shifts that are not modelled
   float metres = 0;
   for (const char* name : names) {
-    if (std::sscanf(name, "print=%d", &print) == 1 || std::sscanf(name, "detail=%d", &detail) == 1) continue;
-    std::ifstream in(name, std::ios::binary);
+    if (std::sscanf(name, "print=%d", &print) == 1 || std::sscanf(name, "detail=%d", &detail) == 1 || std::sscanf(name, "trunks=%d", &late) == 1) continue;
+    std::ifstream in(name, std::ios::binary), shapes(std::string(name) + ".trunks", std::ios::binary);
     struct Known {
+      std::array<Trunk, 2> capsules;  // of this frame, and of the one before
       PlayerBody body;
       PlayerMovement motion;
       Asked row{};
@@ -126,6 +128,8 @@ int chained(const anim::AnimationData& animation, std::span<char*> names) {
     std::array<Vec3, 22> places{};
     Asked row;
     while (in.read(reinterpret_cast<char*>(&row), sizeof row)) {
+      Trunk shape;
+      if (late >= 0 && !shapes.read(reinterpret_cast<char*>(&shape), sizeof shape)) return std::puts("no places of the trunks"), 1;
       Known& k = known[row.player];
       const Asked old = k.row;
       k.row = row;
@@ -160,6 +164,7 @@ int chained(const anim::AnimationData& animation, std::span<char*> names) {
       const Vec3 before = k.motion.position;
       const float facing_before = k.motion.facing;
       move_body(k.body, k.motion, asked, false, {animation, row.body, row.rate});
+      k.capsules = {k.body.capsule, k.capsules[0]};
       if (k.chained < 0) {
         if (static_cast<float>(k.body.now.fade.age) >= k.body.now.fade.seconds * row.rate) k.chained = 0;
         continue;
@@ -168,6 +173,15 @@ int chained(const anim::AnimationData& animation, std::span<char*> names) {
         if (i != row.player && math::length(places[i] - Vec3{row.x, 0, row.z}) < 1.0f) k.chained = k.frames = -1;  // bodies touch or make way
       if (k.chained < 0) continue;
       ++k.chained;
+      if (late >= 0 && k.chained > 2) {
+        const Trunk& ours = k.capsules.at(static_cast<size_t>(late));
+        const auto line = [](const Trunk& t) { const anim::Point p = anim::turned(t.turned, {0, 1, 0}); return Vec3{p.x, p.y, p.z}; };
+        const Vec3 a = line(ours), b = line(shape);
+        capsules.push_back({math::length(ours.middle - shape.middle), kDegrees * std::acos(std::min(1.0f, a.x * b.x + a.y * b.y + a.z * b.z))});
+        if (print > 0 && capsules.back()[0] > 0.01f)
+          --print, std::printf("%u player %u clip %d: trunk at %.3f %.3f %.3f, original %.3f %.3f %.3f; line %.2f %.2f %.2f, original %.2f %.2f %.2f; he at %.3f %.3f facing %.1f\n", row.frame, row.player, k.body.now.clip, ours.middle.x, ours.middle.y,
+                               ours.middle.z, shape.middle.x, shape.middle.y, shape.middle.z, a.x, a.y, a.z, b.x, b.y, b.z, row.x, row.z, row.facing);
+      }
       const float trunk = std::fabs(math::turn(k.motion.body_facing, math::wrapped_degrees(row.trunk)));
       trunks[row.share > 0 ? 0 : 1].push_back(trunk);
       if (detail && trunk > 0.3f && print > 0)
@@ -187,8 +201,8 @@ int chained(const anim::AnimationData& animation, std::span<char*> names) {
         if (detail) {
           const float f = facing_before / kDegrees, c = std::cos(f), n = std::sin(f), dx = row.x - old.x, dz = row.z - old.z;
           std::printf("    he goes %.1f %.1f (to his side, ahead; mm); clips: now %.1f %.1f turn %.2f (mirrored %d, time %.3f), before %.1f %.1f turn %.2f (mirrored %d, time %.3f, age %d of %.1f), older %d, oldest %.1f %.1f; facing %.2f to %.2f\n",
-                      1000 * (dx * c - dz * n), 1000 * (dx * n + dz * c), 1000 * k.body.now.step.side, 1000 * k.body.now.step.ahead, k.body.now.step.turn, k.body.now.mirrored, k.body.now.time, 1000 * k.body.before.step.side,
-                      1000 * k.body.before.step.ahead, k.body.before.step.turn, k.body.before.mirrored, k.body.before.time, k.body.before.fade.age, k.body.before.fade.seconds * row.rate, k.body.left_count,
+                      1000 * (dx * c - dz * n), 1000 * (dx * n + dz * c), 1000 * k.body.now.step.side, 1000 * k.body.now.step.ahead, k.body.now.step.turn, k.body.now.mirrored, k.body.now.seconds(), 1000 * k.body.before.step.side,
+                      1000 * k.body.before.step.ahead, k.body.before.step.turn, k.body.before.mirrored, k.body.before.seconds(), k.body.before.fade.age, k.body.before.fade.seconds * row.rate, k.body.left_count,
                       1000 * k.body.left[0].step.side, 1000 * k.body.left[0].step.ahead, old.facing, row.facing);
         }
       }
@@ -201,6 +215,7 @@ int chained(const anim::AnimationData& animation, std::span<char*> names) {
   };
   line("each step, moving", steps);
   line("each step, else", ball);
+  line("trunk: place, long way", capsules);
   for (size_t t = 0; t < trunks.size(); ++t) {
     std::vector<float>& v = trunks[t];
     if (v.empty()) continue;
@@ -284,7 +299,7 @@ int main(int argc, char** argv) {
       const BodyStep way = play_clips(k.body, at<float>(row.move, 68), performer);
       if (static_cast<float>(k.body.now.fade.age) >= k.body.now.fade.seconds * 54.0f) k.whole = true;  // from here on every older clip is known
       if (!k.whole || row.phase != 1 || row.player % 11 == 0) continue;
-      const float yaw = old.facing / kDegrees, c = std::cos(yaw), s = std::sin(yaw), size = std::clamp(performer.body, 0.9167f, 1.0833f);
+      const float yaw = old.facing / kDegrees, c = std::cos(yaw), s = std::sin(yaw), size = std::clamp(performer.body, 0.9166f, 1.0833f);
       const float x = size * (way.side * c + way.ahead * s), z = size * (way.ahead * c - way.side * s);
       const float dx = row.position[0] - old.position[0] - x, dz = row.position[2] - old.position[2] - z, error = std::hypot(dx, dz);
       const float turned = std::fabs(math::turn(math::wrapped_degrees(old.facing), math::wrapped_degrees(row.facing)) - way.turn);
@@ -309,8 +324,8 @@ int main(int argc, char** argv) {
           std::printf("  real %.2f %.2f | now %.2f %.2f before age %d fade %.2f step %.2f %.2f left %d\n", 1000 * (rx * c - rz * s), 1000 * (rx * s + rz * c), 1000 * k.body.now.step.side, 1000 * k.body.now.step.ahead,
                       k.body.before.fade.age, k.body.before.fade.seconds * 54, 1000 * k.body.before.step.side, 1000 * k.body.before.step.ahead, k.body.left_count);
         }
-        std::printf("%u %2u %-16s clip %u age %d time %.4f (%.4f) old %d %.4f (%.4f) error %.2f mm turn %.3f (%.3f) moved %.1f side %.1f ahead %.1f nearest %.2f pace %.3f\n", row.frame, row.player, what, row.clip, k.body.now.fade.age, k.body.now.time,
-                    first.time, k.body.before.clip, k.body.before.time, row.count > 1 ? row.clips[1].time : 0, 1000 * error, way.turn, math::turn(math::wrapped_degrees(old.facing), math::wrapped_degrees(row.facing)),
+        std::printf("%u %2u %-16s clip %u age %d time %.4f (%.4f) old %d %.4f (%.4f) error %.2f mm turn %.3f (%.3f) moved %.1f side %.1f ahead %.1f nearest %.2f pace %.3f\n", row.frame, row.player, what, row.clip, k.body.now.fade.age, k.body.now.seconds(),
+                    first.time, k.body.before.clip, k.body.before.seconds(), row.count > 1 ? row.clips[1].time : 0, 1000 * error, way.turn, math::turn(math::wrapped_degrees(old.facing), math::wrapped_degrees(row.facing)),
                     1000 * std::hypot(row.position[0] - old.position[0], row.position[2] - old.position[2]), 1000 * way.side, 1000 * way.ahead, nearest, at<float>(row.move, 68));
       }
     }

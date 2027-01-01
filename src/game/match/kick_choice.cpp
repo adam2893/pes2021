@@ -1,4 +1,5 @@
 #include "match/kick_choice.h"
+#include "match/keeper_kicks.h"
 
 #include <algorithm>
 #include <string>
@@ -106,6 +107,9 @@ ChosenKick by_action(const KickScene& s, MatchRandom& random) {
       penalty(record, command, k.abilities.kicking_power, s.error.kick.speed.path.point(0).position, s.goal.height, s.tuning.penalty, rate);
       return planned(record);
     }
+    case kPunt: return planned(s.from_hands.to_foot ? from_hand_to_foot(s.player, s.from_hands.to_foot->place, s.from_hands.to_foot->frames) : punt(s));
+    case kKeeperThrow: return planned(keeper_throw(s));
+    case kDropsBall: return planned(drops_ball(s));
     case kGoalKick: return planned(goal_kick(command, s.tuning.goal_kick_own_power, s.set_piece));
     default: throw UnsupportedKick("kick of action " + std::to_string(k.action) + " is not ported");
   }
@@ -129,7 +133,7 @@ bool draw_next_foot(uint8_t weak_foot_use, bool left_footed, MatchRandom& random
   return weak > static_cast<float>(random.either_way(50)) ? !left_footed : left_footed;
 }
 
-PlayedKick play_kick(const KickScene& s, const KickChoice& choice, const Touch& touch, const std::optional<Stumble>& stumble, MatchRandom& random) {
+PlayedKick play_kick(const KickScene& s, const KickChoice& choice, const Touch& touch, const LosesBalance& balance, MatchRandom& random) {
   PlayedKick out{choice.record, choice.with_the_ball};
   KickRecord& record = out.record;
   Kick kick = solve_kick(record, solving(s, record.receiver));
@@ -137,10 +141,11 @@ PlayedKick play_kick(const KickScene& s, const KickChoice& choice, const Touch& 
   switch (s.staged ? 0 : s.kicker.action) {
     case kAirPass:
     case kGroundPass:
-    case kShot: {
+    case kShot:
+    case kPunt: {
       Kicker kicker = s.kicker;
       kicker.with_the_ball = choice.with_the_ball;
-      out.foot = kick_with_foot(kicker, {kick.velocity, kick.spin, record.note.aim, record.no_spin_kind != KickRecord::kUsualSpin}, s.error, touch, stumble, random);
+      out.foot = kick_with_foot(kicker, {kick.velocity, kick.spin, record.note.aim, record.no_spin_kind != KickRecord::kUsualSpin}, s.error, touch, balance, random);
       kick = {out.foot->kick.velocity, out.foot->kick.spin};
       if (out.foot->spoiled) {
         if (!out.foot->kick.no_spin) record.no_spin_kind = KickRecord::kUsualSpin;

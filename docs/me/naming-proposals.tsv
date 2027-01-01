@@ -115,7 +115,7 @@
 0x1406f14e0	AnimePlayer_StartRun	probable	no	starts a set of six run clips; the sibling of SetMotion 0x1406F0F70
 0x141af5100	AnimeObject_SetPace	confirmed	no	pace to the weights of the run clips; keeps it at +436
 0x141aee840	AnimeObject_CalcPaceWeights	confirmed	no	straight line between the two neighbouring clips of the pace table (+416, +424)
-0x141af3180	AnimeObject_GetBodyFactor	confirmed	no	the body factor kept between 0.9167 and 1.0833
+0x141af3180	AnimeObject_GetBodyFactor	confirmed	no	the body factor kept between 0.9166 and 1.0833
 0x141eb56d0	AnimeBase_SetFacing	confirmed	no	writes the facing (+32); called with the steering of a run and with the turn of the request
 0x140a76070	TierToFloat	confirmed	no	wanted speed of class 1 to 4: 5, 11, 16, 28 km/h (name from the community list)
 0x140a58550	MatchPlayer_GetEnergy	confirmed	no	total energy in percent: value (+200) / capacity (+232) of the player state; both writers read, 60 frames followed

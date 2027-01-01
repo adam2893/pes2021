@@ -7,6 +7,8 @@
 #include "match/action_groups.h"
 #include "match/ease_off.h"
 #include "match/gait.h"
+#include "match/keeper_hands.h"
+#include "match/keeper_play.h"
 #include "match/match_state.h"
 #include "match/pitch_math.h"
 #include "match/player_frame_kick.h"
@@ -163,7 +165,8 @@ WalkSight TeamsInFrame::look_around(size_t side, const TeamSheet& sheet, const T
   w.keeper = is_player(keeper) ? keeper : kNobodyInShape, w.their_keeper = is_player(theirs) ? theirs : kNobodyInShape, w.keeper_kicks_out = action(keeper) == kPunts;
   const auto in_own_area = [&](const Vec3& p) { return std::fabs(p.x) > t.pitch.penalty_area_x && std::fabs(p.z) < t.pitch.penalty_area_half_width && !(t.up * p.x > 0.0f); };   // 0x140A72E70
   w.keeper_has_it = is_player(keeper) && holder == keeper && (t.in_hands || in_own_area(board_.players[at(keeper)].place));
-  if (t.in_hands) w.keeper_frames = match_.frame - state_.control.touch_frame;
+  if (t.in_hands) w.keeper_frames = match_.frame - state_.control.touch_frame + 1;
+  if (is_player(keeper) && holder == keeper && action(keeper) == kThrows) w.throws_to = state_.keepers[side].plan.to;
   w.holder_about_to_pass = (action(holder) == 27 || action(holder) == 28 || action(holder) == kThrows) && board_.players[at(holder)].before_touch();
   w.nearest_goes_to_it = at_the_ball(action(nearest));
   if (const int32_t player = of_side(is_player(holder) ? holder : nearest, t.side); is_player(player)) w.holder_wishes = sheet.men[at(player - first)].wishes;
@@ -186,6 +189,18 @@ WalkSight TeamsInFrame::look_around(size_t side, const TeamSheet& sheet, const T
     w.walkers[p] = {.action = now.kind, .pace = now.pace, .work = now.task, .is_down = lies(state_.bodies[p].stance, traits_[p].size()), .way = way_points(way), .next = way.at, .way_end = way.corners != 0 ? way.end : now.target};
   }
   return w;
+}
+
+PlayerDecision TeamsInFrame::keeps_goal(int32_t player) {
+  const size_t side = at(side_of(player));
+  std::optional<KeeperTask> in_hands;
+  if (state_.control.held_by(player) && state_.control.touch_frame < match_.frame) {
+    const KickAbilities& his = traits_[at(player)].kicking;
+    HandsSight sight{.around = walks_[side], .reach = setting_.from_hands, .player = player, .held_frames = walks_[side].keeper_frames, .throws_far = his.has(Skill::LongKeeperThrow), .low_punts = his.has(Skill::LowPunt)};
+    for (int32_t n = 0; n < kShapeMen; ++n) sight.heights[at(n)] = static_cast<int32_t>(traits_[at(sights_[side].player(n))].height);
+    in_hands = static_cast<KeeperTask>(play_from_hands(sight, state_.keepers[side].plan));
+  }
+  return keeper_order(state_, player, traits_, match_, setting_, nullptr, in_hands);
 }
 
 PlayerDecision TeamsInFrame::goes_to_place(int32_t player) {

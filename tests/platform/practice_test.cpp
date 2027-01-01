@@ -124,7 +124,7 @@ int meeting(const std::string& data, float from, bool fast, bool with_ball) {
 void two_teams(Practice& first, Practice& second, const MatchState& fresh, const Controlled& c, bool user) {
   constexpr int kFrames = 1350;
   for (Practice* p : {&first, &second}) p->restore(fresh), p->place_teams(trial_sheets(), c.traits, c.keeper_traits, user);
-  int equal = 0, apart = 0, restored = 0, men = 0, far = 0, idle = 0, upside = 0, passes = 0, had_it = kNoPlayer;
+  int began = 0, equal = 0, apart = 0, restored = 0, men = 0, far = 0, idle = 0, upside = 0, passes = 0, had_it = kNoPlayer;
   std::array<int, kPlayers> since{};   // for how many frames he has been far from his place without coming nearer
   std::array<float, kPlayers> before{};
   std::array<int, 2> had{};
@@ -142,7 +142,8 @@ void two_teams(Practice& first, Practice& second, const MatchState& fresh, const
     equal += checksum(s) == checksum(second.state());
     if (const int32_t owner = s.control.owner; owner < kPlayers) ++had[static_cast<size_t>(team_of(owner))], passes += had_it < kPlayers && had_it != owner && team_of(had_it) == team_of(owner), had_it = owner;
     CHECK(std::isfinite(s.ball.now.position.x) && std::isfinite(s.ball.now.angular_momentum.x));
-    if (frame < 400) continue;   // on their way from where they began
+    if (s.out_frames != 0) began = frame;
+    if (frame < began + 400) continue;   // on their way from where they began
     const std::array<int32_t, 2> at_ball = first.men_at_ball();
     for (int32_t player = 0; player < kPlayers; ++player) {
       if (player % kShapeMen == 0 || player == at_ball[0] || player == at_ball[1]) continue;
@@ -165,6 +166,24 @@ void two_teams(Practice& first, Practice& second, const MatchState& fresh, const
   CHECK(equal == kFrames && apart == restored && restored > 5 && upside == 0);
   CHECK(away / men < 10.0 && idle == 0);
   CHECK(user || (had[0] + had[1] > 100 && passes >= 2));
+}
+
+// There are no restarts yet: two seconds after the ball has left the pitch both teams begin again, also when the state was put back in between.
+void begins_again(Practice& first, Practice& second, const MatchState& fresh, const Controlled& c) {
+  first.restore(fresh), first.place_teams(trial_sheets(), c.traits, c.keeper_traits, false);
+  for (int i = 0; i < 300; ++i) first.frame({});   // away from where they began
+  const auto out = std::make_unique<MatchState>(first.state());
+  out->out_frames = 1;
+  first.restore(*out);
+  const MatchState& s = first.state();
+  int frames = 0;
+  while (frames < 200 && s.out_frames != 0) {
+    if (++frames == 50) second.restore(s), second.place_teams(trial_sheets(), c.traits, c.keeper_traits, false), second.restore(s);
+    first.frame({});
+    if (frames >= 50) second.frame({});
+  }
+  std::printf("a ball off the pitch: play begins again after %d frames\n", frames);
+  CHECK(frames > 100 && frames < 115 && s.out_frames == 0 && length(s.ball.now.position) < 1.0f && checksum(s) == checksum(second.state()));
 }
 
 void ball_in_the_way(const std::string& data) {
@@ -565,6 +584,7 @@ int main() {
   from_his_hands(first, second, *fresh, Pad::long_pass, kPunt, 25, 90), from_his_hands(first, second, *fresh, Pad::short_pass, kKeeperThrow, 5, 50);
   from_his_hands(first, second, *fresh, Pad::through_pass, kKeeperThrow, 5, 50), from_his_hands(first, second, *fresh, Pad::sprint, kDropsBall, 0, 3);
   from_his_hands(first, second, *fresh, kNoButton, kPunt, 20, 90);
+  begins_again(first, second, *fresh, c);
   two_teams(first, second, *fresh, c, false), two_teams(first, second, *fresh, c, true);   // last: from here on there are teams
   std::printf("practice: %s\n", fails ? "FAILED" : "passed");
   return fails != 0;

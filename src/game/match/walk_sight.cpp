@@ -28,6 +28,22 @@ WalkTuning decode_walk_tuning(std::span<const uint8_t> section) {
   return t;
 }
 
+int32_t WalkSight::side_within(int32_t side, const Vec3& there, float metres, int32_t frames) const {
+  int32_t count = 0;
+  for (int32_t p = side * kShapeMen; p < (side + 1) * kShapeMen; ++p) count += level_squared(there, expected_place(p, frames)) < metres * metres;
+  return count;
+}
+
+int32_t WalkSight::nearest_to(const Vec3& there, int32_t side) const {
+  int32_t best = side * kShapeMen;
+  float least = 1e9f;
+  for (int32_t p = side * kShapeMen; p < (side + 1) * kShapeMen; ++p) {
+    const float metres = on_pitch(p).takes_part ? level(place(p), there) : 10000.0f;
+    if (least > metres) least = metres, best = p;
+  }
+  return best;
+}
+
 std::pair<int32_t, int32_t> last_two(const WalkSight& s, int side) {
   const float up = side == s.team->side ? s.team->up : -s.team->up;
   std::vector<Keyed> men;

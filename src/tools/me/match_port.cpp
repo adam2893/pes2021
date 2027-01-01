@@ -3187,6 +3187,7 @@ void run_keeper_sends(Blocks b) {
     he.kmh = in.next<float>(), he.looks_at = in.next<Vec3>(), path.points[0].position = in.next<Vec3>();
     outdated(of.board);
     asked.aimed = number(), asked.over = number(), asked.aim = in.next<Vec3>();
+    v.to.player = number(), v.to.stops = in.next<Vec3>(), v.to.runs = is_run(number()), v.low = number() != 0, v.high = number() != 0;
     const HandOrder o = send_from_hands(v, asked);
     Sent out{.sent = o.release.has_value(), .target = o.target, .look_at = o.look_at, .pace = o.pace};
     if (o.release) {
@@ -3547,7 +3548,7 @@ const std::map<std::string, Entry> kFunctions{
     {"save_touch", {2, run_save_touch}},
     {"let_go", {2, run_let_go}},
     {"save_search", {3, run_save_search}},
-    {"ball_pick_up", {2, run_ball_pick_up}}, {"save_trial", {4, run_save_trial}}, {"save_block", {4, run_save_block}}, {"save_late_block", {4, run_save_late_block}}, {"save_clear", {4, run_save_clear}}, {"save_judge", {4, run_save_judge}}, {"save_later", {4, run_save_later}}, {"keeper_run", {3, run_keeper_run}}, {"save_decision", {3, run_save_decision}}, {"keeper_penalty", {3, run_keeper_penalty}}, {"save_ways", {4, run_save_ways}}, {"save_request", {4, run_save_request}}, {"penalty_dive", {4, run_penalty_dive}}, {"keeper_mind", {3, run_keeper_mind}}, {"keeper_work", {3, run_keeper_work}}, {"way_plan", {2, run_way_plan}}, {"keeper_place", {3, run_keeper_place}}, {"shape", {9, run_shape}}, {"walk", {9, run_walk}}, {"holder", {11, run_holder}}, {"keeper_out", {3, run_keeper_out}}, {"keeper_press", {3, run_keeper_press}}, {"reaction_time", {4, run_reaction_time}}, {"hands_law", {3, run_hands_law}},
+    {"ball_pick_up", {2, run_ball_pick_up}}, {"save_trial", {4, run_save_trial}}, {"save_block", {4, run_save_block}}, {"save_late_block", {4, run_save_late_block}}, {"save_clear", {4, run_save_clear}}, {"save_judge", {4, run_save_judge}}, {"save_later", {4, run_save_later}}, {"keeper_run", {3, run_keeper_run}}, {"save_decision", {3, run_save_decision}}, {"keeper_penalty", {3, run_keeper_penalty}}, {"save_ways", {4, run_save_ways}}, {"save_request", {4, run_save_request}}, {"penalty_dive", {4, run_penalty_dive}}, {"keeper_mind", {3, run_keeper_mind}}, {"keeper_work", {3, run_keeper_work}}, {"way_plan", {2, run_way_plan}}, {"keeper_place", {3, run_keeper_place}}, {"shape", {9, run_shape}}, {"walk", {9, run_walk}}, {"holder", {11, run_holder}}, {"hands", {10, run_hands}}, {"keeper_out", {3, run_keeper_out}}, {"keeper_press", {3, run_keeper_press}}, {"reaction_time", {4, run_reaction_time}}, {"hands_law", {3, run_hands_law}},
     {"save_start", {3, run_save_start}},
     {"press", {4, run_press}},
     {"duel_start", {2, run_duel_start}},

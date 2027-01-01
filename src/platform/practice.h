@@ -71,6 +71,7 @@ class Ground {
 // With the computer he decides by himself what to do with the ball (TeamsInFrame::plays_ball).
 // placeholder: a user has always that man of his side, and with the computer he runs straight to a ball that is nobody's and goes for the opponent who has it; until slice D has the decisions of the
 // players without the ball and the change from one to another.
+// placeholder: no throw-in, corner, goal kick or kick-off. Two seconds after the ball has left the pitch both teams stand where they began, and the ball lies in the middle; until the restarts (slice E).
 class Practice {
  public:
   static constexpr int kPlayer = 7, kOpponent = 18, kKeeper = 11;
@@ -108,6 +109,7 @@ class Practice {
 
  private:
   void place(int player, const Vec3& place, float facing, const PlayerTraits& traits);
+  void begin_play();   // of two teams
   MoveMatch match_now(const std::array<const Pad*, 2>& users) const;
 
   std::array<PlayerTraits, kPlayers> traits_;

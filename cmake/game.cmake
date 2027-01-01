@@ -151,6 +151,7 @@ add_library(pes_game STATIC
   src/game/match/shape_turnover.cpp
   src/game/match/keeper_ready.cpp
   src/game/match/keeper_run.cpp
+  src/game/match/keeper_hands.cpp
   src/game/match/keeper_sends.cpp
   src/game/match/keeper_work.cpp
   src/game/match/take_ball.cpp

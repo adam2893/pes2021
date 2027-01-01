@@ -101,7 +101,7 @@ void Practice::place_keeper(const Vec3& where, float facing, const PlayerTraits&
 }
 
 void Practice::place_ball(const Vec3& place, bool his) {
-  state_->control = {}, state_->distances = {};
+  state_->control = {}, state_->distances = {}, state_->out_frames = 0;
   if (his) state_->control.owner = kPlayer;
   ground_.place_ball(*state_, place);
 }
@@ -119,15 +119,23 @@ void Practice::place_penalty() {
 
 void Practice::place_teams(const std::array<TeamSheet, 2>& sheets, const PlayerTraits& traits, const PlayerTraits& keeper, bool user) {
   sheets_ = sheets, user_ = user;
+  for (size_t player = 0; player < traits_.size(); ++player) traits_[player] = player % kShapeMen == 0 ? keeper : traits;
+  begin_play();
+}
+
+void Practice::begin_play() {
+  const uint32_t frame = state_->frame;
+  const std::array<MatchRandom, kPlayers> random = state_->random;
+  *state_ = {};
+  state_->frame = frame, state_->random = random;
   for (int player = 0; player < kPlayers; ++player) {
     const size_t side = static_cast<size_t>(team_of(player)), man = static_cast<size_t>(player % kShapeMen);
     const float up = attack_sign(player);
-    const Vec3& there = sheets[side].plan[static_cast<size_t>(PlanPhase::kick_off)].places[man];
-    place(player, {up * there.x, 0.0f, up * there.z}, up > 0.0f ? 90.0f : 270.0f, man == 0 ? keeper : traits);
+    const Vec3& there = (*sheets_)[side].plan[static_cast<size_t>(PlanPhase::kick_off)].places[man];
+    place(player, {up * there.x, 0.0f, up * there.z}, up > 0.0f ? 90.0f : 270.0f, PlayerTraits{traits_[static_cast<size_t>(player)]});
     if (man != 0) continue;
-    match_.goalkeepers[side] = player, state_->keepers[side] = {}, state_->keepers[side].decides = state_->random[static_cast<size_t>(player)];
+    match_.goalkeepers[side] = player, state_->keepers[side].decides = state_->random[static_cast<size_t>(player)];
   }
-  state_->users = {}, state_->teams = {};
   for (size_t side = 0; side < 2; ++side) state_->teams[side].draws = state_->random[side * kShapeMen + 1];
   place_ball({0.0f, kBallRadius, 0.0f});
   MoveMatch match = match_now({});
@@ -166,6 +174,7 @@ std::array<int32_t, 2> Practice::men_at_ball() const {
 }
 
 PlayerFrame Practice::frame(const Pad& pad, PlayerOrder* order, const Pad* second) {
+  if (constexpr float kRollsOn = 2.0f; sheets_ && static_cast<float>(state_->out_frames) > kRollsOn * kRate) begin_play();
   begin_frame(*state_);
   const std::array<const Pad*, 2> users{user_ ? &pad : nullptr, second};
   const MoveMatch match = match_now(users);
@@ -188,7 +197,7 @@ PlayerFrame Practice::frame(const Pad& pad, PlayerOrder* order, const Pad* secon
       by_order[i] = true;
       if (!steers_keeper) {
         state_->commands[i] = {.buttons_before = user ? user->buttons : 0};
-        return keeper_order(*state_, player, traits_, match, setting_);
+        return teams ? teams->keeps_goal(player) : keeper_order(*state_, player, traits_, match, setting_);
       }
       const PlayerCommand command = user_command(*state_, player, *user, traits, match, setting_);
       return keeper_order(*state_, player, traits_, match, setting_, &command);
@@ -237,6 +246,7 @@ PlayerFrame Practice::frame(const Pad& pad, PlayerOrder* order, const Pad* secon
   }
   finish_ball_frame(*state_, ground_.stadium, ground_.around);
   ground_.around.rods = {};
+  if (state_->out_frames != 0 || state_->ball_report.next.area & kOutside) ++state_->out_frames;
   return played;
 }
 

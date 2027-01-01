@@ -54,6 +54,7 @@ class TeamsInFrame {
   PlayerDecision goes_to_place(int32_t player);
   // The one man of his side at the ball. For follow_command(): his order to kick waits like a user's.
   PlayerDecision plays_ball(int32_t player);
+  PlayerDecision keeps_goal(int32_t player);
   // Once all have decided and settle_side() has said whose the ball is.
   void think();
 

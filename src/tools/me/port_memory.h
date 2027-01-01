@@ -102,6 +102,7 @@ void run_trap_orders(std::span<const PortBlock> blocks);
 void run_shape(std::span<const PortBlock> blocks);   // shape_port.cpp
 void run_walk(std::span<const PortBlock> blocks);    // walk_port.cpp
 void run_holder(std::span<const PortBlock> blocks);  // holder_port.cpp
+void run_hands(std::span<const PortBlock> blocks);   // hands_port.cpp
 namespace pes::match { struct TeamShape; struct ShapeSight; }
 void team_shape(const Memory& m, pes::match::TeamShape& shape);
 pes::match::ShapeSight shape_sight(Packed& in);      // packed by Situation in shape_live.py

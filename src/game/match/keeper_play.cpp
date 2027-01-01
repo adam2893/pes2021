@@ -84,8 +84,8 @@ class RunQuestions final : public KeeperRunQuestions {
 
 class Play final : public KeeperPlans {
  public:
-  Play(MatchState& state, int32_t player, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting, const PlayerCommand* command)
-      : command_(command), state_(state), player_(player), traits_(traits[static_cast<size_t>(player)]), match_(with_ball(match, state)), keeper_(state.keepers[static_cast<size_t>(side_of(player))]),
+  Play(MatchState& state, int32_t player, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting, const PlayerCommand* command, std::optional<KeeperTask> in_hands)
+      : command_(command), in_hands_(in_hands), state_(state), player_(player), traits_(traits[static_cast<size_t>(player)]), match_(with_ball(match, state)), keeper_(state.keepers[static_cast<size_t>(side_of(player))]),
         action_(state.actions[static_cast<size_t>(player)]), motion_(state.motion[static_cast<size_t>(player)]), setting_(setting), board_(board_of(state, match_, setting)),
         he_(board_.players[static_cast<size_t>(player)]), around_(situation(state, player, {}, traits_, match_, setting)), save_(save_situation(state, around_, traits_, setting)),
         attack_side_(around_.attack_side), exits_(setting.animation.info.cancels.of(he_.clip)) {
@@ -106,8 +106,8 @@ class Play final : public KeeperPlans {
     KeeperPlaceView place = place_view();
     alone_ = place.alone = left_alone(place, state_.next_play, next_dribble()), place.beaten = look_.beaten_before.is != 0, place.beaten_from = look_.beaten_before.from;
 
-    // shortcut: what his side's tactics want of him is his place, or with the ball in his hands to get up with it; whom he then plays it to comes with those works.
-    const KeeperWorkView work{.mind = mind_, .tactics = command_ ? told(*command_) : holds ? KeeperTask::after_catch : KeeperTask::keeps_place, .watchful = place.alone, .claims = keeper_.claims != 0, .throw_over = past_last_touch(), .holds_ball = action_.caught.hand != 0, .thought_before = keeper_.thought != 0};
+    // shortcut: what his side's tactics want of him without the ball is his place; add their other works with the team's tasks.
+    const KeeperWorkView work{.mind = mind_, .tactics = command_ ? told(*command_) : holds ? in_hands_.value_or(KeeperTask::after_catch) : KeeperTask::keeps_place, .watchful = place.alone, .claims = keeper_.claims != 0, .throw_over = past_last_touch(), .holds_ball = action_.caught.hand != 0, .thought_before = keeper_.thought != 0};
     if (!keeper_thinks(work, keeper_.mind)) return goes_on();
     keeper_.thought = board_.frame;
     keeper_.decision.caught_fast = keeper_.decision.weighed = false;
@@ -314,9 +314,13 @@ class Play final : public KeeperPlans {
       const auto number = static_cast<int32_t>(task);
       if (keeper_.sends.kick.task != number) keeper_.sends = {.kick = {.task = number}};
       const KickAbilities& his = traits_.kicking;
+      const HandsPlan& plan = keeper_.plan;
+      HandsReceiver to;
+      if (!command_ && is_player(plan.to)) to = {.player = plan.to, .stops = state_.teams[static_cast<size_t>(side_of(player_))].men[static_cast<size_t>(plan.to % 11)].stops, .runs = is_run(state_.actions[static_cast<size_t>(plan.to)].task)};
       const HandOrder sent = send_from_hands({.board = board_, .player = player_, .attack_side = attack_side_, .reach = setting_.from_hands, .throws_far = his.has(Skill::LongKeeperThrow),
-                                              .low_punts = his.has(Skill::LowPunt), .high_punts = his.has(Skill::HighPunt), .told = command_ && command_->kicks(), .throw_style = action_.release.style}, keeper_.sends);
-      missing_ |= sent.missing || has_mates();   // to which of them (slice D)
+                                              .low_punts = his.has(Skill::LowPunt), .high_punts = his.has(Skill::HighPunt), .told = command_ && command_->kicks(), .throw_style = action_.release.style,
+                                              .to = to, .low = plan.low != 0, .high = plan.high != 0}, keeper_.sends);
+      missing_ |= sent.missing || (!in_hands_ && has_mates());   // whom a user's kick means
       if (sent.release) {
         o.move = still(kNoStyle), o.release = sent.release;
         lay({.work = number, .action = sent.release->kick.action, .target = he_.place, .pace = 0});
@@ -383,6 +387,7 @@ class Play final : public KeeperPlans {
   static constexpr bool within(int32_t v, int32_t from, int32_t to) { return v >= from && v <= to; }
 
   const PlayerCommand* const command_;
+  const std::optional<KeeperTask> in_hands_;
   MatchState& state_;
   const int32_t player_;
   const PlayerTraits& traits_;
@@ -448,8 +453,9 @@ void settle_claims(MatchState& state, const MoveMatch& match, const PlayerSettin
   }
 }
 
-PlayerDecision keeper_order(MatchState& state, int32_t player, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting, const PlayerCommand* command) {
-  return Play(state, player, traits, match, setting, command).order();
+PlayerDecision keeper_order(MatchState& state, int32_t player, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting, const PlayerCommand* command,
+                            std::optional<KeeperTask> in_hands) {
+  return Play(state, player, traits, match, setting, command, in_hands).order();
 }
 
 }  // namespace pes::match

@@ -19,6 +19,7 @@
 #include "screens/club_pages_view.h"
 #include "screens/competition_pages.h"
 #include "screens/emblems.h"
+#include "squad_page.h"
 
 namespace pes::platform {
 namespace {
@@ -36,7 +37,7 @@ constexpr uint32_t kNationalTeam = 1704187, kReleased = 1704619, kRetires = 3997
 class ShirtNumbersPage : public Page {
  public:
   ShirtNumbersPage(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t now)
-      : pages_(pages), s_(session), head_(club_head(pages, session, contents)), view_(pages.lib(), holders(), now) {}
+      : pages_(pages), s_(session), contents_(contents), head_(club_head(pages, session, contents)), view_(pages.lib(), holders(), now) {}
 
   void act(const MenuInput& in, uint32_t now) override {
     if (in.step) { view_.move(*in.step, now); return; }
@@ -46,16 +47,16 @@ class ShirtNumbersPage : public Page {
       else pages_.close(now);
       return;
     }
-    if (in.x) { if (players_.contains(view_.number())) pages_.missing(pages_.text(kPlayerInfo)); return; }
+    if (in.x) {
+      if (const auto p = players_.find(view_.number()); p != players_.end()) open_number_player(pages_, s_, contents_, p->second, now);
+      return;
+    }
     if (!in.confirm || !view_.can_confirm()) return;
     if (!view_.picked()) { view_.pick(view_.number(), now); return; }
     exchange(view_.picked(), view_.number(), now);
   }
-  ui::DrawList draw(uint32_t now, bool) const override {
-    ui::DrawList out = head_.draw(now), page = view_.draw(now);
-    out.insert(out.end(), std::make_move_iterator(page.begin()), std::make_move_iterator(page.end()));
-    return out;
-  }
+  ui::DrawList draw(uint32_t now, bool) const override { return view_.draw(now); }
+  ui::DrawList head(uint32_t now) const override { return head_.draw(now); }
   std::vector<ui::ButtonHint> hints() const override {
     std::vector<ui::ButtonHint> out;
     if (view_.can_confirm()) out.push_back({ui::kConfirmButton, pages_.text(kConfirm)});
@@ -91,6 +92,7 @@ class ShirtNumbersPage : public Page {
 
   Pages& pages_;
   CareerSession& s_;
+  const CareerScreens& contents_;
   std::map<uint16_t, uint32_t> players_;   // who has a number
   ui::Scene head_;
   screens::ShirtNumbersView view_;
@@ -107,6 +109,7 @@ class PlayerStatusPage : public Page {
     if (in.step && in.step->direction == ui::Direction::down) view_->roll(1);
   }
   ui::DrawList draw(uint32_t now, bool) const override { return view_->draw(now); }
+  const menu::HelpTopic* help() const override { return &menu::page_help::kPlayerStatus; }
   std::vector<ui::ButtonHint> hints() const override { return {{ui::kReturnButton, pages_.text(kReturn)}}; }
 
  private:
@@ -145,8 +148,9 @@ class PlayerStatusPage : public Page {
 
 class PlayerResultsPage : public Page {
  public:
-  PlayerResultsPage(Pages& pages, const CareerSession& session, const CareerScreens& contents)
-      : pages_(pages), head_(club_head(pages, session, contents)), view_(pages.lib(), contents_of(session)) {}
+  PlayerResultsPage(Pages& pages, const CareerSession& session, const CareerScreens& contents, uint32_t team)
+      : pages_(pages), head_(screens::team_header(pages.lib(), view::team_id(team), contents.club(team))),
+        view_(pages.lib(), contents_of(session, team), team == view::manager_view(session.career.world).club) {}
 
   void act(const MenuInput& in, uint32_t now) override {
     if (in.back) { pages_.close(now); return; }
@@ -154,22 +158,20 @@ class PlayerResultsPage : public Page {
     if (in.step && in.step->direction == ui::Direction::up) view_.roll(-1);
     if (in.step && in.step->direction == ui::Direction::down) view_.roll(1);
   }
-  ui::DrawList draw(uint32_t now, bool) const override {
-    ui::DrawList out = head_.draw(now), page = view_.draw(now);
-    out.insert(out.end(), std::make_move_iterator(page.begin()), std::make_move_iterator(page.end()));
-    return out;
-  }
+  ui::DrawList draw(uint32_t now, bool) const override { return view_.draw(now); }
+  ui::DrawList head(uint32_t now) const override { return head_.draw(now); }
+  const menu::HelpTopic* help() const override { return &menu::page_help::kPlayerRecords; }
   std::vector<ui::ButtonHint> hints() const override { return {{ui::kReturnButton, pages_.text(kReturn)}}; }
   Behind behind() const override { return Behind::moving; }
 
  private:
   using View = screens::PlayerResultsView;
 
-  static std::vector<View::Page> contents_of(const CareerSession& s) {
+  static std::vector<View::Page> contents_of(const CareerSession& s, uint32_t team) {
     const ml::World& w = s.career.world;
     const int year = int(ml::date_year(w.date)) - (int(ml::date_month(w.date)) < w.season_month ? 1 : 0);
     std::vector<View::Page> out;
-    for (const view::PlayerResults& r : view::player_results(w, s.tables)) {
+    for (const view::PlayerResults& r : view::player_results(w, s.tables, team)) {
       View::Page page{r.competition ? s.names.text(kTwoYears, {std::to_string(year), std::to_string(year + 1)}) + "  " +
                                           (r.competition->whole ? s.names.whole_competition(r.competition->competition) : s.names.competition(r.competition->competition))
                                     : s.names.text(kOverall), {}};
@@ -200,7 +202,7 @@ class ClubPerformancePage : public Page {
     if (in.back) { pages_.close(now); return; }
     if (!in.confirm) return;
     if (view_.entry() == screens::ClubPerformanceView::Entry::competitions) open_own_competitions(pages_, s_, contents_, now);
-    else pages_.open(std::make_shared<PlayerResultsPage>(pages_, s_, contents_));
+    else open_player_records(pages_, s_, contents_, view::manager_view(s_.career.world).club);
   }
   ui::DrawList draw(uint32_t now, bool) const override { return view_.draw(now); }
   std::vector<ui::ButtonHint> hints() const override { return {{ui::kConfirmButton, pages_.text(kConfirm)}, {ui::kReturnButton, pages_.text(kReturn)}}; }
@@ -296,6 +298,10 @@ void open_player_status(Pages& pages, CareerSession& session, const CareerScreen
 ui::Scene club_head(Pages& pages, const CareerSession& session, const CareerScreens& contents) {
   const uint32_t team = view::manager_view(session.career.world).club;
   return screens::team_header(pages.lib(), view::team_id(team), contents.club(team));
+}
+
+void open_player_records(Pages& pages, const CareerSession& session, const CareerScreens& contents, uint32_t team) {
+  pages.open(std::make_shared<PlayerResultsPage>(pages, session, contents, team));
 }
 
 void open_shirt_numbers(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t now) {

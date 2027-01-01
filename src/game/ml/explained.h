@@ -9,7 +9,8 @@
 
 namespace pes::ml {
 
-// Kept in saves by these numbers (World::explained): new ones go to the end.
+// Kept in saves by these numbers (World::explained): new ones go to the end. `performance` belongs to the page "Team Status", which the original's menu does
+// not offer; until 31 December 2026 this program showed it at "Club Performance" by mistake.
 enum class Explained : uint8_t { welcome, signing, no_club, search, team_roles, player_status, training, skill_training, favourites, performance, skip_match };
 
 uint32_t explanation_text(Explained what);

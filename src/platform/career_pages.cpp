@@ -1,32 +1,41 @@
 #include "career_pages.h"
 
 #include <functional>
+#include <iterator>
 #include <optional>
 #include <utility>
 
+#include "award_pages.h"
 #include "calendar_page.h"
 #include "career_screens.h"
 #include "club_pages.h"
 #include "competition_page.h"
+#include "database_pages.h"
 #include "deadline_page.h"
 #include "game_plan_pages.h"
 #include "mail_page.h"
+#include "ml/award_view.h"
 #include "ml/career_texts.h"
 #include "ml/career_view.h"
 #include "ml/deadline_day.h"
 #include "ml/explained.h"
+#include "ml/general_settings.h"
 #include "ml/going_on.h"
 #include "ml/money_view.h"
 #include "ml/scenes.h"
 #include "ml/season_run.h"
+#include "help_page.h"
 #include "letter_page.h"
 #include "manager_pages.h"
 #include "money_pages.h"
 #include "negotiation_pages.h"
 #include "round_pages.h"
+#include "season_pages.h"
 #include "save_pages.h"
 #include "schedule_page.h"
+#include "settings_page.h"
 #include "squad_page.h"
+#include "team_info_pages.h"
 #include "training_pages.h"
 
 namespace pes::platform {
@@ -36,7 +45,40 @@ using menu::CareerEntry;
 constexpr uint32_t kFar = 1u << 24 | 1u << 16 | 9999u;   // 1 January 9999
 // Texts of the game.
 constexpr uint32_t kReturn = 0x6C0029, kNo = 0x6C0007, kYes = 0x6C0006, kConfirm = 0x6C0023, kSkipMatch = 0x1900FC, kLeaveQuestion = 0x12B0082, kAcceptOffers = 0xE301F7;
+constexpr uint32_t kImportNeedsServer = 0x104004F, kOk = 0x6C0019;
+constexpr uint32_t kSavesItself = 17694839, kSavesNotItself = 17694840, kDisable = 1900777, kEnable = 1900735, kSaveToEnable = 16187522;
 constexpr uint32_t kEndDay = 0x1110122, kTransfersLeft = 0x11602A1, kRenewalsLeft = 0x11602A2;
+
+// Nothing but the background, for a window without a page of its own.
+class EmptyPage : public Page {
+ public:
+  void act(const MenuInput&, uint32_t) override {}
+  ui::DrawList draw(uint32_t, bool) const override { return {}; }
+  Behind behind() const override { return Behind::moving; }
+};
+
+// Before the menu comes back after a stop: nothing but the folder, while a career that does so by itself is saved. The original's times, as filmed on
+// 1 January 2027 (FINDINGS "a career is saved"); ours is written at once.
+class SavesItselfPage : public EmptyPage {
+ public:
+  SavesItselfPage(Pages& pages, std::function<void(uint32_t)> then) : pages_(pages), then_(std::move(then)) {}
+  void act(const MenuInput&, uint32_t now) override {
+    if (now < comes_ + kStays) return;
+    const auto then = then_;   // closing ends this page
+    pages_.close(now);
+    then(now);
+  }
+  void arrives(uint32_t at) override {
+    comes_ = at;
+    pages_.writes(at, at + kWrites);
+  }
+
+ private:
+  static constexpr uint32_t kStays = 17, kWrites = 41;
+  Pages& pages_;
+  std::function<void(uint32_t)> then_;
+  uint32_t comes_ = 0;
+};
 
 class CareerPage : public Page {
  public:
@@ -44,19 +86,32 @@ class CareerPage : public Page {
 
   void act(const MenuInput& in, uint32_t now) override {
     if (in.step && view_->move(*in.step, now)) return;
-    if (in.y) { open_mailbox(pages_, s_, contents_, now); return; }
+    if (in.y && !menu_->entry()) { open_mailbox(pages_, s_, contents_, now); return; }
+    if (in.help && view_->explains()) { open_help(pages_, menu::kMasterLeagueHelp, now); return; }
     if (in.back && !view_->back(now)) { leave(now); return; }
     if (!in.confirm) return;
-    if (const auto taken = view_->confirm(now)) take(*taken, now);
+    const auto taken = view_->confirm(now);
+    if (!taken) return;
+    take(*taken, now);
+    if (menu_->entry() && !pages_.seen(*this)) view_->back(now);   // who comes back from a page finds the list closed, as in the original
   }
-  ui::DrawList draw(uint32_t now, bool covered) const override { return view_->draw(now, nullptr, covered); }
+  ui::DrawList draw(uint32_t now, bool covered) const override {
+    return view_->draw(now, nullptr, covered);
+  }
   std::vector<ui::ButtonHint> hints() const override { return view_->hints(); }
+  std::pair<std::vector<ui::ButtonHint>, float> footer(uint32_t now) const override { return view_->footer(now); }
+  uint32_t ends_itself(uint32_t now) const override { return view_->list_closed(now) ? view_->kListGone : 0; }
   Behind behind() const override { return Behind::moving; }
 
   // Shows the scenes of this stop one by one. A plain question in the place of the original's film and conversation (placeholder PH-7).
   void scenes(uint32_t now) {
     const int id = ml::career_scene(s_.career, s_.tables);
-    if (id < 0) { build(now); explain(now); return; }
+    if (id < 0) {
+      build(now);
+      if (std::exchange(arrived_, false) && s_.save_itself()) pages_.open(std::make_shared<SavesItselfPage>(pages_, [this](uint32_t then) { explain(then); }));
+      else explain(now);
+      return;
+    }
     const ml::World& w = s_.career.world;
     const auto lines = ml::scene_lines(w, s_.tables, id, w.scenes[size_t(id)]);
     const auto said = [&](std::initializer_list<int> which) {
@@ -93,21 +148,26 @@ class CareerPage : public Page {
     view_.emplace(pages_.lib(), *menu_, contents_.menu(), now);
   }
 
-  // Of the conditions the original has for its entries (0x140F0F9C0) those of the club's money; the other pages say themselves when there is nothing to do.
+  // Of the conditions the original has for its entries (0x140F0F9C0) those of the club's money and the awards; the other pages say themselves when there is nothing to do.
   bool available(uint8_t entry) const {
     const ml::World& w = s_.career.world;
     switch (entry) {
       case CareerEntry::account: case CareerEntry::budget_settings: return w.user_team() != nullptr;
       case CareerEntry::budget_report: return w.user_team() && ml::view::budget_report_available(w);
+      case CareerEntry::individual_titles: return ml::view::any_award_shown(w);
       default: return true;
     }
   }
 
   void take(const menu::CareerMenu::Taken& t, uint32_t now) {
     depth_ = pages_.depth();
-    if (t.panel) { pages_.missing("this page"); return; }
+    if (t.panel) {
+      const auto league = ml::view::manager_view(s_.career.world).league;
+      if (t.panel != menu::CareerMenu::Panel::ranking || !league || !open_table(pages_, s_, contents_, *league)) pages_.missing("this page");
+      return;
+    }
     switch (t.entry) {
-      case CareerEntry::next:
+      case CareerEntry::next: case CareerEntry::next_season:
         ask_first(ml::GoingOn::day, [this](uint32_t then) { if (s_.career.world.deadline_hours) end_deadline_day(then); else go_on(then); }, now);
         return;
       case CareerEntry::skip_hour:
@@ -129,7 +189,7 @@ class CareerPage : public Page {
       case CareerEntry::skill_training: open_skill_training(pages_, s_, contents_, now); explain_page(ml::Explained::skill_training, now); return;
       case CareerEntry::player_status: open_player_status(pages_, s_, contents_); explain_page(ml::Explained::player_status, now); return;
       case CareerEntry::team_roles: open_team_roles(pages_, s_, now); explain_page(ml::Explained::team_roles, now); return;
-      case CareerEntry::club_performance: open_club_performance(pages_, s_, contents_, now); explain_page(ml::Explained::performance, now); return;
+      case CareerEntry::club_performance: open_club_performance(pages_, s_, contents_, now); return;
       case CareerEntry::shirt_numbers: open_shirt_numbers(pages_, s_, contents_, now); return;
       case CareerEntry::account: open_account(pages_, s_, now); return;
       case CareerEntry::budget_report: open_budget_report(pages_, s_); return;
@@ -137,7 +197,23 @@ class CareerPage : public Page {
       case CareerEntry::management_career: open_management(pages_, s_, contents_, now); return;
       case CareerEntry::favourite_players: open_favourites_list(pages_, s_, contents_, now); explain_page(ml::Explained::favourites, now); return;
       case CareerEntry::competition_info: open_competitions(pages_, s_, contents_, now); return;
+      case CareerEntry::team_information: open_team_information(pages_, s_, contents_, now); return;
+      case CareerEntry::club_ranking: open_club_ranking(pages_, s_, contents_); return;
+      case CareerEntry::nation_ranking: open_nation_ranking(pages_, s_, contents_); return;
+      case CareerEntry::individual_titles: open_award_list(pages_, s_, contents_, now); return;
+      case CareerEntry::transfer_news: open_transfer_news(pages_, s_); return;
+      case CareerEntry::general_settings:
+        open_general_settings(pages_, ml::general_settings(s_.career.world), {[this](const ml::GeneralSettings& changed) {
+          ml::change_settings(s_.career.world, changed);
+          s_.unsaved = true;
+        }, nullptr}, now);
+        return;
+      case CareerEntry::import_player:   // what the original says without its server
+        pages_.open(std::make_shared<EmptyPage>());
+        pages_.ask({"", pages_.text(kImportNeedsServer), {{pages_.text(kOk)}}}, [this](size_t, uint32_t then) { pages_.close_to(depth_, then); }, std::nullopt, now);
+        return;
       case CareerEntry::save: open_save_page(pages_, s_, now); return;
+      case CareerEntry::auto_save: ask_auto_save(now); return;
       default: break;
     }
     for (const auto& tab : menu_->tabs())
@@ -186,22 +262,59 @@ class CareerPage : public Page {
     // The round of his match is looked at as the day's step ends: the same call may go on into the next season, where its matches are gone.
     const auto match = ml::view::calendar_view(s_.career.world).match;
     std::optional<ml::view::RoundView> round;
+    std::optional<ml::view::SeasonTurn> turn;
+    int eleven = -1;
+    if (contents_.day().kind == menu::CareerDay::Kind::season_end && s_.career.world.manager_club != ml::view::kNoTeam)
+      turn = ml::view::season_turn(s_.career.world, s_.tables.competitions, s_.career.world.manager_club);
     const uint32_t from = s_.career.world.date;
     const ml::RunReport r = ml::career_next(s_.career, s_.tables, kFar, [&](const ml::RunEvent& e, const ml::World& w, const auto&) {
-      if (match && !round && e.stage == ml::RunStage::AfterDay) round = ml::view::round_view(w, match->match);
+      if (e.stage != ml::RunStage::AfterDay) return;
+      if (match && !round) round = ml::view::round_view(w, match->match);
+      if (e.step_from == from && eleven < 0) eleven = ml::view::season_eleven_due(w, w.manager_club, from);
     });
     if (r.steps) s_.unsaved = true;
-    if (round && round->matches.front().over) {
+    const auto end_season = [this, r, from, turn](uint32_t then) {
+      if (!turn) { arrive(r, from, then); return; }
+      build(then);
+      open_season_turn(pages_, s_, contents_, *turn, [this, r, from](uint32_t after) { arrive(r, from, after); }, then);
+    };
+    const auto next = [this, eleven, end_season](uint32_t then) {
+      if (eleven < 0) { end_season(then); return; }
+      build(then);
+      announce_season_eleven(pages_, s_, contents_, eleven, end_season);
+    };
+    if (round && round->over) {
       build(now);
-      open_round(pages_, s_, contents_, *round, [this, r, from](uint32_t then) { arrive(r, from, then); }, now);
+      open_round(pages_, s_, contents_, *round, next, now);
       return;
     }
-    arrive(r, from, now);
+    next(now);
+  }
+
+  // Common/AutoSave: to switch it on is to save the career, in the place it goes on using.
+  void ask_auto_save(uint32_t now) {
+    pages_.open(std::make_shared<EmptyPage>());
+    const auto back = [this](uint32_t then) { pages_.close_to(depth_, then); };
+    if (s_.career.world.auto_save) {
+      pages_.ask({"", pages_.text(kSavesItself), {{pages_.text(kNo)}, {pages_.text(kYes)}}}, [this, back](size_t answer, uint32_t then) {
+        if (answer == 1) ml::set_auto_save(s_.career.world, false), s_.unsaved = true;
+        back(then);
+      }, 0, now);
+      return;
+    }
+    pages_.ask({"", pages_.text(kSavesNotItself), {{pages_.text(kDisable)}, {pages_.text(kEnable)}}}, [this, back](size_t answer, uint32_t then) {
+      if (answer != 1) { back(then); return; }
+      pages_.ask({"", pages_.text(kSaveToEnable), {{pages_.text(kOk)}}}, [this, back](size_t, uint32_t after) {
+        back(after);
+        open_save_page(pages_, s_, after, true);
+      }, 0, then);
+    }, 0, now);
   }
 
   // `from`: the day of the stop before. A stop on the same day comes without the calendar, and so does the season's first day (0x1412F3230).
   void arrive(const ml::RunReport& r, uint32_t from, uint32_t now) {
     const ml::World& w = s_.career.world;
+    arrived_ = true;
     if (w.date == from) { scenes(now); return; }
     build(now);
     if (w.date == w.season_start) { scenes(now); return; }
@@ -216,6 +329,7 @@ class CareerPage : public Page {
   CareerSession& s_;
   CareerScreens contents_;
   size_t depth_ = 0;   // of this page, when an entry was taken
+  bool arrived_ = false;   // at a stop whose scenes are not all shown yet
   std::optional<menu::CareerMenu> menu_;
   std::optional<screens::CareerMenuView> view_;
 };

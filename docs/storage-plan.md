@@ -16,6 +16,26 @@ Result: free space 11.7 -> 58 GiB. 2,833 working files (41.1 GiB) became indepen
   report of the PS4 Ghidra import in `ps4-assess/ghidra-ps4-import/`. That import had no name set by hand (119,129 of 119,129
   automatic) and can be made again from `pesrecomp/out/ps4/eboot.elf` in about 15 minutes.
 
+## 1 January 2027: full disk, cleaning, no waiting day
+
+- **What happened:** 13 GB of new screen captures were stored three times by one backup: the working file, the LFS object, and a
+  plain git object that no commit uses. The backup staged a big new file first and gave it its LFS rule afterwards. Git's
+  automatic maintenance then tried to pack the plain copies and stopped on the full disk, leaving a cut-off pack.
+- **Removed, approved by the project owner:** 282 unused loose objects (9.6 GiB) and the cut-off pack (3.6 GiB). Checked before:
+  no branch, log, index, stash or worktree needs them; each object has the same bytes as an LFS object of the saved history, whose
+  hash was computed anew; all 4,904 complete entries of the cut-off pack exist elsewhere in the repository. Afterwards: connectivity
+  check and pack checks without a fault. Lists and scripts: `private-reference/storage-audit-20270101/`.
+- **The cause is repaired:** `privref_backup.sh` now writes the LFS rule before it stages a big file.
+- **The waiting day is gone.** `privref_share.py` used to leave files younger than 24 hours alone. That only made one gap unlikely:
+  a program that opened a file between the check and the exchange could write into the discarded copy. The script now asks after
+  the exchange, when no program can newly open the old file by name, whether one still has it open or mapped, and whether it was
+  written; if so, the old file goes back to its place. New captures share their blocks right after the backup that stored them.
+  Limit: only programs of the same user are seen (the backup runs as that user). `me/port-c/` and `me/tools/` stay left out.
+- **Also removed, approved separately:** a pack of 123 unused objects of 29 December (6.7 GiB), of the same origin. 106 were LFS
+  objects of the saved history (hashes computed anew); the other 17 (1.8 MB, texts, two scripts and a small program) existed only
+  there and are kept as files in `backup-meta/unused-objects-20270101/`. Checked with the pack set aside before it was deleted.
+- To store a capture at all, the disk still needs room for it twice for the length of one backup.
+
 The rest of this document is the audit as it was written before the change.
 
 Scripts and lists: `private-reference/storage-audit-20261231/` (`scan.py` measures; `share.py` was the trial version).

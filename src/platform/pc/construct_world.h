@@ -11,6 +11,7 @@
 // World::regs / reg_words, which hold the setup's 199-record table (K5b) as it stands at the first BuildSeason entry. BuildSeason (K6, not
 // ported) changes it further, so against a creation-boundary dump these fields differ by exactly K6's changes (probe 57 separates them).
 #pragma once
+#include "ml/general_settings.h"
 #include "ml/creation_job.h"
 #include "ml/national_squads.h"
 #include "ml/season_creation.h"
@@ -103,7 +104,15 @@ struct CareerSettings {
   // the manager's nationality (word +0x1789464, the creation menu): his own national team may offer him the post; default: none chosen.
   // Last member: callers give coach, budget level and slots by position
   uint16_t nationality = pes::ml::kNoCountry;
+  pes::ml::World::Preferences preferences;   // the rest of the two pages of settings
+  void use(const pes::ml::GeneralSettings& s) {
+    transfer_frequency = s.transfers, negotiation = s.negotiation, budget_level = s.budget, first_window = s.first_window, stops = s.stops, preferences = s.preferences;
+  }
 };
+
+// The game before a career: its clubs and players as the files give them, nobody's club, every line-up in the order of its squad. For the pages a career is
+// begun with; no day of it can be played.
+pes::ml::World world_before_career(const pes::vfs::Vfs& vfs, const std::string& exe);
 
 // club: Team.bin id of the user club. seed: the clock seed word the generator starts from at MLSetup_Run (ml::creation_generator; the
 // first draw is the Original Lineup 0x16 pick, else the contract remap). base: the World

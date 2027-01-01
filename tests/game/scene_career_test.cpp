@@ -57,7 +57,12 @@ int main() {
   MlOptions policy = options(unattended.w);
   policy.scene_answer = first_answer();
   run_until(unattended.w, t, unattended.rng, until, policy, [&](const RunEvent& e, const World&, const competition::Xorshift128&) {
-    if (e.stage == RunStage::AfterDay) shown.insert(shown.end(), e.day->scenes.shown.begin(), e.day->scenes.shown.end());
+    if (e.stage != RunStage::AfterDay) return;
+    // The first round's scenes wait together and are closed from the last one judged; the second round keeps only its last one.
+    std::vector<int> rounds[2];
+    for (const int id : e.day->scenes.shown) rounds[t.scenes.rows[size_t(id)].pass].push_back(id);
+    shown.insert(shown.end(), rounds[0].rbegin(), rounds[0].rend());
+    if (!rounds[1].empty()) shown.push_back(rounds[1].back());
   });
   CHECK(shown == closed);
   CHECK(world_state::snapshot(played.w, played.rng) == world_state::snapshot(unattended.w, unattended.rng));

@@ -13,6 +13,7 @@
 #include "ml/ml_day.h"
 #include "ml/ml_day_internal.h"
 #include "ml/objectives_cycle.h"
+#include "ml/rating_course.h"
 #include "ml/regulation_queries.h"
 #include "ml/scenes.h"
 #include "ml/squad_meter.h"
@@ -106,6 +107,7 @@ void set_up_club(World& w, const MlTables& t, Team& club, uint32_t date, Xorshif
   for (uint32_t p : squad) {
     std::string issue;
     training_init(w, p, t.development.season_dev, t.development.training, rng, &issue);
+    start_ratings(w, t.development, p);
     if (!issue.empty()) note(issue);
   }
   std::vector<uint32_t> values, wages;

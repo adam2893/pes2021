@@ -1,0 +1,6 @@
+0x140b4ab40	MLCoachPreset_Before: order of the managers to choose from: the higher class first, then by id (stage UI-6); not a catalogued start
+0x14040d6e0	App_FindInstalledArchives: start-up check of display and installed archives; finds the languages by the name of their archive (stage UI-6); not a catalogued start
+0x144090480	body of 0x1408E6AC0: the state the game plan begins with, the question of the first visit among them (stage UI-6); relocated, read with the list of ordinary bodies
+0x140e26960	UIText_CodeButton: picture letter after the code k: confirm, return, shoulders, triggers, X, Y, view; decompile and captures of the lab game (stage UI-6); not a catalogued start
+0x141f8b640	reads one half word of the state of a layer; its meaning was not read
+0x144400500	UIBlurRound_ClassName: returns "uirBlurRound"; relocated body listed as ordinary; decompile (stage UI-6); not a catalogued start

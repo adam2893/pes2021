@@ -9,6 +9,7 @@
 #include "formats/wfnt/wfnt.h"
 #include "ui/raster.h"
 #include "ui/scene.h"
+#include "ui/shared_parts.h"
 #include "ui/text.h"
 
 using Buf = std::vector<uint8_t>;
@@ -117,6 +118,21 @@ int main() {
   t = layout_text("AAAA", 0, 0, 12.05f, st, fonts);
   CHECK(!t.too_wide && t.glyphs[2].x == 10 * (13.0f / 20) && t.glyphs[2].width == 5 * (13.0f / 20));
   st = {};
+  // A letter that is a picture keeps its width in a text made narrower; what follows moves on, and the line goes back by half of that in the middle.
+  Buf pad(0x18, 0);
+  pad[0] = 'W'; pad[1] = 'F'; pad[2] = 'N'; pad[3] = 'T'; pad[8] = 32; pad[0xc] = 1; pad[0x14] = 0x18;
+  le32(pad, 0xEE8081); for (uint8_t v : {4, 4, 8, 1, 1, 1, 10, 0}) pad.push_back(v); le32(pad, 0x30);
+  pad.resize(0x30 + 8 * 4, 255);
+  const pes::wfnt::Font pictures(pad);
+  const FontSource both = [&](int n) { return n == kDefaultFont ? &f : &pictures; };
+  st.squeeze = true;   // 5 + 10 + 5 units into 10
+  t = layout_text("A" + pad_text("\x11" "ka") + "A", 0, 0, 10, st, both);
+  CHECK(t.missing == 0 && t.glyphs.size() == 3 && t.glyphs[0].x == 0 && t.glyphs[0].width == 2.5f);
+  CHECK(t.glyphs[1].x == 2.5f && t.glyphs[1].width == 10 && t.glyphs[2].x == 12.5f);
+  st.align = 1;
+  CHECK(layout_text("A" + pad_text("\x11" "ka") + "A", 0, 0, 10, st, both).glyphs[2].x == 10);
+  st = {};
+  CHECK(pad_text("\x11" "kg \x11" "ta/\x11" "tb") == "\xEE\x80\x83 \xEE\x82\x87/\xEE\x82\x85");   // X, the cross up and down
   CHECK((wrapped_lines("AA\nA", 100, st, fonts) == std::vector<std::string>{"AA", "A"}));
   // Lines of words ('A' is 5 wide, a blank 3). A word whose blank does not fit goes on; the last one may stand out by a tenth and narrows all of them.
   Buf spaced = font_blob();
@@ -166,6 +182,16 @@ int main() {
              quad(nullptr, 3, 1, 1, 1)}, m);
   px = m.rgba8();
   CHECK(at(0, 0, 3) == 0 && at(1, 0, 3) == 255 && at(2, 0, 3) == 0 && at(3, 1, 3) == 255 && at(0, 1, 3) == 0);
+  // A panel that blurs, over the lower half of a screen that is white at the left and black at the right.
+  Canvas blurred(480, 270);
+  DrawList halves{quad(nullptr, 0, 0, 1920, 1080), quad(nullptr, 960, 0, 960, 1080), quad(nullptr, 0, 540, 1920, 540)};
+  halves[1].mul[0] = halves[1].mul[1] = halves[1].mul[2] = 0;
+  halves[2].softens = true;
+  rasterise(halves, blurred, 0.25f);
+  px = blurred.rgba8();
+  const auto grey = [&](int x, int y) { return int(px[size_t(y * 480 + x) * 4]); };
+  CHECK(grey(239, 100) == 255 && grey(240, 100) == 0);
+  CHECK(grey(225, 200) == 255 && grey(239, 200) < 250 && grey(239, 200) > 128 && grey(240, 200) < 127 && grey(240, 200) > 5 && grey(254, 200) == 0);
   std::printf(failures ? "ui unit: FAILED\n" : "ui unit: ok\n");
   return failures ? 1 : 0;
 }

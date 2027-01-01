@@ -59,6 +59,7 @@ struct DiaryLine {
 std::vector<DiaryLine> diary_lines(const World& w, const MlTables& t, uint32_t player);
 // "Manager Offers": who wants the manager, clubs or nations. The club he has asked himself stands first; then the offers in the order they came.
 enum class Outlook : uint8_t { none, promoted, relegated };   // what its finished league means for a club
+Outlook league_outlook(const World& w, const CompetitionTables& t, int league, uint32_t club);
 struct OfferLine {
   uint32_t team = 0;
   uint32_t status = 0;                  // a text of the game

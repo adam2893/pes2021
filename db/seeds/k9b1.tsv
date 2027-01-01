@@ -21,7 +21,7 @@
 0x140f2bfd0	ComAgent_OfferSeller	probable	no	(out, ref): on loan -> +0x160 (the owner); Player_BelongsToUserClub -> the user club; state 4 -> invalid; else slot-0 team
 0x140f1c740	Team_RelatedClub	probable	no	(team record, out, k): +0x684 + 4k for k < 3, else invalid
 0x140f94340	ComAgent_PostDealMessage	probable	no	(agent, deal record): message 0x10C0005 with the record (TransferManager_ExecuteDealList runs it)
-0x140f12ff0	TransferManager_RecordLoanHistory	guess	no	(manager, move record): records of a player whose field 0x30 is above 2 go into a 100-entry list at +0x108 +0x48 (not in the World)
+0x140f12ff0	TransferManager_RecordTransferNews	probable	no	(manager, move record): moves of players of reputation 3 or more go into a ring of 100 at +0x108 +0x48, which only "Transfer Market News" reads (stage UI-6; the older guess, a history of loans, is withdrawn)
 0x140f178d0	TransferManager_ApplyLoanTerms	probable	no	(manager, move record, offer): when the offer's ref is the record's, +0x148 |= 0x10000 (on loan) and +0x16C = the offer's date
 0x141566bb0	Finance_Player_OfferValue	probable	no	(ref, team): Finance_Player_Value scaled by FUN_141566D30 and a morale / class / rating term; stored in the contract offer +0x10 (AddToTeam: +0x144 bit 30 when positive)
 0x140a7f230	MoveRecord_From	probable	no	(record, out): +0x10, the team the player leaves

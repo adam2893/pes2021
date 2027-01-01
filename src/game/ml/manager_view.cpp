@@ -49,6 +49,8 @@ constexpr std::array kCountries{8, 12, 2, 3, 5, 7, 14, 11, 6, 9, 15, 4, 13, 10, 
 
 size_t place_in(std::span<const int> list, int value) { return size_t(std::ranges::find(list, value) - list.begin()); }
 
+}  // namespace
+
 // What a finished league means for one of its clubs (0x1415141C0): it goes up, or it is among the last three, or two of one league.
 Outlook league_outlook(const World& w, const CompetitionTables& t, int league, uint32_t club) {
   constexpr int kLastTwo = 20;
@@ -63,8 +65,6 @@ Outlook league_outlook(const World& w, const CompetitionTables& t, int league, u
   const auto at = std::find_if(table.begin(), table.end(), [&](const auto& row) { return row.team == club; });
   return at != table.end() && table.end() - at <= (league == kLastTwo ? 2 : 3) ? Outlook::relegated : Outlook::none;
 }
-
-}  // namespace
 
 SeasonYears season_years(const World& w, const CompetitionTables& t, uint32_t club, uint32_t date) { return years_of(date, icc_eligible(w, t, club)); }
 

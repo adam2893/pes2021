@@ -48,6 +48,24 @@ std::string player_picture(ui::Library& lib, uint32_t player) {
   return kFolder + "blank/player-dummy.png";
 }
 
+std::string coach_picture(ui::Library& lib, uint32_t coach) {
+  const std::string file = kFolder + "coach/coach_" + std::to_string(coach) + ".png";
+  return lib.file(file) ? file : kFolder + "blank/coach_dummy.png";
+}
+
+void manager_portrait(ui::Scene& s, const std::string& at, const Manager& m) {
+  s.part(at).label = m.own_figure ? "manager_ml" : "manager_normal";
+  s.part(at + (m.own_figure ? "/manager_ml/modelCap" : "/manager")).file = m.picture;
+}
+
+std::string manager_picture(uint32_t manager) { return kFolder + "coachML/" + std::to_string(manager) + ".png"; }
+
 Ground ground_of(ClubColour c) { return c.r / 255.0f * 0.299f + c.g / 255.0f * 0.587f + c.b / 255.0f * 0.114f > 0.5f ? Ground::light : Ground::dark; }
+
+std::string flag_picture(uint32_t country, float width) {
+  char name[16];
+  std::snprintf(name, sizeof name, "flag_%03u", unsigned(country));
+  return std::string("common/render/symbol/flag/") + name + (width <= 100 ? ".png" : width <= 256.5f ? "_l.png" : "_ll.png");
+}
 
 }  // namespace pes::screens

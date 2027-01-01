@@ -15,7 +15,7 @@ class SchedulePage : public Page {
       : pages_(pages), s_(session), contents_(contents), season_(ml::view::season_schedule(session.career.world)), view_(pages.lib(), contents.schedule(season_), today()) { opponent(); }
 
   void act(const MenuInput& in, uint32_t now) override {
-    if (in.step && view_.move(*in.step)) { opponent(); return; }
+    if (moved(in, now)) { opponent(); return; }
     if (in.back) { pages_.close(now); return; }
     if (in.confirm && match()) open_fixtures(pages_, s_, contents_, ml::view::round_view(s_.career.world, match()->match));
   }
@@ -27,6 +27,11 @@ class SchedulePage : public Page {
   }
 
  private:
+  bool moved(const MenuInput& in, uint32_t now) {
+    using enum ui::Direction;
+    if (view_.hold(in.down[size_t(up)], in.down[size_t(down)], now)) return true;
+    return in.step && (in.step->direction == left || in.step->direction == right) && view_.month(in.step->direction == right);
+  }
   const std::optional<ml::view::MatchView>& match() const { return season_.at(view_.focus()).match; }
   size_t today() const {
     const ml::view::Day day = ml::view::day_of(s_.career.world.date);

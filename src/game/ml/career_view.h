@@ -100,13 +100,38 @@ struct TableView {
 };
 TableView table_view(const World& w, int competition);
 
+// A competition's group stage: the table of each group, and how the original calls them (0x140AF5790, 0x140AF52B0). competition: any part of it.
+struct GroupStageView {
+  std::vector<TableView> groups;   // empty: there is none
+  bool letters = false;            // "Group A", else "Group 1"
+  size_t own = 0;                  // the first one with a team of the manager; 0 without one
+};
+GroupStageView group_stage(const World& w, int competition);
+
+// Two teams that meet once or twice. Not a cup's tie: a match of any other competition is one that is played once.
+struct TieView {
+  using Goals = std::array<int, 2>;                         // of the two teams
+  enum class End : uint8_t { open, normal, away_goals, extra_time, extra_time_away_goals, penalties };   // how it ended (0x141515300)
+  std::array<uint32_t, 2> teams{kNoTeam, kNoTeam};  // the home side of the first leg first; kNoTeam: not known yet
+  bool two_legs = false;
+  std::vector<Goals> legs;                                  // those that are over, extra time included
+  Goals extra{}, penalties{};                               // of these goals the ones of extra time; both of the last leg
+  End end = End::open;
+  int winner = -1;                                          // which of the two; -1: open
+  bool known() const;                                       // both teams
+  Goals total() const;
+};
+TieView tie_view(const World& w, const Match& m);           // the tie of one of its matches
+
 // What a match day of the manager brought: the round his match belongs to, his match first, and the table that evening. The world may have gone on
 // since; results of later days are left out.
 struct RoundView {
   int competition = 0;
+  bool over = false;              // his match
   TextLine title;                 // round_text
-  std::vector<MatchView> matches; // the others in the order of the match table
+  std::vector<TieView> ties;      // the others in the order of the match table; one of two legs with what was played by then
   TableView table;                // empty for a cup
+  GroupStageView groups;          // of a group's match: all of them that evening
 };
 RoundView round_view(const World& w, uint32_t match);
 

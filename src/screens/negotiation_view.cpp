@@ -193,7 +193,8 @@ void NegotiationView::fill(const NegotiationSkills& s) {
   for (size_t i = 0; i < s.styles.size(); ++i) scene_.part(at + "d_playStyle_" + std::to_string(i) + "/playStyle").text = s.styles[i];
 }
 
-void NegotiationView::fill(const PlayerRole& r) {
+void NegotiationView::fill(const NegotiationRole& n) {
+  const PlayerRole& r = n.role;
   const std::string at = kRight + "/pageGroup_teamRole/p_teamRole";
   scene_.part(kRight).label = "info_teamRole";
   for (const auto& [part, words] : {std::pair{"/teamRole_item", 1835188u}, {"/personality_item", 1835236u}, {"/influence_item", 1835250u}, {"/influence_caption", 1835237u}, {"/listHeader_development", 1638566u}})
@@ -202,7 +203,7 @@ void NegotiationView::fill(const PlayerRole& r) {
   for (size_t i = 0; i < r.personality.size(); ++i) personality(scene_, at + "/d_personality_" + std::to_string(i), r.personality[i]);
   impact(scene_, at + "/influence_slider/slider_0", r.impact);
   impact(scene_, at + "/influence_slider/slider_1", std::min(r.impact, r.impact_joined));
-  scene_.part(at + "/graph").visible = false;   // the development sheet: register UI-P16
+  development(scene_, at + "/graph", at + "/graph/graphBase/graphDescription_", n.development);
 }
 
 }  // namespace pes::screens

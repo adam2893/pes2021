@@ -10,25 +10,29 @@
 
 namespace pes::ui {
 
-// The texts hold codes for buttons, which the program turns into letters of the picture font: "j", "k", "l" and "o" with a letter, by tables
+// The texts hold codes for buttons, which the program turns into letters of the picture font: "j", "k", "l", "o" and "t" with a letter, by tables
 // of the original (the pictures are those of an Xbox controller, for the settings a new user has). Other texts hold the pictures' letters themselves.
 std::string pad_text(std::string_view s) {
   static constexpr std::string_view kJ[] = {"\xEE\x80\x89", "\xEE\x80\x88", "\xEE\x80\x82", "\xEE\x80\x80", "\xEE\x80\x81", "\xEE\x80\x83",    // view, menu, Y, B, A, X
-                                            "\xEE\x80\x86", "\xEE\x80\x84", "\xEE\x80\x87", "\xEE\x80\x85"};                       // LB, RB, LT, RT
-  static constexpr std::string_view kK[] = {"\xEE\x80\x81", "\xEE\x80\x80"};                                                    // confirm = A, return = B
+                                            "\xEE\x80\x86", "\xEE\x80\x84", "\xEE\x80\x87", "\xEE\x80\x85",                       // LB, RB, LT, RT
+                                            "\xEE\x80\x8F", "\xEE\x80\x8E", "\xEE\x80\x8B", "\xEE\x80\x8A", "\xEE\x82\x92"};       // the sticks pressed, the left and the right stick, the one that moves a player
+  static constexpr std::string_view kK[] = {"\xEE\x80\x81", "\xEE\x80\x80", "\xEE\x80\x86", "\xEE\x80\x84", "\xEE\x80\x87", "\xEE\x80\x85", "\xEE\x80\x83", "\xEE\x80\x82", "\xEE\x80\x89"};   // confirm, return, LB, RB, LT, RT, X, Y, view
   static constexpr std::string_view kL[] = {"\xEE\x80\x80", "\xEE\x80\x81", "\xEE\x80\x83", "\xEE\x80\x82", "\xEE\x80\x80", "\xEE\x80\x81", "\xEE\x80\x83", "\xEE\x80\x82",   // what a button does in a match
                                             "\xEE\x80\x86", "\xEE\x80\x84", "\xEE\x80\x85", "\xEE\x80\x87", "\xEE\x80\x87", "\xEE\x80\x81"};
   static constexpr std::string_view kO[] = {"\xEE\x82\x92", "\xEE\x80\x8B", "\xEE\x81\x8B", "\xEE\x81\x8F", "\xEE\x81\x91", "\xEE\x81\x8D", "\xEE\x81\x92",        // the stick that moves a player, and its directions
                                             "\xEE\x81\x8C", "\xEE\x81\x90", "\xEE\x81\x8E", "\xEE\x82\x87", "\xEE\x82\x85", "\xEE\x82\x86", "\xEE\x82\x88"};
+  static constexpr std::string_view kT[] = {"\xEE\x82\x87", "\xEE\x82\x85", "\xEE\x82\x88", "\xEE\x82\x86"};                   // the cross: up, down, right, left
   std::string out;
   for (size_t i = 0; i < s.size(); ++i) {
-    if (s[i] != '\x11') { out += s[i]; continue; }
+    const bool layout = i + 1 < s.size() && std::string_view("ics").find(s[i + 1]) != std::string_view::npos;   // layout_text reads these: indent, colour and its end
+    if (s[i] != '\x11' || layout) { out += s[i]; continue; }
     std::span<const std::string_view> table;
     if (i + 2 < s.size()) switch (s[i + 1]) {
       case 'j': table = kJ; break;
       case 'k': table = kK; break;
       case 'l': table = kL; break;
       case 'o': table = kO; break;
+      case 't': table = kT; break;
       default: break;
     }
     const size_t which = table.empty() ? 0 : size_t(uint8_t(s[i + 2]) - 'a');
@@ -41,10 +45,10 @@ std::string pad_text(std::string_view s) {
 
 namespace {
 
-const afp::Clip& movement_clip(Library& lib, Movement m) {
+const afp::Clip& movement_clip(Library& lib, Movement m, bool dialog) {
   static constexpr const char* kNames[] = {"frameIn", "frameOut", "returnIn", "returnOut"};
   lib.open("common/menu/system/cmnPartsComposite.bin");
-  if (const Layout* l = lib.layout("cmnFrameAnime"))
+  if (const Layout* l = lib.layout(dialog ? "cmnFrameAnimeDialog" : "cmnFrameAnime"))
     for (const auto& [_, o] : afp::display_list(l->timeline.root_clip, 0))
       if (l->timeline.name_at(o.state.name_off) == kNames[size_t(m)])
         if (const auto c = l->timeline.clips.find(o.state.char_id); c != l->timeline.clips.end() && c->second.frame_count) return c->second;
@@ -53,14 +57,28 @@ const afp::Clip& movement_clip(Library& lib, Movement m) {
 
 }  // namespace
 
-uint32_t movement_length(Library& lib, Movement m) { return movement_clip(lib, m).frame_count; }
+uint32_t movement_length(Library& lib, Movement m, bool dialog) { return movement_clip(lib, m, dialog).frame_count; }
+
+Place movement_place(Library& lib, Movement m, uint32_t age, bool dialog) {
+  const auto at = afp::display_list(movement_clip(lib, m, dialog), age);
+  if (at.empty()) return {};
+  const afp::Command& c = at.begin()->second.state;
+  return {float(c.x), float(c.y), float(c.mul[3]) / 255, float(c.sx)};
+}
 
 void move_page(Library& lib, Part& page, Movement m, uint32_t age) {
-  const auto at = afp::display_list(movement_clip(lib, m), age);
-  if (at.empty()) return;
-  const afp::Command& c = at.begin()->second.state;
-  page.move = {float(c.x), float(c.y)};
-  page.alpha = float(c.mul[3]) / 255;
+  const Place at = movement_place(lib, m, age);
+  page.move = {at.x, at.y};
+  page.alpha = at.strength;
+}
+
+DrawList put(DrawList what, const Place& at) {
+  for (Draw& d : what) {
+    if (at.scale != 1) for (Vertex& v : d.vertices) v.x = 960 + (v.x - 960) * at.scale, v.y = 540 + (v.y - 540) * at.scale;
+    for (Vertex& v : d.vertices) v.x += at.x, v.y += at.y;
+    d.mul[3] = whole_step(double(d.mul[3]) * at.strength);
+  }
+  return what;
 }
 
 void footer_hints(Scene& s, Library& lib, const std::vector<ButtonHint>& hints) {
@@ -101,10 +119,22 @@ DrawList footer(Library& lib, const std::vector<ButtonHint>& hints, SceneReport*
   return s.draw(kAtRest, report);
 }
 
-Scene moving_background(Library& lib) {
-  for (const char* p : {"", "_0_tex"}) lib.open("common/menu/system/systemBgAnime" + std::string(p) + ".bin");
+Scene moving_background(Library& lib, int set) {
+  const std::string number = std::to_string(set);
+  for (const std::string& p : {std::string(), "_" + number + "_tex"}) lib.open("common/menu/system/systemBgAnime" + p + ".bin");
   Scene s(lib, "systemBgAnime");
+  s.pictures("wave_0_", "wave_" + number + "_");
   s.part("main").label = "bg_wait";
+  s.part("main/areafillBg").label = "systemBg_" + number;
+  return s;
+}
+
+Scene picture_background(Library& lib, const std::string& name) {
+  lib.open("common/menu/system/systemBgTexture.bin");
+  lib.open("common/menu/system/systemBg_tex/" + name + ".bin");
+  Scene s(lib, "systemBgTexture");
+  s.part("").label = "bg_wait";
+  s.part("bg").picture = name;
   return s;
 }
 
@@ -218,6 +248,15 @@ void jump_room(Scene& s, const std::string& part, float width) {
   s.part(part + "/main/jump").move.first = width - kWide;
 }
 
+void typed_room(Scene& s, const std::string& part, float width) {
+  constexpr float kWide = 400, kWord = 328;
+  width = std::floor(width);
+  s.part(part).movie = "cmnTextInput";
+  for (const char* piece : {"/main/word/mask_start", "/main/word/textWord"}) s.part(part + piece).widen = (width - (kWide - kWord)) / kWord;
+  s.part(part + "/main/word/iconTextInput").move.first = width - kWide;
+  s.part(part + "/main/sentence").visible = false;
+}
+
 void look(Scene& s, const std::string& part, bool here, uint32_t now) {
   Part& p = s.part(part);
   const std::string label = here ? "cursorOver" : "cursorOut";
@@ -234,6 +273,11 @@ void look_arrows(Scene& s, const std::string& selector, bool here, uint32_t now)
 void look_jump(Scene& s, const std::string& jump, bool here, uint32_t now) {
   look(s, jump + "/main/jump", here, now);
   look(s, jump + "/main/jump/jump/flip/state/arrow", here, now);
+}
+
+void choice_plate(Scene& s, const std::string& choice, bool here, uint32_t now) {
+  const char* label = here ? "cursorOver" : "cursorOut";
+  if (Part& plate = s.part(choice + "/plate"); plate.label != label) plate.label = label, plate.since = now;
 }
 
 void scroll_bar(Scene& s, const std::string& part, size_t total, size_t visible, size_t first) {
@@ -262,6 +306,16 @@ void scroll_bar(Scene& s, const std::string& part, size_t total, size_t visible,
 DrawList draw_covered(Scene page, uint32_t now, SceneReport* report) {
   page.restart("cursorOver", now);
   return page.draw(now, report);
+}
+
+Place veil_place(Library& lib, bool comes, uint32_t age) {
+  lib.open("common/menu/system/cmnPartsComposite.bin");
+  const Layout* l = lib.layout("cmnBlind");
+  if (!l) throw std::runtime_error("the layout of the dark sheet is missing");
+  const char* label = comes ? "frameInProceed" : "frameOutProceed";
+  for (const auto& at : l->timeline.root_clip.labels)
+    if (at.name == label) return {0, 0, float(afp::display_list(l->timeline.root_clip, at.frame + std::min(age, kVeilFade)).begin()->second.state.mul[3]) / 255};
+  throw std::runtime_error(std::string("the dark sheet's movement is missing: ") + label);
 }
 
 Draw veil() {

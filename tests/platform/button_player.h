@@ -19,14 +19,16 @@ using pes::platform::MenuInput;
 using pes::ui::Direction;
 
 inline constexpr size_t kCareer = 2;   // pages: the main menu and the career's over it
-enum class Key { down, up, right, left, take, back, messages, sort, list, page };
+enum class Key { down, up, right, left, take, back, messages, sort, list, page, help };
 
 struct ButtonPlayer {
   MenuApp app;
   std::ofstream typed;
-  uint32_t now = 60;
+  uint32_t now = 90;
   int drawn = 0;
 
+  // The program goes on after a fault and says so in its title; what it names as not there yet is no fault.
+  void no_fault() const { if (app.title() != "PES 2021" && app.title().find("not available in this program yet") == std::string::npos) throw std::runtime_error(app.title()); }
   void press(std::initializer_list<Key> keys) {
     for (const Key k : keys) {
       MenuInput in;
@@ -36,21 +38,31 @@ struct ButtonPlayer {
       else if (k == Key::sort) in.x = true;
       else if (k == Key::list) in.trigger = 1;
       else if (k == Key::page) in.turn = 1;
+      else if (k == Key::help) in.help = true;
       else in.step = pes::ui::Step{k == Key::down ? Direction::down : k == Key::up ? Direction::up : k == Key::right ? Direction::right : Direction::left, true};
+      if (in.step) in.down[size_t(in.step->direction)] = true;
       const uint32_t told = explained();
       if (!app.act(in, now)) throw std::runtime_error("the program has ended");
-      now += 60;
+      no_fault();
+      now += 90;
       if (explained() != told) press({Key::take}), ++letters;   // the staff's letter of a first visit lies over the page
       if (app.draw(now).empty()) throw std::runtime_error("an empty picture");
       ++drawn;
     }
   }
   void press(Key key, size_t times) { while (times--) press({key}); }
+  static constexpr size_t kLoading = 120;   // pictures until the window of "Load" and the list have gone and the career's menu is there
+  void wait(size_t pictures) {   // for what goes on by itself
+    const uint32_t told = explained();
+    while (pictures--) if (!app.act({}, now++)) throw std::runtime_error("the program has ended");
+    no_fault();
+    if (explained() != told) press({Key::take}), ++letters;
+  }
   void type(const std::string& text) {   // into a page that takes letters
     MenuInput in;
     in.typed = text;
     if (!app.act(in, now)) throw std::runtime_error("the program has ended");
-    now += 60;
+    now += 90;
   }
   const pes::ml::Career& career() const { return app.career()->career; }
   // "Skip Match" explains itself in a question with an answer of its own.
@@ -58,7 +70,7 @@ struct ButtonPlayer {
   void check() {
     char b[32];
     pes::ml::World w = career().world;
-    w.explained = 0, w.simple_plan = false;   // the staff explains pages, and commands have none
+    w.explained = 0, w.simple_plan = false, w.auto_save = false;   // the staff explains pages, and commands have none; typed careers never save themselves
     std::snprintf(b, sizeof b, "check %016" PRIx64, session_fingerprint(w, career().rng, career().alt));
     typed << b << '\n';
   }

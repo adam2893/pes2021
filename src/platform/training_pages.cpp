@@ -60,11 +60,12 @@ class TrainingPage : public Page {
   ui::DrawList draw(uint32_t now, bool covered) const override {
     ui::DrawList out;
     const auto add = [&](ui::DrawList d) { out.insert(out.end(), std::make_move_iterator(d.begin()), std::make_move_iterator(d.end())); };
-    if (head_) add(head_->draw(now));
     if (on_areas_) add(ui::information_bar(pages_.lib(), "", {{pages_.text(kFocusPointsLeft), std::to_string(left())}}).draw(now));
     add(view_.draw(now, nullptr, covered));
     return out;
   }
+  ui::DrawList head(uint32_t now) const override { return head_ ? head_->draw(now) : ui::DrawList{}; }
+  const menu::HelpTopic* help() const override { return &menu::page_help::kTrainingMenu; }
   std::vector<ui::ButtonHint> hints() const override {
     std::vector<ui::ButtonHint> out{{ui::kReturnButton, pages_.text(kReturn)}};
     if (!on_areas_ || view_.focus() == TrainingView::kOk) out.insert(out.begin(), {ui::kConfirmButton, pages_.text(kConfirm)});
@@ -144,11 +145,9 @@ class SkillTrainingPage : public Page {
       else choose(then);
     }, 0, now);
   }
-  ui::DrawList draw(uint32_t now, bool covered) const override {
-    ui::DrawList out = head_.draw(now), page = view_.draw(now, nullptr, covered);
-    out.insert(out.end(), std::make_move_iterator(page.begin()), std::make_move_iterator(page.end()));
-    return out;
-  }
+  ui::DrawList draw(uint32_t now, bool covered) const override { return view_.draw(now, nullptr, covered); }
+  ui::DrawList head(uint32_t now) const override { return head_.draw(now); }
+  const menu::HelpTopic* help() const override { return &menu::page_help::kSkillTraining; }
   std::vector<ui::ButtonHint> hints() const override { return {{ui::kConfirmButton, pages_.text(kConfirm)}, {ui::kReturnButton, pages_.text(kReturn)}}; }
   Behind behind() const override { return Behind::moving; }
 

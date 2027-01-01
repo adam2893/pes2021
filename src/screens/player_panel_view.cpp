@@ -111,10 +111,15 @@ ui::Scene page(ui::Library& lib, const PlayerPositions& p) {
   return s;
 }
 
-ui::Scene page(ui::Library& lib, const PlayerPageMissing& p) {
-  ui::Scene s = layout(lib, p.sheet ? "playerListInfoGraph" : "playerListInfoAbility");
-  if (p.sheet) for (const char* unknown : {"/description_0", "/description_1", "/description_2", "/graph"}) s.part("main/window" + std::string(unknown)).visible = false;
-  else s.part(kPage).visible = false;
+ui::Scene page(ui::Library& lib, const Development& d) {
+  ui::Scene s = layout(lib, "playerListInfoGraph");
+  development(s, "main/window/graph", "main/window/description_", d);
+  return s;
+}
+
+ui::Scene page(ui::Library& lib, const PlayerPageMissing&) {
+  ui::Scene s = layout(lib, "playerListInfoAbility");
+  s.part(kPage).visible = false;
   return s;
 }
 

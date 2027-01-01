@@ -79,7 +79,7 @@ class PlayerResultsView {
     std::array<std::string, 6> values;           // matches, goals, assists, mean rating, yellow and red cards
   };
   struct Page { std::string title; std::vector<Row> rows; };
-  PlayerResultsView(ui::Library& lib, std::vector<Page> pages);
+  PlayerResultsView(ui::Library& lib, std::vector<Page> pages, bool own);   // own: of the manager's club, with the cards
 
   void turn(int pages);                          // round and round, where there is more than one
   void roll(int rows);
@@ -89,6 +89,7 @@ class PlayerResultsView {
   void show();
 
   std::vector<Page> pages_;
+  std::string form_;                             // of the layout: with or without the cards
   size_t page_ = 0, first_ = 0;
   ui::Scene scene_;
 };

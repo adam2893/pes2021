@@ -87,6 +87,7 @@ pes::team::BoostPhaseTable read_boost_phase_table(const std::string& exe);
 pes::competition::KickoffTable read_kickoff_table(const std::string& exe);
 
 // Derby.bin records through the game's archives (needed for CompetitionTables::derbies); empty when the data cannot be read.
+std::map<int, int> read_card_rules(const pes::vfs::Vfs& vfs);   // CompetitionTables::card_rules
 std::vector<pes::pesdb::Derby> read_derbies(const std::string& data_dir);
 
 // The seats of each ground from Stadium.bin (needed for CompetitionTables::grounds: gate receipts).

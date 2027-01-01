@@ -11,7 +11,7 @@ namespace {
 
 constexpr size_t kCategoryPlaces = 8, kCompetitionPlaces = 5, kTeamPlaces = 34;                       // of the layouts
 constexpr float kLeftWidth = 558, kRightWidth = 1134, kListEmblem = 141, kRowEmblem = 114, kTeamEmblem = 39;
-constexpr uint32_t kCategories = 33357995, kCompetitions = 33357882, kSelect = 1638992, kTeams = 19661338, kTeamsUnknown = 18153722;   // texts of the game
+constexpr uint32_t kCategories = 33357995, kCompetitions = 33357882, kSelect = 1638992, kTeams = 19661338, kLeague = 1638907, kTeamsUnknown = 18153722;   // texts of the game
 const std::string kLeft = "main/window/listSelect", kRight = "main/window/listInfo";
 
 ui::Library& with(ui::Library& lib, const char* package) {
@@ -29,12 +29,6 @@ const char* category_picture(int category) {
       {24, "PAS"}, {25, "interNational"}, {28, "thailand"}};
   for (const auto& [c, name] : pictures) if (c == category) return name;
   return "interClub";
-}
-
-// A row's plate: its glow begins again when the focus comes.
-void show_plate(ui::Scene& s, const std::string& row, bool here, uint32_t now) {
-  const std::string label = here ? "cursorOver" : "cursorOut";
-  if (auto& plate = s.part(row + "/plate"); plate.label != label) plate.label = label, plate.since = now;
 }
 
 void show_text(ui::Scene& s, const std::string& part, const std::string& words, bool here) {
@@ -62,7 +56,7 @@ void CategoryListView::show(uint32_t now) {
     const size_t row = at_.first + i;
     const bool there = row < rows_.size(), here = there && row == at_.focus;
     scene_.part(c).visible = there;
-    show_plate(scene_, c, here, now);
+    ui::choice_plate(scene_, c, here, now);
     if (!there) continue;
     scene_.part(c + "/loaderTex").picture = std::string("compeCategory-") + category_picture(rows_[row].category);
     show_text(scene_, c + "/text", rows_[row].name, here);
@@ -110,7 +104,7 @@ void CompetitionListView::show(uint32_t now) {
     const size_t row = at_.first + i;
     const bool there = row < rows_.size(), here = there && row == at_.focus;
     scene_.part(c).visible = there;
-    show_plate(scene_, c, here, now);
+    ui::choice_plate(scene_, c, here, now);
     if (!there) continue;
     scene_.part(c + "/emblemCompe").file = competition_emblem(lib_, rows_[row].competition, kRowEmblem, Ground::light);
     show_text(scene_, c + "/listName", rows_[row].name, here);
@@ -122,6 +116,27 @@ bool CompetitionListView::move(ui::Step step, uint32_t now) {
   if (!at_.move(step, rows_.size(), kCompetitionPlaces)) return false;
   show(now);
   return true;
+}
+
+void CompetitionListView::league(const LeagueInfo& info) {   // 0x140B3BB50
+  const std::string at = kRight + "/pageGroup_1/p_leagueInfo/leagueInfo/";
+  scene_.part(kRight).label = "switch_leagueInfo";
+  scene_.part(kRight + "/pageGroup_1/p_leagueInfo").label = "leagueInfoHelp_off";
+  ui::headline(scene_, kLeft + "/headline_left", text(lib_, kLeague), kLeftWidth);
+  ui::headline(scene_, kRight + "/headline_right", text(lib_, kLeagueInfoTitle), kRightWidth);
+  scene_.part(kRight + "/headline_right/lr").visible = false;
+  for (size_t i = 0; i < kLeagueInfoCups; ++i) {
+    ui::Part& cup = scene_.part(at + "emblemCompe_" + std::to_string(i));
+    cup.visible = i < info.cups.size();
+    if (cup.visible) cup.file = competition_emblem(lib_, info.cups[i], kListEmblem);
+  }
+  scene_.part(at + "updown_value").text = text(lib_, info.divisions ? kPromotionOn : kPromotionOff);
+  const char* kDivisions[] = {"upperLeague_value", "lowerLeague_value"};
+  for (size_t i = 0; i < 2; ++i) {
+    ui::Part& name = scene_.part(at + kDivisions[i]);
+    name.visible = info.divisions.has_value();
+    if (info.divisions) name.text = (*info.divisions)[i].name;
+  }
 }
 
 void CompetitionListView::teams(std::vector<Team> list) {

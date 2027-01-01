@@ -45,6 +45,7 @@ class MainMenuView {
   void show_background(uint32_t now);
   void scroll(bool down, uint32_t now);
   void play(const std::string& part, const char* label, uint32_t now);
+  void leave(const std::string& left, const std::string& entered, uint32_t now);   // the ways between the first page and a page behind it
 
   ui::Library& lib_;
   menu::MainMenu& menu_;

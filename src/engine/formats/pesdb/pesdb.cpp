@@ -247,6 +247,16 @@ std::string regulation_name(const CompetitionRegulation& r, const std::string& l
   return it == slots.end() || r.raw.size() < it->second + 0x73 ? std::string() : cstr(&r.raw[it->second], 0x73);
 }
 
+std::vector<Coach> parse_coaches(const uint8_t* d, size_t n) {
+  const auto raw = table(d, n, kCoachSize, "Coach");
+  std::vector<Coach> out(raw.size() / kCoachSize);
+  for (size_t i = 0; i < out.size(); ++i) {
+    const uint8_t* r = &raw[i * kCoachSize];
+    out[i] = {u32(r), uint16_t(bit_field(r, kCoachSize, 32, 9)), cstr(r + 0x36, kCoachSize - 0x36)};
+  }
+  return out;
+}
+
 std::vector<Country> parse_countries(const uint8_t* d, size_t n) {
   // Which language a slot holds was read from the names themselves; Mexico and Spain, Portugal and Brazil, Germany and Sweden stand in the order that
   // the regulations have (probable).

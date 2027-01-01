@@ -26,7 +26,7 @@ using view::TalkKind;
 constexpr uint32_t kTeamTalks = 1901155, kPlayerTalks = 1901157, kInfo = 1704102;
 constexpr uint32_t kInProgress = 1900578, kWaiting = 1901307, kFailed = 1901094, kSameTerms = 1901360, kAgreed = 1901110, kOfKind = 7078151, kTransfer = 42008754, kLoan = 1900565;
 constexpr uint32_t kOnLoan = 1901209, kOnHold = 1900773, kNoRenewal = 1900852;
-constexpr uint32_t kSalary = 3342504, kProposed = 42008746, kCurrent = 1901324, kFirstTeam = 2031725;
+constexpr uint32_t kProposed = 42008746, kCurrent = 1901324, kFirstTeam = 2031725;
 constexpr uint32_t kReleaseFee = 1901294, kContractEnds = 1704607, kAppearance = 1901152, kCleanSheet = 1901310, kGoal = 1901153, kWin = 1901197, kResale = 1901312, kTraded = 1901159;
 constexpr uint32_t kOptionToBuy = 1901158, kFeeToBuy = 1901308, kPlayerBuyout = 1901309, kPerCent = 36831271, kNone = 393259, kOn = 7077898, kOff = 7077899;
 constexpr uint32_t kHeight = 2293762, kWeight = 2294115;
@@ -43,11 +43,14 @@ class Texts {
   Texts(const CareerSession& s, const CareerScreens& c) : s_(s), c_(c) {}
   std::string of(uint32_t n, const std::vector<std::string>& values = {}) const { return s_.names.text(n, values); }
   std::string sum(int64_t hundreds) const { return amount(s_, hundreds); }
+  std::string salary(int32_t yearly) const { return salary_amount(s_, yearly); }
+  std::string salary_word() const { return platform::salary_word(s_); }
   // Against the round before, when it is another one (0x141567C50, whose sign stands before the number as on the pages about the club's money).
   std::string change(std::optional<int64_t> before, int64_t now) const {
     if (!before || *before == now) return "";
     return signed_amount(s_, now - *before);
   }
+  std::string salary_change(std::optional<int64_t> before, int64_t now) const { return !before || *before == now ? "" : signed_salary(s_, int32_t(now - *before)); }
   std::string date(view::Day d) const { return d ? c_.date(d) : kDash; }
   std::string club(uint32_t team) const { return c_.club(team); }
   std::string listed(uint32_t player) const { return s_.names.listed_player(s_.career.world, player); }
@@ -141,17 +144,17 @@ NegotiationOffer offer(ui::Library& lib, const CareerSession& s, const Texts& t,
   if (contract || buying) {
     const bool youth = list == NegotiationList::youth;
     const int64_t now = youth ? ml::setup_player_wage(w, s.tables.development, player, w.manager_club) : p.player.salary;
-    o.salary_name = t.of(kProposed, {t.of(kSalary)});
-    o.held_salary_name = t.of(youth ? kFirstTeam : kCurrent, {t.of(kSalary)});
-    o.salary = {about.own ? t.sum(about.own->salary) : kDash, about.own ? t.change(about.own->before, about.own->salary) : ""};
-    o.held_salary = now > 0 ? t.sum(now) : kDash;
+    o.salary_name = t.of(kProposed, {t.salary_word()});
+    o.held_salary_name = t.of(youth ? kFirstTeam : kCurrent, {t.salary_word()});
+    o.salary = {about.own ? t.salary(about.own->salary) : kDash, about.own ? t.salary_change(about.own->before, about.own->salary) : ""};
+    o.held_salary = now > 0 ? t.salary(int32_t(now)) : kDash;
   }
 
   const auto& club = about.club;
   if (contract) add_proposed_contract(o.details, t, defends, about.own);
   else if (club && club->loan_until) {
     o.details = {{t.of(kContractEnds), t.date(club->loan_until)}, {t.of(kOptionToBuy), t.of(club->option_to_buy ? kOn : kOff)}, {t.of(kFeeToBuy), club->option_to_buy ? t.sum(*club->option_to_buy) : kDash}};
-    if (buying) o.details.push_back({t.of(kPlayerBuyout, {t.of(kSalary)}), about.own ? t.sum(about.own->salary) : kDash});
+    if (buying) o.details.push_back({t.of(kPlayerBuyout, {t.salary_word()}), about.own ? t.salary(about.own->salary) : kDash});
   } else {
     if (buying) add_proposed_contract(o.details, t, defends && (club || about.own), about.own);   // without an offer the page keeps its goal bonus, for a goalkeeper too (0x140B55EF0)
     o.details.push_back({t.of(kResale), club ? resale(t, club->resale_share) : kDash});
@@ -176,13 +179,13 @@ screens::NegotiationPlayer info(ui::Library& lib, const CareerSession& s, const 
   out.facts = std::get<screens::PlayerFacts>(player_page(s, c, p, 0).page);
   out.role = std::get<screens::PlayerRole>(player_page(s, c, p, kRolePage).page).role;
   for (std::string* words : {&out.role, &out.facts.playing_style}) if (words->empty()) *words = kDash;
-  // The original divides by the matches he played, but never writes the number before them; another club's player has the number alone, and his
-  // figures are not kept by the career (register UI-P24).
+  // The original divides by the matches he played, but never writes the number before them; another club's player has the number alone.
   const bool own = list != NegotiationList::other_teams;
-  const auto f = own ? view::season_figures(w, s.tables, p.player.player) : view::SeasonFigures{};
+  const uint32_t club = own ? w.manager_club : p.player.team;
+  const auto f = club != view::kNoTeam ? view::season_figures(w, s.tables, club, p.player.player) : view::SeasonFigures{};
   char grade[16];
   std::snprintf(grade, sizeof grade, "%.1f", f.grade);
-  out.matches = own ? "0/" + std::to_string(f.matches) : "0";
+  out.matches = own ? "0/" + std::to_string(f.matches) : std::to_string(f.matches);
   out.grade = f.grade > 0 ? grade : "0";
   out.goals = std::to_string(f.goals);
   out.assists = std::to_string(f.assists);
@@ -224,8 +227,7 @@ screens::NegotiationSkills skills(const CareerSession& s, const CareerScreens& c
 
 ui::Scene budgets(ui::Library& lib, const CareerSession& s, const CareerScreens& contents) {
   const auto f = view::finance_view(s.career.world);
-  const auto sum = [](int64_t hundreds) { return "\xC2\xA5 " + yen(hundreds); };
-  return ui::information_bar(lib, contents.date(view::day_of(s.career.world.date)), {{s.names.text(kTransferBudget), sum(f.transfer_budget)}, {s.names.text(kSalaryBudget), sum(f.salary_free)}});
+  return ui::information_bar(lib, contents.date(view::day_of(s.career.world.date)), {{s.names.text(kTransferBudget), amount(s, f.transfer_budget)}, {s.names.text(kSalaryBudget), salary_amount(s, int32_t(f.salary_free))}});
 }
 
 screens::NegotiationRow negotiation_row(const CareerSession& s, NegotiationList list, const view::PlayerCard& p) {
@@ -249,7 +251,7 @@ NegotiationPanel negotiation_panel(ui::Library& lib, const CareerSession& s, con
     case 1: return {t.of(kInfo), info(lib, s, c, t, list, p)};
     case 2: return {t.of(kInfo), abilities(s, c, p)};
     case 3: return {t.of(kInfo), skills(s, c, p)};
-    default: return {t.of(kInfo), std::get<screens::PlayerRole>(player_page(s, c, p, kRolePage).page)};
+    default: return {t.of(kInfo), screens::NegotiationRole{std::get<screens::PlayerRole>(player_page(s, c, p, kRolePage).page), development(s, p, 2, t.of(kTrainingEffect))}};
   }
 }
 
@@ -271,7 +273,7 @@ std::string action_question(const CareerSession& s, const CareerScreens& c, view
     add(kSignsByOption, {name});
     if (const ml::Contract* loan = ml::find_contract(w.deals.station, view::action_command(w, action, list, player).value_or(ml::UserCommand{}).contract_a); loan && loan->buyout) {
       add(kFeePaid, {t.sum(loan->buyout->value)});
-      add(kWage, {t.sum(loan->buyout->wage)});
+      add(kWage, {t.salary(loan->buyout->wage)});
     }
     return with_proceed(s, q, ml::kCmdExerciseBuyOut);
   }
@@ -287,7 +289,7 @@ std::string action_question(const CareerSession& s, const CareerScreens& c, view
   }
   if (action == A::sign_youth) {   // 0x140CC5A10
     add(kConfirmSigning, {name});
-    add(kWage, {t.sum(ml::setup_player_wage(w, s.tables.development, player, w.manager_club))});
+    add(kWage, {t.salary(ml::setup_player_wage(w, s.tables.development, player, w.manager_club))});
     add(kNoFee);
     if (!w.deadline_hours) q += "\n" + t.of(kPlacesLeft) + " " + std::to_string(ml::kMostPurchases - w.deals.lists[0].size());
     return with_proceed(s, q, ml::kCmdSignYouth);
@@ -304,13 +306,13 @@ std::string action_question(const CareerSession& s, const CareerScreens& c, view
   if (club.loan_until) {
     add(buying ? kSignsOnLoan : youth ? kYouthOnLoan : kLeavesOnLoan, {name});
     add(buying ? kFeePaid : kFeeReceived, {t.sum(club.fee)});
-    if (youth && !buying) add(kWage, {t.sum(ml::setup_player_wage(w, s.tables.development, player, w.manager_club))});
+    if (youth && !buying) add(kWage, {t.salary(ml::setup_player_wage(w, s.tables.development, player, w.manager_club))});
     add(buying ? kLoanClubPays : youth ? kWePayWage : kWeKeepPaying);
   } else {
     if (!club.exchange.empty()) add(kTrade, {name, t.listed(club.exchange.front())});
     else add(buying ? kConfirmSigning : kReleased, {name});
     if (buying) {
-      if (about.own) add(kWage, {t.sum(about.own->salary)});
+      if (about.own) add(kWage, {t.salary(about.own->salary)});
       if (club.fee > 0) add(kFeePaid, {t.sum(club.fee)});
       else add(kNoFee);
     }
@@ -333,12 +335,9 @@ screens::StaffReport deal_report(const CareerSession& s, const CareerScreens& c,
 void close_report(CareerSession& s, const CareerScreens& c, screens::StaffReport& report) {
   const Texts t(s, c);
   const ml::BudgetChange by = ml::take_budget_change(s.career.world);
-  const auto line = [&](uint32_t title, int64_t now, int64_t change) {
-    const std::string changed = t.change(now - change, now);
-    return screens::StaffReport::Budget{t.of(title), t.sum(now), changed.empty() ? "" : "(" + changed + ")"};
-  };
-  report.transfer = line(kTransferBudget, s.career.world.finance.transfer, by.transfer);
-  report.salary = line(kSalaryBudget, ml::wage_headroom(s.career.world), by.salary);
+  const auto line = [&](uint32_t title, std::string now, std::string change) { return screens::StaffReport::Budget{t.of(title), std::move(now), change.empty() ? "" : "(" + change + ")"}; };
+  report.transfer = line(kTransferBudget, t.sum(s.career.world.finance.transfer), by.transfer ? signed_amount(s, by.transfer) : "");
+  report.salary = line(kSalaryBudget, t.salary(int32_t(ml::wage_headroom(s.career.world))), by.salary ? signed_salary(s, int32_t(by.salary)) : "");
 }
 
 }  // namespace pes::platform

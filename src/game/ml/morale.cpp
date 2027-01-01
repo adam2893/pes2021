@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <map>
 
+#include "ml/match_exchange.h"
 #include "ml/ml_day_internal.h"
 #include "ml/player_event.h"
 #include "ml/regulation_queries.h"
@@ -34,6 +35,20 @@ void after_match_morale(World& w, const MlTables& t, uint32_t player, bool playe
     const int step = played ? -1 : age_curve_class(t.transfers.pe, w.dev[player].f[0], p.age, p.age_adj) <= 1 ? 1 : 0;
     *meter = std::min<int>(uint8_t(*meter + step), 100);  // one byte in the original
   }
+}
+
+void after_match_loan(World& w, const Match& m, const Team& team, uint32_t player, bool played) {
+  const Player& p = w.players[player];
+  const Team* club = detail::manager_team(w);
+  if (!on_loan(p) || !club || p.team0 != club->handle) return;
+  SquadMeter::Row* row = w.squad_meter.row(player);
+  if (!row) return;
+  const auto place = [&] {  // Match_Player_LineupRole (0x14154DCA0)
+    const auto k = uint8_t(std::find(team.roster.begin(), team.roster.end(), player) - team.roster.begin());
+    return int(std::find(team.slots.begin(), team.slots.end(), k) - team.slots.begin());
+  };
+  if (played) row->loan = std::min(row->loan + 2, 100);
+  else if (place() >= lineup_cap(w, m)) row->loan = std::max(row->loan - 1, 0);
 }
 
 int month_morale_step(uint32_t appearances, uint32_t matches, float importance) {

@@ -367,6 +367,8 @@ pes::competition::KickoffTable read_kickoff_table(const std::string& exe) {
     row.promoted = int(pe_u32(tab, o + 0x30));
     row.relegated = int(pe_u32(tab, o + 0x34));
     row.title = pe_u32(tab, o + 0x40);
+    row.format = pe_u32(tab, o + 0x44);
+    row.eligibility = pe_u32(tab, o + 0x48);
     for (int off : {0x70, 0x80, 0x90, 0xA0, 0xB0, 0xC0, 0xD0, 0xE0, 0xF0}) row.lists[off] = ints(u64(o + off), pe_u32(tab, o + off + 8));
     row.prizes = ints(u64(o + 0x18), pe_u32(tab, o + 0x20));
     if (const uint32_t n = pe_u32(tab, o + 0x10); n && n < 400) {
@@ -384,6 +386,13 @@ pes::competition::KickoffTable read_kickoff_table(const std::string& exe) {
       a.members = ints(uint64_t(pe_u32(al, k * 0x18 + 8)) | uint64_t(pe_u32(al, k * 0x18 + 12)) << 32, pe_u32(al, k * 0x18 + 0x10));
       out.aliases.push_back(std::move(a));
     }
+  return out;
+}
+
+std::map<int, int> read_card_rules(const pes::vfs::Vfs& vfs) {
+  const auto b = vfs.read("common/etc/pesdb/CompetitionRegulation.bin");
+  std::map<int, int> out;
+  for (const auto& r : pes::pesdb::parse_regulations(b.data(), b.size())) out[r.id] = r.raw[0x12] >> 5 & 7;   // dword +0x10, bits 21 to 23
   return out;
 }
 
@@ -629,6 +638,10 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
   t.competitions.supercup_sources = {{86, {17, 23}}, {87, {19, 25}}, {88, {20, 26}}, {89, {18, 24}}, {90, {21, 27}}, {91, {22, 28}}, {92, {30, 59}},
                         {95, {50, 53}}, {97, {52, 55}}, {128, {115, 122}}, {129, {116, 123}}, {130, {118, 125}}, {131, {168, 169}},
                         {132, {120, 127}}, {165, {162, 164}}};
+  // The same run, the record's +2, +0x10 and +0x20 words: what the page "Regulations" names.
+  t.competitions.supercup_shown = {{86, {17, 23, 17}}, {87, {19, 25, 25}}, {88, {20, 26, 20}}, {89, {18, 24, 24}}, {90, {21, 27, 21}}, {91, {22, 28, 28}},
+                        {92, {30, 59, 59}}, {95, {50, 53, 50}}, {97, {52, 55, 55}}, {128, {115, 122, 122}}, {129, {116, 123, 116}}, {130, {118, 125, 125}},
+                        {131, {160, 161, 161}}, {132, {120, 127, 127}}, {165, {162, 164, 164}}};
   // Season zones (K6b): FUN_14157F6F0's 5 x {event key, zone} at 0x14298CA00, and FUN_141576140's country-index (regulation area) zones:
   // 24 x {area, zone} at 0x14298B9B0 plus {0x18, 1} built in code.
   {

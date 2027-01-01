@@ -1,5 +1,7 @@
 #include "ml/user_precheck.h"
 
+#include "ml/general_settings.h"
+
 #include <algorithm>
 
 #include "ml/calendar.h"
@@ -291,7 +293,7 @@ std::vector<TextLine> precheck_message(const World& w, int command, uint32_t pla
     case 4: return {{17891542, {}}};
     case 5:
       if (youth) return {{17891696, {}}};
-      return {{17891543, {{Kind::Text, 3342504}}}};  // "Annual salary", the unit of the default setting (0x1415684D0)
+      return {{17891543, {{Kind::Text, salary_text(w)}}}};
     case 7: return {{17891509, {}}};
     case 9: return {{command == kCmdAcceptRenewal || command == kCmdRenewalOffer ? 17891814u : 18219661u, {}}};
     case 10: return {{18219678, {}}};

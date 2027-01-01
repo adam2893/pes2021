@@ -341,17 +341,7 @@ int competition_place(const World& w, int reg, uint32_t team) {
 }
 
 int competition_place_by_code(const World& w, int code, uint32_t team) {
-  // 0x1414CE390: the regulations of a competition code (+0x80), ordered by their period's place in one of two lists (0x142979FB0..0x14297A0A0).
-  static constexpr int kStages[] = {1, 2, 3, 4, 5, 6, 12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 26, 28, 30, 31, 32, 33, 34, 35, 36, 37, 39, 40, 42, 44, 46, 48, 49, 50, 52, 23};
-  static constexpr int kParts[] = {1, 2, 3, 4, 5, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 19, 21, 22, 25, 27, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 41, 43, 45, 47, 48, 49, 51, 52, 23};
-  const auto ordered = [&](std::span<const int> periods) {
-    std::vector<int> out;
-    for (int p : periods)
-      for (const auto& [id, n] : w.regs)
-        if (const World::RegWords* r = reg_of(w, id); r && r->kind == code && period_of(*r) == p) out.push_back(id);
-    return out;
-  };
-  const std::vector<int> parts = ordered(kParts), stages = ordered(kStages);
+  const std::vector<int> parts = competition_regulations(w, code, true), stages = competition_regulations(w, code);
   if (parts.empty()) return kNoPlace;
   if (stages.empty() || !regulation_complete(w, stages.back())) return 42;
   int pick = -1;

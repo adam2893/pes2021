@@ -38,12 +38,15 @@ class MenuRenderer {
   Texture upload(const ui::Image& picture);
   void submit_uploads();
   void bring_pictures(const ui::DrawList& list);
-  void bring_corners(SDL_GPUCommandBuffer* commands, const ui::DrawList& list);
-  void match_size(uint32_t width, uint32_t height);
+  void bring_corners(SDL_GPUCommandBuffer* commands, const ui::DrawList& list, const StagePlace& at, uint32_t width, uint32_t height);
+  void match_size(uint32_t width, uint32_t height, bool softens);
+  SDL_GPURenderPass* begin(SDL_GPUCommandBuffer* commands, SDL_GPUTexture* target, const StagePlace& at, bool fresh);
+  void make_second_picture(SDL_GPUCommandBuffer* commands);
 
   SDL_GPUDevice* device_;
   SDL_GPUGraphicsPipeline* pipelines_[4] = {};   // by ui::Mask
-  SDL_GPUSampler* sampler_ = nullptr;
+  SDL_GPUGraphicsPipeline* blur_ = nullptr;      // one step of ui/blur.h
+  SDL_GPUSampler *sampler_ = nullptr, *round_ = nullptr;   // round_: beyond an edge comes the other side
   Texture white_{};                              // for plain colours
   bool takes_bc3_ = false;                       // many phones are said not to: then pictures are unpacked for the card
   std::map<std::weak_ptr<const ui::Image>, Texture, std::owner_less<>> pictures_;
@@ -52,7 +55,10 @@ class MenuRenderer {
   size_t waiting_ = 0;                           // bytes in it
   SDL_GPUTextureFormat mask_format_;
   SDL_GPUTexture* mask_ = nullptr;
-  uint32_t width_ = 0, height_ = 0;              // of the mask
+  uint32_t width_ = 0, height_ = 0;              // of the mask and the pictures below
+  SDL_GPUTextureFormat format_;
+  // For a list that blurs: what is drawn (it must be read, a window's own picture cannot be), and the second picture with its copy.
+  SDL_GPUTexture *window_ = nullptr, *second_[2] = {};
   std::vector<ui::Vertex> corners_;
   SDL_GPUBuffer* corner_buffer_ = nullptr;
   SDL_GPUTransferBuffer* corner_upload_ = nullptr;

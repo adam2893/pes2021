@@ -77,7 +77,7 @@ struct SceneTables {
 
 // Where the career stands in the stop's scenes. Transient: nothing is saved and no day passes before the last one is closed.
 struct SceneWait {
-  std::vector<int> open;  // shown and not closed, in the game's order
+  std::vector<int> open;  // still to be closed, the next one first: the reverse of the order in which they were judged
   int passes_left = 0;    // of InfoEventML_ShowScenes' two
   bool operator==(const SceneWait&) const = default;
 };

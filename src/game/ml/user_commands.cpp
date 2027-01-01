@@ -7,6 +7,7 @@
 #include "ml/date.h"
 #include "ml/messages.h"
 #include "ml/ml_day_internal.h"
+#include "ml/rating_course.h"
 #include "ml/squad_meter.h"
 #include "ml/user_answer.h"
 #include "ml/user_offer.h"
@@ -155,7 +156,8 @@ void execute_deal(World& w, const MlTables& t, const std::vector<uint16_t>& ids,
     m.contract_end = pc->end;
     m.wage = pc->wage;
     m.offer_value = pc->offer_value;
-    if (tc && !team_contract_includes(*tc, pc->subject)) m.fee = tc->fee;  // an exchange player's record keeps 0
+    m.exchanged = tc && team_contract_includes(*tc, pc->subject);
+    if (tc && !m.exchanged) m.fee = tc->fee;  // an exchange player's record keeps 0
     moves.push_back(m);
     contracts.push_back(pc->id);
   }
@@ -205,6 +207,7 @@ void after_user_move(World& w, const MlTables& t, const Move& m, uint16_t contra
     if (rng) {
       std::string issue;
       training_init(w, m.player, t.development.season_dev, t.development.training, *rng, &issue);
+      start_ratings(w, t.development, m.player);
       if (auto* entry = const_cast<World::TrainingEntry*>(find_training_entry(w, m.player)); entry && state_before == 3) entry->from_youth = true;
       if (!issue.empty()) issues.push_back(issue);
     } else {

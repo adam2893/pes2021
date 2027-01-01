@@ -22,17 +22,20 @@ using view::AccountEntry;
 using view::Budget;
 
 // Texts of the game.
-constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029, kOk = 0x6C0019, kSalary = 3342504, kInBrackets = 7078122;
+constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029, kOk = 0x6C0019, kInBrackets = 7078122;
 constexpr uint32_t kAccount = 1639050, kAccountHelp = 17694886;
 struct EntryTexts { uint32_t name, help; };
 constexpr std::array<EntryTexts, view::kAccountEntries> kEntries{{{1901262, 17694887}, {1900831, 17694888}, {1900832, 17694889}, {1901265, 17694890}, {1900838, 17694891}, {1901263, 17694892},
-                                                                    {1900798, 17694893}, {kSalary, 17694894}}};
+                                                                    {1900798, 17694893}, {0, 17694894}}};
 constexpr size_t kExplained = 3;   // the first ones have only an explanation
 constexpr uint32_t kSettings = 1901328, kSettingsHelp = 1901337, kReceiveAs = 1901335, kPayWith = 1901336;
 constexpr std::array<uint32_t, view::kBudgetChoices> kChoices{1901329, 1901330, 1901331, 3342530, 1901334, 5046283, 1901333};
 constexpr std::array<uint32_t, 2> kBudgets{1639046, 1639047};   // by Budget
 constexpr uint32_t kJanuary = 1638812, kMonthOfYear = 1901092, kEarnings = 1901339, kTransferBalance = 1901346, kBalanceOf = 1901347;
 constexpr uint32_t kOwnerBonus = 17891769, kPrize = 1901341, kMatchBonus = 1901342, kFirstMonth = 17891758, kGateRaised = 18154335;
+
+bool salaries(size_t entry) { return !kEntries[entry].name; }
+std::string entry_name(const CareerSession& s, size_t entry) { return salaries(entry) ? salary_word(s) : s.names.text(kEntries[entry].name); }
 
 class AccountPage : public Page {
  public:
@@ -46,7 +49,10 @@ class AccountPage : public Page {
  private:
   static std::vector<SettingsView::Row> rows(const CareerSession& s) {
     std::vector<SettingsView::Row> out;
-    for (size_t i = 0; i < kEntries.size(); ++i) out.push_back({s.names.text(kEntries[i].name), signed_amount(s, view::account_sum(s.career.world, AccountEntry(i)))});
+    for (size_t i = 0; i < kEntries.size(); ++i) {
+      const int64_t sum = view::account_sum(s.career.world, AccountEntry(i));
+      out.push_back({entry_name(s, i), salaries(i) ? signed_salary(s, int32_t(sum)) : signed_amount(s, sum)});
+    }
     return out;
   }
 
@@ -70,13 +76,17 @@ class BreakdownPage : public Page {
   static BreakdownView::Content content(const CareerSession& s, AccountEntry e) {
     const ml::World& w = s.career.world;
     const auto& texts = kEntries[size_t(e)];
-    const std::string salary = s.names.text(kSalary);
-    BreakdownView::Content out{s.names.text(texts.name), s.names.text(texts.help, {salary, salary}), signed_amount(s, view::account_sum(w, e)), {}};
+    const std::string salary = salary_word(s);
+    int64_t sum = 0;
+    BreakdownView::Content out{entry_name(s, size_t(e)), s.names.text(texts.help, {salary, salary}), "", {}};
     for (const view::AccountLine& l : view::account_lines(w, s.tables, e)) {
       std::string name = l.player ? s.names.listed_player(w, *l.player) : l.competition ? s.names.competition(*l.competition) : "";
       if (l.remark) name += " " + (l.player ? s.names.text(kInBrackets, {s.names.text(l.remark)}) : s.names.text(l.remark));
-      out.rows.push_back({std::move(name), signed_amount(s, l.amount)});
+      const int64_t shown = salaries(size_t(e)) ? ml::shown_salary(w, int32_t(l.amount)) : l.amount;   // the sum is that of the lines as they stand here
+      sum += shown;
+      out.rows.push_back({std::move(name), signed_amount(s, shown)});
     }
+    out.total = signed_amount(s, sum);
     return out;
   }
 
@@ -123,9 +133,12 @@ class BudgetReportPage : public Page {
     for (size_t b = 0; b < shown.size(); ++b) {
       const auto& side = r.budgets[b];
       auto& out = shown[b];
-      out = {text(kBudgets[b]), amount(s, side.value), side.difference ? text(kInBrackets, {signed_amount(s, side.difference)}) : "",
-             Budget(b) == Budget::transfers ? text(kTransferBalance) : text(kBalanceOf, {text(kSalary)}), {}};
-      for (const auto& l : side.lines) out.rows.push_back({text(l.text), signed_amount(s, l.amount)});
+      const bool salaries = Budget(b) == Budget::salaries;
+      const auto of = [&](int64_t v) { return salaries ? ml::shown_salary(s.career.world, int32_t(v)) : v; };
+      int64_t difference = 0;   // of the lines as they stand here
+      for (const auto& l : side.lines) difference += of(l.amount), out.rows.push_back({text(l.text), signed_amount(s, of(l.amount))});
+      out = {text(kBudgets[b]), amount(s, of(side.value)), difference ? text(kInBrackets, {signed_amount(s, difference)}) : "",
+             salaries ? text(kBalanceOf, {salary_word(s)}) : text(kTransferBalance), std::move(out.rows)};
     }
     return BudgetReportView(lib, help, shown);
   }

@@ -1,5 +1,6 @@
 #include "formats/strtab/strtab.h"
 
+#include <iterator>
 #include <utility>
 #include <vector>
 
@@ -17,6 +18,18 @@ struct Bytes {
   Bytes part(size_t at, size_t n) const { need(at, n); return {data, first + at, n}; }
 };
 
+// The code 0x11, "r" and a letter from "a" stands for the name of a game of the series (table at 0x1401D70D7).
+void name_games(std::string& text) {
+  static constexpr std::string_view kNames[] = {"PES 2021", "PES 2021", "PES", "PES", "PES 2021", "PES 2021", "PES 2020", "PES 2020",
+                                                "PES 2021 LITE", "PES 2021 LITE", "PES 2021 DEMO", "PES 2021 DEMO", "myPES", "eFootball PES 2021 SEASON UPDATE"};
+  for (size_t at = 0; (at = text.find("\x11r", at)) != std::string::npos;) {
+    const size_t which = at + 2 < text.size() ? size_t(uint8_t(text[at + 2])) - 'a' : std::size(kNames);
+    if (which >= std::size(kNames)) { at += 2; continue; }
+    text.replace(at, 3, kNames[which]);
+    at += kNames[which].size();
+  }
+}
+
 }  // namespace
 
 void TextTable::add(const uint8_t* data, size_t size) {
@@ -33,6 +46,7 @@ void TextTable::add(const uint8_t* data, size_t size) {
       group.need(offset, bytes);
       std::string text(raw.begin() + ptrdiff_t(group.first + offset), raw.begin() + ptrdiff_t(group.first + offset + bytes));
       while (!text.empty() && text.back() == '\0') text.pop_back();
+      name_games(text);
       read.emplace_back(number << 16 | index, std::move(text));
     }
   }

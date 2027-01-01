@@ -273,9 +273,14 @@ using CalendarRow = std::array<CalendarSlot, 18>;
 // EditData +0x1674D98: 40 rows of a player and a byte of 0 to 100 that a match moves (MatchSim_PostMatchDraw; event type 15 needs 100). The players of
 // the manager's club have one, and those of his youth list as far as there is room.
 struct SquadMeter {
-  struct Row { uint32_t player = 0xFFFFFFFFu; int value = 0; };
+  struct Row {
+    uint32_t player = 0xFFFFFFFFu;
+    int value = 0;
+    int loan = 0;  // 0 to 100: the affection of a player the club has on loan (after_match_loan); shown, not in the state baseline (world_state.h)
+  };
   std::array<Row, 40> rows;
-  int* find(uint32_t player);  // nullptr: no row
+  Row* row(uint32_t player);   // nullptr: none
+  int* find(uint32_t player);  // the value in his row
   const int* find(uint32_t player) const { return const_cast<SquadMeter*>(this)->find(player); }
   // MLSquadMeter_Insert (0x140F068E0): a player who has a row keeps it as it is; else the last free row, or row 0 over whoever has it when none is free.
   void insert(uint32_t player, int value);
@@ -341,6 +346,13 @@ struct World {
   // competition's two season entries Competition_Runtime_IndexRow 0x14159ECD0 takes the newest one whose objects are all finished). Empty at creation. Not part
   // of EditData: nullopt for a World loaded from a capture, which cannot tell.
   std::optional<std::map<int, std::array<uint32_t, 2>>> last_results;
+  // The best manager of each competition's last finished season, by regulation (award table +0x734): shown by a page, read by no rule.
+  struct SeasonManager {
+    uint16_t coach = 0xFFFF;   // World::coaches
+    uint32_t team = 0xFFFFFFFFu;
+    bool operator==(const SeasonManager&) const = default;
+  };
+  std::map<int, SeasonManager> season_managers;
   // One entry of a competition's award table (runtime object +0x1130, 92 entries of 20 bytes) or of the eleven of the month; kinds: ml/awards.h.
   struct Award {
     int kind = 0;
@@ -475,6 +487,9 @@ struct World {
     std::array<int16_t, 0x6C> acc{};
     int32_t top_ratings = 0;        // +0x138: the club's matches in which he, without a role, had the best rating of those without one; role 2 wants ten
     bool from_youth = false;        // +0x13C is 3 instead of 11: he came to the squad from the youth team (0x140EF3F80); "Youth Prospect" is for these
+    // His rating at every half year from ten years of age on (1 January, 1 July): a table of its own beside this one, made and dropped with the entry.
+    // Shown by the development sheet alone (ml/rating_course.h), so not in the state fingerprint; all 0 = not made yet (a save from before version 49).
+    std::array<uint8_t, 90> ratings{};
     int32_t skill = 0x6C;           // +0x154: the skill field (60..107) the manager has him learn, 0x6C = none; one player of the squad at a time
   };
   std::vector<TrainingEntry> training;  // empty when the dump has no table
@@ -518,6 +533,30 @@ struct World {
     bool operator==(const StoredPlan&) const = default;
   };
   std::array<StoredPlan, 3> stored_plans;
+  // What "General Settings" and "Manager Settings" keep and no rule of a career reads: how amounts are shown, what his own matches are played with
+  // (ml/general_settings.h) and what he wears.
+  struct Preferences {
+    enum class Currency : uint8_t { yen, euro, dollar, pound, real };
+    enum class Attire : uint8_t { suit, shirt, sportswear };
+    static constexpr uint8_t kHighestLevel = 6;                    // 0 Beginner to 6 Legend
+    static constexpr std::array<uint8_t, 14> kMatchMinutes{5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 20, 25, 30};
+    Currency currency = Currency::yen;
+    bool weekly_salaries = false;
+    uint8_t match_level = 2, match_minutes = 10;
+    Attire attire = Attire::suit;
+    bool operator==(const Preferences&) const = default;
+  } preferences;
+  // Moves of known players, the oldest first (TransferManager's data +0x48, records of 48 bytes): shown by a page, read by no rule (ml/transfer_news.h).
+  struct TransferNews {
+    uint32_t player = 0, from = 0xFFFFFFFFu, to = 0xFFFFFFFFu;
+    int32_t fee = 0;
+    uint32_t date = 0;
+    uint8_t state_before = 0;   // record +0x13C bits 0 to 3 before he moved
+    bool loan = false;
+    bool operator==(const TransferNews&) const = default;
+  };
+  std::vector<TransferNews> transfer_news;
+  bool auto_save = false;         // EditData +0x17894FC: the career is saved by itself, on the days it stops (ml/general_settings.h)
   bool simple_plan = false;       // beside them (+0x56): "Game Plan" opens with the simple settings
   uint32_t explained = 0;         // what the staff has explained (ml/explained.h), a bit each; set where a person looks at the pages, read by no rule
   bool signing_explained = false;  // EditData +0x1824470: mail 5 has been sent, once in a career
@@ -556,6 +595,7 @@ struct World {
     uint32_t season_club = 0xFFFFFFFFu;     // club of the last entry of his history (one per season and club: +0x17B59E0 + 2,020 i, +0xC), and of the one before
     uint32_t previous_club = 0xFFFFFFFFu;   // invalid in the first entry
     uint16_t country = kNoCountry;          // his nationality (+0x1789464), chosen in the creation menu
+    uint32_t figure = 0;                    // the manager of the game's files he was chosen as (+0x17B54D8): his portrait; 0: none
     uint32_t since() const {                // first day at the club he has now
       for (auto p = clubs.rbegin(); p != clubs.rend(); ++p) if (p->team != 0xFFFFFFFFu) return p->from;
       return kDateInvalid;
@@ -1088,7 +1128,8 @@ struct Move {
   // The PlayerContract's offer value (payload +0x10): AddToTeam writes record +0x144 bit 30 = (value > 0) with the wage. No default: a
   // contract move without it leaves the bit and is reported.
   std::optional<int32_t> offer_value;
-  int32_t fee = 0;                      // move record +0x14: the TeamContract's fee (none: 0); only the messages read it
+  int32_t fee = 0;                      // move record +0x14: the TeamContract's fee (none: 0); only the messages and the news read it
+  bool exchanged = false;               // he goes the other way in another player's deal: no news of his own
 };
 // TransferManager_ExecuteDeal_Mode0's moves: every removal (MLTransfer_Player_RemoveFromTeam), then every addition (AddToTeam), each
 // followed by MLTransfer_PhaseAfterMove and the loan terms. Mode 0 checks no squad size: Team_Squad_AddPlayer refuses a 41st player, but

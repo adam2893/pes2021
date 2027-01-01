@@ -194,13 +194,13 @@ pes::ml::CoachPool career_coach_pool(const pes::vfs::Vfs& vfs) {
   std::sort(coaches.begin(), coaches.end());  // the special lists are id-sorted
   std::sort(legends.begin(), legends.end());
   const auto pb = vfs.read("common/etc/pesdb/Player.bin");
-  std::map<uint32_t, int> age;
-  for (const auto& p : pesdb::parse_players(pb.data(), pb.size())) age.emplace(p.id, int(p.age));
+  std::map<uint32_t, pes::ml::CoachFile> files;
+  for (const auto& p : pesdb::parse_players(pb.data(), pb.size())) files.emplace(p.id, pes::ml::CoachFile{p.id, int(p.age), int(p.field_0x30), int(p.nationality)});
   // shortcut: the component's order (list 8 then list 7) is observed in probe 65b's minidump, its writer is not read; the pick's sort
   // depends on it only between coaches of equal age.
   for (const auto* l : {&legends, &coaches})
     for (uint32_t id : *l)
-      if (const auto it = age.find(id); it != age.end()) pool.records.push_back({id, it->second});
+      if (const auto it = files.find(id); it != files.end()) pool.records.push_back(it->second);
   pool.legends.insert(legends.begin(), legends.end());
   return pool;
 }

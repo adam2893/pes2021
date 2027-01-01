@@ -27,7 +27,7 @@ struct Movement {
 // Who has come this season since the manager took over, who goes, and who is agreed (0x140B36B90, 0x140B37680). A player can stand in it twice, as in the original.
 std::vector<Movement> movements(const World& w, const MlTables& t);
 
-// "Player Results": what each of the squad has done this season, in all and by competition (0x140B0BE00).
+// "Player Results", "Player Records": what each of a club's squad has done this season, in all and by competition (0x140B0BE00).
 struct PlayerResults {
   struct Row {
     uint32_t player;
@@ -38,7 +38,7 @@ struct PlayerResults {
   std::vector<Row> rows;                                              // in the order of the line-up, forty at most
 };
 // First all together, unless there is one competition only. A competition whose matches are still to come has its place, with zeros.
-std::vector<PlayerResults> player_results(const World& w, const MlTables& t);
+std::vector<PlayerResults> player_results(const World& w, const MlTables& t, uint32_t team);
 
 // "Team Role List" (0x140B793C0): the 22 roles as the page lists them (0x1426AA010), numbers of a player's development phase.
 inline constexpr std::array<int, 22> kRoleOrder{1, 2, 6, 5, 3, 8, 20, 21, 22, 7, 10, 12, 4, 9, 11, 13, 15, 14, 17, 16, 18, 19};

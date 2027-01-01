@@ -33,6 +33,7 @@ pes_test(bonus_clauses_probe tests/game/bonus_clauses_probe_test.cpp DATA)
 # Internationals back tired (messages 0x29 to 0x2C) on 24 captured days, 14 with a record and 10 without.
 pes_test(internationals_back_probe tests/game/internationals_back_probe_test.cpp DATA)
 pes_test(user_growth_probe tests/game/user_growth_probe_test.cpp DATA)
+pes_test(rating_course_probe tests/game/rating_course_probe_test.cpp DATA)
 pes_test(days_out_store tests/game/days_out_store_test.cpp DATA)
 pes_test(august_start_clear tests/game/august_start_clear_test.cpp DATA)
 pes_test(season_start_club_pass tests/game/season_start_club_pass_test.cpp DATA)

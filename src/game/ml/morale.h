@@ -10,8 +10,11 @@ namespace pes::ml {
 // After a match, one player of either squad: `roll` is his Below(99). Who played may gain 1; who did not may lose 1, less often when the manager's club has
 // no first use for him (its importance above 1.00; for the other side's players too, as in the original). With a row in the squad meter: - 1 when he
 // played, + 1 when he did not and is still growing or in his prime; a row at 0 goes to 100 on the way down, as in the original.
-// shortcut: the manager's players who play on loan elsewhere have a second value in their row (+9), which nothing here reads; add it with its reader.
 void after_match_morale(World& w, const MlTables& t, uint32_t player, bool played, int roll);
+
+// The same for a player the manager's club has on loan, who has no roll: his affection gains 2 when he played and loses 1 when his `team` had no place for
+// him, not even on the bench. Nothing for anybody else.
+void after_match_loan(World& w, const Match& m, const Team& team, uint32_t player, bool played);
 
 // What a month does to a player of the manager's squad: his share of the club's matches against his importance to the team (team_importance: 1 first
 // choice, 3 not needed). At most +3; a first choice who never plays loses 8, a player nobody needs 6 or 7.

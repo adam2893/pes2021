@@ -280,7 +280,7 @@ TextLine knockout_round(int round, int competition, uint32_t teams, bool follows
 }
 }  // namespace
 
-TextLine round_text(const World& w, const Match& m) {
+TextLine round_text(const World& w, const Match& m, bool leg) {
   const auto own = w.reg_words.find(m.reg);
   if (own == w.reg_words.end()) return {};
   const int main_id = own->second.w76 != -1 ? own->second.w76 : m.reg;
@@ -296,7 +296,7 @@ TextLine round_text(const World& w, const Match& m) {
     const bool follows = std::any_of(w.reg_words.begin(), w.reg_words.end(), [&](const auto& r) { return r.second.next == main_id; });
     const int period = own->second.period();
     const TextLine round = knockout_round(m.round, main.kind, main.live_teams() ? main.live_teams() : main.places(), follows, period == 3 || period == 31);
-    const bool two_legs = std::any_of(w.matches.begin(), w.matches.end(), [&](const Match& other) { return legs_of_one_tie(m, other); });
+    const bool two_legs = leg && std::any_of(w.matches.begin(), w.matches.end(), [&](const Match& other) { return legs_of_one_tie(m, other); });
     return two_legs ? joined(round, m.rules.leg == 0 ? kFirstLeg : kSecondLeg, 0) : round;
   }
   if (main.type == 2) {

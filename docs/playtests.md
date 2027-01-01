@@ -11,6 +11,30 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
+## UI-6: a whole career by buttons, languages, movements (done by the user 1 January 2027; all eleven tasks passed)
+
+- **Milestone:** UI-6 (`docs/ui6-plan.md`), the last stage of the interface's roadmap. About 30 minutes; tasks 1 to 3 in this order, the others in any order.
+- **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-6/play.sh`. Its own folder `saves` holds in place 1 an Arsenal career on 23 May 2021, the morning of the last league match, and in place 2 a Vasco da Gama career on 31 December 2020, the last day of its season. Your other careers are not touched.
+- **What it is:** everything from the first page to the end of a season without typing. Pages, windows and the career's list now move as in the original. Buttons as before; **Help** is the button "View" of a controller or the key B, where the foot of a page names it.
+
+| # | Task | Expected |
+|---|---|---|
+| 1 | Main menu, "Master League", "New": go through all the pages; change name, nationality and some of the general settings; begin | the pages in the original's order; the career begins with its first scenes and the letter of welcome |
+| 2 | In that career: Help on the career's menu, read two topics; open "Game Plan" for the first time and Help there | lists with texts; Help in the game plan can show the explanations again |
+| 3 | "System": General Settings (change one), Auto-save on, "Next" | what is fixed is dark; when the career saves itself the menu gives way to an empty background with a folder at the edge, then comes back |
+| 4 | Leave to the main menu. "Settings", "System Settings", "Language": choose another language, look around, change back | all texts change; the program remembers it |
+| 5 | Load place 1: "Skip Match", go on | results, table, then the team of the season with a letter |
+| 6 | Go on to 30 June; look at "Database" before and after | transfer news, individual titles, both rankings, "Team Information" with national teams |
+| 7 | "Proceed To Next Season" | a page of who goes up and down, a question, the new season's calendar |
+| 8 | Load place 2 and go on | the same page for the Brazilian league, on 31 December |
+| 9 | "Team Management", "Squad List": choose a player for "Compare", leave, open another list of players | he is still the one compared with |
+| 10 | "Schedule": hold up and down, then press left and right. Then "System", "Save": save in an empty place, then again in the same one | the list runs, and jumps by month; two windows (the career, then "System Data"); the second time a question first |
+| 11 | Go in and out of pages quickly, also with "Return" | movements as you know them from PES 2021; presses during a movement are lost, as there |
+
+- **Known limits, please ignore:** no sound; no 3D figures, films, news or diary; no marks for something new; System Settings and Options hold rows that say they are not available; the national team's squad; "Save Team Data" and the myClub entries; the match is played by a stand-in.
+- **Please note:** anything that behaves differently from PES 2021, with the page it was on; a screenshot helps.
+- **Verdict (user, 1 January 2027):** play: **passed**, all eleven tasks, no unexpected behaviour and no observations reported. Automated correctness: pass s162a (verification log). Fidelity: measured (`docs/ui6-plan.md` section 4, FINDINGS 2026-12-31 and 2027-01-01), with the registered gaps open. Integration: the career is the same as by typed commands; the match is still a stand-in (PH-1). Which controller or keyboard was used was not said, so UI-P8 (a real controller) stays open.
+
 ## UI-5: the game plan (done by the user 31 December 2026; all ten tasks passed)
 
 - **Milestone:** UI-5 (`docs/ui5-plan.md`). About 20 minutes; the tasks can be done in any order.

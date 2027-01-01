@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""103 pictures of menu screens built from the game's files against captures of the original (28 to 31 December 2026).
+"""105 pictures of menu screens built from the game's files against captures of the original (28 to 31 December 2026).
 
 usage: ui_screens_golden.py <ui_screen>; needs PES_DATA and PES_PRIVATE (the captures), skipped (77) without them.
 Every visible quadrilateral of the capture has one of ours within 0.1 pixel and none is left over; the texture
@@ -30,7 +30,8 @@ import tempfile
 root = pathlib.Path(__file__).resolve().parents[2]
 private = pathlib.Path(os.environ.get('PES_PRIVATE', '/nonexistent'))
 study, career, club = private / 'ui-study-20261228/renderdoc/plain', private / 'ui3/cap', private / 'ui4/cap'
-if not os.environ.get('PES_DATA') or not study.is_dir() or not career.is_dir() or not club.is_dir():
+last_stage = private / 'ui6/cap'
+if not os.environ.get('PES_DATA') or not study.is_dir() or not career.is_dir() or not club.is_dir() or not last_stage.is_dir():
     print('ui_screens_golden: skipped (needs PES_DATA and the captures in PES_PRIVATE)')
     sys.exit(77)
 failed = 0
@@ -125,8 +126,11 @@ for screen, capture, frame, paired, quads, drawn, may in (
         ('plan_main', 'c13802', 84, 533, 626, 547, None), ('plan_tactics', 'c16538', 84, 577, 656, 577, None), ('plan_advanced', 'c27013', 28, 557, 640, 561, None),
         ('plan_formation', 'c30977', 84, 398, 491, 412, None), ('plan_support', 'c57705', 39, 615, 715, 636, man), ('plan_fluid', 'c681301', 63, 602, 685, 625, man),
         ('plan_presets', 'c689401', 79, 548, 624, 552, man + r'|/(positioning|containmentArea|attackingType|attackingArea)_value$'),
-        ('plan_attack', 'c18294', 99, 332, 360, 337, r'/(enemy|player)_\d+/(enemy|player)Model$|/cursor_slice_4$|/selector/main/arrow_\d/'),
-        ('plan_range', 'c20480', 65, 302, 324, 302, r'/(enemy|player)_\d+/(enemy|player)Model$|/slider/main/arrow_1/')):
+        ('plan_attack', 'c18294', 99, 333, 360, 338, r'/(enemy|player)_\d+/(enemy|player)Model$|/cursor_slice_4$|/selector/main/arrow_\d/'),
+        ('plan_range', 'c20480', 65, 303, 324, 303, r'/(enemy|player)_\d+/(enemy|player)Model$|/slider/main/arrow_1/'),
+        ('development', career / 'c28874', 40, 165, 418, 165, None),   # the panel alone; the ratings of the curves are the only whole numbers that give the captured lines
+        ('development_talks', 'c351707', 12, 255, 713, 262, r'/p_teamRole/(d_personality_|influence_|teamRole_value)|/p_player/|headline'),
+        ('promotion', last_stage / 'c102939', 400, 221, 221, 221, None)):
     with tempfile.TemporaryDirectory() as tmp:
         ours = os.path.join(tmp, 'ours.jsonl')
         built = subprocess.run([sys.argv[1], screen, '--frame', str(frame), '--jsonl', ours], capture_output=True, text=True)

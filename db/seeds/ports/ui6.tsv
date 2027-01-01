@@ -1,0 +1,80 @@
+# pc_addr	port_status	fidelity	src	evidence
+0x140a9b130	reimplemented	behavioural	src/game/ml/rules_view.cpp cards	decompile; pages of the lab game
+0x140a9be80	reimplemented	behavioural	src/game/ml/rules_view.cpp qualifying	decompile
+0x140a9b310	reimplemented	behavioural	src/game/ml/rules_view.cpp league	decompile; capture of a league
+0x140a9d190	reimplemented	behavioural	src/game/ml/rules_view.cpp knockout	decompile; capture of a cup
+0x140a9d9e0	reimplemented	behavioural	src/game/ml/rules_view.cpp all	decompile; headings of four captured pages
+0x140a9bf90	reimplemented	behavioural	src/game/ml/rules_view.cpp promotion	decompile; page of the lab game
+0x140ead9f0	reimplemented	behavioural	src/game/ml/competition_view.cpp competition_categories	decompile; the list in January and in May
+0x14150c3c0	reimplemented	behavioural	src/game/ml/competition_view.cpp current_part	decompile
+0x140b196c0	reimplemented	behavioural	src/game/ml/transfer_news.cpp kind_of	decompile; captures of the news
+0x140ca6d40	reimplemented	behavioural	src/game/ml/knockout_view.cpp column_of	decompile; 1,081 ties of three captured careers meet in the tree
+0x140ca8f60	reimplemented	behavioural	src/game/ml/knockout_view.cpp column_of	decompile; the same ties
+0x140ca8bc0	reimplemented	behavioural	src/game/ml/knockout_view.cpp tree_view	decompile
+0x140caad90	reimplemented	behavioural	src/game/ml/knockout_view.cpp knockout_rounds	decompile; captures of two rounds
+0x140af89d0	reimplemented	behavioural	src/game/ml/knockout_view.cpp playoff_rounds	decompile; capture of the playoffs
+0x140af9810	reimplemented	behavioural	src/game/ml/knockout_view.cpp rounds_of_their_own	decompile; pages of the lab game
+0x141515300	reimplemented	behavioural	src/game/ml/career_view.cpp tie_view	decompile; captures of ties
+0x140fc4020	reimplemented	behavioural	src/game/ml/awards.cpp season manager	decompile
+0x140ba9370	reimplemented	behavioural	src/game/ml/scenes.cpp take	decompile; the first day in the lab game
+0x140b132a0	reimplemented	behavioural	src/screens/manager_info_view.cpp ManagerInfoView	capture: every place within one pixel
+0x140e6b500	reimplemented	behavioural	src/platform/career_screens.cpp manager	decompile; captures
+0x14130b6a0	reimplemented	behavioural	src/game/ml/general_settings.cpp saves_itself	decompile; three tries in the lab game
+0x140b0e8a0	reimplemented	behavioural	src/platform/career_pages.cpp ask_auto_save	captures
+0x140b22490	reimplemented	behavioural	src/platform/pc/languages.cpp installed_languages	decompile; capture
+0x140b222d0	reimplemented	behavioural	src/platform/system_pages.cpp open_languages	decompile; capture
+0x140e78210	reimplemented	behavioural	src/screens/help_view.cpp take	decompile; captures of the lab game
+0x140e78030	reimplemented	behavioural	src/screens/help_view.cpp back	decompile; captures of the lab game
+0x140e784a0	reimplemented	behavioural	src/screens/help_view.cpp turn	decompile; captures of the lab game
+0x140e78930	reimplemented	behavioural	src/screens/help_view.cpp turn	decompile; captures of the lab game
+0x140cb7330	reimplemented	behavioural	src/screens/staff_report_view.cpp StaffLetterView	decompile; one capture, 399 of 399 parts
+0x1408f3a80	reimplemented	behavioural	src/platform/game_plan_message.cpp open_plan_message	decompile; captures of the lab game
+0x1408f3c60	reimplemented	behavioural	src/platform/game_plan_pages.cpp StoredPage	decompile; captures of the lab game
+0x1408f3da0	reimplemented	behavioural	src/platform/game_plan_message.cpp PlanMessagePage	decompile; captures of the lab game
+0x1408f4050	reimplemented	behavioural	src/screens/game_plan_view.cpp PlanMessageView	decompile; captures of the lab game
+0x1408f3b30	reimplemented	behavioural	src/platform/game_plan_pages.cpp CopyPresetPage	decompile; captures of the lab game
+0x14090c270	reimplemented	behavioural	src/platform/game_plan_pages.cpp CopyPresetPage	decompile; captures of the lab game
+0x14090c390	reimplemented	behavioural	src/platform/game_plan_pages.cpp CopyPresetPage::taken	decompile; captures of the lab game
+0x14090c510	reimplemented	behavioural	src/platform/game_plan_pages.cpp CopyPresetPage::show	decompile; captures of the lab game
+0x1408f2a10	reimplemented	behavioural	src/platform/game_plan_pages.cpp StoredPage	decompile; captures of the lab game
+0x1408f2fd0	reimplemented	behavioural	src/platform/game_plan_pages.cpp StoredPage	decompile; captures of the lab game
+0x1408f3200	reimplemented	behavioural	src/platform/game_plan_pages.cpp StoredPage	decompile; captures of the lab game
+0x1408f33c0	reimplemented	behavioural	src/screens/game_plan_view.cpp Stored	decompile; captures of the lab game
+0x1408e9b80	reimplemented	behavioural	src/platform/game_plan_pages.cpp CopyPresetPage::from	decompile; captures of the lab game
+0x140908290	reimplemented	behavioural	src/platform/game_plan_pages.cpp TacticsPage::show	decompile; captures of the lab game
+0x1408ea710	reimplemented	behavioural	src/platform/game_plan_desk.cpp PlanDesk::to_come	decompile; captures of the lab game
+0x1408eaa70	reimplemented	behavioural	src/platform/game_plan_desk.cpp PlanDesk::seen	decompile; captures of the lab game
+0x14090b070	reimplemented	behavioural	src/platform/game_plan_pages.cpp InstructionListPage::leave	decompile; captures of the lab game
+0x14090b490	reimplemented	behavioural	src/platform/game_plan_pages.cpp InstructionListPage::show	decompile; captures of the lab game
+0x1408f0e30	reimplemented	behavioural	src/screens/game_plan_view.cpp tiles	decompile; captures of the lab game
+0x14090deb0	reimplemented	behavioural	src/platform/game_plan_help.cpp ExplanationPage::enter	decompile; captures of the lab game
+0x14090e700	reimplemented	behavioural	src/platform/game_plan_help.cpp ExplanationPage::act	decompile; captures of the lab game
+0x14090e220	reimplemented	behavioural	src/platform/game_plan_help.cpp ExplanationPage::enter	decompile; captures of the lab game
+0x14090eb60	reimplemented	behavioural	src/screens/game_plan_view.cpp PlanTutorialView::show	decompile; captures of the lab game
+0x14090eca0	reimplemented	behavioural	src/screens/game_plan_view.cpp PlanTutorialView::show	decompile; captures of the lab game
+0x14091b290	reimplemented	behavioural	src/game/menu/plan_help.h lines_of	decompile; captures of the lab game
+0x140e28580	reimplemented	behavioural	src/screens/game_plan_view.cpp above_lines	decompile; captures of the lab game
+0x140e28110	reimplemented	behavioural	src/engine/ui/text.cpp layout_text	decompile; captures of the lab game
+0x140e26690	reimplemented	behavioural	src/engine/ui/shared_parts.cpp pad_text	decompile; captures of the lab game
+0x140e94800	reimplemented	behavioural	src/engine/ui/raster.cpp rasterise	captures of the lab game; screenshot
+0x1415352e0	reimplemented	exact	src/game/ml/rating_course.cpp start_ratings	rating_course_probe: every byte of 194 new rows and 41 later ones
+0x1415336b0	reimplemented	behavioural	src/game/ml/user_growth.cpp growth_outlook	decompile; the two captured pages are of another career, so no value of the forecast was compared
+0x141532d10	reimplemented	exact	src/game/ml/rating_course.cpp by_age_curve	rating_course_probe
+0x140ccc5d0	reimplemented	behavioural	src/platform/player_screens.cpp development	capture 28874, ui_screens_golden
+0x140b58920	reimplemented	behavioural	src/platform/negotiation_screens.cpp	capture 351707, ui_screens_golden
+0x141508690	reimplemented	behavioural	src/game/ml/morale.cpp after_match_morale and after_match_loan	decompile; the part for players on loan has no capture
+0x1412ed3f0	reimplemented	behavioural	src/game/ml/season_turn_view.cpp division_exchange	season_run_test: 40 league turns of three seasons, each club plays where the page says
+0x140afe3f0	reimplemented	behavioural	src/game/ml/season_turn_view.cpp division_exchange	the same; capture 102939
+0x140afe780	reimplemented	behavioural	src/game/ml/season_turn_view.cpp division_exchange	the same; capture 102939
+0x140afec80	reimplemented	behavioural	src/screens/promotion_view.cpp	capture 102939, ui_screens_golden
+0x140b0e1b0	reimplemented	behavioural	src/platform/season_pages.cpp season_text	seen once in the lab without a change of league
+0x14130e080	reimplemented	behavioural	src/game/ml/award_view.cpp season_eleven_due	decompile
+0x140b1be50	reimplemented	behavioural	src/platform/award_pages.cpp announce_season_eleven	decompile
+0x140b4edd0	reimplemented	behavioural	src/game/ml/negotiation_view.cpp season_figures	decompile; test career_view (goals of 40 clubs never above those of their matches)
+0x140b05a50	reimplemented	behavioural	src/screens/schedule_view.cpp ScheduleView::hold	film of 1 January 2027; test menu_movements
+0x140b05c70	reimplemented	behavioural	src/screens/schedule_view.cpp ScheduleView::hold	film of 1 January 2027; test menu_movements
+0x140b05d20	reimplemented	behavioural	src/screens/schedule_view.cpp ScheduleView::hold	film of 1 January 2027; test menu_movements
+0x140b05bc0	reimplemented	behavioural	src/screens/schedule_view.cpp ScheduleView::month	film of 1 January 2027; test menu_movements
+0x140b05b10	reimplemented	behavioural	src/screens/schedule_view.cpp ScheduleView::month	film of 1 January 2027; test menu_movements
+0x140e84300	reimplemented	behavioural	src/platform/menu_pages.cpp Pages::writes	film of 1 January 2027
+0x140e84390	reimplemented	behavioural	src/platform/menu_pages.cpp Pages::writes	film of 1 January 2027

@@ -327,8 +327,8 @@ WorldDiff compare_worlds(const World& ref, const World& got, const std::set<std:
   }
   {
     std::map<uint32_t, int> sa, sg;  // record id -> meter
-    for (const auto& [i, v] : ref.squad_meter.rows) if (i < ref.players.size()) sa[ref.players[i].id30] = v;
-    for (const auto& [i, v] : got.squad_meter.rows) if (i < got.players.size()) sg[got.players[i].id30] = v;
+    for (const auto& r : ref.squad_meter.rows) if (r.player < ref.players.size()) sa[ref.players[r.player].id30] = r.value;
+    for (const auto& r : got.squad_meter.rows) if (r.player < got.players.size()) sg[got.players[r.player].id30] = r.value;
     cmp_map(b, "squad_meter", sa, sg);
   }
   b.cmp("renewal.thresholds", "world", std::vector<int32_t>(ref.renew_thr.begin(), ref.renew_thr.end()),

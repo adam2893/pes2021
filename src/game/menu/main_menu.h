@@ -24,7 +24,7 @@ struct MainChoice {
 };
 
 constexpr uint8_t kModeMasterLeague = 19;
-constexpr int8_t kFirstPage = -1;
+constexpr int8_t kFirstPage = -1, kSettings = 30, kSystemSettings = 34, kOptions = 35;   // ids of choices
 
 std::span<const MainChoice> main_choices();   // in the original's order
 

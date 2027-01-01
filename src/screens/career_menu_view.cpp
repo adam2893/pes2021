@@ -16,6 +16,7 @@ constexpr uint32_t kRankings = 0x1A0005, kNext = 0x1B0000, kFollowers = 0x3300BF
 const std::string kTab = "main/window/p_menu/c_menu_", kPanel = "main/window/p_newsMenu/c_newsChoice_", kListPage = "main/window/pGroup_deepSub/p_subDeep_3",
                   kEntry = kListPage + "/c_sub_";
 constexpr size_t kListPlaces = 7;
+constexpr uint32_t kListThere = 11;        // pictures in which the list comes
 
 ui::Library& with_packages(ui::Library& lib) {
   for (const char* p : {"general/modeMainMenuFl", "parts/cmnIconNew"}) lib.open("common/menu/" + std::string(p) + ".bin");
@@ -158,7 +159,7 @@ void CareerMenuView::show_focus(uint32_t now) {
 
 void CareerMenuView::show_list(uint32_t now, bool open) {
   list_.part("main/window").label = open ? "frameInProceed" : "frameOutReturn";
-  list_.part("main/window").since = now;
+  list_.part("main/window").since = list_since_ = now;
   if (!open) return;
   list_seen_ = true;
   list_.part("main/window/pGroup_deepSub").label = at("subDeepLocate_", menu_.tab());
@@ -215,12 +216,22 @@ bool CareerMenuView::back(uint32_t now) {
   return true;
 }
 
-std::vector<ui::ButtonHint> CareerMenuView::hints() const {
+std::vector<ui::ButtonHint> CareerMenuView::buttons(bool list) const {
   std::vector<ui::ButtonHint> out{{ui::kConfirmButton, text(0x6C0023)}, {ui::kReturnButton, text(0x6C0029)}};
-  if (menu_.entry()) return out;
+  if (list) return out;
+  if (menu_.panel() == menu::CareerMenu::Panel::news) out.erase(out.begin());   // "Play" and "Change News Story" stand there with a piece of news, which we have not
   out.insert(out.begin(), {ui::kHelpButton, text(0x6C0030)});
   out.push_back({ui::kYButton, text(0x330088)});
   return out;
+}
+
+std::vector<ui::ButtonHint> CareerMenuView::hints() const { return buttons(menu_.entry().has_value()); }
+
+std::pair<std::vector<ui::ButtonHint>, float> CareerMenuView::footer(uint32_t now) const {
+  const uint32_t age = now - std::min(now, list_since_);
+  if (!list_seen_) return {hints(), 1.0f};
+  if (!menu_.entry()) return {buttons(age < kListGone), 1.0f};
+  return {buttons(true), std::min(1.0f, float(age - std::min(age, kListThere)) / float(ui::kFooterFade))};
 }
 
 ui::DrawList CareerMenuView::draw(uint32_t now, ui::SceneReport* report, bool covered) const {
@@ -228,7 +239,12 @@ ui::DrawList CareerMenuView::draw(uint32_t now, ui::SceneReport* report, bool co
   ui::DrawList out = shown(info_);
   const auto add = [&](ui::DrawList d) { out.insert(out.end(), std::make_move_iterator(d.begin()), std::make_move_iterator(d.end())); };
   add(shown(bar_));
-  if (menu_.entry() && !covered) out.push_back(ui::veil());
+  if (list_seen_ && !covered) {
+    // Of 26 captures of 1 January 2027: it follows the list by one picture when that comes, and begins to go in the last picture of the one that goes.
+    const uint32_t age = now - std::min(now, list_since_), waits = menu_.entry() ? 1 : kListGone - 1;
+    const ui::Place sheet = age < waits ? ui::Place{0, 0, menu_.entry() ? 0.0f : 1.0f} : ui::veil_place(lib_, menu_.entry().has_value(), age - waits);
+    if (sheet.strength > 0) out.push_back(std::move(ui::put({ui::veil()}, sheet).front()));
+  }
   if (list_seen_) add(shown(list_));
   return out;
 }

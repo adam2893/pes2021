@@ -76,6 +76,28 @@ int main() {
   s.instances = {{hole, {scene::kStill}}, {greens, {behind}}};
   CHECK(green(at(draw(s), 40, 32)));
 
+  // Printed on: a blue piece in the middle of the number's place on shorts, and the part of a shirt's picture where the chest number is.
+  auto cloth = square(plain(200, 200, 200));
+  auto print = std::make_shared<scene::Marking>();
+  print->width = print->height = 64;
+  print->stamps = {{plain(20, 20, 220), {{{0.25f, 0, 0, 0}, {0.75f, 0, 1, 0}, {0.25f, 1, 0, 1}, {0.75f, 1, 1, 1}}}}};
+  print->chest = {1, 1, 0, 0};
+  for (size_t i = 0; i < 4; ++i) cloth->vertices[i].uv[0] = {i == 1 || i == 2 ? 1.0f : 0.0f, i < 2 ? 1.0f : 0.0f};
+  cloth->parts[0].surface.marking = print;
+  s.instances = {{cloth, {scene::kStill}}};
+  const auto blue = [](const Colour& c) { return c.b > 60 && c.b > 2 * c.r; };
+  p = draw(s);
+  std::printf("printed %d %d %d, beside it %d %d %d\n", at(p, 32, 32).r, at(p, 32, 32).g, at(p, 32, 32).b, at(p, 18, 32).r, at(p, 18, 32).g, at(p, 18, 32).b);
+  CHECK(blue(at(p, 32, 32)) && !blue(at(p, 18, 32)) && !blue(at(p, 46, 32)));
+  auto whole = std::make_shared<scene::Marking>(*print);
+  whole->shirt = true;
+  whole->stamps[0].corners = {{{0.88f, 0, 0, 0}, {1, 0, 1, 0}, {0.88f, 0.25f, 0, 1}, {1, 0.25f, 1, 1}}};   // the upper half of that place
+  cloth = std::make_shared<scene::Model>(*cloth);
+  cloth->parts[0].surface.marking = whole;
+  s.instances = {{cloth, {scene::kStill}}};
+  p = draw(s);
+  CHECK(blue(at(p, 32, 24)) && !blue(at(p, 32, 42)));
+
   // From above: a small square over a large one, and the sun from the side.
   s.camera.eye = {0, 8, 0.01f}, s.camera.target = {0, 0, 0}, s.camera.angle = 15;
   s.light.to_sun = {0.7f, 0.7f, 0};
@@ -102,7 +124,7 @@ int main() {
     const scene::Rig rig(assets);
     Scene match;
     match.camera.eye = {4, 1.5f, 3}, match.camera.target = {0, 1, 0};
-    match.instances = {scene::pitch(files, assets, "st048"), {scene::player(assets, rig, {}), rig.bend(anim::Pose{}, {}, 0)}};
+    match.instances = {scene::pitch(files, assets, "st048"), {scene::player(assets, rig, scene::Wardrobe(assets), {.number = 10, .name = "ORIGINAL"}), rig.bend(anim::Pose{}, {}, 0)}};
     platform::SceneRenderer renderer(device, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
     for (const auto& [w, h] : {std::pair{1280u, 720u}, {2560u, 1440u}}) {
       const auto one = [&] { return platform::gpu::picture_of(device, w, h, [&, w = w, h = h](SDL_GPUCommandBuffer* c, SDL_GPUTexture* t) { renderer.draw(c, match, t, w, h); }); };

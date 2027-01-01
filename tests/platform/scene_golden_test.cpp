@@ -33,7 +33,7 @@ int main() {
   files.mount_game(game);
   scene::Assets assets(files);
   const scene::Rig rig(assets);
-  const auto model = scene::player(assets, rig, {});
+  const auto model = scene::player(assets, rig, scene::Wardrobe(assets), {.number = 10, .name = "ORIGINAL"});
   const auto field = scene::pitch(files, assets, "st048");
   CHECK(rig.skeleton().bones.size() == 175);
   CHECK(model->bones == 175);

@@ -37,10 +37,12 @@ class Show {
     animation_ = anim::load_animation_data(files_, names_);
     rig_ = std::make_unique<scene::Rig>(assets_);
     scene_.instances = {scene::pitch(files_, assets_, "st048"), {}};
-    for (const std::string& path : files_.paths("Asset/model/character/uniform/texture/#windx11/u")) {
-      const std::string name = path.substr(path.rfind('/') + 1);
-      if (name.size() == 12 && name[5] == 'p' && name[6] == '1') kits_.push_back(name.substr(0, 7));  // first kits of the players
-    }
+    wardrobe_ = std::make_unique<scene::Wardrobe>(assets_);
+    for (const auto& [name, record] : wardrobe_->records().all())
+      if (const size_t end = name.find("_DEF_1st_realUni"); end != std::string::npos) teams_.push_back(uint32_t(std::stoul(name.substr(0, end))));
+    std::ranges::sort(teams_);
+    team_ = size_t(std::ranges::find(teams_, look_.team) - teams_.begin()) % std::max<size_t>(teams_.size(), 1);
+    look_.number = 10, look_.name = "ORIGINAL";
     dress();
     camera_ = std::clamp(options.camera, 0, 3);
     if (options.clip.empty()) choose(0);
@@ -51,8 +53,8 @@ class Show {
   void step_all(int step) { start((clip_ + animation_.clips.size() + size_t(step)) % animation_.clips.size()); }
   void dress(int kits = 0, int skin = 0) {
     if (skin) look_.skin = skin;
-    if (!kits_.empty() && kits) kit_ = (kit_ + size_t(kits)) % kits_.size(), look_.kit = kits_[kit_];
-    scene_.instances[1].model = scene::player(assets_, *rig_, look_);
+    if (!teams_.empty() && kits) team_ = (team_ + size_t(kits)) % teams_.size(), look_.team = teams_[team_];
+    scene_.instances[1].model = scene::player(assets_, *rig_, *wardrobe_, look_);
   }
   void next_camera() { camera_ = (camera_ + 1) % 4; turn_ = 0, lift_ = 0, closer_ = 1; }
   void orbit(float x, float y) { turn_ -= x * 0.3f, lift_ = std::clamp(lift_ + y * 0.3f, -30.0f, 70.0f); }
@@ -75,7 +77,7 @@ class Show {
   }
   std::string title() const {
     char text[200];
-    std::snprintf(text, sizeof text, "%s   %.0f / %d   kit %s", names_[clip_].c_str(), double(frame_), clip().frames, look_.kit.c_str());
+    std::snprintf(text, sizeof text, "%s   %.0f / %d   kit of team %u", names_[clip_].c_str(), double(frame_), clip().frames, look_.team);
     return text;
   }
 
@@ -108,12 +110,14 @@ class Show {
 
   vfs::Vfs files_;
   scene::Assets assets_;
-  std::vector<std::string> names_, kits_;
+  std::vector<std::string> names_;
+  std::vector<uint32_t> teams_;  // with textures of their own
   anim::AnimationData animation_;
   std::unique_ptr<scene::Rig> rig_;
+  std::unique_ptr<scene::Wardrobe> wardrobe_;
   scene::Scene scene_;
   scene::Look look_;
-  size_t clip_ = 0, kit_ = 0;
+  size_t clip_ = 0, team_ = 0;
   int chosen_ = 0, camera_ = 0;
   Point from_{};
   float facing_ = 90, frame_ = 0, speed_ = 1, turn_ = 0, lift_ = 0, closer_ = 1;

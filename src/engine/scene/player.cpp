@@ -5,11 +5,14 @@
 #include <stdexcept>
 #include <string_view>
 
+#include "scene/marking.h"
+
 namespace pes::scene {
 namespace {
 
 constexpr const char* kCommon = "Asset/model/character/#Win/common_package.fpk";
 constexpr const char* kUniform = "Asset/model/character/uniform/nocloth/#Win/";
+constexpr const char* kTeams = "common/character0/model/character/uniform/team/";
 constexpr const char* kSkin = "Asset/model/character/common/sourceimages/#windx11/";
 constexpr const char* kJoints = "common/anime/FoxAnim/Body/CharacterAssets/body_anim_skel.ask";
 constexpr const char* kAxes = "common/demo/anime/FoxAnim/FixDemo/CharacterAssets/body_render_skel.ask";
@@ -135,15 +138,30 @@ int skin_of(Assets& assets, uint32_t player) {
   return 3;
 }
 
-std::shared_ptr<const Model> player(Assets& assets, const Rig& rig, const Look& look) {
+Wardrobe::Wardrobe(Assets& assets)
+    : records_(fpk::plain(assets.files().read(std::string(kTeams) + "UniformParameter.bin"))), letters_([&] {
+        const auto common = assets.package(kCommon);
+        const fpk::File* plain = common->find("info_name_font.bin");
+        if (!plain) throw std::runtime_error("no list of the letters for shirts");
+        return Letters(common->bytes(*plain), fpk::plain(assets.files().read(std::string(kTeams) + "UniNameFontPermissions.bin")));
+      }()) {}
+
+std::shared_ptr<const Model> player(Assets& assets, const Rig& rig, const Wardrobe& wardrobe, const Look& look) {
+  const std::string record = std::to_string(look.team) + "_DEF_" + look.kit + "_realUni.bin";
+  const auto made = kit::parse(wardrobe.records().find(record));
+  if (!made) throw std::runtime_error("no kit " + record);
   auto model = std::make_shared<Model>();
   model->bones = rig.skeleton().bones.size();
-  const std::string skin = std::to_string(look.skin), kit = "Asset/model/character/uniform/texture/#windx11/" + look.kit + ".ftex";
-  const Picture colours = assets.picture(kit), gloss = assets.picture(kit.substr(0, kit.size() - 5) + "_srm.ftex");
+  const std::string skin = std::to_string(look.skin), folder = "Asset/model/character/uniform/texture/#windx11/";
+  const auto of_kit = [&](const std::string& name) { return name.empty() ? nullptr : assets.picture(folder + name + ".ftex"); };
+  const Picture colours = of_kit(made->colours), gloss = of_kit(made->colours + "_srm");
+  const Sheets sheets{of_kit(made->back_file), of_kit(made->chest_file), of_kit(made->leg_file), of_kit(made->name_file), of_kit(made->name_file + "_ex")};
+  const auto shirt = shirt_marking(*made, sheets, look.number, wardrobe.letters().of(look.name, look.team, sheets.name_more != nullptr));
+  const auto shorts = shorts_marking(*made, sheets, look.number);
   const Picture arms = assets.picture(kSkin + ("arm_" + skin) + "_bsm.ftex");
-  if (!colours) throw std::runtime_error("no kit " + look.kit);
+  if (!colours) throw std::runtime_error("no kit " + made->colours);
 
-  const auto add = [&](std::span<const uint8_t> bytes, const Picture& base, const Picture& shine) {
+  const auto add = [&](std::span<const uint8_t> bytes, const Picture& base, const Picture& shine, const std::shared_ptr<const Marking>& marking = nullptr) {
     const fmdl::Model from = fmdl::parse(bytes);
     std::vector<uint16_t> bones;
     for (const fmdl::Bone& b : from.bones) {
@@ -158,24 +176,40 @@ std::shared_ptr<const Model> player(Assets& assets, const Rig& rig, const Look& 
       if (s.technique.rfind("pes3DDC", 0) == 0 || s.technique.find("3DFW") != std::string::npos) return false;
       if (base) s.base = base;
       if (shine) s.gloss = shine;
+      s.marking = marking;
       return s.base != nullptr;
     });
   };
   const auto common = assets.package(kCommon);
-  const auto part = [&](const std::string& name, const Picture& base, const Picture& shine) {
+  const auto part = [&](const std::string& name, const Picture& base, const Picture& shine, const std::shared_ptr<const Marking>& marking = nullptr) {
     const fpk::File* f = common->find(name + ".fmdl");
     if (!f) throw std::runtime_error("no part " + name);
-    add(common->bytes(*f), base, shine);
+    add(common->bytes(*f), base, shine, marking);
   };
-  const auto uniform = [&](const std::string& name) { add(fpk::plain(assets.files().read(kUniform + name + ".fmdl")), colours, gloss); };
-  part("arm", arms, {});
+  const auto uniform = [&](const std::string& name, const std::shared_ptr<const Marking>& marking = nullptr) {
+    add(fpk::plain(assets.files().read(kUniform + name + ".fmdl")), colours, gloss, marking);
+  };
+  const std::string tight = made->tight ? "_tight" : "";
+  const auto three = [](int n) { return std::string(n < 10 ? "_00" : n < 100 ? "_0" : "_") + std::to_string(n); };
+  const auto sleeve = [&](const kit::Sleeve& s) {
+    constexpr std::array<const char*, 4> kKinds{"sleeve_short", "sleeve_long", "sleeve_half", "s_inner"};
+    uniform(kKinds[size_t(s.kind)] + tight + three(s.number));
+  };
+  // Bare arms only where no sleeve covers them. That the original chooses so is a guess from the names and shapes of the parts (placeholder PH-G4), as are the shorts' parts below.
+  const kit::Sleeve& worn = look.long_sleeves ? made->long_sleeve : made->short_sleeve;
+  if (worn.kind == kit::SleeveKind::half) part("arm_half", arms, {});
+  else if (worn.kind == kit::SleeveKind::short_one) part("arm", arms, {});
   part("hand_l", arms, {});
   part("hand_r", arms, {});
   part("thigh_" + look.socks, assets.picture(kSkin + ("thigh_" + skin) + "_bsm.ftex"), {});
   part("socks_" + look.socks, colours, gloss);
-  part("pants_out_sub", colours, gloss);
+  part(look.tucked ? "pants_in_sub" : made->tight ? "pants_out_sub_tight" : "pants_out_sub", colours, gloss, shorts);  // the shorts down to their hem, which is a part of its own
   part("eye_new", {}, {});
-  for (const char* name : {"shirt_out", "collar_001", "sleeve_short_001", "pants_001"}) uniform(name);
+  uniform((look.tucked ? "shirt_in" : "shirt_out") + tight, shirt);
+  uniform("collar" + three(look.long_sleeves ? made->long_collar : made->short_collar));
+  sleeve(worn);
+  if (worn.kind == kit::SleeveKind::inner) sleeve(made->short_sleeve);
+  uniform("pants" + three(made->shorts), shorts);
   const auto package = [&](const std::string& path) {
     const auto p = assets.package(path);
     for (const fpk::File& f : p->files()) {

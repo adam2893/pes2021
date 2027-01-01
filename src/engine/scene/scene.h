@@ -27,6 +27,20 @@ anim::Rotation between(const anim::Rotation& a, const anim::Rotation& b, float s
 
 using Picture = std::shared_ptr<const ftex::Texture>;
 
+// What is printed on clothes: a picture that the renderer first puts together from pieces of others, and where it lies. A part's own place in a picture times the
+// first two numbers, plus the last two, is the place in the piece meant for it.
+struct Stamp {
+  struct Corner { float x, y, u, v; };  // in the picture that is made, and in `picture`
+  Picture picture;
+  std::array<Corner, 4> corners;        // two triangles: 0 1 2 and 1 2 3
+};
+struct Marking {
+  uint32_t width = 0, height = 0;
+  std::vector<Stamp> stamps;
+  bool shirt = false;                   // with the four pieces of a shirt (marking.h), else one number
+  std::array<float, 4> back{}, name{}, chest{};
+};
+
 // How a part is shaded. The renderer has one shader of its own for all of them until the original's are read (placeholder PH-G1).
 enum class Kind { plain, skin, cloth, hair, turf };
 struct Surface {
@@ -34,6 +48,7 @@ struct Surface {
   Kind kind = Kind::plain;
   Picture base, normal, gloss;      // null: white, flat, dull
   Picture grain;                    // of the turf: which way the grass lies
+  std::shared_ptr<const Marking> marking;  // null: nothing printed
   std::array<float, 2> repeat{1, 1};
   bool two_sided = false, cut_out = false, blended = false;
 };

@@ -2,8 +2,11 @@
 target_sources(pes_engine PRIVATE
   src/engine/formats/fmdl/fmdl.cpp
   src/engine/formats/fpk/fpk.cpp
+  src/engine/formats/kit/kit.cpp
   src/engine/formats/skl/skl.cpp
   src/engine/scene/assets.cpp
+  src/engine/scene/letters.cpp
+  src/engine/scene/marking.cpp
   src/engine/scene/player.cpp
   src/engine/scene/scene.cpp)
 if(TARGET menu_drawing)   # with SDL3
@@ -16,6 +19,8 @@ endif()
 pes_test(model_unit tests/engine/model_unit_test.cpp LIBS pes_engine)
 pes_test(model_golden tests/engine/model_golden_test.cpp LIBS pes_engine DATA TIMEOUT 600)
 pes_command_test(model_stadiums_golden DATA TIMEOUT 600 COMMAND model_golden_test stadiums)
+pes_test(kit_unit tests/engine/kit_unit_test.cpp LIBS pes_engine)
+pes_test(kit_golden tests/engine/kit_golden_test.cpp LIBS pes_engine DATA TIMEOUT 120)
 pes_test(scene_unit tests/engine/scene_unit_test.cpp LIBS pes_engine)
 pes_test(scene_golden tests/platform/scene_golden_test.cpp DATA TIMEOUT 600)
 pes_test(match_scene_golden tests/platform/match_scene_golden_test.cpp src/platform/match_scene.cpp src/platform/match_cli.cpp src/platform/practice.cpp DATA TIMEOUT 600)

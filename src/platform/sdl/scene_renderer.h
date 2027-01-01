@@ -34,6 +34,7 @@ class SceneRenderer {
   struct Before { bool operator()(const PictureKey& a, const PictureKey& b) const; };
 
   void bring(const scene::Scene& scene);
+  Texture put_together(SDL_GPUCommandBuffer* commands, const scene::Marking& marking);
   Texture upload(SDL_GPUCopyPass* pass, const ftex::Texture& picture, bool colours);
   SDL_GPUBuffer* upload(SDL_GPUCopyPass* pass, const void* data, size_t size, SDL_GPUBufferUsageFlags usage);
   void bring_bones(SDL_GPUCommandBuffer* commands, const scene::Scene& scene);
@@ -42,11 +43,12 @@ class SceneRenderer {
   void draw_parts(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass* pass, const scene::Scene& scene, bool shadows, bool laid_over);
 
   SDL_GPUDevice* device_;
-  SDL_GPUGraphicsPipeline *ways_[kWays] = {}, *shade_ = nullptr, *final_ = nullptr;
+  SDL_GPUGraphicsPipeline *ways_[kWays] = {}, *shade_ = nullptr, *final_ = nullptr, *stamp_ = nullptr;
   SDL_GPUSampler *round_ = nullptr, *clamped_ = nullptr, *nearer_ = nullptr;
   SDL_GPUTexture *shadow_ = nullptr, *white_ = nullptr, *samples_ = nullptr, *depth_ = nullptr, *light_ = nullptr;
   uint32_t width_ = 0, height_ = 0;
   std::map<PictureKey, Texture, Before> pictures_;
+  std::map<std::weak_ptr<const scene::Marking>, Texture, std::owner_less<>> markings_;
   std::map<std::weak_ptr<const scene::Model>, Mesh, std::owner_less<>> meshes_;
   SDL_GPUBuffer* bones_ = nullptr;
   SDL_GPUTransferBuffer* bones_upload_ = nullptr;

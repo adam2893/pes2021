@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <cstddef>
 
@@ -17,6 +18,7 @@ using scene::Point;
 constexpr auto kLight = SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;
 constexpr auto kDepth = SDL_GPU_TEXTUREFORMAT_D32_FLOAT;
 constexpr auto kSamples = SDL_GPU_SAMPLECOUNT_4;
+constexpr auto kPrint = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM_SRGB;
 constexpr uint32_t kShadow = 2048;
 constexpr float kShadowDepth = 60;  // metres towards the sun and away from it
 constexpr float kExposure = 0.62f;
@@ -107,7 +109,7 @@ bool SceneRenderer::Before::operator()(const PictureKey& a, const PictureKey& b)
 }
 
 SceneRenderer::SceneRenderer(SDL_GPUDevice* device, SDL_GPUTextureFormat format) : device_(device) {
-  SDL_GPUShader *corner = make_shader(device, CODE(v_scene), true, 0, 2, 1), *pixel = make_shader(device, CODE(p_scene), false, 5, 2);
+  SDL_GPUShader *corner = make_shader(device, CODE(v_scene), true, 0, 2, 1), *pixel = make_shader(device, CODE(p_scene), false, 6, 2);
   SDL_GPUShader *shade_corner = make_shader(device, CODE(v_shade), true, 0, 2, 1), *shade_pixel = make_shader(device, CODE(p_shade), false, 1, 1);
   SDL_GPUShader *whole = make_shader(device, CODE(v_full), true, 0, 0), *last = make_shader(device, CODE(p_final), false, 1, 1);
 
@@ -159,7 +161,19 @@ SceneRenderer::SceneRenderer(SDL_GPUDevice* device, SDL_GPUTextureFormat format)
   show.target_info.color_target_descriptions = &target;
   show.target_info.num_color_targets = 1;
   final_ = need(SDL_CreateGPUGraphicsPipeline(device, &show), "drawing state");
-  for (SDL_GPUShader* s : {corner, pixel, shade_corner, shade_pixel, whole, last}) SDL_ReleaseGPUShader(device, s);
+  // Prints: transparent white, and each piece laid over it.
+  SDL_GPUShader *piece_corner = make_shader(device, CODE(v_stamp), true, 0, 1), *piece = make_shader(device, CODE(p_stamp), false, 1, 0);
+  target = {};
+  target.format = kPrint;
+  target.blend_state.enable_blend = true;
+  target.blend_state.src_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_ALPHA;
+  target.blend_state.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
+  target.blend_state.dst_color_blendfactor = target.blend_state.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
+  show.vertex_shader = piece_corner;
+  show.fragment_shader = piece;
+  show.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLESTRIP;
+  stamp_ = need(SDL_CreateGPUGraphicsPipeline(device, &show), "drawing state");
+  for (SDL_GPUShader* s : {corner, pixel, shade_corner, shade_pixel, whole, last, piece_corner, piece}) SDL_ReleaseGPUShader(device, s);
 
   SDL_GPUSamplerCreateInfo smooth{};
   smooth.min_filter = smooth.mag_filter = SDL_GPU_FILTER_LINEAR;
@@ -189,8 +203,9 @@ SceneRenderer::SceneRenderer(SDL_GPUDevice* device, SDL_GPUTextureFormat format)
 
 SceneRenderer::~SceneRenderer() {  // a constructor that throws ends the program: what it had made goes with the device
   for (auto& [key, t] : pictures_) SDL_ReleaseGPUTexture(device_, t.texture);
+  for (auto& [key, t] : markings_) SDL_ReleaseGPUTexture(device_, t.texture);
   for (auto& [key, m] : meshes_) SDL_ReleaseGPUBuffer(device_, m.vertices), SDL_ReleaseGPUBuffer(device_, m.indices);
-  for (SDL_GPUGraphicsPipeline* p : {ways_[0], ways_[1], ways_[2], shade_, final_}) SDL_ReleaseGPUGraphicsPipeline(device_, p);
+  for (SDL_GPUGraphicsPipeline* p : {ways_[0], ways_[1], ways_[2], shade_, final_, stamp_}) SDL_ReleaseGPUGraphicsPipeline(device_, p);
   for (SDL_GPUTexture* t : {shadow_, white_, samples_, depth_, light_}) SDL_ReleaseGPUTexture(device_, t);
   for (SDL_GPUSampler* s : {round_, clamped_, nearer_}) SDL_ReleaseGPUSampler(device_, s);
   SDL_ReleaseGPUBuffer(device_, bones_);
@@ -229,12 +244,41 @@ SceneRenderer::Texture SceneRenderer::upload(SDL_GPUCopyPass* pass, const ftex::
   return made;
 }
 
+// Makes the picture of what is printed on clothes, with its smaller sizes. The pieces' own pictures are on the card already.
+SceneRenderer::Texture SceneRenderer::put_together(SDL_GPUCommandBuffer* commands, const scene::Marking& marking) {
+  const uint32_t levels = uint32_t(std::bit_width(std::max(marking.width, marking.height)));
+  const Texture made{make_texture(device_, kPrint, SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER, marking.width, marking.height, levels),
+                     size_t(marking.width) * marking.height * 16 / 3};
+  SDL_GPUColorTargetInfo target{};
+  target.texture = made.texture;
+  target.clear_color = {1, 1, 1, 0};
+  target.load_op = SDL_GPU_LOADOP_CLEAR;
+  target.store_op = SDL_GPU_STOREOP_STORE;
+  SDL_GPURenderPass* pass = need(SDL_BeginGPURenderPass(commands, &target, 1, nullptr), "drawing");
+  SDL_BindGPUGraphicsPipeline(pass, stamp_);
+  for (const scene::Stamp& s : marking.stamps) {
+    const SDL_GPUTextureSamplerBinding picture{texture_of(s.picture, true), clamped_};
+    SDL_BindGPUFragmentSamplers(pass, 0, &picture, 1);
+    SDL_PushGPUVertexUniformData(commands, 0, &s.corners, sizeof s.corners);
+    SDL_DrawGPUPrimitives(pass, 4, 1, 0, 0);
+  }
+  SDL_EndGPURenderPass(pass);
+  SDL_GenerateMipmapsForGPUTexture(commands, made.texture);
+  return made;
+}
+
 void SceneRenderer::bring(const scene::Scene& scene) {
   for (auto it = pictures_.begin(); it != pictures_.end();) {
     if (!it->first.first.expired()) { ++it; continue; }
     SDL_ReleaseGPUTexture(device_, it->second.texture);
     bytes_ -= it->second.bytes;
     it = pictures_.erase(it);
+  }
+  for (auto it = markings_.begin(); it != markings_.end();) {
+    if (!it->first.expired()) { ++it; continue; }
+    SDL_ReleaseGPUTexture(device_, it->second.texture);
+    bytes_ -= it->second.bytes;
+    it = markings_.erase(it);
   }
   for (auto it = meshes_.begin(); it != meshes_.end();) {
     if (!it->first.expired()) { ++it; continue; }
@@ -245,6 +289,7 @@ void SceneRenderer::bring(const scene::Scene& scene) {
   }
   SDL_GPUCommandBuffer* commands = nullptr;
   SDL_GPUCopyPass* pass = nullptr;
+  std::vector<std::shared_ptr<const scene::Marking>> printed;
   for (const scene::Instance& one : scene.instances) {
     if (one.model->indices.empty() || meshes_.contains(one.model)) continue;  // its pictures came with it
     if (!pass) commands = need(SDL_AcquireGPUCommandBuffer(device_), "commands"), pass = SDL_BeginGPUCopyPass(commands);
@@ -252,16 +297,24 @@ void SceneRenderer::bring(const scene::Scene& scene) {
     const size_t vertices = m.vertices.size() * sizeof m.vertices[0], indices = m.indices.size() * sizeof m.indices[0];
     meshes_[one.model] = {upload(pass, m.vertices.data(), vertices, SDL_GPU_BUFFERUSAGE_VERTEX), upload(pass, m.indices.data(), indices, SDL_GPU_BUFFERUSAGE_INDEX), vertices + indices};
     bytes_ += vertices + indices;
-    for (const scene::Part& p : m.parts)
-      for (const auto& [picture, colours] : {std::pair{p.surface.base, true}, {p.surface.normal, false}, {p.surface.gloss, false}, {p.surface.grain, false}}) {
-        if (!picture || pictures_.contains({picture, colours})) continue;
-        const Texture t = upload(pass, *picture, colours);
-        pictures_.emplace(PictureKey{picture, colours}, t);
-        bytes_ += t.bytes;
-      }
+    const auto picture = [&](const scene::Picture& one, bool colours) {
+      if (!one || pictures_.contains({one, colours})) return;
+      const Texture t = upload(pass, *one, colours);
+      pictures_.emplace(PictureKey{one, colours}, t);
+      bytes_ += t.bytes;
+    };
+    for (const scene::Part& p : m.parts) {
+      const scene::Surface& s = p.surface;
+      picture(s.base, true), picture(s.normal, false), picture(s.gloss, false), picture(s.grain, false);
+      if (!s.marking || markings_.contains(s.marking)) continue;
+      for (const scene::Stamp& piece : s.marking->stamps) picture(piece.picture, true);
+      markings_.emplace(s.marking, Texture{});
+      printed.push_back(s.marking);
+    }
   }
   if (!pass) return;
   SDL_EndGPUCopyPass(pass);
+  for (const auto& one : printed) bytes_ += (markings_[one] = put_together(commands, *one)).bytes;
   if (!SDL_SubmitGPUCommandBuffer(commands)) gpu::fail("upload");
 }
 
@@ -328,11 +381,16 @@ void SceneRenderer::draw_parts(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass
       } else {
         SDL_BindGPUGraphicsPipeline(pass, ways_[s.blended ? over : s.two_sided || s.cut_out ? both_sides : one_side]);
         const SDL_GPUTextureSamplerBinding pictures[] = {
-            {texture_of(s.base, true), round_}, {texture_of(s.normal, false), round_}, {texture_of(s.gloss, false), round_}, {texture_of(s.grain, false), round_}, {shadow_, nearer_}};
-        SDL_BindGPUFragmentSamplers(pass, 0, pictures, 5);
+            {texture_of(s.base, true), round_}, {texture_of(s.normal, false), round_}, {texture_of(s.gloss, false), round_}, {texture_of(s.grain, false), round_}, {shadow_, nearer_},
+            {s.marking ? markings_.find(s.marking)->second.texture : white_, clamped_}};
+        SDL_BindGPUFragmentSamplers(pass, 0, pictures, 6);
         // A normal map has its two parts in red and green (BC5) or, in the other formats, in opacity and green.
         const float packed = !s.normal ? 0 : s.normal->format == ftex::PixelFormat::BC5 ? 1 : 2;
-        const float material[8] = {s.repeat[0], s.repeat[1], float(s.kind), s.blended ? 2.0f : s.cut_out ? 1.0f : 0.0f, packed, s.gloss ? 1.0f : 0.0f, s.grain ? 1.0f : 0.0f, 0};
+        float material[20] = {s.repeat[0], s.repeat[1], float(s.kind), s.blended ? 2.0f : s.cut_out ? 1.0f : 0.0f, packed, s.gloss ? 1.0f : 0.0f, s.grain ? 1.0f : 0.0f, 0};
+        if (const scene::Marking* m = s.marking.get()) {
+          material[7] = m->shirt ? 1 : 2;
+          for (size_t i = 0; i < 4; ++i) material[8 + i] = m->back[i], material[12 + i] = m->name[i], material[16 + i] = m->chest[i];
+        }
         SDL_PushGPUFragmentUniformData(commands, 1, material, sizeof material);
       }
       SDL_DrawGPUIndexedPrimitives(pass, p.count, 1, p.first, 0, 0);

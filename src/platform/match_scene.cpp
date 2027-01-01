@@ -4,16 +4,15 @@
 #include <cmath>
 #include <stdexcept>
 
+#include "formats/pesdb/pesdb.h"
 #include "match/pitch_math.h"
 #include "vfs/mods.h"
 
 namespace pes::platform {
 namespace {
 
-// Placeholder PH-G4: some players with a face of their own and two clubs' kits, until the match gets the teams of a career. 0 and 11 are the goalkeepers.
-constexpr std::array<uint32_t, kPlayers> kFaces{44211, 7511,  40340, 42721, 58595, 61693, 104594, 113065, 100429, 41163, 118650,
-                                                36625, 34140, 45575, 47162, 37527, 60391, 102619, 107674, 110577, 38856, 115231};
-constexpr std::array<std::array<const char*, 2>, 2> kKits{{{"u0101p1", "u0101g1"}, {"u0108p1", "u0108g1"}}};
+// Placeholder PH-G4: two clubs in their first kits, until the match gets the teams of a career. Their own players with names and numbers, in the order of the squads.
+constexpr std::array<uint32_t, 2> kTeams{101, 108};
 const scene::Affine kOtherEnd = scene::affine({0, 1, 0, 0}, {0, 0, 0});  // half a turn: the files have the goal at -x
 
 std::shared_ptr<scene::Model> model_of(scene::Assets& assets, const std::string& package, const std::string& file) {
@@ -45,13 +44,25 @@ MatchScene::MatchScene(const std::string& data_dir, const std::string& mods_dir)
   ball_ = scene_.instances.size();
   scene_.instances.push_back({model_of(assets_, "Asset/model/ball/ball000/#Win/ball.fpk", "ball.fmdl"), {scene::kStill}});
   first_player_ = scene_.instances.size();
-  for (size_t n = 0; n < kPlayers; ++n) {
+  const scene::Wardrobe wardrobe(assets_);
+  const auto table = [&](const char* name) { return files_.read(std::string("common/etc/pesdb/") + name + ".bin"); };
+  const auto people = table("Player"), squads = table("PlayerAssignment");
+  const auto all = pesdb::parse_players(people.data(), people.size());
+  for (const pesdb::PlayerAssignment& a : pesdb::parse_assignments(squads.data(), squads.size())) {
+    const auto team = std::ranges::find(kTeams, a.team_id);
+    if (team == kTeams.end() || a.order >= kShapeMen) continue;
+    const auto him = std::ranges::find(all, a.player_id, &pesdb::Player::id);
+    const size_t n = size_t(team - kTeams.begin()) * kShapeMen + a.order;
     scene::Look look;
-    look.kit = kKits[n / kShapeMen][n % kShapeMen == 0];
-    look.face = int(kFaces[n]);
-    look.skin = scene::skin_of(assets_, kFaces[n]);
-    players_[n] = scene::player(assets_, *rig_, look);
+    look.team = a.team_id;
+    look.kit = a.order == 0 ? "GK1st" : "1st";
+    look.number = int(a.shirt);
+    if (him != all.end()) look.name = him->names[1];
+    look.skin = scene::skin_of(assets_, a.player_id);
+    if (files_.exists("Asset/model/character/face/real/" + std::to_string(a.player_id) + "/#Win/face.fpk")) look.face = int(a.player_id);
+    players_[n] = scene::player(assets_, *rig_, wardrobe, look);
   }
+  for (const auto& p : players_) if (!p) throw std::runtime_error("a team of the test view has fewer than eleven players");
 }
 
 const std::vector<scene::Affine>* MatchScene::bones_of(int player) const {

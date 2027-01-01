@@ -6,8 +6,10 @@
 #include <vector>
 
 #include "formats/anim/clip.h"
+#include "formats/kit/kit.h"
 #include "formats/skl/skl.h"
 #include "scene/assets.h"
+#include "scene/letters.h"
 
 namespace pes::scene {
 
@@ -38,14 +40,31 @@ class Rig {
 // The colour of a player's skin, 1 to 6, from the original's table of appearances; 3 for somebody who is not in it.
 int skin_of(Assets& assets, uint32_t player);
 
+// The kits of the game, with what is needed to print on them. Throws std::runtime_error when a file is missing.
+class Wardrobe {
+ public:
+  explicit Wardrobe(Assets& assets);
+  const kit::Records& records() const { return records_; }
+  const Letters& letters() const { return letters_; }
+
+ private:
+  kit::Records records_;
+  Letters letters_;
+};
+
 struct Look {
-  std::string kit = "u0101p1";  // name of its texture
+  uint32_t team = 101;
+  std::string kit = "1st";      // 1st, 2nd, 3rd, GK1st
+  int number = 0;               // 0: none
+  std::string name;             // as it is on his shirt; empty: none
+  bool long_sleeves = false, tucked = false;
   int skin = 1;                 // 1 to 6; as skin_of says for this face
   int face = 7511;              // folder of a player's own face
   std::string boots = "k1071";
   std::string socks = "long";   // long, middle or short: his legs come in the same lengths, so that no skin lies under the socks
 };
-// His parts as one model over the bones of the rig. Which parts belong to which player and kit is not read yet: always the same ones (placeholder PH-G4).
-std::shared_ptr<const Model> player(Assets& assets, const Rig& rig, const Look& look);
+// His parts as one model over the bones of the rig. Throws when the team has no such kit with textures of its own. Which face, boots and socks belong to which
+// player is not read yet (placeholder PH-G4).
+std::shared_ptr<const Model> player(Assets& assets, const Rig& rig, const Wardrobe& wardrobe, const Look& look);
 
 }  // namespace pes::scene

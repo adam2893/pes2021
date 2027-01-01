@@ -277,7 +277,7 @@ struct ShapeSight {
   float restart_along = 0;                                  // where the restart is taken, along the attack
   int32_t holder = kNobodyInShape;                          // who has the ball, of either team
   int32_t other_nearest = kNobodyInShape;                   // of the other team to the ball
-  Vec3 ball_velocity;                                       // metres in a frame
+  Vec3 ball_velocity;                                       // metres in a second
   std::array<float, kPlayersOnPitch> facing{};              // degrees
 
   // Who goes forward.

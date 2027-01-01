@@ -11,7 +11,6 @@
 #include "port_memory.h"
 
 using namespace pes::match;
-namespace {
 void team_shape(const Memory& m, TeamShape& s) {
   for (size_t phase = 0; phase < 2; ++phase) {
     for (size_t i = 0; i < kShapeMen; ++i) {
@@ -65,6 +64,8 @@ ShapeSight shape_sight(Packed& in) {
   s.nearest_to_ball_in = in.next<std::array<float, 2>>(), s.holder_step = in.next<Vec3>(), s.only_restarted = flag(), s.ball_height = real();
   return s;
 }
+
+namespace {
 void duties(const Memory& m, DefendingRows& d) {
   size_t place = 8;
   for (std::array<Seat, kShapeMen>* seats : {&d.now, &d.home, &d.last, &d.own})

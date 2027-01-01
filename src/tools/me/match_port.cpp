@@ -764,28 +764,6 @@ void run_blocked_share(Blocks b) {  // ball, aim, distance, opponents, frame rat
   Memory(b[5], true)(0, share);
 }
 
-}  // namespace
-// The other players as port_check.py packs them: 22 players (48 bytes), their neighbours, the bearings, the two teams.
-PitchView pitch_view(const PortBlock& block) {
-  PitchView v;
-  const Memory m(block, false);
-  for (size_t i = 0; i < v.players.size(); ++i) {
-    const Memory at = m.at(48 * i);
-    PitchPlayer& p = v.players[i];
-    at(0, p.position), at(12, p.velocity), at(24, p.wants_to_go), at(36, p.facing), at(40, p.gait);
-    at.as<uint8_t>(44, p.takes_part), at.as<uint8_t>(45, p.in_midfield), at.as<uint8_t>(46, p.cannot_reach), at(47, p.height);
-  }
-  m(1056, v.near), m(4928, v.bearing);
-  for (size_t i = 0; i < v.teams.size(); ++i) {
-    const Memory at = m.at(6864 + 20 * i);
-    PitchTeam& t = v.teams[i];
-    at.as<int32_t>(0, t.side), at(4, t.attack_direction), at(8, t.lines.front), at(12, t.lines.middle), at(16, t.lines.back);
-  }
-  return v;
-}
-
-namespace {
-
 // The game's own copy, in the three parts around the values for tests.
 void pass_constants(const Memory& windows, const Memory& test, const Memory& rest, GroundPassConstants& c) {
   windows(0, c.angle_for_dist_max), windows(4, c.angle_for_dist_min), windows(8, c.dist_max), windows(12, c.dist_min);
@@ -3569,7 +3547,7 @@ const std::map<std::string, Entry> kFunctions{
     {"save_touch", {2, run_save_touch}},
     {"let_go", {2, run_let_go}},
     {"save_search", {3, run_save_search}},
-    {"ball_pick_up", {2, run_ball_pick_up}}, {"save_trial", {4, run_save_trial}}, {"save_block", {4, run_save_block}}, {"save_late_block", {4, run_save_late_block}}, {"save_clear", {4, run_save_clear}}, {"save_judge", {4, run_save_judge}}, {"save_later", {4, run_save_later}}, {"keeper_run", {3, run_keeper_run}}, {"save_decision", {3, run_save_decision}}, {"keeper_penalty", {3, run_keeper_penalty}}, {"save_ways", {4, run_save_ways}}, {"save_request", {4, run_save_request}}, {"penalty_dive", {4, run_penalty_dive}}, {"keeper_mind", {3, run_keeper_mind}}, {"keeper_work", {3, run_keeper_work}}, {"way_plan", {2, run_way_plan}}, {"keeper_place", {3, run_keeper_place}}, {"shape", {9, run_shape}}, {"keeper_out", {3, run_keeper_out}}, {"keeper_press", {3, run_keeper_press}}, {"reaction_time", {4, run_reaction_time}}, {"hands_law", {3, run_hands_law}},
+    {"ball_pick_up", {2, run_ball_pick_up}}, {"save_trial", {4, run_save_trial}}, {"save_block", {4, run_save_block}}, {"save_late_block", {4, run_save_late_block}}, {"save_clear", {4, run_save_clear}}, {"save_judge", {4, run_save_judge}}, {"save_later", {4, run_save_later}}, {"keeper_run", {3, run_keeper_run}}, {"save_decision", {3, run_save_decision}}, {"keeper_penalty", {3, run_keeper_penalty}}, {"save_ways", {4, run_save_ways}}, {"save_request", {4, run_save_request}}, {"penalty_dive", {4, run_penalty_dive}}, {"keeper_mind", {3, run_keeper_mind}}, {"keeper_work", {3, run_keeper_work}}, {"way_plan", {2, run_way_plan}}, {"keeper_place", {3, run_keeper_place}}, {"shape", {9, run_shape}}, {"walk", {9, run_walk}}, {"keeper_out", {3, run_keeper_out}}, {"keeper_press", {3, run_keeper_press}}, {"reaction_time", {4, run_reaction_time}}, {"hands_law", {3, run_hands_law}},
     {"save_start", {3, run_save_start}},
     {"press", {4, run_press}},
     {"duel_start", {2, run_duel_start}},

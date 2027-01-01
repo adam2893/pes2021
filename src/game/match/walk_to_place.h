@@ -8,6 +8,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 
 #include "match/walk_pace.h"
 
@@ -37,5 +38,9 @@ bool turns_early(const WalkSight& sight, int man, const WalkOrder& order);
 Vec3 place_to_go(const WalkSight& sight, int man, bool joins);                                 // 0x140956C30
 void lay_way(const WalkSight& sight, int man, bool joins, WalkOrder& order);                   // 0x140957630
 void choose_manner(const WalkSight& sight, int man, bool joins, RunTimes& times, WalkOrder& order);   // 0x14095EB10
+// The bend in the way back of a man who has a task, if there is one: first towards the own goal, then to the side. 0x140516F20
+std::optional<Vec3> corner_on_way_back(const WalkSight& sight, int man, const Vec3& target);
+// The same for every man without the ball. 0x140517740
+std::optional<Vec3> corner_back_first(const WalkSight& sight, int man, const Vec3& target);
 
 }  // namespace pes::match

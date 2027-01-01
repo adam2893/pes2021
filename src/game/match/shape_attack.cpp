@@ -76,7 +76,7 @@ void choose_staying_back(const ShapeSight& s, TeamShape& shape) {
   const std::array<int32_t, 2> before = shape.staying_back;
   shape.staying_back = {kNobodyInShape, kNobodyInShape};
   const bool free_kick = !s.in_play && s.restart == Restart::free_kick && !s.penalty_follows, told = s.told(4);
-  const int32_t ball_man = s.last_touch <= 21 ? s.last_touch : s.nearest_to_ball;
+  const int32_t ball_man = s.has_ball_now <= 21 ? s.has_ball_now : s.nearest_to_ball;
   std::array<int32_t, 2> best{kNobodyInShape, kNobodyInShape};
   std::array<float, 2> least{100000.0f, 100000.0f};
   for (int i = 0; i < kShapeMen; ++i) {
@@ -87,7 +87,7 @@ void choose_staying_back(const ShapeSight& s, TeamShape& shape) {
     const bool holds = defends_as == Role::defensive_midfielder || defends_as == Role::centre_midfielder;
     if (!holds && !((told || s.target_man) && defends_as == Role::attacking_midfielder)) continue;
     if (man.task > 1 && man.task != 34) continue;
-    float cost = s.up * (man.kept_by_referee || p == ball_man ? man.place.x : shape.formation[0][at(i)].x);
+    float cost = s.up * (man.steered || p == ball_man ? man.place.x : shape.formation[0][at(i)].x);
     if (!free_kick && p != ball_man) cost = between(cost, cost + 30.0f, ramp_down(level(man.place, s.ball), 10.0f, 30.0f) * 100.0f);
     if (p == before[0]) cost -= 3.0f;
     if (p == before[1]) cost -= 3.0f;
@@ -294,7 +294,7 @@ void widen_attack(const ShapeSight& s, const RowLists& lists, ShapePlaces& place
 }
 
 void step_up_for_passer(const ShapeSight& s, ShapePlaces& places) {
-  const int32_t passer = s.last_touch <= 21 ? s.last_touch : s.receiver;
+  const int32_t passer = s.has_ball_now <= 21 ? s.has_ball_now : s.receiver;
   if (passer > 21 || !s.of(passer).has_style(8)) return;
   for (int i = 0; i < kShapeMen; ++i)
     if (s.before->roles[at(i)] >= Role::side_midfielder) places[at(i)].x = std::min(places[at(i)].x + 5.0f, s.other_offside_line());

@@ -68,8 +68,10 @@ class Ground {
 // placeholder: the goalkeeper decides by himself, but with the ball in his hands he only walks up until a user tells him what to do with it (keeper_play.h).
 //
 // Or two whole teams (place_teams). Whoever is not at the ball keeps his place in the team's shape (team_play.h). Each side has one man at the ball: who has it, or gets it next, or is the first at it.
-// placeholder: a user has always that man of his side, and with the computer he only runs to a ball that is nobody's, goes for the opponent who has it and stands with his own; until slice D has
-// the decisions of the players and the change from one to another.
+// With the computer he decides by himself what to do with the ball (TeamsInFrame::plays_ball).
+// placeholder: a user has always that man of his side, and with the computer he runs straight to a ball that is nobody's and goes for the opponent who has it; until slice D has the decisions of the
+// players without the ball and the change from one to another.
+// placeholder: no throw-in, corner, goal kick or kick-off. Two seconds after the ball has left the pitch both teams stand where they began, and the ball lies in the middle; until the restarts (slice E).
 class Practice {
  public:
   static constexpr int kPlayer = 7, kOpponent = 18, kKeeper = 11;
@@ -97,8 +99,8 @@ class Practice {
   PlayerFrame frame_for_one(const Pad& pad, PlayerOrder* order = nullptr);
   int user_keeper() const { return sheets_ ? 0 : kKeeper; }   // the goalkeeper whom the user has while the ball is his
   bool keeper_has_ball() const { return plays(user_keeper()) && state_->control.owner == user_keeper(); }
-  // Who is at the ball for each side: with a user the man he steers. 255: nobody.
-  std::array<int32_t, 2> men_at_ball() const;
+  // Who is at the ball for each side: with a user the man he steers. 255: nobody. `second`: a user steers the other side, too.
+  std::array<int32_t, 2> men_at_ball(bool second = false) const;
   const MatchState& state() const { return *state_; }
   void restore(const MatchState& state) { *state_ = state; }
   bool plays(int player) const { return present_[static_cast<size_t>(player)]; }
@@ -108,8 +110,8 @@ class Practice {
 
  private:
   void place(int player, const Vec3& place, float facing, const PlayerTraits& traits);
+  void begin_play();   // of two teams
   MoveMatch match_now(const std::array<const Pad*, 2>& users) const;
-  PlayerCommand command_at_ball(int32_t player) const;   // what the man at the ball does when the computer plays his side
 
   std::array<PlayerTraits, kPlayers> traits_;
   vfs::Vfs files_;

@@ -102,7 +102,7 @@ struct WalkSight {
   Vec3 played_from;                                   // where the ball was touched last by somebody else than who has it now,
   int32_t played_frames = 0;                          // and how long ago
   int32_t keeper = kNobodyInShape, their_keeper = kNobodyInShape;   // the goalkeepers (0x140A62690)
-  int32_t keeper_frames = 0;                          // how long he has held the ball (0x140A3E840, probable)
+  int32_t run_frames = 0;                             // for how long he who has the ball has had it, or nobody since it was kicked; this frame counted (0x140A3E840)
   int32_t won_frames = 0;                             // since +47296: the team has won the ball (guess)
   int32_t idea = 0;                                   // +36072: the number of the play that the team has in mind
   std::array<int32_t, kShapeMen> followed{};          // whom each of the other team looks after
@@ -114,6 +114,7 @@ struct WalkSight {
   const PitchPlayer& on_pitch(int32_t player) const { return pitch->players[static_cast<size_t>(player)]; }
   const Vec3& place(int32_t player) const { return on_pitch(player).position; }
   Vec3 expected(int32_t player) const { return on_pitch(player).expected_step(team->rate); }
+  Vec3 expected_place(int32_t player, int32_t frames) const { return plus(place(player), static_cast<float>(frames), expected(player)); }
   float moves_to(int32_t player) const { return math::direction_degrees(expected(player)); }   // 0x140458740
   float mate_squared(int man) const { return pitch->near[static_cast<size_t>(player(man))][static_cast<size_t>(team->side)][0].distance_squared; }   // to the nearest man of his own team
   Seat seat(Phase phase, int man) const { return shape().seats[static_cast<size_t>(phase)][static_cast<size_t>(man)]; }
@@ -122,6 +123,10 @@ struct WalkSight {
   float their_line() const { return team->lines[static_cast<size_t>(1 - team->side)].offside; }   // on the pitch
   int32_t frames(float seconds) const { return static_cast<int32_t>(team->rate * seconds + 0.5f); }
   float metres_at(float seconds_for_100) const { return 100.0f / (team->rate * seconds_for_100); }   // in a frame; 0x14043C430
+  // How many of a side will be so near to there. Also those who are not on the pitch any more, a fault of the original. 0x140A4E250, 0x140A4F720
+  int32_t side_within(int32_t side, const Vec3& place, float metres, int32_t frames) const;
+  // The one of a side who is nearest to a place now. 0x140A4EE40, 0x140A4EE60
+  int32_t nearest_to(const Vec3& place, int32_t side) const;
 };
 
 // The last two men of a side before its goalkeeper, by where they are now; 255: there is none. 0x14063FBC0

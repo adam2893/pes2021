@@ -14,6 +14,18 @@ std::optional<Vec3> crossing(const Vec3& a, const Vec3& a_end, const Vec3& b, co
   return Vec3{a.x + s * u.x, 0.0f, a.z + s * u.z};
 }
 
+std::optional<std::pair<float, float>> circle_crossings(const Vec3& a, const Vec3& b, const Vec3& centre, float radius) {
+  const float squared = square(a.z - b.z) + square(a.x - b.x);
+  if (squared == 0.0f) return {};
+  const Vec3 from = a - centre;
+  const float along = ((b.y - a.y) * from.y + (b.x - a.x) * from.x) + (b.z - a.z) * from.z;
+  const float inside = along * along - (((from.y * from.y + from.x * from.x) + from.z * from.z) - radius * radius) * squared;
+  if (std::fabs(inside) < 0.00000011920929f) return std::pair{-(along / squared), -(along / squared)};
+  if (inside <= 0.0f) return {};
+  const float root = std::sqrt(inside);
+  return std::pair{(-along - root) / squared, (root - along) / squared};
+}
+
 std::optional<Vec3> foot_on(const Vec3& a, const Vec3& b, const Vec3& place) {
   const Vec3 line = b - a;
   const float squared = line.z * line.z + line.x * line.x;

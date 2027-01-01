@@ -255,9 +255,9 @@ void PaceRules::close_strip() {
     if (nearest <= apart) break;
     strip = k, nearest = apart;
   }
-  int busy = 0;
-  for (int k = std::max(strip - 1, 0); k <= std::min(strip + 1, 32); ++k) busy += s.strips[at(k)];
-  if (2 * busy + 1 >= 80) ++pace;
+  uint8_t busy = 0;                          // it runs over, a fault of the original
+  for (int k = std::max(strip - 1, 0); k <= std::min(strip + 1, 32); ++k) busy = static_cast<uint8_t>(busy + s.strips[at(k)]);
+  if (static_cast<uint8_t>(2 * busy + 1) >= 80) ++pace;
 }
 
 void PaceRules::stay_near_defence() {

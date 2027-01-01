@@ -112,7 +112,7 @@ add_library(pes_game STATIC
   src/game/match/possession.cpp
   src/game/match/gait.cpp
   src/game/match/next_play.cpp
-  src/game/match/press.cpp
+  src/game/match/press.cpp src/game/match/closing_in.cpp src/game/match/closer_sight.cpp src/game/match/delay.cpp src/game/match/follow_opponent.cpp
   src/game/match/pitch_lines.cpp
   src/game/match/block_choice.cpp
   src/game/match/restart_aim.cpp
@@ -147,15 +147,17 @@ add_library(pes_game STATIC
   src/game/match/shape_duties.cpp
   src/game/match/shape_frame.cpp
   src/game/match/shape_team.cpp
-  src/game/match/team_play.cpp
+  src/game/match/team_ball_man.cpp src/game/match/team_defence.cpp src/game/match/team_marks.cpp src/game/match/team_play.cpp
   src/game/match/shape_turnover.cpp
   src/game/match/keeper_ready.cpp
   src/game/match/keeper_run.cpp
+  src/game/match/keeper_hands.cpp
+  src/game/match/first_defender.cpp src/game/match/mark_place.cpp src/game/match/marking.cpp src/game/match/numbers_at_back.cpp src/game/match/team_tasks.cpp
   src/game/match/keeper_sends.cpp
   src/game/match/keeper_work.cpp
   src/game/match/take_ball.cpp
   src/game/match/attack_image.cpp
-  src/game/match/holder_dribble.cpp src/game/match/holder_ground.cpp src/game/match/holder_mates.cpp src/game/match/holder_passes.cpp src/game/match/holder_sight.cpp src/game/match/holder_space.cpp
+  src/game/match/holder_dribble.cpp src/game/match/holder_ground.cpp src/game/match/holder_keeper.cpp src/game/match/holder_kick.cpp src/game/match/holder_mates.cpp src/game/match/holder_mind.cpp src/game/match/holder_passes.cpp src/game/match/holder_shot.cpp src/game/match/holder_sight.cpp src/game/match/holder_space.cpp
   src/game/match/walk_pace.cpp src/game/match/walk_joining.cpp
   src/game/match/walk_sight.cpp src/game/match/walk_to_place.cpp
   src/game/match/way_plan.cpp

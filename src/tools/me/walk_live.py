@@ -81,7 +81,7 @@ class Walks(Situation):
     def view(self, context: int) -> bytes:
         """The players as view_port.cpp takes them."""
         m, kept = self.m, m_pointer(self.m, context)
-        given = [m.read(d + 1372, 12) + m.read(d + 1396, 12) + bytes(12) + m.read(d + 1364, 4) + m.read(d + 1456, 4) + bytes([self.get(self.info + 5960 + p, 'B') != 0, 0, 0, 0]) for p, d in enumerate(self.data)]
+        given = [m.read(d + 1372, 12) + m.read(d + 1396, 12) + m.read(self.stats[p] + 4796, 12) + m.read(d + 1364, 4) + m.read(d + 1456, 4) + bytes([self.get(self.info + 5960 + p, 'B') != 0, 0, 0, self.get(self.stats[p] + 4775, 'B')]) for p, d in enumerate(self.data)]
         return b''.join(given) + b''.join(m.read(kept + 142924 + 200 * p, 176) for p in range(22)) + m.read(kept + 147324, 1936) + bytes(40)
 
     def kept(self, context: int) -> bytes:
@@ -91,7 +91,7 @@ class Walks(Situation):
             by = dict(struct.iter_unpack('<if', self.m.read(kept + at, 176)))
             return [by.get(p, 1e6) for p in range(22)]
         values = listed(149260) + list(self.get(kept + 149460, '22f'))
-        for n, at in enumerate((141548, 142036)): values += listed(at) + listed(at + 200) + list(self.get(kept + at + 400, '22f')) + [0, self.get(kept + 141524 + 4 * n, 'f')]
+        for n, at in enumerate((141548, 142036)): values += listed(at) + listed(at + 200) + list(self.get(kept + at + 400, '22f')) + [self.get(kept + 141532 + 8 * n, 'f'), self.get(kept + 141524 + 4 * n, 'f')]
         return struct.pack('<180fi', *values, 1)
 
 

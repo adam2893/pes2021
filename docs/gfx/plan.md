@@ -1,7 +1,7 @@
-# The match in three dimensions: stages G0 to G2
+# The match in three dimensions: stages G0 to G9
 
-Approved by the project owner on 2027-01-01 as a third development session with its own branch (`graphics`). Later stages (G3 materials and shaders, G4 the whole player, G5 kits, G6 stadium,
-G7 light, G8 cameras, G9 grass, crowd, weather, picture effects) are planned but not approved.
+Approved by the project owner on 2027-01-01 as a third development session with its own branch (`graphics`). On 2027-01-02 the owner approved the later stages: G5, G6 and G3 in that order, then G4, G8,
+G7 and G9 as what they need becomes available, without a question before each. Open play tests do not hold up the work; acceptance and merging still need verification and the owner's play tests.
 
 Rules: SDL3 GPU behind plain scene data; original files through the layered file system; the match state is read, never changed; every approximation has a row in `docs/s1b-obligations.md` section 10.
 
@@ -13,7 +13,7 @@ Rules: SDL3 GPU behind plain scene data; original files through the layered file
 
 Time: begun 2027-01-01 22:31 (Melbourne), G2 committed 23:33: about 1 hour for G0 to G2 (estimated: 5 to 8.5 hours).
 
-Estimate for the rest, revised after G2 (proposal, not approved). Work on files went much faster than expected; reading the original's rules and comparing with captures has not been measured yet, so
+Estimate for the rest, revised after G2. Work on files went much faster than expected; reading the original's rules and comparing with captures has not been measured yet, so
 those stages are reduced only a little.
 
 | Stage | First estimate, hours | Revised | Needs the original running |

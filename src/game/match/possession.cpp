@@ -155,6 +155,28 @@ bool goes_before_goal(const MatchState& state, const MoveMatch& match) {
   const float up = attack_sign(last.touch_player);
   return up * kick.note.aim.x > std::min(up * lines_of(state, match, static_cast<size_t>(team_of(last.touch_player))).front - 10.0f, match.pitch.goal.line * 0.5f);
 }
+
+// What the record of a touch says besides (+56, +64, +69). `how`: after a pass the side of the one who gets it, 2 without one; of a ball that he keeps, how he goes on with it: 0 and 1 he stops, 2 at his
+// pace, 3 across its way, 4 sprints, 6 a skill move; off the goal the Obstacle. `number`: of the skill move, 151 without one; of a lofted pass 3 and 4 for a cross, the second from further out, 5 for a punt.
+// 0x140A18940. Not included: a touch in a one-two, a close dribble, a trap with the chest (the names are guesses).
+void describe(BallHistory::Touch& touch, const MatchState& state, const MoveMatch& match) {
+  constexpr int32_t kThroughPass = 2, kLofted = 3, kDribbled = 6, kTrapped = 7, kObstacle = 14, kSkillMove = 18, kStopsAhead = 9, kStopsToGoal = 10, kNoMove = 151;
+  const BallReport& ball = state.ball_report.published;
+  if (touch.kind == kObstacle) touch.how = static_cast<int32_t>(ball.hit);
+  if (!on_pitch(touch.player)) return;
+  const PlayerAction& he = state.actions[static_cast<size_t>(touch.player)];
+  if (touch.kind >= 1 && touch.kind <= kLofted) {
+    touch.how = on_pitch(ball.kick.receiver) ? team_of(ball.kick.receiver) : 2;
+    touch.lifted = touch.kind == kThroughPass && ball.kick.low_loft == 0;
+    if (touch.kind != kLofted) return;
+    if (touch.cross) touch.number = attack_sign(touch.player) * touch.place.x < match.pitch.penalty_area_x - 6.0f ? 4 : 3;
+    if (he.kind == kPunt) touch.number = 5;
+  } else if (touch.kind == kDribbled || touch.kind == kTrapped) {
+    const bool tricks = he.kind == kSkillMove;
+    touch.number = tricks ? he.skill.number : kNoMove;
+    touch.how = tricks ? 6 : he.task == kStopsAhead ? 0 : he.task == kStopsToGoal ? 1 : in(he.kind, 5, 6) ? 3 : he.pace == 4 ? 4 : 2;
+  }
+}
 }  // namespace
 
 void remember_ball(MatchState& state, const MoveMatch& match) {
@@ -165,7 +187,8 @@ void remember_ball(MatchState& state, const MoveMatch& match) {
     std::copy_backward(touches.begin(), touches.end() - 1, touches.end());
     const Vec3 before = as_recorded(state.ball.last_velocity);
     const bool changed = level_squared(as_recorded(state.ball_path.published.velocity), before) > 2.7777781f;
-    touches[0] = {control.touch_player, control.touch_frame, control.touch_kind, state.ball_path.published.point(0).position, control.touch_turn, control.touch_part, control.touch_restart, goes_before_goal(state, match), changed, before};
+    touches[0] = {control.touch_player, control.touch_frame, control.touch_kind, state.ball_path.published.point(0).position, control.touch_turn, control.touch_part, control.touch_restart, goes_before_goal(state, match), changed, before, as_recorded(state.ball_path.published.velocity)};
+    describe(touches[0], state, match);
   }
   const int32_t kind = control.touch_kind;
   const bool kicked = touched && !on_pitch(control.owner) && kind != 6 && kind != 7 && !(kind >= 9 && kind <= 14);

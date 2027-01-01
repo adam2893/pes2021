@@ -28,7 +28,7 @@ void meet(PassWay& w, const HolderSight& s, const HolderMoment& m, int32_t other
   go(from, math::wrapped_degrees(w.way + 180.0f), 10.0f);
   bool closed = in_fan(p.position, from, w.way, 5.0f, far + 10.0f, 10.0f);
   if (!closed) {
-    const std::optional<float> share = foot_share(m.ball, w.to, soon);
+    const std::optional<float> share = foot_share(m.ball, w.to, p.position);
     if (share && *share > 0.0f && *share <= 1.0f) {
       const Vec3 on_way{m.ball.x + (w.to.x - m.ball.x) * *share, 0.0f, m.ball.z + (w.to.z - m.ball.z) * *share};
       const int32_t work = s.around->walker(other).work;

@@ -5,6 +5,7 @@
 
 #include <cstdint>
 
+#include "match/ball_path.h"
 #include "match/team_shape.h"
 
 namespace pes::match {
@@ -16,12 +17,13 @@ enum class HolderUnit : int32_t {
 };
 
 enum class PassHow : int32_t { short_pass, long_pass, cross, through };
+enum class ShotHow : int32_t { none, straight, over_keeper, curled, knuckled, from_air };   // the last two names are guesses
 
 struct HolderAnswer {
-  enum class Does : int32_t { nothing = 0, shot = 1, pass = 2, dribble = 3, feint = 4, clear = 5 };
+  enum class Does : int32_t { nothing = 0, shot = 1, pass = 2, dribble = 3, feint = 4, clear = 5, picks_up = 6 };   // the last one: a goalkeeper, with his hands
   static constexpr int32_t kNoFeint = 44;
   Does does = Does::nothing;
-  int32_t how = 0;                           // PassHow, DribbleHow, or the number of the feint
+  int32_t how = 0;                           // PassHow, DribbleHow, ShotHow, or the number of the feint
   float way = 0;                             // of a dribble, a feint or a clearance: degrees; may be a turn and a half outside 0 to 360
   int32_t side = 0;                          // of the feint, 1 or -1
   int32_t goes_on = false;                   // of a dribble, +17; what it changes is open
@@ -32,6 +34,7 @@ struct HolderAnswer {
   bool outjumps = false;                     // +17: who gets it is much taller than the man who follows him
   bool ahead = false;                        // +18: into the space before him
   bool over_them = false;                    // +20: a long ball because the way is not free (a guess)
+  Vec3 at;                                   // of a shot: where the ball is to go
 };
 
 }  // namespace pes::match

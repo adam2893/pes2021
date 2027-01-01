@@ -20,6 +20,7 @@ struct LoggedEvent {
 struct Abilities {
   int32_t dribbling = 0, finishing = 0, low_pass = 0, lofted_pass = 0, speed = 0, physical = 0, kicking_power = 0, jump = 0;   // `jump` is a guess
   int32_t height = 0;                        // cm
+  int32_t weak_foot = 0;                     // how well he uses it, 0 to 3
   bool left_footed = false;                  // the value 1 of it; which foot that is follows from where he likes to shoot from (probable)
   uint64_t skills = 0;                       // a bit each, in the live values (+64) as in the roster (+72, 0x14063E960); which is which is open
   uint32_t playing_style = 0;                // +72 and +80: one bit
@@ -38,23 +39,31 @@ struct HolderSight {
   struct Touch {
     int32_t kind = 0, side = 0, frame = 0;
     int32_t in_a_row = 0;                    // the how manieth of the same man (probable)
-    Vec3 place, velocity;
-    int32_t detail = 0;                      // +56
-    int32_t feint = 0;                       // +64: the number of it
+    Vec3 place, velocity;                    // of the ball, after it
+    int32_t detail = 0;                      // +56: BallHistory::Touch::how
+    int32_t feint = 0;                       // +64: BallHistory::Touch::number
     bool again = false;                      // the touch before was the same man's, of the same kind, detail and feint
     bool by_somebody = false;                // it is known who touched it, and he was of
     int32_t by_side = 0;                     // this side
     int32_t by = kNobodyInShape;             // 0 to 21
+    bool lifted = false;                     // +69: a through pass that goes high
   } touch;
   LoggedEvent won, taken_over;               // kinds 37 and 12; what they stand for is a guess
+  struct Pass {
+    int32_t known = false, frame = 0, from = kNobodyInShape, to = kNobodyInShape;   // players, 0 to 21
+  } last_pass;                               // kind 24: the last one that arrived, and when
+  struct {
+    int32_t known = false, his = false, count = 0;
+  } event_8;                                 // kind 8: the ball went to somebody or from him, and whether it is his now; `count` is open
   bool restart_played = false;               // the restart that the match still counts as one has been taken already
-  bool way_kept = false;                     // an event of kind 7 is in the log
+  bool touched_now = false;                  // somebody has touched the ball in this frame: an event of kind 7 (0x140A17B30)
   int32_t ball_cause = 0;                    // FlightCause
   Vec3 restart_place;                        // where the last restart is taken
-  float luck = 0;                            // the number that the match draws for a frame (registry +864), 0 to 1
+  float luck = 0;                            // the number that the match draws for a frame (registry +864), 0 to 1,
+  int32_t percent = 0;                       // and another of 0 to 99 (+4; who draws it is open)
   Vec3 meets_ball, newest_meeting;           // where he means to meet the ball (BoardPlayer)
   int32_t played = 0, touch_at = 0;          // frames of what he does: now, and at its touch
-  Vec3 next_touch;                           // where his next touch of it is due (ball +10236, a guess); y below 0: none is
+  Vec3 next_touch;                           // where the last one who touched the ball aimed it at (ball +10236): in a dribble his own next touch; y below 0: nowhere
   std::array<int32_t, 2> takers{kNobodyInShape, kNobodyInShape};   // of the last restart (match +5948)
   std::array<Abilities, kPlayersOnPitch> men;
   std::array<int32_t, kShapeMen> sent{};      // TeamData +652: how the team sends each of his own, 0 to 7; 7 counts for a long pass
@@ -74,7 +83,19 @@ struct HolderSight {
   bool side_settled = false;                 // +72 is not 0: whom he looks for over there stays as it is (a guess)
   float trunk = 0;                           // where the upper part of his body points, degrees
   int32_t next_action = 0;                   // what he will do next (+20 of what the board knows of him)
+  int32_t next_detail = 25;                  // +32 of it (open; 25: nothing)
+  bool touches_ball = false;                 // he plays the ball in this frame (ActionState +8 bit 0, probable)
+  bool asks_58 = false;                      // +5036 is 3 and +5089 is 0 of what the board knows of him: HolderOrder::flag_58 (open)
   float wants_to = 0, asked = 0;             // ActionState +284 and +292: the way he wants to go, and the one he is asked for
+
+  // Whether he is the one who decides (is_ball_man).
+  bool waits_for_user = false;               // a user plays this side, and steers somebody else of it
+  bool told_apart = false;                   // TeamData +1700 is not 0 for him (open)
+  bool in_his_hands = false;                 // a goalkeeper's ball (ActionState +8 bit 5, probable)
+  bool may_use_hands = false, may_pick_up = false;   // the goalkeeper of his side; and the ball is in his penalty area (kept +152058, +152060)
+  int32_t keepers_man = kNobodyInShape;      // TeamData +19268: the one whom the goalkeeper looks for with a long ball; who chooses him is open
+  float clears_to = -1;                      // where he would clear the ball to now: best_clearance(),
+  float clears_anyway = 0;                   // and when he has to (clearance_way)
 
   const ShapeSight& team() const { return *around->team; }
   const Walker& me() const { return around->walker(player); }
@@ -100,7 +121,7 @@ struct HolderMemory {
   int32_t steady = 0;                        // and has it without being asked for anything, or while it hardly moves
   float luck = -1;                           // HolderSight::luck when he began
   float wanted = -1;                         // HolderSight::wants_to when it changed last
-  int32_t turned = false;                    // and it has changed since the last event of kind 7
+  int32_t turned = false;                    // and it has changed since the last touch of the ball
 };
 // B+120
 struct HolderMoment {

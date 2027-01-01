@@ -35,16 +35,16 @@ ShapeSight shape_sight(Packed& in) {
   const auto flag = [&] { return in.next<int32_t>() != 0; };
   const auto real = [&] { return in.next<float>(); };
   PitchMeasures& p = s.pitch;
-  for (float* v : {&p.goal.line, &p.half_width, &p.goal_area_x, &p.goal_area_half_width, &p.penalty_area_x, &p.penalty_area_half_width, &p.penalty_mark_x, &p.middle, &p.goal.half_width}) *v = real();
+  for (float* v : {&p.goal.line, &p.half_width, &p.goal_area_x, &p.goal_area_half_width, &p.penalty_area_x, &p.penalty_area_half_width, &p.penalty_mark_x, &p.middle, &p.goal.half_width, &p.goal.height}) *v = real();
   s.side = number(), s.up = real(), s.phase = in.next<Phase>(), s.has_ball = flag(), s.in_play = flag(), s.restart = number(), s.restart_kind = number(), s.penalty_follows = flag();
-  s.needs_goals = flag(), s.attack_level = number(), s.nearest_to_ball = number(), s.last_touch = number(), s.receiver = number(), s.in_hands = flag(), s.target_man = flag();
+  s.needs_goals = flag(), s.attack_level = number(), s.nearest_to_ball = number(), s.has_ball_now = number(), s.receiver = number(), s.in_hands = flag(), s.target_man = flag();
   s.real_ball = in.next<Vec3>(), s.ball = in.next<Vec3>(), s.ball_along = real(), s.ball_side = real(), s.ball_across = real();
   for (TeamLines& l : s.lines) l.front = real(), l.middle = real(), l.back = real(), l.offside = real();
   for (uint8_t& v : s.instructions) v = static_cast<uint8_t>(number());
   for (uint8_t& v : s.numbers) v = static_cast<uint8_t>(number());
   for (AdvancedInstruction& a : s.advanced) a.kind = number();
   for (AdvancedInstruction& a : s.advanced) a.player = number();
-  for (ShapeMan& m : s.men) m.on_pitch = flag(), m.task = number(), m.spare = flag(), m.styles = in.next<uint32_t>(), m.place = in.next<Vec3>(), m.kept_by_referee = flag(), m.told_x = real(), m.next_task = number(), m.next_x = real(),
+  for (ShapeMan& m : s.men) m.on_pitch = flag(), m.task = number(), m.spare = flag(), m.styles = in.next<uint32_t>(), m.place = in.next<Vec3>(), m.steered = flag(), m.told_x = real(), m.next_task = number(), m.next_x = real(),
     m.runs_to = in.next<Vec3>(), m.task_frames = number(), m.follows = number(), m.followed_squared = real(), m.rank_from_line = static_cast<uint8_t>(number()), m.rank_from_goal = static_cast<uint8_t>(number()), m.from_line = real(), m.goal_squared = real();
   for (Role& r : s.roles) r = in.next<Role>();
   s.extents = in.next<Extents>();
@@ -53,7 +53,7 @@ ShapeSight shape_sight(Packed& in) {
   s.holder = number(), s.other_nearest = number(), s.ball_velocity = in.next<Vec3>(), s.facing = in.next<std::array<float, 22>>();
   for (ShapeOther& o : s.others) o.on_pitch = flag(), o.place = in.next<Vec3>(), o.task = number();
   for (Role& r : s.other_roles) r = in.next<Role>();
-  s.one_more_back = flag(), s.counts_men = flag(), s.keeps_duties = flag(), s.since_touch = number(), s.toucher = number(), s.other_to_ball = real(), s.part = number(), s.part_frames = number();
+  s.one_more_back = flag(), s.counts_men = flag(), s.keeps_duties = flag(), s.since_touch = number(), s.who_has_ball = number(), s.other_to_ball = real(), s.part = number(), s.part_frames = number();
   s.step = static_cast<uint8_t>(number());
   s.ball_soon = in.next<Vec3>(), s.restart_side = number(), s.row_follows_men = flag(), s.line_to_ball = flag(), s.line_pushes = flag(), s.midfield_to_ball = flag(), s.ball_zone = number();
   s.target = number(), s.at_ball.can_turn = flag(), s.at_ball.wants_to = real(), s.at_ball.runs_to = real(), s.at_ball.ball_way = real(), s.holder_level = number(), s.spare_back = flag(), s.restart_z = real();

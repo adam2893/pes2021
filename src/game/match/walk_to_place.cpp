@@ -147,7 +147,7 @@ Via back_with_task(const Here& h, const Vec3& target) {
   const ShapeSight& t = h.t;
   const WalkSight& s = h.s;
   const float along = h.up * h.p.x, box = t.pitch.penalty_area_x;
-  if (t.has_ball || t.men[at(h.man)].kept_by_referee || off_the_pitch(h) || (-box > along && level_squared(h.p, target) <= 25.0f) || keeps_to_opponent(h)) return {};
+  if (t.has_ball || t.men[at(h.man)].steered || off_the_pitch(h) || (-box > along && level_squared(h.p, target) <= 25.0f) || keeps_to_opponent(h)) return {};
   if (h.is_second_last() && h.shape.rows[0][0].back > along) return {};
   const int32_t danger = t.holder < kPlayersOnPitch ? t.holder : t.other_nearest;
   if (danger >= kPlayersOnPitch) return {};
@@ -188,6 +188,8 @@ Via along_offside_line(const Here& h, const Vec3& target, bool joins) {
 }  // namespace
 
 bool can_walk_to_place(const WalkSight& s) { return s.team->part == 1; }
+std::optional<Vec3> corner_back_first(const WalkSight& s, int man, const Vec3& target) { return back_before_aside(Here(s, man), target); }
+std::optional<Vec3> corner_on_way_back(const WalkSight& s, int man, const Vec3& target) { return back_with_task(Here(s, man), target); }
 
 Vec3 place_to_go(const WalkSight& s, int man, bool joins) {
   const Here h(s, man);

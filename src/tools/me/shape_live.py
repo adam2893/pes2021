@@ -78,7 +78,7 @@ class Situation:
         m.write(self.buffer, struct.pack('<i', NOBODY))
         in_hands = ask(0x140A53F90, context, self.buffer) & 0xFF
         target = self.whom(0x140A62440, context, side, 0)
-        given = [struct.pack('<9f', *(g(self.pitch + 4 * n, 'f') for n in (0, 1, 4, 5, 6, 7, 8, 17, 2))), struct.pack('<if', side, up),
+        given = [struct.pack('<10f', *(g(self.pitch + 4 * n, 'f') for n in (0, 1, 4, 5, 6, 7, 8, 17, 2, 3))), struct.pack('<if', side, up),
                  struct.pack('<13i', phase, has_ball, kind == 1, restart, g(info + 5316, 'i'), ask(0x140A63880, context) & 0xFF, g(team + 47266, 'B'), g(team + 47268, 'i'), nearest, last_touch,
                              small(g(kept + 149564, 'i')), in_hands, target < 22),
                  struct.pack('<9f', *g(ask(0x140A57800, self.ball), '3f'), *g(kept + 149548, '3f'), along, ball_side, across), m.read(kept + 56, 16), m.read(kept + 76, 16),

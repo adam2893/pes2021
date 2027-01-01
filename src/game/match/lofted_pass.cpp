@@ -19,6 +19,7 @@ using math::ramp_down;
 using math::ramp_up;
 
 constexpr int32_t kAirRecord = 3, kStaysLow = 3;  // kinds of the kick record
+constexpr int32_t kOwnSideSpin = 4;
 constexpr float kMostKmh = 115.0f;
 
 // A user's pass goes ahead of the receiver: he runs on while the ball flies, for two seconds at most, but not past the line of the goal area. A
@@ -188,12 +189,47 @@ CrossConstants decode_cross_constants(std::span<const uint8_t> section) {
   float grounder = 0;
   for (float& v : adjust) in.read(v);
   in.read(search_rate), in.read(c.adjust_speed), in.read(grounder), in.read(c.adjust_speed_high);
+  c.more_rise = adjust[0], c.more_rise_high = adjust[1];
   return c;
+}
+
+void ask_for_cross(KickCommand& command, const CrossAsked& from, const CrossConstants& c) {
+  constexpr float kMps = 0.277777791f;  // of 1 km/h
+  KickRecord& wish = command.wish;
+  Vec3& aim = wish.note.aim;
+  const float metres = level(from.ball, aim), rate = from.steps_per_second;
+  float least, rise;
+  if (command.loft != 0) {
+    least = ramp_up(metres, 15.0f, 35.0f) * (command.high() ? 25.0f : 50.0f) + 45.0f;
+    rise = (ramp_down(metres, 15.0f, 55.0f) * 3.0f + (command.high() ? 23.0f : 12.3000002f)) + (command.high() ? c.more_rise_high : c.more_rise);
+    if (command.high()) least = least + c.adjust_speed_high;
+  } else {
+    least = ramp_up(metres, 8.0f, 27.0f) * 22.0f + 70.0f;
+    rise = ramp_up(metres, 12.0f, 40.0f) * 2.20000005f + 1.70000005f;
+  }
+  const float per_frame = (least * 1000.0f) / (rate * 3600.0f), kmh = ((rate * 60.0f) * 60.0f) / 1000.0f * per_frame;
+  wish.shot_least_speed = kmh * kMps;
+  wish.shot_most_speed = std::fmin(108.0f, ramp_up(metres, 7.0f, 15.0f) * 22.0f + (kmh + 8.0f)) * kMps;
+  wish.shot_rise = rise, wish.low_cross = false;
+
+  // placeholder (PH-15): the original weighs up who else could reach a usual cross (0x14097FA30, 0x14097BF80). Here nobody disturbs the receiver: near
+  // enough he heads it, further away he has the time to take it down.
+  const float tall = from.receiver_height > 0.0f ? from.receiver_height : 1.79999995f;
+  if (command.loft == 0) aim.y = 0.375f;
+  else if (command.loft == 1) aim.y = from.receiver_height > 0.0f ? tall * 0.5f : 0.75f;
+  else if (command.high()) aim.y = tall + 0.400000006f;
+  else if (from.receiver_height <= 0.0f) aim.y = tall;
+  else aim.y = metres * metres < 400.0f ? tall - 0.200000003f : tall / 5.0f;
+  wish.note.second = aim;
+
+  // He faces it, runs straight at the side of the goal and crosses square or back: the kick's own side spin stays.
+  const float way = direction(from.ball, aim);
+  if (angle(from.facing, way) <= 20.0f && angle(from.ball.z > 0.0f ? 180.0f : 0.0f, from.facing) <= 35.0f && angle(from.attack_way, way) >= 88.0f)
+    wish.asked_bend = kOwnSideSpin;
 }
 
 KickChoice cross(const Kicker& k, const Vec3& place, const KickSpinSetting& kick, const KickCommand& command, const CrossConstants& c, MatchRandom& random) {
   constexpr float kMps = 0.277777791f;  // of 1 km/h
-  constexpr int32_t kOwnSideSpin = 4;
   KickChoice out{command.wish, k.with_the_ball};
   KickRecord& record = out.record;
   Vec3 target = record.note.aim;

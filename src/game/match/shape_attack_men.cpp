@@ -17,7 +17,7 @@ using math::ramp_down;
 using math::ramp_up;
 
 // Who touched the ball last, or else who is nearest to it; 0 to 21, or nobody.
-int32_t man_at_ball(const ShapeSight& s) { return s.last_touch <= 21 ? s.last_touch : s.nearest_to_ball; }
+int32_t man_at_ball(const ShapeSight& s) { return s.has_ball_now <= 21 ? s.has_ball_now : s.nearest_to_ball; }
 
 int others_on_pitch(const ShapeSight& s) {
   return static_cast<int>(std::count_if(s.others.begin(), s.others.end(), [](const ShapeOther& o) { return o.on_pitch; }));

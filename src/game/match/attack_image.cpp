@@ -40,7 +40,7 @@ struct Painter {
   const HolderMoment& m = v.moment;
   const PitchMeasures& pitch = s.team().pitch;
   const float rate = s.team().rate;
-  const MateAbilities& his = s.his();
+  const Abilities& his = s.his();
   const int32_t others = 1 - he.side;
 
   float along(const Vec3& p) const { return he.up * p.x; }
@@ -128,12 +128,6 @@ struct Painter {
   }
 
   // The pass through the line of the defence.
-  // 0x14063DEE0, 0x14063E010, 0x14063E270
-  ShotZones zones_of(int32_t man) const {
-    Holder mate = he;
-    mate.man = man, mate.player = s.team().player(man);
-    return shot_zones(s, mate, s.around->place(mate.player));
-  }
   bool gains_by(int32_t man) const { return !(v.worth[static_cast<size_t>(he.man)].all - v.worth[static_cast<size_t>(man)].all > 0.0f); }
   // 0x14211BB90
   bool may_get_through_ball(int32_t man) const {
@@ -141,14 +135,13 @@ struct Painter {
     const PitchPlayer& p = s.around->on_pitch(player);
     const Walker& w = s.around->walker(player);
     if (!p.takes_part || along(he.place) > along(p.position)) return false;
-    const ShotZones zones = zones_of(man);
+    const ShotZones zones = shot_zones_of(s, player);
     if (along(p.position) > pitch.penalty_area_x && !zones.in_range()) return false;
     const float ahead = std::fabs(he.place.x - p.position.x), aside = std::fabs(he.place.z - p.position.z);
     const bool farther = s.wishes[1] > 0 || his.skill(40);
     if (ahead > (farther ? 30.0f : 20.0f) || aside > (farther ? 35.0f : 25.0f) || aside + ahead > (farther ? 45.0f : 35.0f)) return false;
     if (along(p.position) - v.line.along(p.position.z) * he.up < -5.0f || !gains_by(man)) return false;
-    const Vec3 step = s.around->expected(player);
-    const float kmh = kmh_from(std::sqrt(step.z * step.z + step.x * step.x), rate);
+    const float kmh = s.kmh(player);
     if ((kmh > 20.0f || w.pace == 4) && std::fabs(math::turn(he.attack, s.around->moves_to(player))) < 80.0f) return true;
     const bool runs = (w.work >= kFirstRun && w.work <= kLastRun) || w.work == kPassAndGo || w.work == kPassAndGoToo;
     return (runs && (kmh > 10.0f || w.pace == 4)) || (zones.straight_on() && zones.can_shoot());
@@ -200,7 +193,7 @@ struct Painter {
       const int32_t player = s.team().player(n);
       const auto role = static_cast<int32_t>(s.around->shape().roles[static_cast<size_t>(n)]);
       if (player == he.player || !s.around->on_pitch(player).takes_part || role < 4 || role > 9 || v.mates.to_him[static_cast<size_t>(n)].from_attack > 60.0f) continue;
-      const MateAbilities& mate = s.men[static_cast<size_t>(n)];
+      const Abilities& mate = s.men[static_cast<size_t>(player)];
       const auto height = static_cast<float>(mate.height);
       const float tall = ramp(height, 180.0f, 195.0f) * 0.5f;
       float worth = 0.0f;

@@ -16,8 +16,8 @@ struct LoggedEvent {
   int32_t known = false, side = 0, frame = 0;
 };
 
-// What one of the team can do, as he is now.
-struct MateAbilities {
+// What one of the 22 can do, as he is now.
+struct Abilities {
   int32_t dribbling = 0, finishing = 0, low_pass = 0, lofted_pass = 0, speed = 0, physical = 0, kicking_power = 0, jump = 0;   // `jump` is a guess
   int32_t height = 0;                        // cm
   bool left_footed = false;                  // the value 1 of it; which foot that is follows from where he likes to shoot from (probable)
@@ -56,7 +56,8 @@ struct HolderSight {
   int32_t played = 0, touch_at = 0;          // frames of what he does: now, and at its touch
   Vec3 next_touch;                           // where his next touch of it is due (ball +10236, a guess); y below 0: none is
   std::array<int32_t, 2> takers{kNobodyInShape, kNobodyInShape};   // of the last restart (match +5948)
-  std::array<MateAbilities, kShapeMen> men;
+  std::array<Abilities, kPlayersOnPitch> men;
+  std::array<int32_t, kShapeMen> sent{};      // TeamData +652: how the team sends each of his own, 0 to 7; 7 counts for a long pass
   std::array<int32_t, 3> wishes{};           // three settings of his own in the roster (+436), 0 to 2: how he dribbles, passes and crosses (probable)
   // How the match stands, and what the team is told.
   std::array<int32_t, 2> goals{};
@@ -77,9 +78,10 @@ struct HolderSight {
 
   const ShapeSight& team() const { return *around->team; }
   const Walker& me() const { return around->walker(player); }
-  const MateAbilities& his() const { return men[static_cast<size_t>(player % kShapeMen)]; }
+  const Abilities& his() const { return men[static_cast<size_t>(player)]; }
   const PitchPlayer& body() const { return around->on_pitch(player); }
   float ball_kmh() const;                    // 0x140A57650
+  float kmh(int32_t who) const;              // 0x140477130: as the others expect him to move
 };
 
 // Of himself. B+28

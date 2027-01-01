@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import collections
 import ctypes
+import math
 import random
 import struct
 import sys
@@ -20,6 +21,8 @@ LOOKED = 0x142117C30                                                            
 SEEN = 0x1421194A2                                                               # his sight of the pitch goes on here: who is near, the others' line and the worth of the places are done
 SIGHT, STAGE, HIMSELF = 0x142119390, 0x1421197B0, 0x14063C9F0
 IMAGE, IMAGE_AT = 0x14211D710, 12992 - 236                                    # the attack he pictures to himself
+PASSES = {2: ('before goal', 0x14212ABA0), 3: ('behind', 0x142129110), 4: ('forwards', 0x14212A700), 5: ('to side', 0x14212B8B0), 6: ('safely', 0x14212B520), 7: ('cross', 0x142129590), 8: ('early cross', 0x14212A2D0),
+          9: ('long', 0x14212AD40), 10: ('one two', 0x14212AEB0), 11: ('high ball', 0x142129BE0), 12: ('special', 0x14212BB00), 13: ('to target', 0x14212B9E0)}
 DRIBBLE, DRIBBLE_AT, DRIBBLE_SIZE = 0x14212FE70, 13216 - 236, 728             # his dribbles
 SECTION, TUNING, TOUCHES = 0x141E5CA20, 0x1437F4808, 20 * 72 * 52                # a section of a file of constants as the program keeps it: ballplayer.o is number 28 of constant_player
 STAGE_AT = 12976 - 236                                                          # what he keeps of the attack's stage, from his sight on
@@ -39,7 +42,8 @@ def nobody_at_a_pad(play: Play) -> None:
 
 
 class HolderCheck:
-    def __init__(self, play: Play, port, prints: int, made_up: int, seed: int) -> None:
+    def __init__(self, play: Play, port, prints: int, made_up: int, seed: int, others_move: bool = True) -> None:
+        self.others_move = others_move
         self.play, self.port, self.prints, self.made_up, self.m, self.s, self.r = play, port, prints, made_up, play.m, None, random.Random(seed)
         self.seen: collections.Counter = collections.Counter()
         play.m.on(MOMENT, lambda e: setattr(self, 'before', self.m.read(self.m.reg('rcx'), 116)))
@@ -77,7 +81,7 @@ class HolderCheck:
                 + struct.pack('<7i', *goals, g(info + 4456, 'i'), minute, g(team + 1748, 'i'), g(team + 308, 'i'), g(team + 4, 'i'))
                 + struct.pack('<2i', *(g(team + at, 'B') for at in (47266, 46816))) + b''.join(m.read(team + at, size) for at, size in ((16, 4), (24, 4), (44, 8), (64, 8))) + struct.pack('<i', g(info + 4564, 'i') != 0) + m.read(s.listed[me] + 220, 12)
                 + struct.pack('<2i', g(team + 8, 'i'), g(team + 72, 'i') != 0) + struct.pack('<2ifi', g(touch + 64, 'i'), one(touch) == one(was), g(s.data[me] + 1368, 'f'), g(stats + 20, 'i'))
-                + b''.join(self.abilities(p) for p in range(me // MEN * MEN, me // MEN * MEN + MEN)))
+                + struct.pack('<11i', *(g(team + 652 + 64 * n, 'i') for n in range(MEN))) + b''.join(self.abilities(p) for p in range(2 * MEN)))
 
     def abilities(self, p: int) -> bytes:
         g, live, listed = self.s.get, self.s.live[p], self.s.listed[p]
@@ -137,8 +141,10 @@ class HolderCheck:
         return read(at + 160, 56) + struct.pack('<2I', *g(at + 216, '2B')) + read(at + 220, 4) + read(at + 8, 4) + read(at + 60, 4) + struct.pack('<3I', *(g(at + n, 'B') for n in (72, 73, 88))) + read(at + 76, 4) + read(at + 104, 4) + read(at + 120, 4) + read(at + 152, 4)
 
     def answer(self, at: int) -> bytes:
-        g = self.s.get
-        return struct.pack('<2if3i', g(at, 'i'), *g(at + 8, 'if'), *g(at + 16, 'b2B')) if g(at, 'i') else bytes(24)
+        g, nothing = self.s.get, (NOBODY, 0, 0, 0, 0)
+        does = g(at, 'i')
+        if does == 2: return struct.pack('<2if8i', does, g(at + 12, 'i'), 0, 0, 0, 0, g(at + 8, 'i'), *g(at + 16, '3B'), g(at + 20, 'B'))
+        return struct.pack('<2if8i', does, *g(at + 8, 'if'), *g(at + 16, 'b2B'), *nothing) if does else struct.pack('<2if8i', 0, 0, 0, 0, 0, 0, *nothing)
 
     def dribbles(self, at: int) -> bytes:
         g = self.s.get
@@ -156,18 +162,27 @@ class HolderCheck:
         if plan: self.other_plan(image), self.other_dribbles(unit)
         kind, way = (3, self.r.uniform(0, 360)) if self.r.random() < 0.8 else (0, 0.0)
         m.write(answer, struct.pack('<4i3f', kind, 0, 0, 0, 0, 0, 0)), m.write(answer + 12, struct.pack('<f', way))
-        self.kept += self.image(image) + struct.pack('<if', kind == 3, way) + self.dribbles(unit) + self.answer(unit + 700)
-        s.ask(SIGHT, room, context, he, moment, team, 1 | 2 | 8)
+        self.kept += self.image(image) + struct.pack('<if', kind == 3, way) + self.dribbles(unit) + self.answer(unit + 700)[:24]
+        found = NOBODY if not plan or self.r.random() < 0.7 else self.r.randrange(MEN * self.side, MEN * self.side + MEN)
+        self.kept += struct.pack('<i', found)
+        s.ask(SIGHT, room, context, he, moment, team, 1 | 2 | 4 | 8)
         s.ask(STAGE, room + STAGE_AT, context, he, moment, room, team)
         self.ask(name, context, me, given, self.space(room) + m.read(room + STAGE_AT + 8, 4))
         s.ask(IMAGE, image, context, he, moment, room, room + STAGE_AT, team, answer)
-        pictured = self.image(image)
-        self.ask(name.replace('space', 'image'), context, me, given, pictured)
+        parts = {'image': self.image(image)}
         bundle = answer + 32
         m.write(bundle, struct.pack('<8Q', he, context, 0, team, moment, room, room + STAGE_AT, image))
         s.ask(DRIBBLE, unit, answer, bundle)
-        self.ask(name.replace('space', 'dribble'), context, me, given, self.dribbles(unit) + self.answer(answer), len(pictured))
-        self.seen['  answers (does, how, past somebody): %d %d %d' % struct.unpack('<2i12xi', self.answer(answer))] += 1
+        parts['dribble'] = self.dribbles(unit) + self.answer(answer)
+        self.seen['  answers (does, how, past somebody): %d %d %d' % struct.unpack('<2i12xi', self.answer(answer)[:24])] += 1
+        for number, (kind, function) in PASSES.items():
+            one = answer + 1024
+            m.write(one, bytes(80) + struct.pack('<i', found if number == 9 else NOBODY)), m.write(answer, bytes(28)), m.write(one + 80, bytes(0))
+            m.write(one + 68, struct.pack('<i', found))
+            s.ask(function, one, answer, bundle)
+            parts['pass ' + kind] = self.answer(answer) + m.read(one + 68, 4)
+            self.seen['  answers of %s (does, how, its flags): %d %d %d%d%d%d' % (kind, *struct.unpack('<2i20x4i', self.answer(answer)))] += 1
+        self.ask(name.replace('space', 'image'), context, me, given, parts)
 
     def mates(self) -> None:
         """Everything about his mates, whatever the original wanted to renew of it in this frame."""
@@ -180,9 +195,15 @@ class HolderCheck:
             self.ask('mates', context, me, self.given(context, int(me >= MEN)), self.lanes(self.room))
         self.play.at_rest(once)
 
-    def ask(self, name: str, context: int, me: int, given: list[bytes], want: bytes, skip: int = 0) -> None:
+    def ask(self, name: str, context: int, me: int, given: list[bytes], want: bytes | dict[str, bytes]) -> None:
+        """`want`: what the original answers, or several parts of it that the port gives one after the other."""
         side, s, m = int(me >= MEN), self.s, self.m
-        out = call(self.port, b'holder', [name.split(',')[0].replace('dribble', 'image').encode(), *given, self.holder(context, me), self.m.read(self.s.ball, 10640), self.memory + self.kept, bytes(20480), self.touches])[10][skip:]
+        out = call(self.port, b'holder', [name.split(',')[0].encode(), *given, self.holder(context, me), self.m.read(self.s.ball, 10640), self.memory + self.kept, bytes(20480), self.touches])[10]
+        for part, wanted in (want if isinstance(want, dict) else {name.split(',')[0]: want}).items():
+            self.compare(', '.join([part, *name.split(', ')[1:]]), me, wanted, out)
+            out = out[len(wanted):]
+
+    def compare(self, name: str, me: int, want: bytes, out: bytes) -> None:
         self.seen[name] += 1
         if out[:len(want)] == want: return
         self.seen[name, 'ANOTHER ANSWER'] += 1
@@ -204,14 +225,15 @@ class HolderCheck:
         he = m.reg("r8")
         me = s.get(he, "i")
         side, b = int(me >= MEN), self.before
-        self.memory, self.kept = b[8:16] + b[20:28] + b[76:80] + struct.pack('<I', b[80]), bytes(180 + 112 + 60)
+        self.memory, self.kept = b[8:16] + b[20:28] + b[76:80] + struct.pack('<I', b[80]), bytes(180 + 112 + 64)
         def once() -> None:
             given = self.given(context, side)
             for name, what, where in (('moment', self.moment, -116), ('near', self.near, 0), ('line', self.line, 688), ('worth', self.worth, 2200)): self.ask(name, context, me, given, what(at + where))
             self.whole_sight('space', context, me, he, at + 120 - 236, given, at)
         play.at_rest(once)
         regions = [(s.info, 6400), *((d, 1600) for d in s.data), *((x, 32) for x in s.action), (m.pointer(context + 24) + 149500, 6300), (m.pointer(context + 224) + 0x180698, 256), (s.stats[me] + 20, 4), (s.stats[me] + 5140, 24), (s.ball, 10640), (s.team[side], 80), *((s.team[side] + n, 4) for n in (308, 1748, 46816, 47264)),
-                   *((s.live[p], 80) for p in range(MEN * side, MEN * side + MEN)), *((s.listed[p] + 72, 160) for p in range(MEN * side, MEN * side + MEN))]
+                   *((x, 80) for x in s.live), *((x + 72, 160) for x in s.listed), *((x + 4772, 4) for x in s.stats), (s.team[side] + 652, 704), (s.team[side] + 19412, 88), (s.team[side] + 41620, 60), (s.team[side] + 47268, 4), (s.team[side] + 36360 + 0x13, 21),
+                   (s.team[1 - side] + 1368, 44)]
         for _ in range(self.made_up):
             saved = [(a, m.read(a, size)) for a, size in regions]
             def other() -> None:
@@ -250,7 +272,7 @@ class HolderCheck:
         s, r, team = self.s, self.r, self.s.team[side]
         put = lambda at, form, *v: self.m.write(at, struct.pack('<' + form, *v))
         few = lambda bits: sum(1 << n for n in range(bits) if r.random() < 0.15)
-        for p in range(MEN * side, MEN * side + MEN):
+        for p in range(2 * MEN):
             for n in (23, 26, 27, 28, 39, 40, 42, 44): put(s.live[p] + n, 'B', r.randint(50, 99))
             put(s.live[p] + 49, 'B', r.randint(165, 199)), put(s.live[p] + 52, 'B', r.randint(0, 1))
             own = few(41), 1 << r.randint(0, 20), few(7)
@@ -258,6 +280,12 @@ class HolderCheck:
         mate = lambda: r.choice((NOBODY, *range(MEN * side, MEN * side + MEN)))
         put(team + 4, '2i', r.randint(0, 4), r.randint(0, 2)), put(team + 72, 'i', r.random() < 0.2), put(team + 16, 'i', mate()), put(team + 24, 'i', mate()), put(team + 44, '2i', r.randint(0, 900), r.randint(0, 450))
         put(team + 64, '2i', r.random() < 0.2, mate()), put(team + 308, 'i', r.randint(0, 4)), put(team + 1748, 'i', r.randint(0, 6)), put(team + 46816, 'B', r.random() < 0.3), put(team + 47266, 'B', r.random() < 0.2)
+        # What the team tells them: roles, tasks, the style of play; and whom the others look after.
+        put(team + 41620, 'i', 100 * r.randint(0, 6)), put(team + 47268, 'i', r.randint(0, 4))
+        for n in range(21): put(team + 36360 + 0x13 + n, 'B', r.randint(0, 1))
+        for n in range(MEN):
+            put(team + 652 + 64 * n, 'i', r.choice((0, 1, 7))), put(team + 41632 + 4 * n, 'i', r.choice((0, 1, 30, 31, 37)) if r.random() < 0.4 else 0), put(s.team[1 - side] + 1368 + 4 * n, 'i', mate())
+            if n: put(team + 19412 + 4 * n, 'i', r.randint(1, 9)), put(team + 19456 + 4 * n, 'i', r.randint(1, 9))
 
     def change(self, context: int, me: int, side: int) -> None:
         """Everybody somewhere else, some lying, some sent off."""
@@ -272,6 +300,12 @@ class HolderCheck:
             put(s.info + 5960 + p, 'B', r.random() < 0.93)
             put(s.action[p] + 1, 'B', r.choice((2, 2, 3, 3, 2, 3, 17, 87)))
             put(s.action[p] + 8, 'I', r.choice((0, 0, 0, 0, 4, 0x80000100, 0x2000)))
+        if self.others_move:
+            for p in range(22):
+                way, step = r.uniform(0, 360), r.choice((0, 3, 12, 18, 26)) / 3.6 / 54
+                if r.random() < 0.5: way = r.uniform(-60, 60) + (90 if up == 1 else 270)
+                put(s.data[p] + 1364, 'f', way % 360), put(s.data[p] + 1396, '3f', step * math.sin(math.radians(way)), 0, step * math.cos(math.radians(way)))
+                put(s.data[p] + 1488, 'i', r.choice((1, 1, 1, 22, 29, 30, 31, 36, 37, 51, 52))), put(s.stats[p] + 4772, 'i', r.randint(0, 4))
         # He has the ball, or it comes to him; some of the others are close.
         kept, mine, touch = m.pointer(context + 24), s.data[me] + 1372, m.pointer(context + 224) + 0x180698
         if r.random() < 0.5: put(mine, '3f', up * r.uniform(-line, -line / 4), 0, r.uniform(-half, half))
@@ -279,6 +313,27 @@ class HolderCheck:
         for p in r.sample(range(11 * (1 - side), 11 * (2 - side)), r.randint(0, 4)):
             off = r.choice((1, 3, 6))
             put(s.data[p] + 1372, '3f', x + r.uniform(-off, off), 0, z + r.uniform(-off, off)), put(s.data[p] + 1364, 'f', r.uniform(0, 360))
+        if self.others_move and r.random() < 0.35:                               # close play before the goal: somebody at his back or before him, mates around
+            x, z = up * (line - r.uniform(8, 38)), r.uniform(-18, 18)
+            put(mine, '3f', x, 0, z), put(s.data[me] + 1364, 'f', r.uniform(0, 360))
+            for p in r.sample(range(11 * (1 - side), 11 * (2 - side)), r.randint(1, 3)): put(s.data[p] + 1372, '3f', x + up * r.uniform(0.3, 5), 0, z + r.uniform(-3, 3)), put(s.info + 5960 + p, 'B', 1)
+            for p in r.sample([p for p in range(11 * side, 11 * side + 11) if p != me], r.randint(2, 6)):
+                put(s.data[p] + 1372, '3f', x + r.uniform(-14, 14), 0, z + r.uniform(-14, 14)), put(s.info + 5960 + p, 'B', 1), put(s.action[p] + 1, 'B', r.choice((2, 3)))
+        scene, mates = r.random() if self.others_move else 1.0, [p for p in range(11 * side, 11 * side + 11) if p != me]
+        theirs = [p for p in range(11 * (1 - side), 11 * (2 - side))]
+        if scene < 0.2:                                                          # he comes up to a flat line of theirs, mates beside him
+            x, z = up * r.uniform(0, 26), r.uniform(-25, 25)
+            put(mine, '3f', x, 0, z), put(s.data[me] + 1364, 'f', r.uniform(0, 360))
+            for n, p in enumerate(theirs[1:]): put(s.data[p] + 1372, '3f', x + up * r.uniform(1.5, 8), 0, -30 + 6.5 * n + r.uniform(-2, 2) if n > 1 else z + r.uniform(-4, 4)), put(s.info + 5960 + p, 'B', 1)
+            for p in r.sample(mates, 5): put(s.data[p] + 1372, '3f', x + r.uniform(-8, 5), 0, z + r.uniform(4, 16) * r.choice((-1, 1))), put(s.info + 5960 + p, 'B', 1), put(s.action[p] + 1, 'B', 3)
+        elif scene < 0.3:                                                        # before the goal with his back to it, somebody behind him, mates who run towards it
+            x, z = up * (line - r.uniform(10, 21)), r.uniform(-6, 6)
+            put(mine, '3f', x, 0, z), put(s.data[me] + 1364, 'f', (270 if up == 1 else 90) + r.uniform(-60, 60))
+            p = r.choice(theirs[1:])
+            put(s.data[p] + 1372, '3f', x + up * r.uniform(0.5, 3), 0, z + r.uniform(-1, 1)), put(s.info + 5960 + p, 'B', 1)
+            for p in r.sample(mates, 4):
+                put(s.data[p] + 1372, '3f', x - up * r.uniform(5, 16), 0, z + r.uniform(-5, 5)), put(s.info + 5960 + p, 'B', 1), put(s.action[p] + 1, 'B', 3), put(s.data[p] + 1364, 'f', (90 if up == 1 else 270) + r.uniform(-50, 50))
+                put(s.data[p] + 1396, '3f', up * r.uniform(0.02, 0.14), 0, r.uniform(-0.02, 0.02))
         put(kept + 155676, 'i', r.choice((me, me, NOBODY))), put(kept + 149564, 'i', r.choice((me, NOBODY, 11 * side + 3)))
         place = lambda: (x + r.uniform(-2, 2), r.choice((0.1, 0.1, 0.6, 1.9)), z + r.uniform(-2, 2))
         put(s.stats[me] + 5140, '6f', *place(), *place()), put(kept + 149548, '3f', *place())

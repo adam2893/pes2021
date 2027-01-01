@@ -10,6 +10,7 @@
 #include <span>
 
 #include "match/attack_image.h"
+#include "match/holder_answer.h"
 #include "match/holder_ground.h"
 #include "match/holder_sight.h"
 
@@ -17,16 +18,6 @@ namespace pes::match {
 
 // How a dribble goes on, the original's numbers. Those below 2 come from others than this unit.
 enum class DribbleHow : int32_t { stops_front = 0, stops_to_goal = 1, stands = 2, turns = 3, runs = 4, sprints = 5, knocks_on = 6 };
-struct HolderAnswer {
-  enum class Does : int32_t { nothing = 0, dribble = 3, feint = 4 };
-  static constexpr int32_t kNoFeint = 44;
-  Does does = Does::nothing;
-  int32_t how = 0;                           // DribbleHow, or the number of the feint
-  float way = 0;                             // degrees; may be a turn and a half outside 0 to 360
-  int32_t side = 0;                          // of the feint, 1 or -1
-  int32_t goes_on = false;                   // +17; what it changes is open
-  int32_t by_image = false;                  // +18: his picture of the attack wants him past somebody
-};
 
 // Where a touch in a run leads to, by the speeds before and after it and by the turn. Measured from the original's animations, probably; the numbers come from the game's constant files.
 struct DribbleTouches {

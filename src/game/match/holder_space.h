@@ -53,6 +53,8 @@ struct ShotZones {
   bool near_enough() const;                  // 0x1406997A0
 };
 ShotZones shot_zones(const HolderSight& sight, const Holder& he, const Vec3& ball);
+// The same for one of the 22 and his place in so many frames: how he would stand there with the ball. 0x14063E010, 0x14063E140, 0x14063E270
+ShotZones shot_zones_of(const HolderSight& sight, int32_t player, int32_t frames = 0);
 // Nothing but perhaps the goalkeeper between him and the goal, and near enough.
 bool has_chance(const HolderSight& sight, const Holder& he, const HolderMoment& moment, const ShotZones& zones);
 // He has to get rid of the ball. What he knows of his mates may be some frames old.

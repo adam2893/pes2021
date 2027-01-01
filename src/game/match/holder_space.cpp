@@ -42,8 +42,7 @@ Pressure pressure(const HolderSight& s, const Holder& he, const HolderMoment& m,
     const float rest = distance - own_part, way = direction(q.position, m.ball);
     p.near += mine.circles[0] > rest && way_between(q.facing, way) < 90.0f;
     if (!(mine.circles[1] > rest)) continue;
-    const Vec3 step = around.expected(other);
-    p.coming += kmh_from(std::sqrt(step.z * step.z + step.x * step.x), s.team().rate) > 5.0f && way_between(around.moves_to(other), way) < 90.0f;
+    p.coming += s.kmh(other) > 5.0f && way_between(around.moves_to(other), way) < 90.0f;
   }
   return p;
 }
@@ -154,7 +153,7 @@ void look_around(HolderSpace& space, const HolderSight& s, const Holder& he, con
 ShotZones shot_zones(const HolderSight& s, const Holder& he, const Vec3& ball) {
   const PitchMeasures& pitch = s.team().pitch;
   ShotZones z;
-  z.near_metres = ramp(static_cast<float>(s.men[static_cast<size_t>(he.man)].finishing), 70.0f, 99.0f) * 3.0f + 18.0f, z.far_metres = ((s.men[static_cast<size_t>(he.man)].skills & kLongShots) != 0 ? 1.0f : 0.0f) * 3.0f + 24.0f;
+  z.near_metres = ramp(static_cast<float>(s.men[static_cast<size_t>(he.player)].finishing), 70.0f, 99.0f) * 3.0f + 18.0f, z.far_metres = ((s.men[static_cast<size_t>(he.player)].skills & kLongShots) != 0 ? 1.0f : 0.0f) * 3.0f + 24.0f;
   const float line = static_cast<int32_t>(he.up) != 1 ? -pitch.goal.line : pitch.goal.line, posts = pitch.goal.half_width;
   if (posts >= std::fabs(ball.z)) {
     z.metres = std::fabs(pitch.goal.line - ball.x * he.up), z.angle = 0.0f, z.aside = Range::near;
@@ -171,13 +170,21 @@ ShotZones shot_zones(const HolderSight& s, const Holder& he, const Vec3& ball) {
   }
   // Of the thirteen zones only these are ever asked for: right before the goal, level with the penalty area's side, and the corner from which his weaker foot would shoot.
   const float back = math::wrapped_degrees(he.attack + 180.0f), area = pitch.penalty_area_half_width;
-  const float corner_side = s.men[static_cast<size_t>(he.man)].left_footed ? 1.0f : -1.0f;
+  const float corner_side = s.men[static_cast<size_t>(he.player)].left_footed ? 1.0f : -1.0f;
   const bool before = in_corner(ball, {line, 0.0f, 0.0f}, back, 180.0f, 11.0f);
   const float middle = (pitch.goal.line - area * 0.5f) * he.up, half = area * 0.5f;
   const bool strip = ball.x > middle - half && middle + half > ball.x && std::fabs(ball.z) < posts;
   const bool corner = in_corner(ball, {he.up * pitch.goal.line, 0.0f, corner_side * he.up * posts}, math::wrapped_degrees(back + corner_side * 15.0f), 30.0f, area);
   z.zones = static_cast<uint32_t>(before) | static_cast<uint32_t>(strip) << 11 | static_cast<uint32_t>(corner) << 12;
   return z;
+}
+
+ShotZones shot_zones_of(const HolderSight& s, int32_t player, int32_t frames) {
+  const ShapeSight& team = s.team();
+  Holder he{.player = player, .man = player % kShapeMen, .side = team_of(player), .up = team_of(player) == team.side ? team.up : -team.up};
+  he.attack = he.up > 0.0f ? 90.0f : 270.0f;
+  const PitchPlayer& p = s.around->on_pitch(player);
+  return shot_zones(s, he, plus(p.position, static_cast<float>(frames), p.velocity));
 }
 
 bool has_chance(const HolderSight& s, const Holder& he, const HolderMoment& m, const ShotZones& zones) {

@@ -17,7 +17,7 @@ using Does = HolderAnswer::Does;
 constexpr int32_t kLooksForPass = 72;                           // a kind of action; the name is a guess
 constexpr int32_t kTrick = 17, kTurnPast = 12, kNarrowTurn = 11, kStepOver = 9, kOtherStepOver = 8;   // numbers of feints; the names are guesses
 constexpr int32_t kTouchOfTrick = 6;                            // kind and detail of a touch
-constexpr int32_t kTrickSkill = 37;                           // a bit of MateAbilities::skills
+constexpr int32_t kTrickSkill = 37;                           // a bit of Abilities::skills
 constexpr float kLeast = 0.00000011920929f;
 
 float sign(float v) { return v >= 0.0f ? 1.0f : -1.0f; }
@@ -60,10 +60,7 @@ struct Dribbler {
   Ahead ahead{};
 
   int32_t whole(float seconds) const { return static_cast<int32_t>(rate * seconds + 0.5f); }
-  float kmh(int32_t player) const {            // 0x140477130
-    const Vec3 step = around.expected(player);
-    return ((rate * 60.0f) * 60.0f) / 1000.0f * std::sqrt((step.y * step.y + step.x * step.x) + step.z * step.z);
-  }
+  float kmh(int32_t player) const { return s.kmh(player); }
   bool keeps_goal(int32_t player) const { return player != kNobodyInShape && (player == around.keeper || player == around.their_keeper); }
   bool goes_through() const { return image.plan >= AttackPlan::breakthrough && image.plan <= AttackPlan::curve_shot; }
 

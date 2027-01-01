@@ -17,13 +17,18 @@ float HolderSight::ball_kmh() const {
   return ((rate * 60.0f) * 60.0f) / 1000.0f * (std::sqrt((ball->velocity.y * ball->velocity.y + ball->velocity.x * ball->velocity.x) + ball->velocity.z * ball->velocity.z) / rate);
 }
 
+float HolderSight::kmh(int32_t who) const {
+  const Vec3 step = around->expected(who);
+  return kmh_from(std::sqrt((step.y * step.y + step.x * step.x) + step.z * step.z), team().rate);
+}
+
 Holder holder_of(const HolderSight& sight) {
   const ShapeSight& team = sight.team();
   const PitchPlayer& body = sight.body();
   Holder he{.player = sight.player, .man = sight.player % kShapeMen, .side = team.side, .attack = sight.around->up_way(), .up = team.up, .place = body.position, .facing = body.facing};
   he.along = {he.up * he.place.x, 0.0f, he.up * he.place.z};
   if (runs_with_ball(sight.me().action)) he.facing = math::wrapped_degrees(he.facing + math::turn(he.facing, sight.asked) * 0.5f);
-  he.role = sight.around->shape().roles[static_cast<size_t>(he.man)];
+  he.role = sight.around->shape().plan_roles[static_cast<size_t>(he.man)];
   return he;
 }
 

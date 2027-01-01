@@ -50,6 +50,7 @@ struct HolderView {
   const ShotZones& zones;
   bool pressed = false;
   AttackStage stage = AttackStage::keeps_ball;
+  bool chance = false;                       // has_chance()
   const Surroundings& room() const { return space.mine(); }
 };
 // `dribbles`: the way of the dribble that he has chosen for the case that he does nothing else. Not at a restart.

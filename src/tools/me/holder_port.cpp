@@ -6,6 +6,7 @@
 #include "match/holder_dribble.h"
 #include "match/holder_ground.h"
 #include "match/holder_mates.h"
+#include "match/holder_passes.h"
 #include "match/holder_sight.h"
 #include "match/holder_space.h"
 #include "walk_port.h"
@@ -39,7 +40,8 @@ HolderSight holder_sight(Packed& in, const WalkSight& around, const BallPath& ba
   s.all_forward = number() != 0, s.crosses_early = number() != 0, s.crosser = number(), s.long_passer = number(), s.attack_frames = in.next<std::array<int32_t, 2>>();
   s.behind_line = number() == 1, s.runs_behind = number(), s.restart_waits = number() != 0, s.wishes = in.next<std::array<int32_t, 3>>();
   s.open_side = number(), s.side_settled = number() != 0, s.touch.feint = number(), s.touch.again = number() != 0, s.trunk = in.next<float>(), s.next_action = number();
-  for (MateAbilities& a : s.men) {
+  s.sent = in.next<std::array<int32_t, kShapeMen>>();
+  for (Abilities& a : s.men) {
     for (int32_t* value : {&a.dribbling, &a.finishing, &a.low_pass, &a.lofted_pass, &a.speed, &a.physical, &a.kicking_power, &a.jump, &a.height}) *value = number();
     a.left_footed = number() == 1, a.skills = in.next<uint64_t>(), a.playing_style = in.next<uint32_t>(), a.computer_styles = in.next<uint32_t>();
   }
@@ -79,7 +81,7 @@ DribbleMemory dribbles_of(Packed& in) {
   d.answer = {static_cast<HolderAnswer::Does>(number()), number(), in.next<float>(), number(), number(), number()};
   return d;
 }
-void give(Answer& out, const HolderAnswer& a) { out(static_cast<int32_t>(a.does), a.how, a.way, a.side, a.goes_on, a.by_image); }
+void give(Answer& out, const HolderAnswer& a) { out(static_cast<int32_t>(a.does), a.how, a.way, a.side, a.goes_on, a.by_image, a.whom, a.gives_and_goes, a.outjumps, a.ahead, a.over_them); }
 
 struct Step {
   const WalkSight& sight;
@@ -90,6 +92,7 @@ struct Step {
   AttackImage image;                         // of the frame before
   std::optional<float> dribbles;
   DribbleMemory dribbling;
+  PassMemory passing;
   const DribbleTouches& touches;
   Answer& out;
   int32_t player = holder.player;
@@ -150,10 +153,10 @@ const std::map<std::string, void (*)(const Step&)> kSteps{
        look_around(space, s.holder, he, m);
        const ShotZones zones = shot_zones(s.holder, he, m.ball);
        Mates mates;
-       look_at_mates(mates, s.holder, he, m, true, false);
+       look_at_mates(mates, s.holder, he, m, true, true);
        const DefenceLine line = defence_line(s.sight);
        const auto worth = places_worth(s.sight, line);
-       const HolderView view{s.holder, he, m, mates, space, line, worth, zones, is_pressed(s.holder, he, m, space, mates), attack_stage(static_cast<AttackStage>(s.stage), s.holder, he, m, zones)};
+       const HolderView view{s.holder, he, m, mates, space, line, worth, zones, is_pressed(s.holder, he, m, space, mates), attack_stage(static_cast<AttackStage>(s.stage), s.holder, he, m, zones), has_chance(s.holder, he, m, zones)};
        AttackImage image = s.image;
        renew_image(image, view, s.dribbles);
        give(s.out, image);
@@ -161,6 +164,11 @@ const std::map<std::string, void (*)(const Step&)> kSteps{
        const HolderAnswer answer = dribble(d, view, image, near_men(*s.sight.pitch, 1 - he.side, he.place), s.touches);
        s.out(d.wanted, d.rounds, d.best, d.played, d.frame, d.attacks, d.after_trick, d.feinted, d.tricked);
        give(s.out, answer);
+       for (auto unit = HolderUnit::pass_before_goal; unit <= HolderUnit::pass_to_target; unit = static_cast<HolderUnit>(static_cast<int32_t>(unit) + 1)) {
+         PassMemory passes = s.passing;
+         give(s.out, pass(unit, passes, view, image));
+         s.out(passes.long_to);
+       }
      }},
     {"near", [](const Step& s) {
        const NearMen near = near_men(*s.sight.pitch, 1 - s.sight.team->side, s.sight.place(s.player));
@@ -200,6 +208,7 @@ void run_holder(std::span<const PortBlock> b) {
   const bool dribbles = before.next<int32_t>() != 0;
   const auto way = before.next<float>();
   const DribbleMemory dribbling = dribbles_of(before);
+  const PassMemory passing{before.next<int32_t>()};
   const DribbleTouches touches = decode_dribble_touches({b[11].data, b[11].size});
-  kSteps.at(std::string(reinterpret_cast<const char*>(b[0].data), b[0].size))({scene.sight, sight, memory, space, stage, image, dribbles ? std::optional(way) : std::nullopt, dribbling, touches, out});
+  kSteps.at(std::string(reinterpret_cast<const char*>(b[0].data), b[0].size))({scene.sight, sight, memory, space, stage, image, dribbles ? std::optional(way) : std::nullopt, dribbling, passing, touches, out});
 }

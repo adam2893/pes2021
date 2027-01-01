@@ -10,8 +10,8 @@ Rules: SDL3 GPU behind plain scene data; original files through the layered file
 | G0 | Readers of models, packages and skeletons; archives inside archives; scene data without SDL types | every model of the game parses or is listed; `check_layers.py` passes | done 2027-01-01: 17,402 models, 0 failures (`model_golden`, `model_stadiums_golden`); layers 0 faults |
 | G1, demonstration A | One player in an original kit, running original clips on an original pitch (`st048`) | joints of the drawn body within 1 mm of the engine's pose; 60 pictures a second; the user's test of 15 minutes | built 2027-01-01: 0.0012 mm over 4,389 clips (`scene_golden`), 8.5 ms a picture at 2560 x 1440 (`scene_renderer`); the user's test is open |
 | G2, demonstration B | The test view of 22 players with original bodies, kits, ball and goals | places and poses equal the match state; the match runs the same with the view on or off | built 2027-01-01: 264,000 places in 1,200 frames at most 0.0043 mm off, same state drawn or not (`match_scene_golden`); about 3.3 ms a picture at 1280 x 860; the user's test is open |
-
 | G5 | Kits: collars, sleeves, numbers, names, goalkeepers' kits | sampled teams match the original; one community kit works | built 2027-01-02 by the original's own rules (`docs/formats/kit.md`, `kit_unit`, `kit_golden`: 1,424 kits); twelve teams looked at, a community pack with new teams works; the comparison with a picture of the running original is made with G3. Open: painted kits (PH-G7), badges and captain's mark (PH-G8) |
+| G6 | Stadiums: stands, boards, flags at the corners, surroundings | all 54 archives load or are reported; one community stadium works | built 2027-01-02 (`docs/formats/stadium.md`, `fox2_unit`, `stadium_golden`): 53 stadiums by day and by night in the rain with nothing missing, st058 is empty in the game itself; Anfield of SP Football Life works as a mod unchanged. At most 9 ms a picture at 1280 x 720 and 280 MB on the card. Open: PH-G2 (sky, light), PH-G9 (crowd, seats, staff, changing boards) |
 
 Time: begun 2027-01-01 22:31 (Melbourne), G2 committed 23:33: about 1 hour for G0 to G2 (estimated: 5 to 8.5 hours).
 
@@ -31,7 +31,7 @@ those stages are reduced only a little.
 
 ## Trying demonstration A
 
-`pes_host --data "<Data folder of the game>" --player` opens the window; `--clip <name>` begins with a clip, `--camera <0 to 3>` with a camera, `--mods <dir>` takes the user's mods. The keys are
+`pes_host --data "<Data folder of the game>" --player` opens the window; `--clip <name>` begins with a clip, `--camera <0 to 3>` with a camera, `--ground <st002[:night][:rain]>` chooses the stadium, `--mods <dir>` takes the user's mods. The keys are
 listed in the terminal. For checks without a window: `--frames <n> --snapshot <bmp>`.
 
 What is the original's: models, textures, skeleton, clips, pitch and lines, all read at run time. What is not: PH-G1 to PH-G4.

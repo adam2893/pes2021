@@ -13,7 +13,7 @@ namespace pes::platform {
 class MatchPicture {
  public:
   // `renderer`: one that SDL_CreateGPURenderer made. Throws std::runtime_error.
-  MatchPicture(SDL_Renderer* renderer, const std::string& data_dir, const std::string& mods_dir);
+  MatchPicture(SDL_Renderer* renderer, const std::string& data_dir, const std::string& mods_dir, const std::string& ground = "st002");
   ~MatchPicture();
   MatchPicture(const MatchPicture&) = delete;
   MatchPicture& operator=(const MatchPicture&) = delete;

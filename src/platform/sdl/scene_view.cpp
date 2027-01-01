@@ -13,6 +13,7 @@
 #include "pc/exe_tables.h"
 #include "scene/player.h"
 #include "scene_renderer.h"
+#include "scene/stadium.h"
 
 namespace pes::platform {
 namespace {
@@ -36,7 +37,11 @@ class Show {
     names_ = read_clip_names(data_dir + "/../PES2021.exe");
     animation_ = anim::load_animation_data(files_, names_);
     rig_ = std::make_unique<scene::Rig>(assets_);
-    scene_.instances = {scene::pitch(files_, assets_, "st048"), {}};
+    scene_.instances = {{}};
+    const auto [stadium, occasion] = scene::ground_of(options.ground);
+    const scene::Stadium around = scene::stadium(files_, assets_, stadium, occasion);
+    for (const std::string& m : around.missing) std::printf("not there: %s\n", m.c_str());
+    scene_.instances.insert(scene_.instances.end(), around.instances.begin(), around.instances.end());
     wardrobe_ = std::make_unique<scene::Wardrobe>(assets_);
     for (const auto& [name, record] : wardrobe_->records().all())
       if (const size_t end = name.find("_DEF_1st_realUni"); end != std::string::npos) teams_.push_back(uint32_t(std::stoul(name.substr(0, end))));
@@ -54,7 +59,7 @@ class Show {
   void dress(int kits = 0, int skin = 0) {
     if (skin) look_.skin = skin;
     if (!teams_.empty() && kits) team_ = (team_ + size_t(kits)) % teams_.size(), look_.team = teams_[team_];
-    scene_.instances[1].model = scene::player(assets_, *rig_, *wardrobe_, look_);
+    scene_.instances[0].model = scene::player(assets_, *rig_, *wardrobe_, look_);
   }
   void next_camera() { camera_ = (camera_ + 1) % 4; turn_ = 0, lift_ = 0, closer_ = 1; }
   void orbit(float x, float y) { turn_ -= x * 0.3f, lift_ = std::clamp(lift_ + y * 0.3f, -30.0f, 70.0f); }
@@ -71,7 +76,7 @@ class Show {
       if (std::hypot(from_.x, from_.z) > 28) from_ = {0, 0, 0}, facing_ = 90;
     }
     const auto [place, facing] = standing(frame_);
-    scene_.instances[1].bones = rig_->bend(clip().pose_at(frame_), place, facing);
+    scene_.instances[0].bones = rig_->bend(clip().pose_at(frame_), place, facing);
     look_at(place, facing);
     return scene_;
   }

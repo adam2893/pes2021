@@ -7,10 +7,10 @@ Texture2D<float> shade : register(t4, space2);      SamplerComparisonState shade
 Texture2D<float4> print : register(t5, space2);     SamplerState print_s : register(s5, space2);
 cbuffer Frame : register(b0, space3) { float4 eye, to_sun, sun, sky, ground; };   // eye.w: size of a point of the shadow picture
 // repeat; kind (scene.h); cut: 1 cuts out by opacity, 2 lays over. packed: where a normal map has its two parts, 0 none, 1 red and green, 2 opacity and green.
-cbuffer Material : register(b1, space3) { float2 repeat; float kind, cut, packed, has_gloss, has_grain, printed; float4 back, name, chest; };
+cbuffer Material : register(b1, space3) { float2 repeat; float kind, cut, packed, has_gloss, has_grain, printed; float4 back, name, chest, tint; };
 // printed: 1 a shirt, 2 shorts (scene.h, Marking). The sums are those of the original's shaders for the two (p_d8b93d05, p_5df44e89): a name lies over the number of the back, the
 // small badge over the one of the chest, and what is printed covers the cloth by the square of its opacity.
-static const float kSkin = 1, kCloth = 2, kHair = 3, kTurf = 4;
+static const float kSkin = 1, kCloth = 2, kHair = 3, kTurf = 4, kGlow = 5;
 
 float4 piece(float2 at, float2 from, float2 size) { return print.SampleBias(print_s, from + saturate(at) * size, -1); }
 bool inside(float2 at) { return all(at >= 0) && all(at <= 1); }
@@ -29,12 +29,15 @@ struct In {
 
 float4 main(In i) : SV_Target0 {
   float4 colour = base.Sample(base_s, i.uv * repeat);
+  colour.rgb *= tint.rgb;
   if (printed > 0) colour.rgb = with_print(colour.rgb, i.uv);
   float opacity = 1;
   if (cut == 1) {
     opacity = saturate((colour.a - 0.4) / max(fwidth(colour.a), 0.001) + 0.5);
     if (opacity <= 0) discard;
   } else if (cut == 2) opacity = colour.a;
+
+  if (kind == kGlow) return float4(colour.rgb, opacity);
 
   float3 n = normalize(i.normal) * (i.front ? 1 : -1);
   if (packed > 0) {

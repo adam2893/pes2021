@@ -6,6 +6,7 @@
 
 #include "formats/pesdb/pesdb.h"
 #include "match/pitch_math.h"
+#include "scene/stadium.h"
 #include "vfs/mods.h"
 
 namespace pes::platform {
@@ -28,19 +29,19 @@ std::shared_ptr<scene::Model> model_of(scene::Assets& assets, const std::string&
 
 }  // namespace
 
-MatchScene::MatchScene(const std::string& data_dir, const std::string& mods_dir) : assets_(files_) {
+MatchScene::MatchScene(const std::string& data_dir, const std::string& mods_dir, const std::string& ground) : assets_(files_) {
   files_.mount_game(data_dir);
   if (!mods_dir.empty()) vfs::mount_mods(files_, mods_dir);
   rig_ = std::make_unique<const scene::Rig>(assets_);
-  scene_.instances.push_back(scene::pitch(files_, assets_, "st048"));
+  auto [stadium, occasion] = scene::ground_of(ground);
+  occasion.home = int(kTeams[0]);
+  scene_.instances = scene::stadium(files_, assets_, stadium, occasion).instances;
   const std::string common = "Asset/model/bg/common/";
-  const auto posts = model_of(assets_, common + "goal/#Win/goal_post.fpk", "goal.fmdl"), flag = model_of(assets_, common + "cornerflag/#Win/cornerflag.fpk", "cf_common_2019A.fmdl");
+  const auto posts = model_of(assets_, common + "goal/#Win/goal_post.fpk", "goal.fmdl");
   scene_.instances.push_back({posts, {scene::kStill}});
   scene_.instances.push_back({posts, {kOtherEnd}});
   scene_.instances.push_back({model_of(assets_, common + "goal/#Win/goalnet_l.fpk", "goal2L_net.fmdl"), {scene::kStill}});
   scene_.instances.push_back({model_of(assets_, common + "goal/#Win/goalnet_l.fpk", "goal2L_net.fmdl"), {kOtherEnd}});
-  for (const float x : {-kPitch.goal.line, kPitch.goal.line})
-    for (const float z : {-kPitch.half_width, kPitch.half_width}) scene_.instances.push_back({flag, {scene::affine(x < 0 ? anim::Rotation{} : anim::Rotation{0, 1, 0, 0}, {x, 0, z})}});
   ball_ = scene_.instances.size();
   scene_.instances.push_back({model_of(assets_, "Asset/model/ball/ball000/#Win/ball.fpk", "ball.fmdl"), {scene::kStill}});
   first_player_ = scene_.instances.size();

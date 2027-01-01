@@ -33,7 +33,4 @@ class Assets {
   std::map<std::string, std::shared_ptr<const fpk::Package>> packages_;
 };
 
-// The pitch of a stadium with its lines, e.g. "st048". Mounts the stadium's archive and the one all stadiums share.
-Instance pitch(vfs::Vfs& files, Assets& assets, const std::string& stadium);
-
 }  // namespace pes::scene

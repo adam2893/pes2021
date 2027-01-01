@@ -13,6 +13,7 @@ Kind kind_of(const std::string& technique) {
   if (technique.find("Skin") != std::string::npos) return Kind::skin;
   if (technique.find("Hair") != std::string::npos) return Kind::hair;
   if (technique.find("Pitch") != std::string::npos) return Kind::turf;
+  if (technique.find("Constant") != std::string::npos) return Kind::glow;
   for (const char* cloth : {"Shirt", "Pants", "Sleeve", "Collar", "Uniform", "Cloth"}) if (technique.find(cloth) != std::string::npos) return Kind::cloth;
   return Kind::plain;
 }
@@ -52,13 +53,17 @@ void Assets::add(Model& to, const fmdl::Model& from, const std::vector<uint16_t>
     s.technique = m.technique;
     s.kind = kind_of(m.technique);
     s.base = picture_of(s.kind == Kind::turf ? "Base_Tex_2_SRGB" : "Base_Tex_SRGB");
+    for (const char* other : {"Base_Tex_SRGB_1", "Base_Tex_LIN", "Mask_Tex_LIN"}) if (!s.base) s.base = picture_of(other);  // boards, glass, lamps
+    for (const char* name : {"SelfColor", "TempolaryBaseColor"}) if (const auto* c = m.parameter(name)) s.tint = {(*c)[0], (*c)[1], (*c)[2]};
     s.normal = picture_of("NormalMap_Tex_NRM");
     s.gloss = picture_of("SpecularMap_Tex_LIN");
     if (s.kind == Kind::turf) s.grain = picture_of("Grain_Tex_LIN");
     if (s.kind == Kind::turf) s.repeat = {number("URepeat_UV"), number("VRepeat_UV")};  // hair has these too, but not for this picture
     s.two_sided = mesh.two_sided();
     s.cut_out = mesh.cut_out() && s.kind != Kind::turf;  // the opacity of the turf's picture is not one
-    s.blended = mesh.net || m.technique.find("3DDC") != std::string::npos;  // laid over what is there
+    const bool over = m.technique.find("3DDC") != std::string::npos, late = m.technique.find("3DFW") != std::string::npos && mesh.laid_over();  // a sticker; glass or a lamp
+    s.blended = mesh.net || over || late;  // laid over what is there
+    s.casts = !s.blended && s.kind != Kind::turf;
     if (change && !change(from, mesh, s)) continue;
 
     const auto first_vertex = uint32_t(to.vertices.size());
@@ -71,17 +76,6 @@ void Assets::add(Model& to, const fmdl::Model& from, const std::vector<uint16_t>
     to.parts.push_back({std::move(s), uint32_t(to.indices.size()), finest.count});
     for (uint32_t k = 0; k < finest.count; ++k) to.indices.push_back(first_vertex + mesh.indices[finest.first + k]);
   }
-}
-
-Instance pitch(vfs::Vfs& files, Assets& assets, const std::string& stadium) {
-  files.mount_inside("Asset/model/bg/common.cpk");
-  files.mount_inside("Asset/model/bg/" + stadium + ".cpk");
-  const auto package = assets.package("Asset/model/bg/" + stadium + "/pitch/#Win/pitch_" + stadium + ".fpk");
-  const fpk::File* file = package->find(stadium + "_pitch.fmdl");
-  if (!file) throw std::runtime_error("no pitch in the package of " + stadium);
-  auto model = std::make_shared<Model>();
-  assets.add(*model, fmdl::parse(package->bytes(*file)), {});
-  return {std::move(model), {kStill}};
 }
 
 }  // namespace pes::scene

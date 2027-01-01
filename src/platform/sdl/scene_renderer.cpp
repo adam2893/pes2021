@@ -372,7 +372,7 @@ void SceneRenderer::draw_parts(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass
     SDL_BindGPUIndexBuffer(pass, &indices, SDL_GPU_INDEXELEMENTSIZE_32BIT);
     for (const scene::Part& p : m.parts) {
       const scene::Surface& s = p.surface;
-      if (shadows ? s.blended || s.kind == scene::Kind::turf : s.blended != laid_over) continue;
+      if (shadows ? !s.casts : !s.seen || s.blended != laid_over) continue;
       if (shadows) {
         const SDL_GPUTextureSamplerBinding picture{texture_of(s.base, true), round_};
         SDL_BindGPUFragmentSamplers(pass, 0, &picture, 1);
@@ -386,11 +386,12 @@ void SceneRenderer::draw_parts(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass
         SDL_BindGPUFragmentSamplers(pass, 0, pictures, 6);
         // A normal map has its two parts in red and green (BC5) or, in the other formats, in opacity and green.
         const float packed = !s.normal ? 0 : s.normal->format == ftex::PixelFormat::BC5 ? 1 : 2;
-        float material[20] = {s.repeat[0], s.repeat[1], float(s.kind), s.blended ? 2.0f : s.cut_out ? 1.0f : 0.0f, packed, s.gloss ? 1.0f : 0.0f, s.grain ? 1.0f : 0.0f, 0};
+        float material[24] = {s.repeat[0], s.repeat[1], float(s.kind), s.blended ? 2.0f : s.cut_out ? 1.0f : 0.0f, packed, s.gloss ? 1.0f : 0.0f, s.grain ? 1.0f : 0.0f, 0};
         if (const scene::Marking* m = s.marking.get()) {
           material[7] = m->shirt ? 1 : 2;
           for (size_t i = 0; i < 4; ++i) material[8 + i] = m->back[i], material[12 + i] = m->name[i], material[16 + i] = m->chest[i];
         }
+        std::copy(s.tint.begin(), s.tint.end(), material + 20);
         SDL_PushGPUFragmentUniformData(commands, 1, material, sizeof material);
       }
       SDL_DrawGPUIndexedPrimitives(pass, p.count, 1, p.first, 0, 0);

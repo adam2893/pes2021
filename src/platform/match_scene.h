@@ -14,7 +14,8 @@ namespace pes::platform {
 class MatchScene {
  public:
   // `mods_dir`: folder of the user's mods, or empty. Throws std::runtime_error when a file of the game is missing.
-  explicit MatchScene(const std::string& data_dir, const std::string& mods_dir = {});
+  // `ground`: which stadium, and when (scene/stadium.h, ground_of).
+  explicit MatchScene(const std::string& data_dir, const std::string& mods_dir = {}, const std::string& ground = "st002");
   MatchScene(const MatchScene&) = delete;
   MatchScene& operator=(const MatchScene&) = delete;
 
@@ -22,6 +23,7 @@ class MatchScene {
   const scene::Scene& of(const Practice& practice, bool near);
   const scene::Scene& scene() const { return scene_; }
   const scene::Rig& rig() const { return *rig_; }
+  const scene::Instance& ball() const { return scene_.instances[ball_]; }
   // Where the bones of a player are in the last scene; nullptr for one who does not play.
   const std::vector<scene::Affine>* bones_of(int player) const;
   const scene::Point& head_of(int player) const { return heads_.at(size_t(player)); }

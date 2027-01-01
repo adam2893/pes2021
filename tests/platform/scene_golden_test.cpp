@@ -8,6 +8,7 @@
 #include "anim/animation_data.h"
 #include "pc/exe_tables.h"
 #include "scene/player.h"
+#include "scene/stadium.h"
 
 using namespace pes;
 using scene::Point;
@@ -34,14 +35,14 @@ int main() {
   scene::Assets assets(files);
   const scene::Rig rig(assets);
   const auto model = scene::player(assets, rig, scene::Wardrobe(assets), {.number = 10, .name = "ORIGINAL"});
-  const auto field = scene::pitch(files, assets, "st048");
+  const auto ground = scene::stadium(files, assets, "st048");
   CHECK(rig.skeleton().bones.size() == 175);
   CHECK(model->bones == 175);
   size_t unpainted = 0;
-  for (const auto& m : {model, field.model}) for (const auto& p : m->parts) unpainted += !p.surface.base;
+  for (const auto& m : {model, ground.instances.at(0).model}) for (const auto& p : m->parts) unpainted += !p.surface.base;
   CHECK(unpainted == 0);
-  std::printf("player: %zu parts, %zu vertices, %zu triangles; pitch: %zu parts, %zu triangles\n", model->parts.size(), model->vertices.size(), model->indices.size() / 3, field.model->parts.size(),
-              field.model->indices.size() / 3);
+  std::printf("player: %zu parts, %zu vertices, %zu triangles; pitch: %zu parts, %zu triangles\n", model->parts.size(), model->vertices.size(), model->indices.size() / 3, ground.instances[0].model->parts.size(),
+              ground.instances[0].model->indices.size() / 3);
   for (const auto& p : model->parts) std::printf("  %-24s %6u %s%s%s\n", p.surface.technique.c_str(), p.count / 3, p.surface.normal ? "n" : "-", p.surface.cut_out ? " cut" : "", p.surface.blended ? " blend" : "");
 
   const auto data = anim::load_animation_data(files, platform::read_clip_names(std::string(game) + "/../PES2021.exe"));

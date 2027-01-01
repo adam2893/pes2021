@@ -6,8 +6,8 @@
 
 namespace pes::platform {
 
-MatchPicture::MatchPicture(SDL_Renderer* renderer, const std::string& data_dir, const std::string& mods_dir)
-    : renderer_(renderer), device_(gpu::need(SDL_GetGPURendererDevice(renderer), "graphics card of the window")), match_(data_dir, mods_dir), scenes_(device_, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM) {}
+MatchPicture::MatchPicture(SDL_Renderer* renderer, const std::string& data_dir, const std::string& mods_dir, const std::string& ground)
+    : renderer_(renderer), device_(gpu::need(SDL_GetGPURendererDevice(renderer), "graphics card of the window")), match_(data_dir, mods_dir, ground), scenes_(device_, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM) {}
 
 MatchPicture::~MatchPicture() {
   SDL_DestroyTexture(shown_);

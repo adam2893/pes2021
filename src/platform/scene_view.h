@@ -8,6 +8,7 @@ namespace pes::platform {
 struct PlayerView {
   std::string mods;      // folder of the mods, or empty
   std::string clip;      // name of the first clip, or empty
+  std::string ground = "st048";  // the stadium (scene/stadium.h, ground_of); st048 has no stands
   std::string snapshot;  // the last picture as BMP
   int camera = 0;        // 0 to 3: beside him, before him, his face, as television shows a match
   long frames = -1;      // no window: so many pictures of 1/60 second, then the end, and how long they took

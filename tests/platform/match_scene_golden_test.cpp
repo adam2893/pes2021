@@ -27,7 +27,7 @@ int main() {
   for (int n = 0; n < kFrames; ++n) {
     seen.frame(Pad{}), alone.frame(Pad{});
     const uint64_t before = checksum(seen.state());
-    const scene::Scene& scene = match.of(seen, n / 200 % 2 == 1);
+    match.of(seen, n / 200 % 2 == 1);
     CHECK(checksum(seen.state()) == before);
     const MatchState& state = seen.state();
     for (int p = 0; p < kPlayers; ++p) {
@@ -46,10 +46,8 @@ int main() {
         worst = std::max(worst, math::length(Vec3{drawn.x, drawn.y, drawn.z} - wanted)), ++compared;
       }
     }
-    const auto ball = std::find_if(scene.instances.begin(), scene.instances.end(), [&](const scene::Instance& i) { return i.bones.size() == 1 && i.bones[0][1][3] > 0;   // everything else that is stiff stands on the ground
-    });
-    CHECK(ball != scene.instances.end());
-    if (ball != scene.instances.end()) ball_off = std::max(ball_off, math::length(Vec3{ball->bones[0][0][3], ball->bones[0][1][3], ball->bones[0][2][3]} - state.ball.now.position));
+    const auto& ball = match.ball().bones.at(0);
+    ball_off = std::max(ball_off, math::length(Vec3{ball[0][3], ball[1][3], ball[2][3]} - state.ball.now.position));
   }
   CHECK(compared == size_t(kFrames) * kPlayers * 10);
   CHECK(worst < 0.001f);

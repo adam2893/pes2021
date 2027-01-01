@@ -71,6 +71,7 @@ struct Mesh {
   std::vector<Vertex> vertices;
   std::vector<uint16_t> indices;  // triangles of all levels
   std::vector<Slice> levels;
+  bool laid_over() const { return flags & 0x10; }  // of stickers, glass and lamps
   bool two_sided() const { return flags & 0x20; }
   bool cut_out() const { return flags & 0x80; }  // drawn where the alpha of the texture passes a test
 };

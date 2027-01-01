@@ -53,7 +53,8 @@ Files are replaced whole: two mods cannot each change some players of the same t
 | texts `<language>/string/all.str` | used; a text that is missing in the mod comes from the game |
 | database `common/etc/pesdb/*.bin` | used by careers. If it cannot be read the career does not open, and the message names the mod |
 | flow files `*.json` | not used yet: the rebuilt pages do not read them |
-| 3D models, stadiums, animations, sound, films | accepted and counted, no effect until the program shows such things |
+| kits and stadiums | shown in the match view in three dimensions (`--3d`), which is still a test view; also stadiums with a number the game does not have (`--ground st004`) |
+| other 3D models, animations, sound, films | accepted and counted, no effect until the program shows such things |
 | values of the match (`common/match/constant`) | not yet used by the match views |
 
 A file that cannot be read gives way to the game's own, with a line in the report.

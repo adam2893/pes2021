@@ -29,7 +29,7 @@
 int main(int argc, char** argv) {
     long max_frames = -1;
     const char *data_dir = nullptr, *show = nullptr, *snap_path = nullptr, *season = nullptr, *keys = nullptr, *groups = nullptr, *records = nullptr, *knockouts = nullptr, *continental = nullptr, *kick = nullptr, *control = nullptr, *start = nullptr, *record = nullptr, *saves = nullptr, *script = nullptr, *language = nullptr;
-    const char *mods = nullptr, *clip = nullptr;
+    const char *mods = nullptr, *clip = nullptr, *ground = nullptr;
     int camera = 0;
     bool career = false, practice = false, menu = false, check_mods = false, player = false, original = false;
     for (int i = 1; i + 1 < argc; ++i) {
@@ -51,6 +51,7 @@ int main(int argc, char** argv) {
         if (std::strcmp(argv[i], "--script") == 0) script = argv[i + 1];
         if (std::strcmp(argv[i], "--language") == 0) language = argv[i + 1];
         if (std::strcmp(argv[i], "--mods") == 0) mods = argv[i + 1];
+        if (std::strcmp(argv[i], "--ground") == 0) ground = argv[i + 1];
         if (std::strcmp(argv[i], "--clip") == 0) clip = argv[i + 1];
         if (std::strcmp(argv[i], "--camera") == 0) camera = std::atoi(argv[i + 1]);
     }
@@ -130,19 +131,19 @@ int main(int argc, char** argv) {
         }
         return pes::platform::run_season(data_dir, season, keys ? keys : "");
     }
-    if (practice) {  // --data <dir> --practice [--start <control file>] [--record <control file>] [--3d [--mods <folder>]]; with --frames <n> no window, optional --snapshot <bmp>
+    if (practice) {  // --data <dir> --practice [--start <control file>] [--record <control file>] [--3d [--mods <folder>] [--ground <st002[:night][:rain]>]]; with --frames <n> no window, optional --snapshot <bmp>
         if (!data_dir) {
             std::fprintf(stderr, "--practice needs --data <dir>\n");
             return 2;
         }
-        return pes::platform::run_practice(data_dir, {start ? start : "", record ? record : "", snap_path ? snap_path : "", original, mods ? mods : "", max_frames});
+        return pes::platform::run_practice(data_dir, {start ? start : "", record ? record : "", snap_path ? snap_path : "", original, mods ? mods : "", ground ? ground : "st002", max_frames});
     }
-    if (player) {  // an original player on an original pitch: --data <dir> --player [--clip <name>] [--camera <0 to 3>] [--mods <dir>]; with --frames <n> no window, optional --snapshot <bmp>
+    if (player) {  // an original player on an original pitch: --data <dir> --player [--clip <name>] [--camera <0 to 3>] [--ground <stadium>] [--mods <dir>]; with --frames <n> no window, optional --snapshot <bmp>
         if (!data_dir) {
             std::fprintf(stderr, "--player needs --data <dir>, the Data folder of the installed game\n");
             return 2;
         }
-        return pes::platform::run_player_view(data_dir, {mods ? mods : "", clip ? clip : "", snap_path ? snap_path : "", camera, max_frames});
+        return pes::platform::run_player_view(data_dir, {mods ? mods : "", clip ? clip : "", ground ? ground : "st048", snap_path ? snap_path : "", camera, max_frames});
     }
     if (kick || control) {  // no window
         if (!data_dir) {

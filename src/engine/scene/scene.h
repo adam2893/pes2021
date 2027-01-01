@@ -42,7 +42,7 @@ struct Marking {
 };
 
 // How a part is shaded. The renderer has one shader of its own for all of them until the original's are read (placeholder PH-G1).
-enum class Kind { plain, skin, cloth, hair, turf };
+enum class Kind { plain, skin, cloth, hair, turf, glow };  // glow: shines by itself, as lit boards and screens
 struct Surface {
   std::string technique;            // the original's shader
   Kind kind = Kind::plain;
@@ -50,7 +50,9 @@ struct Surface {
   Picture grain;                    // of the turf: which way the grass lies
   std::shared_ptr<const Marking> marking;  // null: nothing printed
   std::array<float, 2> repeat{1, 1};
+  std::array<float, 3> tint{1, 1, 1};
   bool two_sided = false, cut_out = false, blended = false;
+  bool seen = true, casts = true;   // whether it is drawn, and whether it throws a shadow
 };
 struct Part {
   Surface surface;

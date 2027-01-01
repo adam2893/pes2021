@@ -339,7 +339,7 @@ int run_unseen(const std::string& data_dir, Practice& practice, const Controlled
   SDL_Renderer* renderer = device ? SDL_CreateGPURenderer(device.get(), nullptr) : surface ? SDL_CreateSoftwareRenderer(surface) : nullptr;
   if (!renderer) return std::fprintf(stderr, "practice: %s\n", SDL_GetError()), 1;
   if (device) SDL_SetRenderTarget(renderer, SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET, kWidth, kHeight));   // the renderer frees it
-  auto original = device ? std::make_unique<MatchPicture>(renderer, data_dir, options.mods_dir) : nullptr;
+  auto original = device ? std::make_unique<MatchPicture>(renderer, data_dir, options.mods_dir, options.ground) : nullptr;
   Picture picture(renderer, practice);
   picture.near = !practice.has_teams(), picture.original = original.get();
   Pads pads;
@@ -375,7 +375,7 @@ long run_seen(const std::string& data_dir, Practice& practice, const ViewedMatch
   }
   SDL_SetRenderVSync(renderer, 1);
   SDL_SetRenderLogicalPresentation(renderer, kWidth, kHeight, SDL_LOGICAL_PRESENTATION_LETTERBOX);
-  auto original = device ? std::make_unique<MatchPicture>(renderer, data_dir, options.mods_dir) : nullptr;
+  auto original = device ? std::make_unique<MatchPicture>(renderer, data_dir, options.mods_dir, options.ground) : nullptr;
   Picture picture(renderer, practice);
   picture.near = !practice.has_teams(), picture.original = original.get();
   picture.match = match, picture.who = match ? match->first() : 0, picture.scripted = script != nullptr;

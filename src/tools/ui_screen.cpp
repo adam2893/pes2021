@@ -114,7 +114,7 @@ DrawList main_menu(Library& lib, const std::string& which, uint32_t glow, SceneR
   }
   std::optional<pes::screens::MainMenuView::Notice> news;
   if (!sub) news = {0, 0x3A20119, 0xC80189, 0xC8018C};
-  pes::screens::MainMenuView view(lib, menu, {sub ? 2 : 0}, 0, news);
+  pes::screens::MainMenuView view(lib, menu, {.footballer = sub ? 2 : 0}, 0, news);
   if (below) {
     for (int i = 0; !view.is_below() && i < 9; ++i) view.move({pes::ui::Direction::down}, kTopGlow);
     if (!view.is_below()) throw std::runtime_error("no way down");
@@ -1234,7 +1234,7 @@ int main(int argc, char** argv) {
     const auto pair = [&] { const std::string v = next(); const size_t e = v.find('='); if (e == std::string::npos) throw std::runtime_error("path=value expected"); return std::pair(v.substr(0, e), v.substr(e + 1)); };
     for (; i < a.size(); ++i) {
       if (a[i] == "--frame") frame = uint32_t(std::stoul(next()));
-      else if (a[i] == "--background") { const std::string b = next(); background = {b.at(0) - '0', b.at(1) - '0'}; }
+      else if (a[i] == "--background") { const std::string b = next(); background = {.footballer = b.at(0) - '0', .colours = b.at(1) - '0'}; }
       else if (a[i] == "--png") png = next();
       else if (a[i] == "--scale") scale = std::stof(next());
       else if (a[i] == "--jsonl") jsonl = next();

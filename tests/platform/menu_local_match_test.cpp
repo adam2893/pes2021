@@ -147,8 +147,12 @@ int main(int argc, char** argv) try {
 
   p.press("aa" "a");                          // once more: no question
   CHECK(p.app.depth() == 3);
+  p.press("aaaa");                            // the leagues and in them the teams of before have the focus
+  CHECK(p.app.depth() == 4 && (profile().matches.teams == std::array<uint32_t, 2>{1328, 1973}));
+  p.press("b" "ra" "b" "b" "b");              // back to the leagues of the home side
+  CHECK(p.app.depth() == 3);
   p.press("y" "a" "y" "a");                   // two random teams
-  CHECK(p.app.depth() == 4);
+  CHECK(p.app.depth() == 4 && (profile().matches.teams != std::array<uint32_t, 2>{1328, 1973}));
   p.press("b" "ra");                          // and back by "Yes": the teams, then home's list, the leagues, the sides, the main menu
   CHECK(p.app.depth() == 3);
   p.press("b" "b" "b" "b");

@@ -63,7 +63,7 @@ void MatchMemory::played(const RuleSettings& with, const PlaceSettings& at, uint
 }
 
 namespace {
-constexpr std::string_view kRulesLine = "friendly_rules=", kPlacesLine = "friendly_grounds=", kBallsLine = "friendly_balls=";
+constexpr std::string_view kRulesLine = "friendly_rules=", kPlacesLine = "friendly_grounds=", kBallsLine = "friendly_balls=", kTeamsLine = "friendly_teams=";
 
 void put(std::string& out, std::initializer_list<int> values) {
   for (const int v : values) out += (out.back() == '=' || out.back() == ';' ? "" : ",") + std::to_string(v);
@@ -97,7 +97,7 @@ std::string MatchMemory::lines() const {
     put(b, {p.ground, int(p.hour), int(p.sky), p.strength, int(p.season), int(p.grass), int(p.pitch)});
   }
   for (const uint16_t ball : balls) put(c, {ball});
-  return a + "\n" + b + "\n" + c + "\n";
+  return a + "\n" + b + "\n" + c + "\n" + std::string(kTeamsLine) + std::to_string(teams[0]) + "," + std::to_string(teams[1]) + "\n";
 }
 
 bool MatchMemory::read_line(std::string_view line) {
@@ -124,6 +124,9 @@ bool MatchMemory::read_line(std::string_view line) {
     if (read.size() == 1)
       for (const int v : read[0])
         if (balls.size() < kPlaces && v >= 0 && v <= 0xFFFF) balls.push_back(uint16_t(v));
+  } else if (is(kTeamsLine)) {
+    constexpr int kMostId = 0x3FFFF;
+    if (const auto read = numbers(line); read.size() == 1 && within(read[0], {kMostId, kMostId})) teams = {uint32_t(read[0][0]), uint32_t(read[0][1])};
   } else {
     return false;
   }

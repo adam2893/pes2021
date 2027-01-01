@@ -60,6 +60,7 @@ struct MatchMemory {
   RuleSettings rules;
   std::vector<PlaceSettings> places;
   std::vector<uint16_t> balls;
+  std::array<uint32_t, 2> teams{};          // the numbers of the teams chosen last, home and away; 0: none yet
 
   void played(const RuleSettings& with, const PlaceSettings& at, uint16_t ball);
   std::string lines() const;                // "name=value" each

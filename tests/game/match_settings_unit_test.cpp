@@ -87,10 +87,12 @@ static void memory() {
   m.played({.level = 4, .minutes = 20}, {.ground = 7, .sky = Sky::fine}, 7);
   CHECK(m.places.size() == 10 && m.places[0].ground == 7 && m.places[0].sky == Sky::fine && m.places[1].ground == 11 && m.places[9].ground == 2);
   CHECK(m.balls.size() == 10 && m.balls[0] == 7 && m.balls[1] == 11);
+  m.teams = {1328, 42};
   MatchMemory again;
   std::string lines = m.lines();
   for (size_t at; (at = lines.find('\n')) != std::string::npos; lines.erase(0, at + 1)) CHECK(again.read_line(std::string_view(lines).substr(0, at)));
-  CHECK(again.rules == m.rules && again.places == m.places && again.balls == m.balls);
+  CHECK(again.rules == m.rules && again.places == m.places && again.balls == m.balls && again.teams == m.teams);
+  CHECK(again.read_line("friendly_teams=262144,1") && again.read_line("friendly_teams=7") && again.teams == m.teams);
   CHECK(!again.read_line("other=1"));
   for (const char* bad : {"friendly_rules=9,10,0,0,1,3,1,5,5", "friendly_rules=2,17,0,0,1,3,1,5,5", "friendly_rules=2,10,0,0,1,4,1,5,5", "friendly_rules=x", "friendly_rules="}) { CHECK(again.read_line(bad)); CHECK(again.rules == m.rules); }
   CHECK(again.read_line("friendly_grounds=7,1,9,0,0,0,0;8,1,1,1,1,1,1") && again.places.size() == 1 && again.places[0].ground == 8);

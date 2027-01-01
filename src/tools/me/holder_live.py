@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """The man with the ball (holder_ground.h) against the original in a recorded match: each time he looks at the pitch, the port does, too.
 
-usage: holder_live.py <library> <exe> <image>[+<state>] <ucrtbase.img> <frames> [print=<n>] [made_up=<n>] [seed=<n>] [of=mind [who=keeper]]
+usage: holder_live.py <library> <exe> <image>[+<state>] <ucrtbase.img> <frames> [print=<n>] [made_up=<n>] [seed=<n>] [of=mind [who=keeper] | of=kick]
 The recorded match has a user, who decides for the man with the ball. His pad is taken away: the original's computer plays both sides.
 made_up=n: at each of them also n times with the situation changed at random. of=mind: not his sight and the single units, but the whole
 frame of his decision, of everybody who has to decide (holder_mind.h). who=keeper: the changed situations are those of a goalkeeper with the
-ball at his feet. Research tool (docs/me/slice-d.md).
+ball at his feet. of=kick: what is asked of the kick for one of his orders (holder_kick.h), eight invented ones in each situation.
+Research tool (docs/me/slice-d.md).
 """
 from __future__ import annotations
 
@@ -31,7 +32,8 @@ DRIBBLE, DRIBBLE_AT, DRIBBLE_SIZE = 0x14212FE70, 13216 - 236, 728             # 
 SECTION, TUNING, TOUCHES = 0x141E5CA20, 0x1437F4808, 20 * 72 * 52                # a section of a file of constants as the program keeps it: ballplayer.o is number 28 of constant_player
 STAGE_AT = 12976 - 236                                                          # what he keeps of the attack's stage, from his sight on
 MOMENT = 0x14063A490                                                            # what is left of the moment before is still there when this begins
-THINKS, DECIDES, MIND, CLEARS = 0x142110C90, 0x142110D30, 16936, 0x142108630      # whether he is the one and the moment; the decision; what he keeps; where he would clear the ball to
+THINKS, DECIDES, MIND = 0x142110C90, 0x142110D30, 16936                           # whether he is the one and the moment; the decision; what he keeps
+CLEARS, CLEARS_ANYWAY = 0x142108630, 0x140979AC0                                 # where he would clear the ball to; and when he has to
 UNIT_AT = (13944, 14016, 14080, 14144, 14208, 14280, 14344, 14408, 14472, 14536, 14616, 14680, 14744, 14816, 14880, 14944, 13216, 15048, 15616, 15152, 15472, 15544, 15680, 15752, 15824)
 NOT_YET = (0x14212B230, 0x14212AFD0, 0x14212D910, 0x142133950, 0x142133C80, 0x142135C50)   # units that the port does not have
 NEAR, LINE, WORTH = 0x14063C670, 0x142138220, 0x142137F90
@@ -97,9 +99,12 @@ class HolderCheck:
         who = lambda at: ask(0x140A62EA0, s.registry, g(at, 'Q')) & 0xFFFFFFFF
         give, event = ask(0x140A3E940, messages, 24), ask(0x140A3E940, messages, 8)
         waits = ask(0x140A55D40, registry, side, 1) & 0xFF and not ask(0x14062AEC0, registry, me) & 0xFF
+        m.write(self.small + 64, struct.pack('<i', me)), m.write(self.small + 64 + 52, struct.pack('<Q', context))
+        ask(CLEARS_ANYWAY, self.small + 60)
+        anyway = struct.pack('<f', s.xmm0)
         ask(CLEARS, context, me, 0)
         return (struct.pack('<4i', g(stats + 32, 'i'), g(action + 8, 'B') & 1, g(stats + 5036, 'i') == 3 and g(stats + 5089, 'B') == 0, g(touch + 69, 'B')) + struct.pack('<2i2I', g(give, 'i') != 55, g(give + 8, 'i'), who(give + 24), who(give + 120))
-                + struct.pack('<7if2i', g(event, 'i') != 55, who(event + 28) == me, g(event + 24, 'i'), bool(waits), g(s.team[side] + 1700 + 4 * (me % MEN), 'i') != 0, g(action + 8, 'B') >> 5 & 1, g(m.pointer(context + 24) + 152058 + side, 'B'), s.xmm0, g(m.pointer(context + 24) + 152060 + side, 'B'), g(s.team[side] + 19268, 'i')))
+                + struct.pack('<7if2i', g(event, 'i') != 55, who(event + 28) == me, g(event + 24, 'i'), bool(waits), g(s.team[side] + 1700 + 4 * (me % MEN), 'i') != 0, g(action + 8, 'B') >> 5 & 1, g(m.pointer(context + 24) + 152058 + side, 'B'), s.xmm0, g(m.pointer(context + 24) + 152060 + side, 'B'), g(s.team[side] + 19268, 'i')) + anyway)
 
     def abilities(self, p: int) -> bytes:
         g, live, listed = self.s.get, self.s.live[p], self.s.listed[p]
@@ -533,13 +538,57 @@ class MindCheck(HolderCheck):
         put(s.action[me] + 1, 'B', r.choice((2, 3))), put(kept + 155676, 'i', r.choice((me, me, me, NOBODY))), put(s.info + 5960 + me, 'B', 1)
 
 
+class KickCheck(MindCheck):
+    """From an order to kick to the request of the kick."""
+    REQUEST, FRAME, WISH = 0x140A85820, 0x140513BF0, 0x1409F8030                    # an empty request; the frame of a kind of behaviour that kicks; the wish of the kick
+    OBJECT, WORKS = 2432, 106128                                                 # from the player's object to his mind, and to the objects of his kinds of behaviour
+    KICKS = {18: 'long pass', 19: 'cross', 21: 'clearance', 22: 'short pass', 24: 'through pass', 25: 'shot'}
+
+    def one(self, name: str, at: int, asked: int, context: int, me: int, side: int, other: bool = False) -> None:
+        m, s, r, g = self.m, self.s, self.r, self.s.get
+        m.write(self.copy, m.read(at, MIND))
+        before = b''.join(self.before_it(self.copy))
+        s.ask(THINKS, self.copy, asked)                                          # whether he is the one with the ball
+        sight, given, ball = self.holder(context, me), self.given(context, side), m.read(s.ball, 10640)
+        places = [(s.team[side] + 36072, 2), (s.team[side] + 652, 64 * MEN), *((s.data[p] + 1488, 4) for p in range(MEN * side, MEN * side + MEN))]
+        before_it = [(a, m.read(a, size)) for a, size in places]
+        if other:                                                                # the last touch is his whom the log names; and long passes have rules for what the one does who gets them
+            messages = m.pointer(context + 224)
+            s.ask(0x140A3E7D0, messages, s.ask(0x140A3E190, messages, 0) + 4, 0)
+            m.write(places[0][0], struct.pack('<H', r.choice((13, 5))))
+            for n in range(MEN): m.write(s.team[side] + 652 + 64 * n, struct.pack('<i', r.choice((0, 7)))), m.write(s.team[side] + 668 + 64 * n, bytes([r.randint(0, 1)])), m.write(places[2 + n][0], struct.pack('<i', r.choice((1, 1, 30, 31, 54))))
+            sight, given = self.holder(context, me), self.given(context, side)
+        order, request, kind = s.ask(0x140A84F20, me), self.room + 8192, self.small
+        if order != at + 16764: raise RuntimeError('his order is not where his mind keeps it')
+        kept = m.read(order, 92)
+        for _ in range(8):
+            work, whom, line = r.choice((18, 18, 18, 21, 22, 22, 25, 25, 19, 24)), r.choice([p for p in range(MEN * side, MEN * side + MEN) if p != me]), g(s.pitch, 'f')
+            shot, at_goal, clears = r.randint(0, 5), (r.choice((-1, 1)) * line, r.uniform(0, 2.4), r.uniform(-4, 4)), r.choice((-1.0, r.uniform(0, 360)))
+            gives, flags, over = r.random() < 0.3, r.choice((0, 0, 0, 1, 2, 3)), r.random() < 0.5
+            m.write(order, struct.pack('<B3x2i3ffiBB2x', 1, work, shot, *at_goal, clears, whom, gives, flags | (0x10 if over else 0)))
+            m.write(kind, struct.pack('<i', work)), m.write(request, bytes(4300))
+            r_ = request + 2164
+            s.ask(self.REQUEST, r_)
+            s.ask(self.FRAME, m.pointer(at - self.OBJECT + self.WORKS + 8 * work), asked, request, kind), s.ask(self.WISH, asked, r_, 0)
+            how = g(r_ + 1848, 'B')
+            exact = not (work in (19, 24) or work == 25 and shot == 5 or how & 0x10 and not gives)   # the last: a pass of the team's plan (0x140518390)
+            want = struct.pack('<3i', 1, not exact, g(r_ + 4, 'i')) + m.read(r_ + 1516, 12) + m.read(r_ + 1832, 4) + m.read(r_ + 1840, 4)
+            want += struct.pack('<6i', g(r_ + 1845, 'B'), g(r_ + 1846, 'B'), *(how >> n & 1 for n in (0, 2, 4, 5))) + m.read(r_ + 1536, 4) + m.read(r_ + 1560, 24) + (m.read(r_ + 32, 12) if how & 0x10 else b'')
+            given_order = struct.pack('<2i3ff5i', work, shot, *at_goal, clears, whom, gives, flags & 1, flags >> 1 & 1, over)
+            out = call(self.port, b'holder', [b'kick', *given, sight, ball, before, bytes(20480), self.touches, given_order])[10]
+            self.compare(', '.join([self.KICKS[work] + ('' if exact else ' (not ported)'), *name.split(', ')[1:]]), me, want, out)
+        m.write(order, kept)
+        for a, old in before_it: m.write(a, old)
+
+
 def main(library: str, exe: str, image: str, crt: str, frames: str, *more: str) -> int:
     options = dict(x.split('=') for x in more)
     play, port = Play(exe, image, crt), ctypes.CDLL(library)
     port.match_port_call.restype = ctypes.c_char_p
     nobody_at_a_pad(play)
     asked = play, port, int(options.get('print', 5)), int(options.get('made_up', 0)), int(options.get('seed', 1))
-    check = MindCheck(*asked, options.get('who') == 'keeper') if options.get('of') == 'mind' else HolderCheck(*asked)
+    of = {'mind': MindCheck, 'kick': KickCheck}.get(options.get('of'))
+    check = of(*asked, options.get('who') == 'keeper') if of else HolderCheck(*asked)
     for n in range(int(frames)):
         end = play.frame()
         if end != 'returned': sys.exit(f'frame {n}: {end}')

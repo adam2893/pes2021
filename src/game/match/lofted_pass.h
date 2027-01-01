@@ -52,8 +52,19 @@ KickChoice lofted_pass(const Kicker& kicker, const LoftedPassSetting& setting, M
 // Section "centering.o": what is added to the speed at the target, km/h.
 struct CrossConstants {
   float adjust_speed = 0, adjust_speed_high = 0;
+  float more_rise = 0, more_rise_high = 0;
 };
 CrossConstants decode_cross_constants(std::span<const uint8_t> section);
+
+// What the order of a cross asks besides its target: the speeds, the rise, the height at which it arrives and whether he may bend it.
+// 0x140981970 with 0x14069B350, 0x14069AE40, 0x14069B240 and 0x140981360.
+struct CrossAsked {
+  Vec3 ball;
+  float facing = 0, attack_way = 0;
+  float receiver_height = 0;          // metres; 0: nobody is meant to get it
+  float steps_per_second = 30.0f;
+};
+void ask_for_cross(KickCommand& command, const CrossAsked& from, const CrossConstants& constants);
 
 // The command's `wish` holds the target and, for a cross that is not low, the speeds and the rise. `place`: the kicker's in the player data, which
 // can differ from the one his action works with.

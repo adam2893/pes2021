@@ -372,11 +372,11 @@ struct Dribbler {
   }
 
   void decide() {
-    if (s.way_kept) memory.rounds = false;
+    if (s.touched_now) memory.rounds = false;
     const bool feints_now = s.me().action == kSkillMove || s.next_action == kSkillMove;
     if (feints_now) memory.feinted = 4;
-    else if (memory.feinted != 0 && s.way_kept) --memory.feinted;
-    if (memory.tricked != 0) memory.tricked -= s.way_kept;
+    else if (memory.feinted != 0 && s.touched_now) --memory.feinted;
+    if (memory.tricked != 0) memory.tricked -= s.touched_now;
     else if (s.touch.kind == kTouchOfTrick && s.touch.detail == kTouchOfTrick && s.touch.feint == kTrick) memory.tricked = 5;
 
     look_ahead(m.has_ball ? s.ball->point(0).position : body.position, s.touch_at != 0 && s.touch_at >= s.played ? s.touch_at - s.played : whole(0.3f));

@@ -13,6 +13,8 @@
 
 namespace pes::match {
 
+inline constexpr std::array<float, 5> kPaceKmh{0.0f, 5.0f, 11.0f, 16.0f, 28.0f};   // what the paces of a way ask for
+
 // Part of the match state: plain values, no padding.
 struct WayPlan {
   int32_t corners = 0;                       // 0: he is on no way

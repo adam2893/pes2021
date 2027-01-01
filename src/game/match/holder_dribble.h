@@ -34,7 +34,7 @@ DribbleTouches decode_dribble_touches(std::span<const uint8_t> section);   // co
 // What is left of the frames before.
 struct DribbleThoughts {
   float wanted = -1;                         // the direction he would like, and
-  int32_t rounds = false;                    // he goes round somebody, until an event of kind 7 is in the log
+  int32_t rounds = false;                    // he goes round somebody, until the next touch of the ball
   float best = -1;                           // the direction he takes
   int32_t played = 0, frame = 0;             // what he did and when it was, when he decided last
   int32_t attacks = false;                   // he tries to get past somebody

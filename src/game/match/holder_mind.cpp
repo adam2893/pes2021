@@ -142,7 +142,7 @@ struct Chooser : HolderEyes {
   bool waits_for_ball(HolderUnit u) const {
     if (u > HolderUnit::clear) return true;
     if (!m.has_ball && by_foot_from_play(s.touch.kind)) {
-      if (s.touch.flag_69) return false;
+      if (s.touch.lifted) return false;
       if (s.touch.feint >= 3 && s.touch.feint <= 4) return false;
     }
     return !m.comes_high;
@@ -343,7 +343,7 @@ struct Chooser : HolderEyes {
     const int32_t action = s.me().action;
     if (kicks_in_play(action) && !(s.touch_at != 0 && s.touch_at > s.played && s.touch_at - s.played > around.frames(0.15f))) return false;
     bool wants = false;
-    if (kicks_in_play(s.next_action)) wants = level_squared(mind.decided_at, m.ball) > 9.0f || action == kGetsUp || (s.next_detail != 25 && s.way_kept);
+    if (kicks_in_play(s.next_action)) wants = level_squared(mind.decided_at, m.ball) > 9.0f || action == kGetsUp || (s.next_detail != 25 && s.touched_now);
     if (u == clear && !v.pressed) wants = true;
     if (u == none) return wants;
     const HolderAnswer& a = answer(u);

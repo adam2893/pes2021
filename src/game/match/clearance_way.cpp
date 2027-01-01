@@ -177,6 +177,8 @@ float clearance_way(const ClearanceView& view) {
   return best >= 0.0f ? best : ways.without_choice();
 }
 
+float best_clearance(const ClearanceView& view) { return Ways(view).best(); }
+
 bool saves_own_goal(const OwnGoalView& v) {
   constexpr int32_t kWaits = 17;   // his task
   const MatchBoard& b = v.board;

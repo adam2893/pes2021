@@ -66,7 +66,7 @@ Practice::Practice(const std::string& data_dir, const PlayerTraits& traits, uint
       dribbling_(decode_dribble_constants(player_tuning_["dribble.o"])), trapping_(decode_trap_constants(player_tuning_["trap.o"])),
       skills_(decode_skill_constants(player_tuning_["feint.o"], player_tuning_["dribble.o"])),
       gestures_(decode_skill_gestures(match_tuning_["feintCommand.o"], kRate)), kicking_(kick_tuning(match_tuning_, player_tuning_)),
-      contacts_(decode_contact_limits(player_tuning_["contact.o"])), team_{decode_shape_tuning(team_tuning_["basePosition.o"]), decode_walk_tuning(team_tuning_["basePosition.o"])},
+      contacts_(decode_contact_limits(player_tuning_["contact.o"])), team_{decode_shape_tuning(team_tuning_["basePosition.o"]), decode_walk_tuning(team_tuning_["basePosition.o"]), decode_dribble_touches(player_tuning_["ballplayer.o"])},
       ground_(files_, match_tuning_, kPitch), setting_{animation_, moving_, dribbling_, trapping_, skills_, ground_.ball, ground_.stadium.world, kicking_, decode_kick_gauge(match_tuning_["pes15Test.o"]), gestures_, contacts_, decode_tackle_constants(player_tuning_["tackle.o"]), decode_slide_constants(player_tuning_["sliding.o"]), decode_duel_constants(team_tuning_["pairAnime.o"]), decode_dodge_constants(player_tuning_["tackle.o"], match_tuning_["pes15Test.o"]), decode_press_constants(match_tuning_["pes15Test.o"]), decode_block_constants(player_tuning_["block.o"]), decode_save_constants(player_tuning_["gk.o"]), decode_hand_reach(player_tuning_["gk.o"], player_tuning_["goalKick.o"])},
       match_{.pitch = kPitch, .rate = kRate}, state_(std::make_unique<MatchState>()), published_(std::make_unique<MatchState>()) {
   traits_[kPlayer] = traits;
@@ -128,6 +128,7 @@ void Practice::place_teams(const std::array<TeamSheet, 2>& sheets, const PlayerT
     match_.goalkeepers[side] = player, state_->keepers[side] = {}, state_->keepers[side].decides = state_->random[static_cast<size_t>(player)];
   }
   state_->users = {}, state_->teams = {};
+  for (size_t side = 0; side < 2; ++side) state_->teams[side].draws = state_->random[side * kShapeMen + 1];
   place_ball({0.0f, kBallRadius, 0.0f});
   MoveMatch match = match_now({});
   match.phase_frames = 0;
@@ -164,13 +165,6 @@ std::array<int32_t, 2> Practice::men_at_ball() const {
   return men;
 }
 
-PlayerCommand Practice::command_at_ball(int32_t player) const {
-  const int32_t owner = state_->control.owner;
-  if (on_pitch(owner)) return {.kind = team_of(owner) != team_of(player) ? CommandKind::press : CommandKind::none};
-  const auto i = static_cast<size_t>(player);
-  return {.kind = CommandKind::run, .degrees = static_cast<int32_t>(direction(state_->motion[i].position, state_->plans[i].at)), .strength = 127};
-}
-
 PlayerFrame Practice::frame(const Pad& pad, PlayerOrder* order, const Pad* second) {
   begin_frame(*state_);
   const std::array<const Pad*, 2> users{user_ ? &pad : nullptr, second};
@@ -204,9 +198,10 @@ PlayerFrame Practice::frame(const Pad& pad, PlayerOrder* order, const Pad* secon
       by_order[i] = true, state_->commands[i] = {.buttons_before = user ? user->buttons : 0};
       return teams->goes_to_place(player);
     }
+    if (teams && !user) return teams->plays_ball(player);
     if (teams) state_->teams[side].men[i % kShapeMen] = {};
     if (user && !steers_keeper) return steer_player(*state_, player, *user, traits, match, setting_);
-    return command_player(*state_, player, teams ? command_at_ball(player) : PlayerCommand{}, traits, match, setting_);
+    return command_player(*state_, player, {}, traits, match, setting_);
   };
   for (int player = 0; player < kPlayers; ++player)
     if (plays(player)) decisions[static_cast<size_t>(player)] = decide(player);

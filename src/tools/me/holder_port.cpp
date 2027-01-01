@@ -5,12 +5,14 @@
 #include "match/attack_image.h"
 #include "match/holder_dribble.h"
 #include "match/holder_ground.h"
+#include "match/holder_kick.h"
 #include "match/holder_mates.h"
 #include "match/holder_mind.h"
 #include "match/holder_passes.h"
 #include "match/holder_shot.h"
 #include "match/holder_sight.h"
 #include "match/holder_space.h"
+#include "match/kick_command.h"
 #include "walk_port.h"
 
 using namespace pes::match;
@@ -36,7 +38,7 @@ HolderSight holder_sight(Packed& in, const WalkSight& around, const BallPath& ba
   s.player = number(), s.frame = number();
   s.touch = {.kind = number(), .side = number(), .frame = number(), .in_a_row = number(), .place = in.next<Vec3>(), .velocity = in.next<Vec3>(), .detail = number(), .by_somebody = number() != 0, .by_side = number(), .by = number()};
   for (LoggedEvent* e : {&s.won, &s.taken_over}) *e = in.next<LoggedEvent>();
-  s.restart_played = number() != 0, s.way_kept = number() != 0, s.ball_cause = number(), s.restart_place = in.next<Vec3>(), s.luck = in.next<float>(), s.percent = number();
+  s.restart_played = number() != 0, s.touched_now = number() != 0, s.ball_cause = number(), s.restart_place = in.next<Vec3>(), s.luck = in.next<float>(), s.percent = number();
   s.meets_ball = in.next<Vec3>(), s.newest_meeting = in.next<Vec3>(), s.played = number(), s.touch_at = number(), s.wants_to = in.next<float>(), s.asked = in.next<float>();
   s.next_touch = in.next<Vec3>(), s.takers = in.next<std::array<int32_t, 2>>(), s.goals = in.next<std::array<int32_t, 2>>(), s.period = number(), s.minute = number(), s.user_order = number(), s.daring = number(), s.haste = number();
   s.all_forward = number() != 0, s.crosses_early = number() != 0, s.crosser = number(), s.long_passer = number(), s.attack_frames = in.next<std::array<int32_t, 2>>();
@@ -47,8 +49,9 @@ HolderSight holder_sight(Packed& in, const WalkSight& around, const BallPath& ba
     for (int32_t* value : {&a.dribbling, &a.finishing, &a.low_pass, &a.lofted_pass, &a.speed, &a.physical, &a.kicking_power, &a.jump, &a.height, &a.weak_foot}) *value = number();
     a.left_footed = number() == 1, a.skills = in.next<uint64_t>(), a.playing_style = in.next<uint32_t>(), a.computer_styles = in.next<uint32_t>();
   }
-  s.next_detail = number(), s.touches_ball = number() != 0, s.asks_58 = number() != 0, s.touch.flag_69 = number() != 0, s.last_pass = in.next<HolderSight::Pass>();
+  s.next_detail = number(), s.touches_ball = number() != 0, s.asks_58 = number() != 0, s.touch.lifted = number() != 0, s.last_pass = in.next<HolderSight::Pass>();
   s.event_8 = {number(), number(), number()}, s.waits_for_user = number() != 0, s.told_apart = number() != 0, s.in_his_hands = number() != 0, s.may_use_hands = number() != 0, s.clears_to = in.next<float>(), s.may_pick_up = number() != 0, s.keepers_man = number();
+  s.clears_anyway = in.next<float>();
   if (in.left() != 0) throw std::runtime_error("what the man with the ball sees has another size");
   return s;
 }
@@ -145,6 +148,7 @@ struct Step {
   PassMemory passing;
   const DribbleTouches& touches;
   const HolderMind* mind;
+  const HolderOrder* order;
   Answer& out;
   int32_t player = holder.player;
 };
@@ -227,6 +231,15 @@ const std::map<std::string, void (*)(const Step&)> kSteps{
        think_at_ball(mind, s.holder, s.touches);
        give(s.out, mind);
      }},
+    {"kick", [](const Step& s) {
+       const auto kick = kick_of(*s.order, s.holder);
+       s.out(kick.has_value());
+       if (!kick) return;
+       const KickCommand& c = kick->order.command;
+       s.out(kick->missing, kick->order.action, c.direction, c.lift, c.power, c.curl, c.forward, static_cast<int32_t>(c.loft), static_cast<int32_t>(c.through), c.as_aimed, c.no_spin, c.turned, c.chip,
+             c.wish.receiver, c.wish.note.aim, c.wish.note.second);
+       if (c.turned) s.out(kick->order.look_at);
+     }},
     {"near", [](const Step& s) {
        const NearMen near = near_men(*s.sight.pitch, 1 - s.sight.team->side, s.sight.place(s.player));
        s.out(near.count);
@@ -248,7 +261,7 @@ const std::map<std::string, void (*)(const Step&)> kSteps{
 };
 }  // namespace
 
-// Blocks: the step's name, the six of the situation (WalkScene), what the man with the ball reads, the ball, what is left of his moments before, the answer, the section ballplayer.o of constant_player.
+// Blocks: the step's name, the six of the situation (WalkScene), what the man with the ball reads, the ball, what is left of his moments before, the answer, the section ballplayer.o of constant_player; and for "kick" his order.
 void run_holder(std::span<const PortBlock> b) {
   const WalkScene scene(b.subspan<1, 6>());
   BallPath ball;
@@ -270,5 +283,13 @@ void run_holder(std::span<const PortBlock> b) {
   for (size_t n = 0; n < kShapeMen; ++n) mind.room_frames[n] = space.men[n].frames;
   if (before.left() != 0) decisions_of(before, mind);
   const DribbleTouches touches = decode_dribble_touches({b[11].data, b[11].size});
-  kSteps.at(std::string(reinterpret_cast<const char*>(b[0].data), b[0].size))({scene.sight, sight, memory, space, stage, image, dribbles ? std::optional(way) : std::nullopt, dribbling, passing, touches, &mind, out});
+  HolderOrder order;
+  if (b.size() > 12) {
+    Packed o(b[12]);
+    order.valid = true;
+    for (int32_t* value : {&order.work, &order.shot}) *value = o.next<int32_t>();
+    order.at = o.next<Vec3>(), order.clears = o.next<float>();
+    for (int32_t* value : {&order.whom, &order.gives_and_goes, &order.outjumps, &order.ahead, &order.over_them}) *value = o.next<int32_t>();
+  }
+  kSteps.at(std::string(reinterpret_cast<const char*>(b[0].data), b[0].size))({scene.sight, sight, memory, space, stage, image, dribbles ? std::optional(way) : std::nullopt, dribbling, passing, touches, &mind, &order, out});
 }

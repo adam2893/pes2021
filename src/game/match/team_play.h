@@ -5,12 +5,15 @@
 // for it. placeholder: the mood of a team (attack level, whether it needs goals or secures the result), its ideas and the tasks it gives its men, who looks after whom, how busy the strips of the
 // pitch are, and when the line of defence goes up to the ball (0x140533D10); until slice D has the team's own decisions. placeholder: everybody looks at the ball, and nobody has a style of
 // standing and stepping of his own (0x1409563D0).
+// plays_ball() (team_ball_man.cpp): 0x1409323D0, 0x140930FA0, 0x140933450 and 0x1409F72C0, which carry out an order to kick, and 0x1409500D0, the dribble. What the man at the ball decides is holder_mind.h's.
+// placeholder (PH-10): who he is follows from the ball alone, he runs straight to a ball that is nobody's, and goes for the opponent who has it.
 #pragma once
 
 #include <array>
 #include <cstdint>
 #include <span>
 
+#include "match/holder_dribble.h"
 #include "match/match_board.h"
 #include "match/player_frame.h"
 #include "match/team_shape.h"
@@ -38,6 +41,7 @@ struct TeamSheet {
 struct TeamTuning {
   ShapeTuning shape;
   WalkTuning walk;
+  DribbleTouches touches;
 };
 
 class TeamsInFrame {
@@ -48,14 +52,20 @@ class TeamsInFrame {
   TeamsInFrame& operator=(const TeamsInFrame&) = delete;
 
   PlayerDecision goes_to_place(int32_t player);
+  // The one man of his side at the ball. For follow_command(): his order to kick waits like a user's.
+  PlayerDecision plays_ball(int32_t player);
   // Once all have decided and settle_side() has said whose the ball is.
   void think();
 
  private:
   ShapeSight look(size_t side, const TeamSheet& sheet, const TeamTuning& tuning) const;
   WalkSight look_around(size_t side, const TeamSheet& sheet, const TeamTuning& tuning) const;
+  HolderSight look_at_ball(int32_t player);
+  PlayerOrder dribbles(int32_t player, const HolderOrder& order);
 
   MatchState& state_;
+  const std::array<TeamSheet, 2>& sheets_;
+  const TeamTuning& tuning_;
   const std::span<const PlayerTraits, 22> traits_;
   const MoveMatch match_;
   const PlayerSetting& setting_;

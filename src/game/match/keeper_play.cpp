@@ -35,7 +35,6 @@ constexpr int32_t kStands = 2, kWatches = 3;   // PlayerOrder::action
 constexpr int32_t kTraps = 7;       // PlayerAction::kind
 constexpr uint32_t kChipped = 512;               // KeeperMindView::touch, marks
 constexpr int32_t kNoStyle = 8, kUpright = 5, kWithBall = 7;   // MoveOrder::style
-constexpr std::array<float, 5> kPaceKmh{0.0f, 5.0f, 11.0f, 16.0f, 28.0f};
 
 class Runs final : public KeeperRuns {   // 0x14210AA30: he keeps his eyes on the ball
  public:

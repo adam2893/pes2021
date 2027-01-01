@@ -8,14 +8,12 @@
 
 namespace pes::match {
 
-struct HolderEyes {
+struct SightEyes {
   static float off(float a, float b) { return std::fabs(math::turn(a, b)); }
-  const HolderView& v;
-  const HolderSight& s = v.sight;
+  const HolderSight& s;
+  const Holder& he;
   const WalkSight& around = *s.around;
   const ShapeSight& team = s.team();
-  const Holder& he = v.he;
-  const HolderMoment& m = v.moment;
   const PitchMeasures& pitch = team.pitch;
   const float rate = team.rate;
   const int32_t whole_rate = static_cast<int32_t>(rate);
@@ -62,6 +60,12 @@ struct HolderEyes {
   }
   MenInFan men(int32_t side, const Fan& fan, int32_t frames) const { return men_in_fan(s, side, fan, false, static_cast<float>(frames)); }
   bool nobody(const Fan& fan, int32_t frames) const { return men(others, fan, frames).count == 0; }
+};
+
+struct HolderEyes : SightEyes {
+  HolderEyes(const HolderView& view) : SightEyes{view.sight, view.he}, v(view) {}
+  const HolderView& v;
+  const HolderMoment& m = v.moment;
 };
 
 }  // namespace pes::match

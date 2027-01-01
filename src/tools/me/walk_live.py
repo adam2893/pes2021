@@ -81,7 +81,7 @@ class Walks(Situation):
     def view(self, context: int) -> bytes:
         """The players as view_port.cpp takes them."""
         m, kept = self.m, m_pointer(self.m, context)
-        given = [m.read(d + 1372, 12) + m.read(d + 1396, 12) + bytes(12) + m.read(d + 1364, 4) + m.read(d + 1456, 4) + bytes([self.get(self.info + 5960 + p, 'B') != 0, 0, 0, 0]) for p, d in enumerate(self.data)]
+        given = [m.read(d + 1372, 12) + m.read(d + 1396, 12) + m.read(self.stats[p] + 4796, 12) + m.read(d + 1364, 4) + m.read(d + 1456, 4) + bytes([self.get(self.info + 5960 + p, 'B') != 0, 0, 0, self.get(self.stats[p] + 4775, 'B')]) for p, d in enumerate(self.data)]
         return b''.join(given) + b''.join(m.read(kept + 142924 + 200 * p, 176) for p in range(22)) + m.read(kept + 147324, 1936) + bytes(40)
 
     def kept(self, context: int) -> bytes:

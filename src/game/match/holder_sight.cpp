@@ -126,7 +126,7 @@ HolderMoment holder_moment(const HolderSight& s, const Holder& he, HolderMemory&
   }
   m.forwards_up = up_front >= 3 || (up_front >= 2 && static_cast<float>(up_front) / static_cast<float>(forwards) > 0.6f);
 
-  if (!s.way_kept) memory.turned = false;
+  if (s.touched_now) memory.turned = false;
   if (memory.wanted < 0.0f) memory.wanted = s.wants_to;
   if (std::fabs(math::turn(math::wrapped_degrees(memory.wanted), math::wrapped_degrees(s.wants_to))) > 0.00000011920929f) memory.wanted = s.wants_to, memory.turned = true;
   return m;

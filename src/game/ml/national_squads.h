@@ -45,9 +45,9 @@ struct NationalSquads {
 
 inline constexpr int kCallUpDay = 21;  // the calendar event of the six days a year on which squads are named (20 August, 21 September, 29 October, 15 March, 25 May, 22 June)
 
-// Whether a computer's national team names a squad on today's call-up day (0x141317EC0): in March of the years after a leap year only Europe does, in
+// Whether a computer's national team names a squad on the call-up day of that date (0x141317EC0): in March of the years after a leap year only Europe does, in
 // September and October of a leap year all but South America.
-bool names_squad(const World& w, uint32_t nation);
+bool names_squad(const World& w, uint32_t nation, uint32_t date);
 
 // The competition a day's call-up is for (0x141516C90); nullopt when `date` is neither a call-up day nor the day after. 56, the friendlies, without a national
 // team. With one: of the tournaments and qualifying rounds of its confederation the one that plays next, whoever takes part; 56 when none has a fixture with both teams known.

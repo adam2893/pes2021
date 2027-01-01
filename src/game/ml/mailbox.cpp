@@ -56,7 +56,7 @@ std::optional<uint32_t> summer_cup_opponent(const World& w) {
 // Whether a player of his club is among those the national teams have named today (0x1413B3660 with 0x141521B10).
 bool own_player_called(const World& w, const Team& own) {
   for (const Team& n : w.teams)
-    if (n.national && names_squad(w, n.handle))
+    if (n.national && names_squad(w, n.handle, w.date))
       for (const uint32_t p : own.roster) if (std::find(n.roster.begin(), n.roster.end(), p) != n.roster.end()) return true;
   return false;
 }

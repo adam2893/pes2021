@@ -27,6 +27,7 @@ struct TextValue {
     Number, Money, Month, Date,
     Country,       // its number in the files
     Text,          // the number of another text; in the upper half the number that text names, if it has a place for one
+    Names,         // the number of a text whose place another text takes, that one's number in the upper half
   };
   Kind kind = Kind::None;
   uint64_t value = 0;

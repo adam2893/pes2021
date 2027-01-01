@@ -256,6 +256,7 @@ std::string CareerNames::value(const pes::ml::World& w, const TextValue& v, cons
       return d ? text(kDate, {std::to_string(d.year), std::to_string(d.month), std::to_string(d.day)}) : date_text(d);
     }
     case TextValue::Kind::Text: return line(w, {uint32_t(v.value), {{TextValue::Kind::Number, v.value >> 32}}}, manager);
+    case TextValue::Kind::Names: return line(w, {uint32_t(v.value), {{TextValue::Kind::Text, v.value >> 32}}}, manager);
     case TextValue::Kind::None: break;
   }
   return {};

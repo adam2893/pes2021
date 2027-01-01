@@ -2,7 +2,6 @@
 // the match of a day 0x140CAE960 with 0x140CB0660 and 0x140CAFF70, the event of a day 0x1415165A0 with 0x14151EEE0, its text 0x14150E360 and 0x140CAE610,
 // the strength 0x140B060B0 with 0x141513CC0 and 0x1415089E0.
 // the days on which a round can still come 0x140CAEE60 and 0x140CADE70.
-// Left out (UI-P13): the events of the World Selection (54, 55) and of a super cup whose clubs are not known yet (40), and the confederations' exceptions for the call-ups of a manager with a national team (21).
 #include <algorithm>
 #include <bit>
 #include <functional>
@@ -21,6 +20,8 @@ namespace {
 // How many of a line count towards its strength (0x14297FB78).
 constexpr int kDefence = 5, kMidfield = 6, kForwards = 3;
 constexpr uint32_t kTransferWindow = 1638977, kNegotiationDay = 1901187, kAnnouncement = 1901042;
+constexpr uint32_t kAsianCup = 60948573, kQuarterFinals = 60948507, kDraw = 60948557, kTwoTexts = 0x4E0116;   // an event's words put together of three texts
+constexpr int kAsianDraw = 40;
 
 uint32_t event_text(int event) {
   switch (event) {
@@ -39,6 +40,8 @@ uint32_t event_text(int event) {
     case 26: return 1901205;
     case 32: return 18284771;
     case 47: return 1704483;
+    case 54: return 5112084;
+    case 55: return 18088929;
     default: return 0;
   }
 }
@@ -160,6 +163,7 @@ class ExpectedRounds {
 
 TextLine event_line(int event) {
   if (const uint32_t what = announced(event)) return {kAnnouncement, {{TextValue::Kind::Text, what}}};
+  if (event == kAsianDraw) return {kTwoTexts, {{TextValue::Kind::Text, kAsianCup}, {TextValue::Kind::Names, uint64_t(kQuarterFinals) << 32 | kDraw}}};
   return {event_text(event), {}};
 }
 

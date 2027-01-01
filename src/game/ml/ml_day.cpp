@@ -427,7 +427,7 @@ int event_day_status(const World& w, uint32_t date, uint32_t stored, bool august
       case 0xC: status = year > 2020 ? 2 : 1; break;
       case 0x19: if (!august_start || year != 2020) status = 2; break;
       case 0x1B: if (year != 2020 || month != 1) status = 2; break;
-      case kCallUpDay: if (!may_june_of_odd) status = w.national_job != pes::competition::kInvalidTeamHandle && names_squad(w, w.national_job) ? 2 : 1; break;
+      case kCallUpDay: if (!may_june_of_odd) status = w.national_job != pes::competition::kInvalidTeamHandle && names_squad(w, w.national_job, w.date) ? 2 : 1; break;
       case 0x31: if (w.transfer_stops == 0 && w.national_job == pes::competition::kInvalidTeamHandle) status = 2; break;  // +0x1789480 == 0
       case 2: case 9: {
         // Kind 9 (sessions 130, 131, 145): status 1. With +0x1789480 (World::transfer_stops) == 0 and the queried date today: 2 iff it is

@@ -130,7 +130,7 @@ int main() {
       if (ref.teams[i].national && old.teams[i].roster != ref.teams[i].roster) ++(nation_group(ref, ref.teams[i].handle) == 0 ? europe : others);
     World day = ref;
     day.date = 0x0F0307E5;
-    const bool ok = europe > 30 && others == 0 && names_squad(day, 0xFFFFFFFF) == false;
+    const bool ok = europe > 30 && others == 0 && names_squad(day, 0xFFFFFFFF, day.date) == false;
     bad += !ok;
     std::printf("%s March 2021: %zu European squads and %zu others changed\n", ok ? "ok  " : "BAD ", europe, others);
   }

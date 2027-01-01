@@ -117,8 +117,8 @@ std::optional<int> call_up_competition(const World& w, uint32_t date) {
   return next ? regulation_parent_or_self(w, next->reg) : kFriendlies;
 }
 
-bool names_squad(const World& w, uint32_t nation) {
-  const int year = date_year(w.date) & 3, month = date_month(w.date), group = nation_group(w, nation);
+bool names_squad(const World& w, uint32_t nation, uint32_t date) {
+  const int year = date_year(date) & 3, month = date_month(date), group = nation_group(w, nation);
   constexpr int kEurope = 0, kSouthAmerica = 1;
   if (year == 1 && month == 3) return group == kEurope;
   return year != 0 || (month != 9 && month != 10) || group != kSouthAmerica;
@@ -128,7 +128,7 @@ void national_squads_day(World& w, const pes::team::RatingTables& t, std::vector
   if (!calendar_has_event(w, kCallUpDay, w.date)) return;
   NationalSquads out;
   for (Team& team : w.teams)
-    if (team.national && team.handle != w.national_job && names_squad(w, team.handle)) pick_squad(w, t, team, out, false);
+    if (team.national && team.handle != w.national_job && names_squad(w, team.handle, w.date)) pick_squad(w, t, team, out, false);
   Team* own = w.team_of(w.national_job);
   if (!own) return;
   if (std::exchange(w.job.squad_nation, w.national_job) != w.national_job) return pick_squad(w, t, *own, out, false);

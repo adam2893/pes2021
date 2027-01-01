@@ -7,6 +7,7 @@
 #include "match/shape_attack.h"
 #include "match/shape_defence.h"
 #include "match/shape_frame.h"
+#include "match/shape_team.h"
 #include "port_memory.h"
 
 using namespace pes::match;
@@ -26,7 +27,7 @@ void team_shape(const Memory& m, TeamShape& s) {
   }
   for (size_t i = 0; i < kShapeMen; ++i) m(16312 + 4 * i, s.roles[i]);
   m(16120, s.sent_forward), m(33076, s.staying_back), m(16132, s.places), m(31800, s.wished_line), m(31804, s.line), m(31824, s.midfield_home);
-  m(31808, s.line_now), m(31812, s.midfield_now), m(32088, s.stands), m(16268, s.plan_roles), m(32096, s.home_rows), m(16128, s.screening), m(16124, s.best_target), m(33016, s.overlapping);
+  m(31808, s.line_now), m(31812, s.midfield_now), m(32088, s.stands), m(16268, s.plan_roles), m(32160, s.supports), m(32096, s.home_rows), m(16128, s.screening), m(16124, s.best_target), m(33016, s.overlapping);
 }
 
 ShapeSight shape_sight(Packed& in) {
@@ -44,7 +45,7 @@ ShapeSight shape_sight(Packed& in) {
   for (uint8_t& v : s.numbers) v = static_cast<uint8_t>(number());
   for (AdvancedInstruction& a : s.advanced) a.kind = number();
   for (AdvancedInstruction& a : s.advanced) a.player = number();
-  for (ShapeMan& m : s.men) m.on_pitch = flag(), m.task = number(), m.spare = flag(), m.defends_as = in.next<Role>(), m.styles = in.next<uint32_t>(), m.place = in.next<Vec3>(), m.kept_by_referee = flag(), m.told_x = real(), m.next_task = number(), m.next_x = real(),
+  for (ShapeMan& m : s.men) m.on_pitch = flag(), m.task = number(), m.spare = flag(), m.styles = in.next<uint32_t>(), m.place = in.next<Vec3>(), m.kept_by_referee = flag(), m.told_x = real(), m.next_task = number(), m.next_x = real(),
     m.runs_to = in.next<Vec3>(), m.task_frames = number(), m.follows = number(), m.followed_squared = real(), m.rank_from_line = static_cast<uint8_t>(number()), m.rank_from_goal = static_cast<uint8_t>(number()), m.from_line = real(), m.goal_squared = real();
   for (Role& r : s.roles) r = in.next<Role>();
   s.extents = in.next<Extents>();
@@ -57,9 +58,11 @@ ShapeSight shape_sight(Packed& in) {
   s.step = static_cast<uint8_t>(number());
   s.ball_soon = in.next<Vec3>(), s.restart_side = number(), s.row_follows_men = flag(), s.line_to_ball = flag(), s.line_pushes = flag(), s.midfield_to_ball = flag(), s.ball_zone = number();
   s.target = number(), s.at_ball.can_turn = flag(), s.at_ball.wants_to = real(), s.at_ball.runs_to = real(), s.at_ball.ball_way = real(), s.holder_level = number(), s.spare_back = flag(), s.restart_z = real();
-  for (Role& r : s.plan_with_ball) r = in.next<Role>();
   for (ShapeMan& m : s.men) m.in_air = in.next<AerialAbility>(), m.in_air_listed = in.next<AerialAbility>();
   s.plan_forwards = in.next<std::array<int32_t, 3>>();
+  for (PlannedShape& p : s.plan) p.roles = in.next<std::array<Role, kShapeMen>>(), p.places = in.next<ShapePlaces>();
+  for (ShapeMan& m : s.men) m.sent = flag(), m.sent_to = in.next<Vec3>(), m.sent_to_support = flag(), m.defending = number(), m.switches_at_once = flag(), m.condition = number();
+  s.nearest_to_ball_in = in.next<std::array<float, 2>>(), s.holder_step = in.next<Vec3>(), s.only_restarted = flag(), s.ball_height = real();
   return s;
 }
 void duties(const Memory& m, DefendingRows& d) {
@@ -81,6 +84,17 @@ void lists_of_rows(const Memory& m, RowLists& lists) {
   }
 }
 
+// Of a whole frame: the original keeps them outside the shape.
+struct Frame {
+  bool mixes = false, changed = false;
+  int32_t number = 0;
+  Turnover turnover;
+  std::array<ShapePlaces, 2> of_phase{};
+  void move(const Memory& m) {
+    m(0, turnover.share), m(44, turnover.at_change), m(88, turnover.frames), m(92, turnover.hemmed_in_at), m(96, of_phase);
+  }
+};
+
 struct Step {
   ShapeSight& sight;
   RowLists& lists;
@@ -88,6 +102,7 @@ struct Step {
   ShapePlaces& places;
   Extents& extents;
   DefendingRows& rows;
+  Frame& frame;
 };
 const std::map<std::string, void (*)(Step&)> kSteps{
     {"extents", [](Step& s) { s.extents = extents_of(s.shape.formation[static_cast<size_t>(s.sight.phase)], s.shape.roles); }},
@@ -126,12 +141,18 @@ const std::map<std::string, void (*)(Step&)> kSteps{
     {"sent", [](Step& s) { choose_sent_forward(s.sight, s.shape); }},
     {"best", [](Step& s) { choose_best_target(s.sight, s.shape); }},
     {"frame", [](Step& s) { place_team(s.sight, s.rows, s.shape); }},
+    {"turnover", [](Step& s) { follow_turnover(s.sight, s.shape, s.frame.mixes, s.frame.changed, s.frame.number, s.frame.turnover); }},
+    {"team", [](Step& s) {
+      ShapeMemory memory{s.shape, s.rows, s.frame.turnover, s.frame.of_phase};
+      run_team_shape(s.sight, s.frame.mixes, s.frame.number, memory);
+      s.shape = memory.shape, s.rows = memory.duties, s.frame.of_phase = memory.of_phase;
+    }},
     {"towards_rows", [](Step& s) { pull_towards_rows(s.sight, s.shape, s.places); }},
 };
 }  // namespace
 
 // Blocks: the step's name, the sight packed by shape_check.py, the tuning section, the shape before, the shape, the places, the lists of the rows, the extents, the
-// duties. The last five are changed.
+// duties; of a whole frame the numbers of `Frame`, too. The last five or six are changed.
 void run_shape(std::span<const PortBlock> b) {
   Packed in(b[1]);
   ShapeSight sight = shape_sight(in);
@@ -147,7 +168,14 @@ void run_shape(std::span<const PortBlock> b) {
   Memory(b[5], false)(0, places);
   DefendingRows rows;
   duties(Memory(b[8], false), rows);
-  Step step{sight, lists, shape, places, extents, rows};
+  Frame frame;
+  if (b.size() > 9) {
+    Packed numbers(b[9]);
+    frame.mixes = numbers.next<int32_t>() != 0, frame.changed = numbers.next<int32_t>() != 0, frame.number = numbers.next<int32_t>();
+    frame.move(Memory(b[10], false));
+  }
+  Step step{sight, lists, shape, places, extents, rows, frame};
   kSteps.at(std::string(reinterpret_cast<const char*>(b[0].data), b[0].size))(step);
   team_shape(Memory(b[4], true), shape), Memory(b[5], true)(0, places), lists_of_rows(Memory(b[6], true), lists), Memory(b[7], true)(0, extents), duties(Memory(b[8], true), rows);
+  if (b.size() > 10) frame.move(Memory(b[10], true));
 }

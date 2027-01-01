@@ -279,13 +279,13 @@ class Teams:
 
         given = [struct.pack('<9f', *(self.measures[i] for i in (0, 1, 4, 5, 6, 7, 8, 17, 2))), struct.pack('<if', side, up), struct.pack('<13i', phase, has_ball, kind == 1, restart, restart_kind, penalty, needs_goals, level, nearest, last_touch, receiver, in_hands, target_man),
                  struct.pack('<9f', *real_ball, *ball, along, abs(across), across), struct.pack('<8f', *lines[0], *lines[1]), struct.pack('<12i', *instructions, *numbers), struct.pack('<8i', *advanced, *whom)]
-        for i in range(MEN): given.append(struct.pack('<4iI3fifif3f2if2i2f', on[i], tasks[i], spare[i], plan_roles[1][i], styles[i], *standing[i], kept_by[i] == 0, told[i], next_task[i], next_x[i],
+        for i in range(MEN): given.append(struct.pack('<3iI3fifif3f2if2i2f', on[i], tasks[i], spare[i], styles[i], *standing[i], kept_by[i] == 0, told[i], next_task[i], next_x[i],
                                                                  *runs_to[i], kept_frames[i], follows[i], apart[i], ranks[0][i], ranks[1][i], line[i], goal[i]))
         given += [struct.pack('<11i', *roles), struct.pack('<20f', *(x for e in extents for x in e)),
                   struct.pack('<fififiiiiiiIif2i3f22f', 54, line_moves, line_way, line_given, given_line, mode == 3, 0 if tier_off else tier // 100, secures, (wins and now - won_at >= 54) or given_to < 22, anchor, long_kick == (3, 3), since, detail, f32(up * restart_x), holder, other_nearest, *speed, *facing)]
         given += [struct.pack('<i3fi', o[0], o[1], 0, o[2], o[3]) for o in opponents] + [struct.pack('<11i3i2if3i', *other_roles, extra, counts_men, keeps, since_touch, toucher, quickest, kind, part_frames, step),
                   struct.pack('<3f6i', *soon, restart_side, not any(waits), goes_up, pushes, draws, zone),
-                  struct.pack('<2i3f2if11i', target, gait not in (1, 5), wants_to, man_way, ball_way, holder_level, spare_back, restart_z, *plan_roles[0])]
+                  struct.pack('<2i3f2if', target, gait not in (1, 5), wants_to, man_way, ball_way, holder_level, spare_back, restart_z)]
         # heading, jump and height: now and in the roster
         in_air = [[(r.randrange(40, 100), r.randrange(40, 100), r.randrange(160, 200)) for _ in (0, 1)] for _ in range(MEN)]
         self.now['plan_forwards'] = forwards = [pick((-1, r.randrange(1, MEN))) for _ in range(3)]
@@ -293,7 +293,7 @@ class Teams:
             for at, offsets, values in ((self.live, (29, 44, 49), in_air[i][0]), (self.listed, (37, 52, 57), in_air[i][1])):
                 for offset, value in zip(offsets, values): put(at[11 * side + i] + offset, 'B', value)
         put(kept + 141524, '2f', 270, 90), put(self.keeper, 'i', 11 * side)
-        given += [bytes(v for one in both for v in one) for both in in_air] + [struct.pack('<3i', *forwards)]
+        given += [bytes(v for one in both for v in one) for both in in_air] + [struct.pack('<3i', *forwards), bytes(176), *(struct.pack('<11i', *roles_) + bytes(132) for roles_ in plan_roles), bytes(32 * MEN + 28)]   # what only a whole frame reads is 0
         return b''.join(given)
 
 

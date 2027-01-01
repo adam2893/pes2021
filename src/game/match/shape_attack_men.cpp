@@ -255,7 +255,7 @@ void spread_last_men(const ShapeSight& s, const TeamShape& shape, ShapePlaces& p
   std::vector<Keyed> men;
   size_t defenders = 0, staying = 0;
   for (int i = 0; i < kShapeMen; ++i) {
-    const Role role = s.plan_with_ball[at(i)];
+    const Role role = s.planned(PlanPhase::with_ball).roles[at(i)];
     if (!s.men[at(i)].on_pitch || role == Role::none) continue;
     const bool defends = role <= Role::full_back, stays = s.player(i) != shape.sent_forward;
     defenders += defends, staying += defends && stays;

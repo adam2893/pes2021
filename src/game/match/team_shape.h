@@ -46,6 +46,13 @@ struct Restart {
 
 using ShapePlaces = std::array<Vec3, kShapeMen>;
 
+// The three formations of a game plan, and one of them. 0x1408C51F0, 0x1408C50E0
+enum class PlanPhase : int32_t { kick_off, with_ball, without_ball };
+struct PlannedShape {
+  std::array<Role, kShapeMen> roles{};
+  ShapePlaces places{};
+};
+
 // What a team keeps of its shape from one frame to the next.
 struct TeamShape {
   std::array<ShapePlaces, 2> formation;                          // [0] in play, [1] at a restart: before the ball is taken into account
@@ -54,6 +61,7 @@ struct TeamShape {
   std::array<std::array<RowPlace, kShapeRows>, 2> rows;     // of each phase
   std::array<std::array<Seat, kShapeMen>, 2> seats;         // of each phase
   ShapePlaces places{};                                     // where the team sends its men, on the pitch (+16132)
+  std::array<int32_t, kShapeMen> supports{};                // how a man offers himself for a pass (+32160); 0: not at all
   float wished_line = 0;                                    // the defensive line before the circumstances move it (+31800)
   float line = 0;                                           // +31804
   float midfield_home = 0;                                  // how far the midfield is back behind the ball (+31824)
@@ -107,7 +115,6 @@ struct ShapeMan {
   bool on_pitch = true;
   int32_t task = 0;                                         // what the team has told him to do; 0: nothing
   bool spare = false;                                       // the team has no use for him right now (+46920 is 0)
-  Role defends_as = Role::none;                             // his role of the formation without the ball
   uint32_t styles = 0;                                      // a bit for each playing style that counts in his role (CheckStyleAtPosition)
   Vec3 place;                                               // where he is, on the pitch
   float told_x = 0;                                         // where the team has sent him, on the pitch
@@ -118,9 +125,15 @@ struct ShapeMan {
   int32_t task_frames = 0;                                  // for how long he has had the last task of his that is written down
   int32_t follows = kNobodyInShape;                         // whom he looks after, 0 to 21, and how far that man is from him
   float followed_squared = 0;
+  bool sent = false;                                        // the team sends him to a place of its own (+652 is 1), and not to that of the shape
+  Vec3 sent_to;                                             // on the pitch (+660, +664)
+  bool sent_to_support = false;                             // +669: only as long as he does not offer himself for a pass by the shape's own choice
   uint8_t rank_from_line = 10, rank_from_goal = 10;         // the how manieth of his team from the own goal line, and from the own goal
   float from_line = 0, goal_squared = 0;                    // metres; the distance from the goal squared
   AerialAbility in_air, in_air_listed;                      // as he is now, and as the roster has him
+  int32_t defending = 0;                                    // his ability to defend as he is now (live +21), 1 to 99
+  bool switches_at_once = false;                            // bit 23 of his skills (live +64); what it is called is open
+  int32_t condition = 100;                                  // percent (0x140A58550)
   bool has_style(int number) const { return (styles >> number & 1) != 0; }
 };
 
@@ -232,7 +245,8 @@ struct ShapeSight {
   int32_t last_touch = kNobodyInShape;                      // who touched the ball last by the match's log, 0 to 21; 255: nobody of this team
   int32_t receiver = kNobodyInShape;                        // who gets the ball next (+149564)
   bool in_hands = false;                                    // a goalkeeper holds the ball (0x140A53F90)
-  Vec3 real_ball;                                           // the ball itself
+  Vec3 real_ball;                                           // the ball itself: the first point of its foreseen way
+  float ball_height = 0;                                    // the ball's own (+4)
   Vec3 ball;                                                // where everybody expects it (+149548)
   float ball_along = 0, ball_side = 0, ball_across = 0;     // the ball the shape follows: along the attack, |z|, z; of a restart its spot
   std::array<TeamLines, 2> lines;                           // of both sides, on the pitch
@@ -271,7 +285,7 @@ struct ShapeSight {
   int32_t holder_level = 0;                                 // the second of the three values in the roster at +436, of who has the ball or is nearest (0x140A50250)
   bool spare_back = false;                                  // +46824: one man stays between the centre backs, and the full backs go up
   float restart_z = 0;                                      // where the last restart was taken, on the pitch
-  std::array<Role, kShapeMen> plan_with_ball{};             // of the game plan (0x1408C51F0)
+  std::array<PlannedShape, 3> plan{};                       // the game plan, see PlanPhase
   std::array<int32_t, 3> plan_forwards{-1, -1, -1};         // whom the game plan sends forward first, 0 to 10 (0x1408C5060); -1: nobody
 
   // Who defends where.
@@ -290,6 +304,11 @@ struct ShapeSight {
   int32_t since_touch = 0;                                  // frames since anybody touched the ball
   int32_t toucher = kNobodyInShape;                         // who did, of either team
   float other_to_ball = 240;                                // frames the other team's quickest man needs to the ball
+  std::array<float, 2> nearest_to_ball_in{};                // and the man of each side who is nearest to it; of this side, of the other
+
+  // Who has lost or won the ball just now.
+  Vec3 holder_step;                                         // metres in a frame that the others count on from who has the ball, see expected_step()
+  bool only_restarted = false;                              // nobody has touched the ball since it was put into play, and +1767 is 0
   int32_t part = 1, part_frames = 0;                        // of the match (+4460, +4516); 1: play
   uint8_t step = 22;                                        // +4528, see PlayStep
 
@@ -298,6 +317,8 @@ struct ShapeSight {
   bool open_play() const { return in_play || penalty_follows; }
   const ShapeMan& of(int32_t player) const { return men[static_cast<size_t>(player % kShapeMen)]; }
   float other_offside_line() const { return up * lines[static_cast<size_t>(1 - side)].offside; }
+  const PlannedShape& planned(PlanPhase which) const { return plan[static_cast<size_t>(which)]; }
+  Role defends_as(int man) const { return planned(PlanPhase::without_ball).roles[static_cast<size_t>(man)]; }
   const TeamLines& own_lines() const { return lines[static_cast<size_t>(side)]; }
 };
 

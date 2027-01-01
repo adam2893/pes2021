@@ -5,6 +5,7 @@
 // career's own (docs/s1b-obligations.md, S1b-M8).
 // Told: see the head of each news_*.cpp. All others are still missing (docs/ui9-plan.md, stage UI-9b).
 #include <cstdint>
+#include <initializer_list>
 #include <optional>
 #include <vector>
 
@@ -51,6 +52,10 @@ struct NewsPass {
   std::optional<Men> two_men(uint32_t team, const Match* over, bool anybody = true);
 };
 
+// The messages with these ids about players who are there, id by id.
+struct Note { const World::Message* m; uint32_t player; };
+std::vector<Note> notes_of(const World& w, std::initializer_list<uint32_t> ids);
+
 // The match of the step to this stop, for his club or his nation, once it has a result (World::Job::last_match).
 struct HisMatch {
   const Match& m;
@@ -69,12 +74,16 @@ enum class CompetitionClass {
 };
 CompetitionClass competition_class(const World& w, int reg);
 
+inline constexpr int kTopMove = 298;              // the story of the league's top move: each player once in a window (World::news_moves)
+inline constexpr size_t kMostTopMoves = 90;
+
 void news_after_match(NewsPass& n);    // process::InfoNewsAfterMatch
 void news_before_match(NewsPass& n);   // process::InfoNewsBeforeMatch 0x1412997B0
 void news_competitions(NewsPass& n);   // process::InfoNewsCompe 0x1412AFE50
 void news_titles(NewsPass& n);         // its second half: what his club has won and lost
 void news_general(NewsPass& n);        // process::InfoNewsGeneral 0x1412B8AB0
 void news_transfers(NewsPass& n);      // process::InfoNewsTransfer 0x1412D9A60
+void news_market(NewsPass& n);         // the rest of it: other clubs' moves and his own post
 
 // 0x141275C80 for a career: what the report keeps of the stories found. told: the stories told before, which then come later.
 std::vector<NewsItem> select_news(const NewsTables& t, std::vector<NewsItem> found, const std::vector<int>& told, pes::competition::Xorshift128& rng);

@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -308,6 +309,157 @@ void general(const World& start, const MlTables& t) {
   CHECK(told(w, 320, date_from_day_number(day_number(w.date) + 1)).empty());
 }
 
+// Transfers: what each message leads to, by the month, the move's kind and who he is.
+void transfers(const World& start, const MlTables& t) {
+  using Kind = TextValue::Kind;
+  const uint32_t us = start.manager_club;
+  const auto stories = [&](const World& w, uint32_t last_stop = kDateInvalid) {
+    std::map<int, NewsItem> out;
+    for (uint32_t seed = 1; seed < 40; ++seed) {
+      pes::competition::Xorshift128 rng{{seed, 2, 3, 4}};
+      detail::NewsPass n{w, t, rng, last_stop, {}};
+      detail::news_transfers(n);
+      detail::news_market(n);
+      for (const NewsItem& i : n.found) {
+        out.emplace(i.story, i);
+        CHECK(n.row(i.story, i.variant) != nullptr);
+      }
+    }
+    return out;
+  };
+  World quiet = start;
+  quiet.messages.clear();
+  quiet.transfer_news.clear();
+  quiet.player_events.pending.clear();
+  quiet.deals = {};
+  quiet.season_start = make_date(2022, 7, 1);
+  CHECK(date_month(quiet.date) == 8 && stories(quiet).empty());
+
+  const Team& own = *start.user_team();
+  std::vector<uint32_t> men = own.roster;
+  pes::competition::Xorshift128 any{{1, 2, 3, 4}};
+  const detail::NewsPass places{start, t, any, kDateInvalid, {}};
+  std::sort(men.begin(), men.end(), [&](uint32_t a, uint32_t b) { return places.place_in_squad(own, a) < places.place_in_squad(own, b); });
+  const auto other = std::find_if(start.teams.begin(), start.teams.end(), [&](const Team& x) { return !x.national && x.handle != us && x.coach != kNoCoach && x.roster.size() > 20; });
+  const auto third = std::find_if(other + 1, start.teams.end(), [&](const Team& x) { return !x.national && x.handle != us && x.coach != kNoCoach && x.roster.size() > 20; });
+  const uint32_t them = other->handle, last = men.back();
+  const auto with = [&](uint32_t id, uint32_t p, uint32_t team = 0xFFFFFFFFu, uint16_t kind = 0, uint16_t state = 0) {
+    World w = quiet;
+    World::Message m = player_message(w, id, p);
+    m.team = team;
+    m.w28 = kind;
+    m.w2a = state;
+    w.messages.push_back(m);
+    return w;
+  };
+  const auto only = [&](const World& w, int story, uint32_t player) {
+    const auto s = stories(w);
+    const auto at = s.find(story);
+    const bool good = s.size() == 1 && at != s.end() && at->second.player == player;
+    if (!good) { std::printf("wanted %d, told", story); for (const auto& x : s) std::printf(" %d", x.first); std::printf("\n"); }
+    return good;
+  };
+
+  // Talk about his men.
+  CHECK(only(with(msg::kIncomingOffer, men[3], them), 105, men[3]));
+  CHECK(stories(with(msg::kIncomingOffer, men[10], them)).empty());       // not one of the best ten
+  CHECK(only(with(msg::kTransferListed, men[4]), 115, men[4]));
+  CHECK(stories(with(msg::kTransferListed, men[5])).empty());
+  CHECK(only(with(0x50, men[0]), 237, men[0]));
+  CHECK(only(with(msg::kRenewalSigned, men[0]), 239, men[0]));
+  CHECK(only(with(msg::kRenewalSigned, last), 114, last));
+  World w = with(msg::kInterestEnded, men[2], them);
+  w.players[men[2]].morale = 100;
+  CHECK(only(w, 104, men[2]));
+  w.players[men[2]].morale = 0;
+  for (auto& r : w.squad_meter.rows) r.value = 100;
+  CHECK(stories(w).empty());
+
+  // Who comes and who goes, in August: his own man, and a star between two others, but nobody of less note.
+  const auto moved = [&](World x, uint32_t p, uint32_t to, uint32_t from) { x.players[p].team0 = to; x.players[p].loan_owner = from; return x; };
+  w = moved(with(msg::kPlayerLeft, last, them), last, them, us);
+  CHECK(only(w, 107, last));
+  CHECK(stories(w)[107].title.values == (std::vector<TextValue>{detail::name_of(w, last), {Kind::Team, them}}));
+  const auto star = std::ranges::find_if(other->roster, [&](uint32_t p) { return start.dev[p].f[0x30] == 6; });
+  CHECK(star != other->roster.end());
+  if (star == other->roster.end()) return;
+  w = moved(with(msg::kBigTransfer, *star, third->handle), *star, third->handle, them);
+  CHECK(only(w, 107, *star));
+  w.dev[*star].f[0x30] = 5;
+  CHECK(stories(w).empty());
+  w = moved(with(msg::kPlayerJoined, men[1], us), men[1], us, them);
+  CHECK(only(w, 110, men[1]));
+  w.messages[0].w2a = 3;                                                  // from the youth team
+  CHECK(stories(w).empty());
+  w = moved(with(msg::kPlayerLeft, last, them, 1), last, them, us);
+  CHECK(stories(w).contains(109));
+  CHECK(only(with(msg::kLoanEnded, last), 111, last));
+
+  // In October another story tells of the same move; on the deadline day a third one, and the last hours have their own.
+  w = moved(with(msg::kBigTransfer, *star, third->handle), *star, third->handle, them);
+  w.date = make_date(2023, 10, 5);
+  CHECK(only(w, 106, *star));
+  w.date = make_date(2023, 8, 31);
+  CHECK(calendar_has_event(w, 5, w.date));
+  CHECK(only(w, 192, *star));
+  w.dev[*star].f[0x30] = 7;
+  CHECK(only(w, 244, *star));
+  w = moved(with(msg::kPurchaseAccepted, men[1]), men[1], us, them);
+  w.deadline_hours = 12;
+  CHECK(stories(w).empty());
+  w.deadline_hours = 11;
+  CHECK(only(w, 165, men[1]));
+  w = moved(with(msg::kPurchaseAccepted, last), last, us, them);
+  w.deadline_hours = 1;
+  CHECK(only(w, 166, last));
+
+  // The window and his post.
+  w = quiet;
+  w.messages.push_back(new_message(msg::kWindowLastDay));
+  CHECK(stories(w).size() == 1 && stories(w).contains(124));
+  w.messages[0] = new_message(msg::kDismissed);
+  CHECK(stories(w).size() == 1 && stories(w).contains(183));
+  w.messages.clear();
+  w.job.dismissed = true;
+  CHECK(stories(w).size() == 1 && stories(w).contains(179));
+  w = quiet;
+  w.messages.push_back(new_message(msg::kCoachChanged));
+  w.messages[0].team = them;
+  w.messages[0].w20 = uint16_t(third->coach);
+  w.messages[0].w24 = w.coaches[third->coach].id;
+  CHECK(stories(w)[116].body.values == (std::vector<TextValue>{{Kind::Team, them}, {Kind::Coach, w.coaches[third->coach].id}, {Kind::Team, third->handle}}));
+  w.messages[0].w20 = uint16_t(own.coach);
+  CHECK(stories(w).empty());
+
+  // The list of known players' moves.
+  const auto bought = [&](uint32_t p, int32_t fee) {
+    World x = moved(quiet, p, us, them);
+    x.transfer_news.push_back({p, them, us, fee, make_date(2023, 8, 10), 0, false});
+    return x;
+  };
+  w = bought(last, 1000);
+  CHECK(only(w, 298, last));
+  w.news_moves = {last};
+  CHECK(stories(w).empty());
+  w.news_moves.clear();
+  w.transfer_news[0].date = make_date(2023, 6, 30);
+  CHECK(stories(w).empty());
+  // Three matches with an average of 6.0, and a little less.
+  w = bought(last, 0);
+  w.players[last].joined = make_date(2023, 8, 10);
+  w.squad_use = {{last, {3, 0}, {3, 0}, {3, 0}, {180, 0}}};
+  CHECK(only(w, 301, last));
+  w.squad_use[0].marks[0] = 179;
+  CHECK(only(w, 300, last));
+  w.squad_use[0].rated[0] = 4;
+  CHECK(stories(w).empty());
+  // The day after the deadline day: the best known of them all, also one who came in June.
+  w = bought(last, 0);
+  w.dev[last].f[0x30] = 6;
+  w.date = make_date(2023, 9, 1);
+  CHECK(stories(w, make_date(2023, 8, 31)).contains(297) && !stories(w, make_date(2023, 8, 30)).contains(297));
+}
+
 // What is told before a knockout match, by the competition, the round and the leg; and of the men to watch before one of his league.
 void before_match(const World& start, const MlTables& t) {
   constexpr int kLeague = 17;
@@ -396,6 +548,7 @@ void career(const std::string& priv, const MlTables& t) {
   World w = pes::platform::load_ml_world(e);
   after_match(w, t);
   general(w, t);
+  transfers(w, t);
   before_match(w, t);
   titles(w, t);
   const uint32_t other = std::ranges::find_if(w.teams, [&](const Team& x) { return !x.national && x.handle != w.manager_club; })->handle;

@@ -65,6 +65,7 @@ std::optional<uint32_t> career_command_ran(Career& c, const MlTables& t, int com
   if (left != 0 && left != before) {
     const std::vector<World::Message> known = c.world.messages;
     run_deadline_pass(c.world, t, c.rng, pass, played_options(c));
+    write_news(c.world, t, c.world.date);
     send_mails(c.world, t, known, c.world.date);
   }
   return left;

@@ -50,6 +50,7 @@ OWNERS = {
     "training_news": "ml/mailbox.cpp ml/user_training.cpp",  # the training writes it, the mails of the next stop empty it
     "news": "ml/news.cpp",
     "news_told": "ml/news.cpp",
+    "news_moves": "ml/news.cpp",
     "mailbox": "ml/mailbox.cpp",  # whoever shows the box marks a mail as read
     "history": "ml/manager_history.cpp",
     "signing_explained": "ml/mailbox.cpp",

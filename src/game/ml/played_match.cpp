@@ -126,6 +126,7 @@ void training_after_match(World& w, const Match& m, std::vector<std::string>* is
 }
 
 void squad_use_after_match(World& w) {
+  constexpr int kNoMark = 20;
   const Team* club = w.user_team();
   if (!club) return;
   for (const Match& m : w.matches) {
@@ -137,13 +138,16 @@ void squad_use_after_match(World& w) {
       auto row = std::ranges::find(w.squad_use, player, &World::SquadUse::player);
       if (row == w.squad_use.end()) row = w.squad_use.insert(row, World::SquadUse{player});
       ++row->matches[0];
-      row->played[0] += std::ranges::any_of(lines, [&](const Match::ResultEntry& e) { return e.played && view::player_of(e.ref) == player; });
+      const auto line = std::ranges::find_if(lines, [&](const Match::ResultEntry& e) { return e.played && view::player_of(e.ref) == player; });
+      if (line == lines.end()) continue;
+      ++row->played[0];
+      if (line->rating > kNoMark) ++row->rated[0], row->marks[0] = uint16_t(std::min(row->marks[0] + line->rating, 0xFFFF));
     }
   }
 }
 
 void squad_use_new_season(World& w) {
-  for (World::SquadUse& u : w.squad_use) u.matches = {0, u.matches[0]}, u.played = {0, u.played[0]};
+  for (World::SquadUse& u : w.squad_use) u.matches = {0, u.matches[0]}, u.played = {0, u.played[0]}, u.rated = {0, u.rated[0]}, u.marks = {0, u.marks[0]};
 }
 
 }  // namespace pes::ml

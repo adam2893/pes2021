@@ -553,7 +553,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
   }
   w.season_start = u32(e, 0x178946C);
   for (size_t o = 0x1675158; o < 0x1675158 + 69 * 44; o += 44)   // the use of the squad; a free row has no id
-    if (const uint64_t ref = u64(e, o); ref >> 32) w.squad_use.push_back({uint32_t(ref & 0xFFFF), {u16(e, o + 8), u16(e, o + 20)}, {u16(e, o + 10), u16(e, o + 22)}});
+    if (const uint64_t ref = u64(e, o); ref >> 32) w.squad_use.push_back({uint32_t(ref & 0xFFFF), {u16(e, o + 8), u16(e, o + 20)}, {u16(e, o + 10), u16(e, o + 22)}, {u16(e, o + 16), u16(e, o + 28)}, {u16(e, o + 18), u16(e, o + 30)}});
   for (size_t o = 0x1675D34; o < 0x1675D34 + 100 * 8; o += 8)   // the players whose talks have news; a free place has no id
     if (u32(e, o + 4) != 0) w.deals.unseen.push_back(u16(e, o));
   w.manager_offers.club_unseen = e[0x1795DC0 + 52] != 0;

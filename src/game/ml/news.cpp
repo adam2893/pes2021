@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <utility>
 
+#include "ml/career_view.h"
+#include "ml/messages.h"
 #include "ml/ml_day_internal.h"
 #include "ml/regulation_queries.h"
 
@@ -112,6 +114,13 @@ std::optional<NewsPass::Men> NewsPass::two_men(uint32_t team, const Match* over,
   return std::nullopt;
 }
 
+std::vector<Note> notes_of(const World& w, std::initializer_list<uint32_t> ids) {
+  std::vector<Note> out;
+  for (const uint32_t id : ids)
+    for (const World::Message& m : w.messages) if (m.id == id) if (const auto p = view::player_of(m.a); p && *p < w.players.size()) out.push_back({&m, *p});
+  return out;
+}
+
 std::optional<HisMatch> his_last_match(const World& w) {
   const auto m = std::find_if(w.matches.begin(), w.matches.end(), [&](const Match& x) { return x.record == w.job.last_match && (x.played || x.recorded); });
   if (w.job.last_match == 0xFFFF || m == w.matches.end()) return std::nullopt;
@@ -197,15 +206,23 @@ void write_news(World& w, const MlTables& t, uint32_t last_stop) {
   if (!t.news.complete() || w.user_team() == nullptr) return;
   pes::competition::Xorshift128 rng{{w.date, 362436069, 521288629, 88675123}};
   detail::NewsPass n{w, t, rng, last_stop, {}};
-  detail::news_after_match(n);
-  detail::news_before_match(n);
-  detail::news_competitions(n);
-  detail::news_titles(n);
-  detail::news_general(n);
+  if (!w.job.dismissed) {
+    detail::news_after_match(n);
+    detail::news_before_match(n);
+    detail::news_competitions(n);
+    detail::news_titles(n);
+    detail::news_general(n);
+  }
   detail::news_transfers(n);
+  detail::news_market(n);
+  for (const NewsItem& i : n.found)
+    if (i.story == detail::kTopMove && w.news_moves.size() < detail::kMostTopMoves) w.news_moves.push_back(i.player);
   w.news = detail::select_news(t.news, std::move(n.found), w.news_told, rng);
   for (const NewsItem& i : w.news)
     if (std::find(w.news_told.begin(), w.news_told.end(), i.story) == w.news_told.end()) w.news_told.push_back(i.story);
+  // These have been read now (0x1412EE300, its end).
+  constexpr std::array<uint32_t, 7> kRead{msg::kTransferListed, msg::kPurchaseAccepted, msg::kSaleAccepted, msg::kRenewalAccepted, msg::kTalksEndedByUser, msg::kSkillLearned, 0x35};
+  messages_drop(w, kRead);
 }
 
 }  // namespace pes::ml

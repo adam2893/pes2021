@@ -102,6 +102,10 @@ void messages_keep_only(World& w, std::span<const uint32_t> keep) {
     if (std::find(keep.begin(), keep.end(), m.id) == keep.end()) message_clear(m);
 }
 
+void messages_drop(World& w, std::span<const uint32_t> ids) {
+  for (World::Message& m : w.messages) if (std::find(ids.begin(), ids.end(), m.id) != ids.end()) message_clear(m);
+}
+
 void user_club_move(World& w, const UserMoveRecord& m, DealsReport* r) {
   if (m.from != w.manager_club && m.to != w.manager_club) return;
   history_player_moved(w, m);

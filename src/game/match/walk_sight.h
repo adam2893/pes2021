@@ -20,6 +20,8 @@ struct Walker {
   int32_t action = 0;                        // the kind of action he is in (ActionState +1)
   int32_t pace = 0;                          // that he is sent with now, 0 to 4
   int32_t work = 0;                          // what he is sent for (+1488): the kind of behaviour, in the original's numbers
+  bool is_down = false;                      // he lies or sits: pelvis or head near the ground (0x1406F7383, ActionState +8 bit 2)
+  bool stumbles = false;                     // ActionState +8 bit 13 (probable)
   WayPoints way;                             // count 0: he is on none
   int32_t next = 0;                          // the point of it he goes to now
   Vec3 way_end;
@@ -99,7 +101,7 @@ struct WalkSight {
   float at_ball_frames = 0;                           // and the frames he needs to it
   Vec3 played_from;                                   // where the ball was touched last by somebody else than who has it now,
   int32_t played_frames = 0;                          // and how long ago
-  int32_t keeper = kNobodyInShape;                    // the own goalkeeper (0x140A62690)
+  int32_t keeper = kNobodyInShape, their_keeper = kNobodyInShape;   // the goalkeepers (0x140A62690)
   int32_t keeper_frames = 0;                          // how long he has held the ball (0x140A3E840, probable)
   int32_t won_frames = 0;                             // since +47296: the team has won the ball (guess)
   int32_t idea = 0;                                   // +36072: the number of the play that the team has in mind

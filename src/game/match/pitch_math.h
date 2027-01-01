@@ -52,6 +52,17 @@ inline bool cross(const Vec3& a, const Vec3& b, const Vec3& c, const Vec3& d) {
   return meeting(a, b, c, d).has_value();
 }
 
+// 0 up to `from`, 1 from `to` on, and evenly in between.
+inline float ramp(float v, float from, float to) { return v <= from ? 0.0f : v >= to ? 1.0f : (v - from) / (to - from); }
+// Rounded once, as the library of the original does.
+inline float power(float v, float by) { return static_cast<float>(std::pow(static_cast<double>(v), static_cast<double>(by))); }
+// The way from a to b, as far along as the foot of c; also beyond its ends. Nothing when a is b. 0x140A91120
+inline std::optional<float> foot_share(const Vec3& a, const Vec3& b, const Vec3& c) {
+  const float x = b.x - a.x, z = b.z - a.z, squared = z * z + x * x;
+  if (squared < 0.00000011920929f) return {};
+  return (((x * c.x + c.y * 0.0f) + z * c.z) - ((x * a.x + 0.0f) + z * a.z)) / squared;
+}
+
 inline float between(float at_0, float at_1, float percent) { return ((at_1 - at_0) * percent) / 100.0f + at_0; }
 inline float per_frame(float kmh, float rate) { return kmh * 1000.0f / (rate * 3600.0f); }
 // The level part of a velocity as the record of a touch keeps it: in sixteenths of a metre per second. 0x140A6CC80, 0x140A6CBD0

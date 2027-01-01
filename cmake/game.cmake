@@ -154,6 +154,8 @@ add_library(pes_game STATIC
   src/game/match/keeper_sends.cpp
   src/game/match/keeper_work.cpp
   src/game/match/take_ball.cpp
+  src/game/match/attack_image.cpp
+  src/game/match/holder_ground.cpp src/game/match/holder_mates.cpp src/game/match/holder_sight.cpp src/game/match/holder_space.cpp
   src/game/match/walk_pace.cpp src/game/match/walk_joining.cpp
   src/game/match/walk_sight.cpp src/game/match/walk_to_place.cpp
   src/game/match/way_plan.cpp

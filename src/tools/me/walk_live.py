@@ -65,7 +65,7 @@ class Walks(Situation):
         if at_ball < 22: ask(0x14044E020, kept + 149568, at_ball)
         given.append(struct.pack('<if', at_ball, self.xmm0 if at_ball < 22 else 0))
         played = ask(0x140A3E190, messages, int(self.whom(0x140A62EA0, context, g(touch + 4, 'Q')) == holder))
-        given.append(struct.pack('<3f5i', *(v * 0.0625 for v in g(played + 80, '3h')), abs(now - g(played + 16, 'i')), keeper, ask(0x140A3E840, messages, 0) & 0xFFFFFFFF, now - g(team + 47296, 'i'), idea))
+        given.append(struct.pack('<3f6i', *(v * 0.0625 for v in g(played + 80, '3h')), abs(now - g(played + 16, 'i')), keeper, self.whom(0x140A62690, context, 1 - side), ask(0x140A3E840, messages, 0) & 0xFFFFFFFF, now - g(team + 47296, 'i'), idea))
         given += [m.read(self.team[1 - side] + 1368, 44), m.read(strip, 33)]
         for i in range(MEN):
             p, told, record = first + i, team + 620 + 64 * i, team + 41676 + 52 * i
@@ -75,7 +75,7 @@ class Walks(Situation):
                                      (ask(0x140A63360, context, p, 0) | ask(0x140A63500, context, p, 0)) & 0xFF, min(g(team + 35904 + 4 * i, 'I'), NOBODY)))
         for p in range(22):
             d = self.data[p]
-            given += [struct.pack('<5i', g(action(p) + 1, 'B'), ask(0x140A58320, self.stats[p]) & 0xFF, g(d + 1488, 'i'), g(d + 4, 'B'), g(d + 3, 'B')), m.read(d + 24, 240), m.read(ask(0x140A76240, d), 12)]
+            given += [struct.pack('<7i', g(action(p) + 1, 'B'), ask(0x140A58320, self.stats[p]) & 0xFF, g(d + 1488, 'i'), *((g(action(p) + 8, 'I') >> n & 1) for n in (2, 13)), g(d + 4, 'B'), g(d + 3, 'B')), m.read(d + 24, 240), m.read(ask(0x140A76240, d), 12)]
         return b''.join(given)
 
     def view(self, context: int) -> bytes:

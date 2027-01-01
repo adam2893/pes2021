@@ -7,7 +7,7 @@
 #include "match/walk_pace.h"
 #include "match/walk_pace_rules.h"
 #include "match/walk_to_place.h"
-#include "port_memory.h"
+#include "walk_port.h"
 
 using namespace pes::match;
 namespace {
@@ -18,13 +18,13 @@ WalkSight walk_sight(Packed& in) {
   s.play_frames = number(), s.restart_frames = number(), s.touch_kind = number(), s.touch_detail = number(), s.quickest_to_ball = in.next<float>(), s.receiver_to_ball = in.next<float>();
   s.at_their_line = number(), s.runs_free = flag(), s.line_waits = flag(), s.gathers = flag(), s.keeps_from_line = flag(), s.set_on = number(), s.keeper_kicks_out = flag(), s.keeper_has_it = flag();
   s.holder_about_to_pass = flag(), s.throws_to = number(), s.nearest_goes_to_it = flag(), s.holder_wishes = in.next<std::array<int32_t, 3>>(), s.at_ball = number(), s.at_ball_frames = in.next<float>(), s.played_from = in.next<Vec3>(), s.played_frames = number();
-  s.keeper = number(), s.keeper_frames = number(), s.won_frames = number(), s.idea = number(), s.followed = in.next<std::array<int32_t, kShapeMen>>(), s.strips = in.next<std::array<uint8_t, 33>>();
+  s.keeper = number(), s.their_keeper = number(), s.keeper_frames = number(), s.won_frames = number(), s.idea = number(), s.followed = in.next<std::array<int32_t, kShapeMen>>(), s.strips = in.next<std::array<uint8_t, 33>>();
   for (WalkMan& m : s.men) {
     m.share = in.next<float>(), m.told = in.next<Vec3>(), m.kind = number(), m.at_once = flag(), m.curves = flag(), m.to_ball_side = flag(), m.watches_less = flag();
     m.last_run = number(), m.marks_closely = flag(), m.offers_himself = flag(), m.looks_at = in.next<Vec3>(), m.way_pace = number();
     m.hurries = flag(), m.second_support = number(), m.opens = flag(), m.overlaps = flag(), m.sprints = flag(), m.passes_and_goes = flag(), m.may_hurry = flag(), m.by_instruction = flag(), m.marker = number();
   }
-  for (Walker& w : s.walkers) w.action = number(), w.pace = number(), w.work = number(), w.way.count = number(), w.next = number(), w.way.point = in.next<std::array<Vec3, 20>>(), w.way_end = in.next<Vec3>();
+  for (Walker& w : s.walkers) w.action = number(), w.pace = number(), w.work = number(), w.is_down = flag(), w.stumbles = flag(), w.way.count = number(), w.next = number(), w.way.point = in.next<std::array<Vec3, 20>>(), w.way_end = in.next<Vec3>();
   return s;
 }
 
@@ -81,24 +81,26 @@ const std::map<std::string, void (*)(const Step&)> kSteps{
 };
 }  // namespace
 
-// Blocks: the step's name, the sight of the shape, the tuning section, the shape as published, the rest of the sight, the players on the pitch, the distances that the match keeps,
-// the question (man, place, pace, frames he needs there with each pace, did he join the attack so far), the answer.
-void run_walk(std::span<const PortBlock> b) {
-  Packed shape_in(b[1]), in(b[4]), kept_in(b[6]), question(b[7]);
-  ShapeSight team = shape_sight(shape_in);
-  TeamShape published;
-  team_shape(Memory(b[3], false), published);
+WalkScene::WalkScene(std::span<const PortBlock, 6> b) : pitch(pitch_view(b[4])) {
+  Packed shape_in(b[0]), in(b[3]), kept_in(b[5]);
+  team = shape_sight(shape_in);
+  team_shape(Memory(b[2], false), published);
   team.before = &published;
-  WalkSight sight = walk_sight(in);
+  sight = walk_sight(in);
   if (shape_in.left() != 0 || in.left() != 0) throw std::runtime_error("the sight has another size");
-  const PitchView pitch = pitch_view(b[5]);
-  const auto kept = kept_in.next<KeptDistances>();
-  sight.pitch = &pitch, sight.kept = &kept;
-  sight.team = &team, sight.tuning = decode_walk_tuning({b[2].data, b[2].size});
+  kept = kept_in.next<KeptDistances>();
+  sight.pitch = &pitch, sight.kept = &kept, sight.team = &team, sight.tuning = decode_walk_tuning({b[1].data, b[1].size});
+}
+
+// Blocks: the step's name, the six of the situation, the question (man, place, pace, frames he needs there with each pace, did he join the attack so far), the answer.
+void run_walk(std::span<const PortBlock> b) {
+  WalkScene scene(b.subspan<1, 6>());
+  Packed question(b[7]);
+  WalkSight& sight = scene.sight;
   Answers times;
   const int32_t man = question.next<int32_t>();
   const Vec3 target = question.next<Vec3>();
   const int32_t pace = question.next<int32_t>();
-  times.frames = question.next<std::array<int32_t, 4>>(), times.rate = team.rate, sight.men.at(static_cast<size_t>(man)).joined = question.next<int32_t>() != 0;
+  times.frames = question.next<std::array<int32_t, 4>>(), times.rate = scene.team.rate, sight.men.at(static_cast<size_t>(man)).joined = question.next<int32_t>() != 0;
   kSteps.at(std::string(reinterpret_cast<const char*>(b[0].data), b[0].size))({sight, man, target, pace, times, Memory(b[8], true)});
 }

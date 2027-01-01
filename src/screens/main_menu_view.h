@@ -18,8 +18,8 @@ namespace pes::screens {
 
 class MainMenuView {
  public:
-  // The news of the first visit that stands in the place of a choice's own words. Text numbers.
-  struct Notice { int8_t choice; uint32_t title, text, hint; };
+  // A hint below a choice's words, with a mark at it and at the one behind it that is meant. Numbers of texts; title and text 0: the choice's own.
+  struct Notice { int8_t choice, behind; uint32_t title, text, hint; };
   // What the background shows first. Every new choice on the first page brings the next footballer and the other colours.
   using Background = screens::Background;
   // Times are pictures at 60 a second, counted from any moment

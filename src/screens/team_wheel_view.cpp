@@ -26,7 +26,7 @@ std::string small(const std::string& wheel, int place) { return wheel + kChoice 
 std::string group_picture(const char* name, float width) { return std::string("common/render/symbol/other/emblemOther-") + name + (width > 256.5f ? "_ll.png" : "_l.png"); }
 
 ui::Library& with(ui::Library& lib) {
-  for (const char* p : {"general/teamSelectSingle", "general/teamSelectMatch", "parts/cmnTeamSelect"}) lib.open(std::string("common/menu/") + p + ".bin");
+  for (const char* p : {"general/teamSelectSingle", "general/teamSelectMatch", "parts/cmnTeamSelect", "parts/cmnIconListSaveEdit"}) lib.open(std::string("common/menu/") + p + ".bin");
   lib.open(lib.language() + "/menu/system/cmnIcon.bin");
   return lib;
 }
@@ -148,7 +148,10 @@ void TeamWheel::emblem(ui::Scene& scene, const std::string& at, const Card* card
   scene.part(at + "/emblem").label = card ? "emblem_on" : "emblem_off";
   show("emblem", is(Kind::team) || is(Kind::country), [&](uint32_t n) { return is(Kind::team) ? team_emblem(scene.library(), n, width, Ground::light) : flag_picture(n, width); });
   show("emblemCompe", is(Kind::competition), [&](uint32_t n) { return competition_emblem(scene.library(), n, width, Ground::light); });
-  show("emblemEtc", is(Kind::countries) || is(Kind::clubs), [&](uint32_t n) { return group_picture((is(Kind::clubs) ? kClubs : kCountries)[std::min<size_t>(n, 4)], width); });
+  show("emblemEtc", is(Kind::countries) || is(Kind::clubs) || is(Kind::classics) || is(Kind::stored), [&](uint32_t n) {
+    return is(Kind::stored) ? std::string() : group_picture(is(Kind::classics) ? "classic" : (is(Kind::clubs) ? kClubs : kCountries)[std::min<size_t>(n, 4)], width);
+  });
+  scene.part(at + "/emblem/emblemEtc").picture = is(Kind::stored) ? width == kSmallEmblem ? "cmnIconListSaveEdit_1" : "cmnIconListSaveEdit_0" : "";
   const bool flag = card && card->country;
   scene.part(at + "/emblem_country").label = flag ? "emblemCountry_on" : "emblemCountry_off";
   if (flag) scene.part(at + "/emblem_country/emblemCountry").file = flag_picture(uint32_t(*card->country), kFlag);

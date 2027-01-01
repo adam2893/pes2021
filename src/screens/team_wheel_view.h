@@ -20,7 +20,7 @@ class TeamWheel {
  public:
   struct Strength { std::array<int, 3> lines{}; float stars = 0; };   // forwards, midfield, defence; 0 to 5
   struct Card {
-    enum class Kind : uint8_t { team, competition, country, countries, clubs } kind = Kind::team;   // countries, clubs: those of a part of the world
+    enum class Kind : uint8_t { team, competition, country, countries, clubs, classics, stored } kind = Kind::team;   // countries, clubs: those of a part of the world; stored: teams saved from a career
     uint32_t number = 0;                    // of its emblem; the country's; of the part: Europe, Africa, North America, South America, Asia
     std::string name;
     std::optional<int> country;             // its flag at the right

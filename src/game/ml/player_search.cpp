@@ -119,34 +119,69 @@ void set_end(SearchRange& r, bool most, int64_t value, SearchRange bounds) {
   if (r.low > r.high) (most ? r.low : r.high) = value;
 }
 
-std::vector<ClubGroup> club_groups(const World& w, const MlTables& t) {
+namespace {
+// 0x1427D5920 as far as a wheel can have them, in its order (0x140EAD990). The countries: 0x140C950D0.
+struct Known { int key; int country; };
+constexpr int kAsianChampions = 30, kClassic = 5;
+constexpr Known kKnown[] = {{88, 197}, {105, 203}, {7, 204}, {50, 204}, {8, 208}, {52, 208}, {9, 215}, {53, 215}, {10, 224}, {12, 228}, {91, 230}, {114, 232}, {11, 236}, {51, 236},
+                            {94, 238}, {96, 190}, {16, -1}, {69, -1}, {75, -1}, {14, 144}, {13, 146}, {122, 146}, {15, 147}, {99, 148}, {17, -1}, {73, -1}, {102, 7}, {119, 36},
+                            {kAsianChampions, -1}, {18, -1}, {70, -1}};
+
+// `clubs_of` a key; `has_name`: whether the regulation with that period names the group.
+template <class Clubs, class Named>
+std::vector<ClubGroup> groups(const World& w, const MlTables& t, const Clubs& clubs_of, const Named& has_name) {
   using Part = ClubGroup::Part;
-  // 0x1427D5920, the groups a career can have; 0x140EAD990 sorts by it. The countries: 0x140C950D0.
-  struct Known { int slot; int country; };
-  static constexpr Known kKnown[] = {{88, 197}, {105, 203}, {7, 204}, {50, 204}, {8, 208}, {52, 208}, {9, 215}, {53, 215}, {10, 224}, {12, 228}, {91, 230}, {114, 232}, {11, 236}, {51, 236},
-                                     {94, 238}, {96, 190}, {16, -1}, {69, -1}, {75, -1}, {14, 144}, {13, 146}, {122, 146}, {15, 147}, {99, 148}, {17, -1}, {73, -1}, {102, 7}, {119, 36}, {18, -1}, {70, -1}};
-  struct Other { int slot; uint32_t text; Part part; };
+  struct Other { int key; uint32_t text; Part part; };
   static constexpr Other kOthers[] = {{69, 6684882, Part::europe}, {73, 6684883, Part::latin_america}, {75, 6684943, Part::africa}, {70, 6684942, Part::asia}};
   std::vector<ClubGroup> out;
-  for (const auto& [slot, country] : kKnown) {
+  for (const auto& [key, country] : kKnown) {
     ClubGroup g;
     if (country >= 0) g.country = country;
-    const auto other = std::find_if(std::begin(kOthers), std::end(kOthers), [&](const Other& o) { return o.slot == slot; });
+    const auto other = std::find_if(std::begin(kOthers), std::end(kOthers), [&](const Other& o) { return o.key == key; });
     if (other != std::end(kOthers)) g.text = other->text, g.part = other->part;
     else {
       const auto& rows = t.competitions.kickoff.rows;
       const auto row = std::find_if(rows.begin(), rows.end(), [&](const auto& r) {
         const auto words = w.reg_words.find(r.id);
-        return r.key == slot && words != w.reg_words.end() && (words->second.period() == 1 || words->second.period() == 6 || words->second.period() == 11);
+        return r.key == key && words != w.reg_words.end() && has_name(key, words->second.period());
       });
       if (row == rows.end()) continue;
       g.regulation = row->id;
+      g.league = key != kAsianChampions;
     }
-    for (const Team& c : w.teams) if (c.kind == slot && !c.non_club) g.clubs.push_back(c.handle);   // 0x141518610: in the order of the records
+    g.clubs = clubs_of(key);
     if (!g.clubs.empty()) out.push_back(std::move(g));
   }
   return out;
 }
+bool of_a_league(int period) { return period == 1 || period == 6 || period == 11; }
+
+std::vector<uint32_t> entered(const World& w, int key) {   // 0x141518610, the branch of the files' lists
+  std::vector<uint32_t> out;
+  if (const auto list = w.entry_keys.find(key); list != w.entry_keys.end())
+    for (const uint32_t id : list->second)
+      if (const auto team = std::find_if(w.teams.begin(), w.teams.end(), [&](const Team& c) { return team_id(c.handle) == id; }); team != w.teams.end()) out.push_back(team->handle);
+  return out;
+}
+}  // namespace
+
+std::vector<ClubGroup> club_groups(const World& w, const MlTables& t) {
+  return groups(w, t, [&](int key) {
+    std::vector<uint32_t> out;
+    for (const Team& c : w.teams) if (c.kind == key && !c.non_club) out.push_back(c.handle);   // 0x141518610: in the order of the records
+    return out;
+  }, [](int key, int period) { return key != kAsianChampions && of_a_league(period); });
+}
+
+// 0x141509DC0 for a match outside a career: the leagues, then the lists 69, 73, 30 and 70; not 75, the African clubs.
+std::vector<ClubGroup> match_groups(const World& w, const MlTables& t) {
+  return groups(w, t, [&](int key) { return key == 75 ? std::vector<uint32_t>{} : entered(w, key); },
+                [](int key, int period) { return key == kAsianChampions || of_a_league(period); });
+}
+
+bool in_match_groups(int key) { return key == kClassic || (key != 75 && std::any_of(std::begin(kKnown), std::end(kKnown), [&](const Known& k) { return k.key == key; })); }
+
+std::vector<uint32_t> classic_teams(const World& w) { return entered(w, kClassic); }
 
 std::vector<uint32_t> listed_squad(const World& w, uint32_t club) {   // 0x140EC4EF0
   std::vector<uint32_t> out;

@@ -37,6 +37,7 @@ struct CareerTeamFiles {
   std::vector<pes::ml::TeamFile> others;  // the other ML teams (nations, special sides), Team.bin order
   std::set<int> league_keys;              // entry-table keys holding a league-type regulation (club_slot)
   std::vector<uint32_t> record_order;     // Team.bin ids in the team record order ml::build_teams gives
+  std::vector<uint32_t> matches_only;     // teams no career holds but a match outside one offers; at the end of `others`, not in record_order
   std::map<int, std::vector<uint32_t>> key_teams;  // entry-table key -> Team.bin ids, every Team.bin team, first-listed order
   std::map<uint32_t, int> team_class;              // Team.bin id -> class (TeamFile::cls), every Team.bin team
 };
@@ -49,7 +50,7 @@ struct CareerTeamFiles {
 // on four dumps). Empty clubs on
 // unreadable data.
 CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& exe, const std::map<uint32_t, pes::ml::CareerClub>& clubs,
-                                   uint32_t user = 0);
+                                   uint32_t user = 0, bool for_matches = false);   // for_matches: with matches_only
 
 // The entry-table part of career_team_files (key_teams, league_keys, team_class); the other fields stay empty. Empty on unreadable data.
 CareerTeamFiles career_entry_table(const pes::vfs::Vfs& vfs, const std::string& exe);

@@ -34,13 +34,33 @@ int main(int argc, char** argv) try {
   if (!data || !*data) { std::printf("PES_DATA unset: skipped\n"); return 77; }
   if (argc != 2) return 2;
   platform::CareerSession s(data, argv[1], "eng");
-  ml::World& w = s.career.world = platform::world_before_career(s.vfs, s.exe);
+  ml::World& w = s.career.world = platform::world_of_matches(s.vfs, s.exe);
   const auto& t = s.tables.development;
   const auto team = [&](const char* name) -> const ml::Team& {
     const auto at = std::find_if(w.teams.begin(), w.teams.end(), [&](const ml::Team& x) { return s.names.team(x.handle) == name; });
     if (at == w.teams.end()) throw std::runtime_error(name);
     return *at;
   };
+
+  // The groups of the team choice outside a career, and the cup's clubs, as the running original lists them (2 January 2027).
+  const auto groups = ml::view::match_groups(w, s.tables);
+  Names near_the_end, cup;
+  for (const auto& g : groups)
+    if (g.regulation >= 0) near_the_end.push_back(s.names.whole_competition(g.regulation));
+  CHECK(groups.size() == 29 && near_the_end.size() == 27 && near_the_end.front() == "Jupiler Pro League");
+  near_the_end.erase(near_the_end.begin(), near_the_end.end() - 4);
+  CHECK((near_the_end == Names{"CFA Super League", "TOYOTA Thai League", "AFC Champions League", "PAS League"}));
+  for (const uint32_t c : groups[groups.size() - 2].clubs) cup.push_back(s.names.team(c));
+  CHECK(cup.size() == 32 && !groups[groups.size() - 2].league);
+  cup.resize(6);
+  CHECK((cup == Names{"MELBOURNE VICTORY", "PERTH GLORY", "SYDNEY", "BEIJING FC", "GUANGZHOU EVERGRANDE", "SHANGHAI SHENHUA"}));
+  Names classic;
+  for (const uint32_t c : ml::view::classic_teams(w)) {
+    classic.push_back(s.names.team(c));
+    CHECK(w.team_of(c)->roster.size() > 15);
+  }
+  CHECK((classic == Names{"EUROPEAN CLASSICS", "WORLD CLASSICS"}));
+
   const ml::Team &andorra = team("ANDORRA"), &belgium = team("BELGIUM");
   ml::Categories home, away;
   for (const auto& g : ml::view::club_groups(w, s.tables))

@@ -16,7 +16,7 @@ namespace {
 namespace view = ml::view;
 using screens::TeamWheelView;
 
-constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029, kSelectTeam = 2162714, kNationality = 2293760, kNoLeague = 17629355;   // texts of the game
+constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029, kSelectTeam = 2162714, kNationality = 2293760, kNoLeague = 17629355, kClassicTeams = 6684919;   // texts of the game
 
 class WheelPage : public Page {
  public:
@@ -71,16 +71,19 @@ uint32_t leagues_of(view::ClubGroup::Part part) {
 TeamGroups team_groups(const Pages& pages, const CareerSession& s, const ClubWheel& wheel) {
   using Card = TeamWheelView::Card;
   using Part = view::ClubGroup::Part;
-  TeamGroups out{view::club_groups(s.career.world, s.tables), {}};
+  TeamGroups out{wheel.match ? view::match_groups(s.career.world, s.tables) : view::club_groups(s.career.world, s.tables), {}};
   auto& found = out.groups;
   if (wheel.leagues_only) std::erase_if(found, [](const view::ClubGroup& g) { return g.regulation < 0; });
   if (wheel.new_career) std::erase_if(found, [](const view::ClubGroup& g) { return g.regulation < 0 && g.part == Part::africa; });   // the original's page has none
   const size_t clubs = found.size();
   if (wheel.nations)
     for (size_t part = 0; part < view::kWorldParts; ++part) found.push_back({.text = view::world_part_text(part), .clubs = view::national_teams(s.career.world, part)});
+  if (wheel.classics)
+    if (auto teams = view::classic_teams(s.career.world); !teams.empty()) found.push_back({.text = kClassicTeams, .clubs = std::move(teams)});
   for (const view::ClubGroup& g : found) {
     const size_t i = out.cards.size();
-    if (i >= clubs) out.cards.push_back({Card::Kind::countries, uint32_t(i - clubs), pages.text(g.text), {}, {}});
+    if (i >= clubs + (wheel.nations ? view::kWorldParts : 0)) out.cards.push_back({Card::Kind::classics, 0, pages.text(g.text), {}, {}});
+    else if (i >= clubs) out.cards.push_back({Card::Kind::countries, uint32_t(i - clubs), pages.text(g.text), {}, {}});
     else if (g.regulation >= 0) out.cards.push_back({Card::Kind::competition, s.names.competition_picture(g.regulation), s.names.whole_competition(g.regulation), g.country, {}});
     else out.cards.push_back({Card::Kind::clubs, g.part == Part::europe ? 0u : g.part == Part::africa ? 1u : g.part == Part::latin_america ? 3u : 4u, pages.text(g.text), {}, {}});
   }

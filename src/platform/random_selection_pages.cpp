@@ -357,7 +357,7 @@ class RoundsPage : public Page {
 class CategoriesPage : public Page {
  public:
   CategoriesPage(Pages& pages, RandomSelection with, RandomCategories& chosen, uint32_t now)
-      : chosen_(chosen), s_(std::make_shared<const Shared>(Shared{pages, std::move(with), chosen})), groups_(team_groups(pages, s_->with.session, ClubWheel{.nations = true})),
+      : chosen_(chosen), s_(std::make_shared<const Shared>(Shared{pages, std::move(with), chosen})), groups_(team_groups(pages, s_->with.session, ClubWheel{.nations = true, .match = true})),
         view_(pages.lib(), {pages.text(kSides[0]), pages.text(kSides[1])}) {
     for (const Side side : {Side::home, Side::away}) plate(side, now);
   }
@@ -463,7 +463,7 @@ class CategoriesPage : public Page {
   }
   std::vector<size_t> listed(size_t kind) const {   // the groups behind the cards: for a team all, for a league those that are one
     std::vector<size_t> out;
-    for (size_t i = 0; i < groups_.groups.size(); ++i) if (kind == Kind::team || groups_.groups[i].regulation >= 0) out.push_back(i);
+    for (size_t i = 0; i < groups_.groups.size(); ++i) if (kind == Kind::team || groups_.groups[i].league) out.push_back(i);
     return out;
   }
   void groups(uint32_t now) {

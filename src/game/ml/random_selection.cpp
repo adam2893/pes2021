@@ -8,6 +8,7 @@
 #include "match/match_day.h"
 #include "ml/career_formations.h"
 #include "ml/career_view.h"
+#include "ml/player_search.h"
 #include "team/rating.h"
 
 namespace pes::ml {
@@ -75,10 +76,13 @@ Eleven eleven_of(const World& w, const DevelopmentTables& t, const Team& team) {
 // 0x1415621D0 (everybody), 0x1415629E0 (teams), 0x1415628C0 (a nationality), 0x140AE4860 (the union).
 Pool random_pool(const World& w, const DevelopmentTables& t, const Categories& of) {
   std::set<uint32_t> players;
-  const auto everybody = [&](auto&& take) {
+  std::set<uint32_t> classic;
+  for (const uint32_t team : view::classic_teams(w))
+    if (const Team* record = w.team_of(team)) classic.insert(record->roster.begin(), record->roster.end());
+  const auto everybody = [&](auto&& take) {   // without the classic players (the teams of list 77, the same two)
     // shortcut: whoever has a team, so a mod's players without one are left out with the youth lists; tell them apart when a mod needs it.
     for (uint32_t p = 0; p < w.players.size(); ++p)
-      if (view::exists(w, p) && state_of(w.players[p]) <= 1) take(p);
+      if (view::exists(w, p) && state_of(w.players[p]) <= 1 && !classic.contains(p)) take(p);
   };
   if (std::all_of(of.begin(), of.end(), [](const Category& c) { return c.any(); })) everybody([&](uint32_t p) { players.insert(p); });
   for (const Category& c : of) {

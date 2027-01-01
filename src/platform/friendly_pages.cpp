@@ -154,8 +154,8 @@ class MatchMenuPage : public Page {
       }
       for (size_t i = 0; i < SideChoice::kPads; ++i)
         if (const auto& p = f_->sides.pad(i); p.connected && p.coach && size_t(p.place == SideChoice::Place::away) == k) side.coach = true;
-      for (const view::ClubGroup& g : view::club_groups(w, f_->session.tables))
-        if (g.regulation >= 0 && std::count(g.clubs.begin(), g.clubs.end(), t.team)) league[k] = g.regulation;
+      for (const view::ClubGroup& g : view::match_groups(w, f_->session.tables))
+        if (g.league && std::count(g.clubs.begin(), g.clubs.end(), t.team)) league[k] = g.regulation;
     }
     // As seen: the league's badge between two clubs of the same one. What chooses it is not read.
     if (f_->match.european()) c.competition = kEuropeanNations;
@@ -210,7 +210,7 @@ class MatchMenuPage : public Page {
 
 class TeamChoicePage : public Page {
  public:
-  TeamChoicePage(Shared f, uint32_t now) : f_(std::move(f)), groups_(team_groups(f_->pages, f_->session, ClubWheel{.nations = true})), view_(f_->pages.lib()) {
+  TeamChoicePage(Shared f, uint32_t now) : f_(std::move(f)), groups_(team_groups(f_->pages, f_->session, ClubWheel{.nations = true, .match = true, .classics = !f_->match.random() && !f_->match.european()})), view_(f_->pages.lib()) {
     for (const auto side : {TeamPairView::home, TeamPairView::away}) {
       columns_[side].seen.resize(groups_.groups.size());
       stand_at(side, f_->memory.teams[side]);
@@ -266,7 +266,7 @@ class TeamChoicePage : public Page {
  private:
   struct Column { std::optional<size_t> group; size_t place = 0, team = 0; std::vector<size_t> seen; };   // the group whose teams stand there; where the focus was among the groups, and within each
 
-  size_t europe() const { return groups_.groups.size() - view::kWorldParts; }   // the first of the parts of the world
+  size_t europe() const { return groups_.groups.size() - view::kWorldParts; }   // the first of the parts of the world; without classic teams, as the European match has it
   void leagues(TeamPairView::Side side, uint32_t now) { view_.fill(side, f_->pages.text(kSides[side]), "", groups_.cards, columns_[side].place, now); }
   void stand_at(TeamPairView::Side side, uint32_t id) {   // at the first group that has this team; else at the first one
     for (size_t g = f_->match.european() ? europe() : 0; id && g < groups_.groups.size(); ++g) {
@@ -408,7 +408,7 @@ class SideChoicePage : public Page {
 
 void open_local_match(Pages& pages, CareerSession& session, LocalMatch match, bool& asked, uint32_t now) {
   session.open = session.unsaved = false;
-  session.career.world = world_before_career(session.vfs, session.exe);
+  session.career.world = world_of_matches(session.vfs, session.exe);
   if (match.european()) pages.stand_before(std::make_shared<const ui::Scene>(ui::picture_background(pages.lib(), "systemBgEuroMenu")), true);
   match.leave = [&pages, leave = std::move(match.leave)](uint32_t then) { pages.stand_before(nullptr); leave(then); };
   pages.open(std::make_shared<SideChoicePage>(std::make_shared<Friendly>(pages, session, std::move(match), asked), now));

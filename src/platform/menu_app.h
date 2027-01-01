@@ -47,6 +47,7 @@ class MenuApp {
   void begin(From from, uint32_t now);
   void open_menu(bool settings, uint32_t now);
   UserSettings user();
+  bool has_played() const;             // a match outside a career
   SettingsMenu settings_menu();
   Start start();
   void change_language(uint32_t now);

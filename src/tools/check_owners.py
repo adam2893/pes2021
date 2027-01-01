@@ -46,6 +46,7 @@ OWNERS = {
     "finance": "ml/general_settings.cpp ml/ml_day.cpp ml/user_finance.cpp",  # user_finance.cpp; the manager's setting of the budgets; the month's settlement is a step of ml_day.cpp
     "training": "ml/career_growth.cpp ml/manager_posts.cpp ml/rating_course.cpp ml/user_training.cpp",  # user_training.cpp; the ratings of the half years: rating_course.cpp; a new club empties it, a World from a capture gets its table in career_growth.cpp
     "training_hold_key": "",
+    "training_news": "ml/mailbox.cpp ml/user_training.cpp",  # the training writes it, the mails of the next stop empty it
     "mailbox": "ml/mailbox.cpp",  # whoever shows the box marks a mail as read
     "history": "ml/manager_history.cpp",
     "signing_explained": "ml/mailbox.cpp",

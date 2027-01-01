@@ -16,6 +16,7 @@
 #include "ml/date.h"
 #include "ml/mailbox.h"
 #include "ml/messages.h"
+#include "ml/user_training.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 
@@ -47,6 +48,27 @@ constexpr const char* kCaptures[] = {
     "probe48/edit48_6.bin",
     "probe52/run2_edit52_menu.bin",
     "probe56/editdata.bin",
+    "probe40/edit40_7.bin",  // the day of the World Selection's names
+    "probe40/edit40_15.bin",  // the first stops after the day of a continental cup's teams
+    "s1e/cap/r3_20230626.bin",
+    "s1e/cap/r1_20230315.bin",  // days on which a national coach is asked for his players
+    "s1e/cap/r1_20230525.bin",
+    "s1e/cap/r1_20230622.bin",
+    "s1e/cap/r3_20220820.bin",
+    "s1e/cap/r3_20220921.bin",
+    "s1e/cap/r3_20221029.bin",
+    "s1e/cap/r3_20230315.bin",
+};
+
+// Two captures of a career: one of a month, and the first stop of the next, with the month's report about the training.
+const std::pair<const char*, const char*> kMonths[] = {
+    {"s1e/cap/r1_20220829.bin", "s1e/cap/r1_20220902.bin"}, {"s1e/cap/r1_20230328.bin", "s1e/cap/r1_20230402.bin"}, {"s1e/cap/r1_20221231.bin", "s1e/cap/r1_20230101.bin"},
+    {"s1e/cap/r1_20230526.bin", "s1e/cap/r1_20230606.bin"}, {"s1e/cap/r1_20230425.bin", "s1e/cap/r1_20230502.bin"},
+    {"s1e/cap/r3_20220829.bin", "s1e/cap/r3_20220902.bin"}, {"s1e/cap/r3_20220929.bin", "s1e/cap/r3_20221003.bin"}, {"s1e/cap/r3_20221029.bin", "s1e/cap/r3_20221103.bin"},
+    {"s1e/cap/r3_20221128.bin", "s1e/cap/r3_20221202.bin"}, {"s1e/cap/r3_20230228.bin", "s1e/cap/r3_20230307.bin"},
+    {"s1e/cap/r3_20230328.bin", "s1e/cap/r3_20230402.bin"}, {"s1e/cap/r3_20230428.bin", "s1e/cap/r3_20230502.bin"},
+    {"s1e/cap/r3_20230530.bin", "s1e/cap/r3_20230606.bin"}, {"s1e/cap/r3_20230630.bin", "s1e/cap/r3_20230701.bin"},
+    {"s1e/cap/r3_20230726.bin", "s1e/cap/r3_20230804.bin"}, {"s1e/cap/r3_20230131.bin", "s1e/cap/r3_20230201.bin"},
 };
 
 std::vector<MailboxItem> captured(const std::vector<uint8_t>& e) {
@@ -62,6 +84,7 @@ std::vector<MailboxItem> captured(const std::vector<uint8_t>& e) {
     Mail& m = i.mail;
     m.mail = e[o]; m.variant = e[o + 1]; m.team = u32(o + 24); m.players = {ref(o + 36), ref(o + 44), ref(o + 52)};
     m.number = int32_t(u32(o + 60)); m.money = int32_t(u32(o + 64)); m.code = e[o + 68]; m.reg = u16(o + 70); m.date = u32(o + 72);
+    if (const uint32_t coach = u32(o + 32); coach != 0xFFFFFFFFu && coach != kManagerCoachId) m.coach = coach;
     i.sent = u32(o + 4); i.unread = e[o + 16] & 1; i.hours = e[o + 20];
     if (u32(o + 8) == 1)
       for (size_t k = 0; k < kMonthEntries; ++k) {
@@ -69,13 +92,18 @@ std::vector<MailboxItem> captured(const std::vector<uint8_t>& e) {
         if (u32(p) == 0 || u32(p) == 15) continue;  // empty, or a birthday the text leaves out
         i.month.push_back({uint8_t(u32(p)), u32(p + 4), uint16_t(u32(p + 8)), u16(p + 12), uint16_t(u32(p + 16)), uint8_t(u32(p + 20)), u32(p + 24), u32(p + 28)});
       }
+    constexpr size_t kReports = 18432, kRow = 24;
+    if (u32(o + 8) == 2)
+      for (size_t k = 0; k < kReportRows; ++k)
+        if (const size_t p = kBox + kReports + kRow * (kReportRows * (e[o + 12] % kListCount) + k); u32(p) != 0)
+          i.report.push_back({uint8_t(u32(p)), ref(p + 4), u32(p + 20) == 108 ? 0 : int32_t(u32(p + 20)), int32_t(u32(p + 12)), int32_t(u32(p + 16))});
     out.push_back(std::move(i));
   }
   return out;
 }
 
 // Not sent by the port (ml/mailbox.h).
-bool open_mail(int n) { return n == 10 || n == 13 || n == 14 || n == 15 || n == 16 || n == 21 || n == 24 || n == 27 || n == 83 || (n >= 86 && n <= 89) || n == 91; }
+bool open_mail(int n) { return n == 15 || n == 21 || n == 27 || n == 83 || (n >= 86 && n <= 89) || n == 91; }
 
 std::string words(const MailboxItem& i) {
   std::string s = "mail " + std::to_string(i.mail.mail) + "/" + std::to_string(i.mail.variant) + " team " + std::to_string(i.mail.team) + " number " + std::to_string(i.mail.number) +
@@ -123,10 +151,10 @@ void captures(const std::string& priv, const MlTables& t, std::vector<std::strin
     const auto has = [&](int n) { return std::any_of(today.begin(), today.end(), [&](const MailboxItem& i) { return i.mail.mail == n; }); };
     w.mailbox.clear();
     w.signing_explained = !has(5);
-    const uint32_t before = has(1) ? kDateInvalid : has(93) ? date_from_day_number(day_number(w.date) - 40) : w.date;
+    const uint32_t before = has(1) ? kDateInvalid : has(93) ? date_from_day_number(day_number(make_date(date_year(w.date), date_month(w.date), 1)) - 1) : has(10) ? date_from_day_number(day_number(w.date) - 2) : w.date;
     // A mail whose message the career has already let go cannot be judged: only the box still knows of it.
     const auto told = [&](int n) {
-      constexpr int kStates[] = {0, 1, 2, 3, 4, 22, 23, 30, 42, 92, 93};
+      constexpr int kStates[] = {0, 1, 2, 3, 4, 10, 13, 14, 16, 22, 23, 24, 30, 42, 92, 93};
       if (std::find(std::begin(kStates), std::end(kStates), n) != std::end(kStates)) return true;
       return std::any_of(w.messages.begin(), w.messages.end(), [&](const World::Message& m) {
         if (m.id == 0xFF || (m.date != w.date && m.id != msg::kClubOffer)) return false;
@@ -151,6 +179,52 @@ void captures(const std::string& priv, const MlTables& t, std::vector<std::strin
   for (const auto& [n, c] : tally) { std::printf("  %d: %d/%d/%d", n, c[0], c[1], c[2]); fails += c[1] + c[2] != 0; }
   std::printf("\n");
 }
+// The month's report: the ratings of a month ago come from the earlier capture, the players from the later one. Whoever's abilities moved between the turn and
+// the stop, or came to the squad meanwhile, is not judged.
+void reports(const std::string& priv, const MlTables& t) {
+  int equal = 0, other = 0, moved = 0;
+  for (const auto& [before, after] : kMonths) {
+    const auto read = [&](const char* file) {
+      std::ifstream f(priv + "/" + file, std::ios::binary);
+      return std::vector<uint8_t>{std::istreambuf_iterator<char>(f), {}};
+    };
+    const std::vector<uint8_t> edit = read(after);
+    const World past = pes::platform::load_ml_world(read(before));
+    World w = pes::platform::load_ml_world(edit);
+    const uint32_t today = w.date;
+    std::map<uint64_t, int> turned;
+    for (World::TrainingEntry& e : w.training) {
+      const World::TrainingEntry* was = find_training_entry(past, uint32_t(e.ref & 0xFFFF));
+      turned[e.ref] = e.month_rating;
+      e.month_rating = was && was->ref == e.ref ? was->month_rating : 0;
+    }
+    w.date = date_from_day_number(day_number(make_date(date_year(today), date_month(today), 1)) - 1);
+    w.training_news.clear();
+    month_training_report(w, t.development);
+    const auto box = captured(edit);
+    const auto mail = std::find_if(box.begin(), box.end(), [&](const MailboxItem& i) { return i.mail.mail == 91 && i.sent == today; });
+    check(mail != box.end(), std::string("the report of ") + after);
+    if (mail == box.end()) continue;
+    const auto judged = [&](const TrainingNews& n) { return std::any_of(w.training.begin(), w.training.end(), [&](const auto& e) { return e.ref == n.player && e.month_rating == turned[e.ref]; }); };
+    std::vector<TrainingNews> ours = w.training_news, theirs = mail->report;
+    const size_t rows = theirs.size();
+    moved += int(std::erase_if(theirs, [&](const TrainingNews& n) { return !judged(n); }));
+    std::erase_if(ours, [&](const TrainingNews& n) { return !judged(n); });
+    if (!std::equal(theirs.begin(), theirs.end(), ours.begin(), ours.begin() + std::ptrdiff_t(std::min(ours.size(), theirs.size())))) {
+      sort_training_news(w);   // told at a later stop: a day's step has put them in order
+      ours = w.training_news;
+      std::erase_if(ours, [&](const TrainingNews& n) { return !judged(n); });
+    }
+    const bool same = (rows == kReportRows ? ours.size() >= theirs.size() : ours.size() == theirs.size()) && std::equal(theirs.begin(), theirs.end(), ours.begin());
+    (same ? equal : other) += int(theirs.size());
+    if (!same) {
+      std::printf("  %s: rows %zu, here %zu\n", after, theirs.size(), ours.size());
+      for (const auto& list : {theirs, ours}) { for (const TrainingNews& n : list) std::printf(" %d:%u %d by %d/%d", n.kind, unsigned(n.player & 0xFFFF), n.old, n.by, n.what); std::printf("\n"); }
+    }
+  }
+  std::printf("months' reports: %d rows equal, %d in other lists, %d not judged\n", equal, other, moved);
+  check(other == 0 && equal >= 30, "the months' reports");
+}
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -162,6 +236,7 @@ int main(int argc, char** argv) {
   MlTables t = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
   t.competitions.derbies = pes::platform::read_derbies(data);
   captures(priv, t, argc > 1 ? std::vector<std::string>(argv + 1, argv + argc) : std::vector<std::string>(std::begin(kCaptures), std::end(kCaptures)));
+  reports(priv, t);
   std::printf(fails ? "mailbox: %d failed\n" : "mailbox: ok\n", fails);
   return fails != 0;
 }

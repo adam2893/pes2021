@@ -819,6 +819,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     // 5 of 5, probe 39 5 of 5, probe 40 19 of 19): every captured entry is at progress 40 with its StyleKey equal to the target, or has
     // key 0.
     block(Block::UserPoints, 0, [&] { training_points_roll(w, t.development.training, uint32_t(days), rng, &R.unsupported); });
+    sort_training_news(w);
   }
 
   // 3b. The user-team development pass (FUN_141328ED0, ml/user_dev_pass.h): before the sample, after the day's ability writers, on the
@@ -1272,6 +1273,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   messages_driver_day(w);
   const uint32_t old_month = w.date >> 16 & 0xFF;
   const uint32_t old_date = w.date;
+  if (date_month(reached) != int(old_month)) month_training_report(w, t.development);
   w.date = found ? next_date : date_from_day_number_impl(today + 1);
   // ML_DayDriver after its day advance (0x14130677C-0x1413067E6): the August-start flag is cleared once the new date reaches the season's
   // first day (+0x178946C). Dumps: 1 on the 1 July creation day only, 0 from 1 August 2020 on (432 August-career dumps).

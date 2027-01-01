@@ -568,7 +568,7 @@ class Program {
   // The titles of the mails this step has brought, the oldest first.
   void show_new_mail(size_t brought) {
     const auto& box = world().mailbox;
-    for (size_t i = box.size() - std::min(brought, box.size()); i < box.size(); ++i) std::printf("  Mail: %s\n", text(mail_title(tables_.texts, box[i].mail), mail_players(box[i].mail)).c_str());
+    for (size_t i = box.size() - std::min(brought, box.size()); i < box.size(); ++i) std::printf("  Mail: %s\n", text(mail_title(tables_, box[i].mail), mail_players(box[i].mail)).c_str());
   }
 
   // ---- talks: list 0 purchases "b1", list 1 sales "s1", list 2 renewals "r1"
@@ -1200,14 +1200,15 @@ class Program {
 
   void news(const Line& l) {
     const std::vector<size_t> order = mailbox_order(world());
-    const auto title = [&](const MailboxItem& i) { return text(mail_title(tables_.texts, i.mail), mail_players(i.mail)); };
+    const auto title = [&](const MailboxItem& i) { return text(mail_title(tables_, i.mail), mail_players(i.mail)); };
     if (!l.words.empty()) {
       const int64_t n = number(l.words[0], "mail");
       if (n < 1 || n > int64_t(order.size())) throw Refused("there is no mail " + l.words[0]);
       MailboxItem& i = world().mailbox[order[size_t(n - 1)]];
       i.unread = false;
       std::printf("%s  %s\n", date_text(i.sent).c_str(), title(i).c_str());
-      if (i.month.empty()) std::printf("%s\n", text(mail_body(tables_.texts, i.mail), mail_players(i.mail)).c_str());
+      for (const TextLine& t : training_report_text(i.report)) std::printf("%s\n", text(t).c_str());
+      if (i.month.empty() && i.report.empty()) std::printf("%s\n", text(mail_body(tables_, i.mail), mail_players(i.mail)).c_str());
       for (const MonthEntry& e : i.month) {
         std::string words;
         for (const TextLine& t : month_entry_text(world(), e)) words += (words.empty() ? "" : " ") + text(t);

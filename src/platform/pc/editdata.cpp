@@ -382,6 +382,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       t.style_progress = int32_t(u32(e, o + 0x15C));
       t.style_progress0 = int32_t(u32(e, o + 0x160));
       t.skill = int32_t(u32(e, o + 0x154));
+      t.month_rating = int32_t(u32(e, o + 0x164));
       for (size_t k = 0; k < t.acc.size(); ++k) t.acc[k] = int16_t(e[o + 0x16 + 2 * k] | e[o + 0x17 + 2 * k] << 8);
       w.training.push_back(t);
     }

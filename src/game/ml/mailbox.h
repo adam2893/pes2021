@@ -2,9 +2,10 @@
 // of them, and the box as its screen shows it (0x140B43C10, 0x140B43AD0).
 // fidelity: read from the Windows binary; the month's list equals 57 captured ones, the other mails agree with captured boxes as far as
 // tests/game/mailbox_test.cpp says.
-// Sent: the mails of messages (mail_of) and, of those that tell a state, 0 to 4 (a career's first day), 5, 22, 23, 28 to 30, 42, 44, 92 and 93.
-// Not sent (S1D-10): 10 (entry to a cup), 13 and 14 (World Selection), 16 (manager of the year), 21 (suspension), 24 (he names a national squad), 27 (a
-// negotiation has moved), 83 (monthly report), 86 to 89 and 91 (what training has brought).
+// Sent: the mails of messages (mail_of) and, of those that tell a state, 0 to 4 (a career's first day), 5, 10 (entry to a
+// continental cup), 13 and 14 (World Selection), 16 (manager of the
+// year), 22 to 24, 28 to 30, 42, 44, 86, 87 and 91 (what training has brought), 92 and 93.
+// Not sent (S1D-10): 21 (suspension), 27 (a negotiation has moved), 83, 88 (a skill learned in a match), 89 (a nickname).
 #pragma once
 #include <cstddef>
 #include <vector>
@@ -32,7 +33,7 @@ std::vector<TextLine> month_entry_text(const World& w, const MonthEntry& e);
 // The box as it is shown: positions in World::mailbox, the newest day first; on a day the fewest hours left, then the order they were sent in.
 // shortcut: the original's sort leaves the order of equal ones open beyond 32 mails; stable here.
 std::vector<size_t> mailbox_order(const World& w);
-TextLine mail_sender(const TextTables& t, const Mail& m);
+TextLine mail_sender(const MlTables& t, const Mail& m);
 std::vector<uint64_t> mail_players(const Mail& m);   // whom its texts name
 
 }  // namespace pes::ml

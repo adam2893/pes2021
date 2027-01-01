@@ -492,6 +492,7 @@ struct World {
     // His rating at every half year from ten years of age on (1 January, 1 July): a table of its own beside this one, made and dropped with the entry.
     // Shown by the development sheet alone (ml/rating_course.h), so not in the state fingerprint; all 0 = not made yet (a save from before version 49).
     std::array<uint8_t, 90> ratings{};
+    int32_t month_rating = 0;       // +0x164: his overall rating when the month last turned, 0 = not yet; for the month's report alone, so not in the fingerprint either
     int32_t skill = 0x6C;           // +0x154: the skill field (60..107) the manager has him learn, 0x6C = none; one player of the squad at a time
   };
   std::vector<TrainingEntry> training;  // empty when the dump has no table
@@ -519,6 +520,7 @@ struct World {
   // The mails sent to him, the oldest first, at most kMailboxSize (ml/mailbox.h). Written where a person plays (ml/career.h) and by no rule read; not in the
   // reference fingerprint (world_state.h).
   std::vector<MailboxItem> mailbox;
+  std::vector<TrainingNews> training_news;  // since the last stop; no rule reads it, and no save holds it: a career is saved at a stop
   ManagerHistory history;          // his seasons, titles and favourite players (ml/manager_history.h)
   // "Data Management" of the game plan: three places for a whole plan (EditData's object +0x50, 780 bytes each). His men by player id, everything else that
   // names a player by the slot he had. Read only when he loads one (ml/game_plan.h).

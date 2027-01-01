@@ -72,8 +72,8 @@ void messages(const World& w, const MlTables& t, Texts& texts) {
         const auto mail = mail_of(w, t.competitions, m);
         const std::string what = "message " + std::to_string(id) + " (" + std::to_string(w28) + ", " + std::to_string(w2a) + ")";
         if (!mail) { check(id == 0x39 && (w28 == 1 || w28 == 2), what + " has no mail"); continue; }
-        texts.line(mail_title(t.texts, *mail), what);
-        texts.line(mail_body(t.texts, *mail), what);
+        texts.line(mail_title(t, *mail), what);
+        texts.line(mail_body(t, *mail), what);
       }
   std::printf("messages without a mail:");
   for (const uint32_t id : kNoMail) { check(!mail_of(w, t.competitions, player_message(w, id, own)), "message " + std::to_string(id) + " has a mail"); std::printf(" %02X", id); }

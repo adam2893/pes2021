@@ -8,6 +8,8 @@
 #include "competition/derby.h"
 #include "ml/date.h"
 #include "ml/messages.h"
+#include "ml/ml_tables.h"
+#include "ml/player_card.h"
 
 namespace pes::ml {
 namespace {
@@ -23,18 +25,31 @@ TextValue text_of(const std::vector<TextTables::Name>& names, int key) {
 }
 
 // MailStringSetting's value of a kind (0x140EBC8F0), the kinds the mails of ported messages use.
-TextValue value(const TextTables& t, const Mail& m, int kind) {
+TextValue value(const MlTables& tables, const Mail& m, int kind) {
+  const TextTables& t = tables.texts;
   switch (kind) {
     case 0: return {Kind::Team, m.team};
-    case 1: return {Kind::Coach, 0};
+    case 1: return {Kind::Coach, m.coach};
+    case 2: {   // an award by its number
+      static constexpr uint32_t kAwards[] = {0, 60948528, 60948576, 60948577, 0, 0, 0, 1639022};
+      return {Kind::Text, m.code < std::size(kAwards) && kAwards[m.code] ? kAwards[m.code] : 42008664};
+    }
     case 3: case 7: return {Kind::Player, m.players[0]};  // 7: all players of the mail
     case 5: return {Kind::Competition, m.reg};
     case 9: return text_of(t.injuries, m.code);
     case 10: return {Kind::Month, m.date};
+    case 11: return {Kind::Text, player_field_text(m.number)};
+    case 12: return {Kind::Text, view::style_key_text(size_t(m.number))};
     case 15: return {Kind::Text, m.code < t.roles.size() && t.roles[m.code] != 0 && t.roles[m.code] != ~0u ? t.roles[m.code] : kDash};
+    case 16: return {Kind::Date, m.date};
     case 18: return {Kind::Number, uint64_t(m.number == -1 ? 0 : m.number)};
+    case 19: {
+      const auto* row = tables.competitions.kickoff.find(m.reg);
+      return row ? TextValue{Kind::Text, row->title} : TextValue{};
+    }
     case 21: return m.number == 0 ? TextValue{Kind::Team, m.team} : text_of(t.statuses, m.number);
     case 22: return {Kind::Money, uint64_t(int64_t(m.money))};
+    case 23: return {Kind::Country, uint64_t(m.number)};
     case 24: return {Kind::Text, uint32_t(m.number) > t.places.size() ? kPosition : m.number == 0 ? kDash : t.places[size_t(m.number) - 1]};
     default: return {};
   }
@@ -195,13 +210,31 @@ std::optional<Mail> mail_of(const World& w, const CompetitionTables& t, const Wo
   }
 }
 
-TextLine mail_line(const TextTables& t, const Mail& m, const TextTables::Line& l) {
+TextLine mail_line(const MlTables& t, const Mail& m, const TextTables::Line& l) {
   TextLine out{l.text, {}};
   for (const int kind : l.values) if (kind != TextTables::kNoValue) out.values.push_back(value(t, m, kind));
   return out;
 }
-TextLine mail_title(const TextTables& t, const Mail& m) { return mail_line(t, m, t.mails.at(size_t(m.mail)).title); }
-TextLine mail_body(const TextTables& t, const Mail& m) { return mail_line(t, m, t.mails.at(size_t(m.mail)).body.at(size_t(m.variant))); }
+TextLine mail_title(const MlTables& t, const Mail& m) { return mail_line(t, m, t.texts.mails.at(size_t(m.mail)).title); }
+TextLine mail_body(const MlTables& t, const Mail& m) { return mail_line(t, m, t.texts.mails.at(size_t(m.mail)).body.at(size_t(m.variant))); }
+
+std::vector<TextLine> training_report_text(const std::vector<TrainingNews>& report) {
+  constexpr uint32_t kUp = 14812117, kUpBy = 14812118, kDown = 14812112, kDownBy = 14812119, kSkillSoon = 14812113;
+  std::vector<TextLine> out;
+  const auto changed = [&](uint8_t kind, uint32_t heading, uint32_t text, int sign) {
+    bool first = true;
+    for (const TrainingNews& n : report) {
+      if (n.kind != kind) continue;
+      if (std::exchange(first, false)) out.push_back({heading, {}});
+      out.push_back({text, {{Kind::Player, n.player}, {Kind::Number, uint64_t(n.old + sign * n.by)}, {Kind::Number, uint64_t(n.by)}}});
+    }
+  };
+  changed(TrainingNews::RatingUp, kUp, kUpBy, 1);
+  changed(TrainingNews::RatingDown, kDown, kDownBy, -1);
+  for (const TrainingNews& n : report)
+    if (n.kind == TrainingNews::SkillSoon) out.push_back({kSkillSoon, {{Kind::Player, n.player}, {Kind::Text, player_field_text(n.what)}}});
+  return out;
+}
 
 int scene_text_draw(int scene) { return scene == 180 || scene == 181 ? 3 : scene == 184 ? 8 : 0; }
 

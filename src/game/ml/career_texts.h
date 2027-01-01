@@ -20,11 +20,12 @@ namespace pes::ml {
 
 struct TextValue {
   enum class Kind : uint8_t {
-    None, Coach,   // the manager
+    None, Coach,   // the manager, or another one by his number in the files
     Player,        // a squad ref
     Team,          // a team handle
     Competition,   // a regulation
     Number, Money, Month, Date,
+    Country,       // its number in the files
     Text,          // the number of another text; in the upper half the number that text names, if it has a place for one
   };
   Kind kind = Kind::None;
@@ -39,9 +40,10 @@ struct TextLine {
 
 // The mail that tells this message; none for the messages no mail condition looks at (they feed scenes, talks and the news report).
 std::optional<Mail> mail_of(const World& w, const CompetitionTables& t, const World::Message& m);
-TextLine mail_line(const TextTables& t, const Mail& m, const TextTables::Line& l);  // a row's text with this mail's values
-TextLine mail_title(const TextTables& t, const Mail& m);
-TextLine mail_body(const TextTables& t, const Mail& m);
+TextLine mail_line(const MlTables& t, const Mail& m, const TextTables::Line& l);  // a row's text with this mail's values
+TextLine mail_title(const MlTables& t, const Mail& m);
+TextLine mail_body(const MlTables& t, const Mail& m);
+std::vector<TextLine> training_report_text(const std::vector<TrainingNews>& report);  // mail 91, one under the other, instead of its body (0x140ED5C90)
 
 // The names of the training kinds 0 to 0x16 and of the focused training's seven areas (the training menu's tables 0x14269C960 and 0x14269C928).
 uint32_t training_kind_text(int kind);

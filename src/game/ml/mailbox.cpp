@@ -19,6 +19,7 @@ namespace {
 
 constexpr uint32_t kNoTeam = pes::competition::kInvalidTeamHandle;
 constexpr int kFirstYear = 2020;  // the season the game begins with
+constexpr int kClubWorldCup = 1;
 
 bool plays(const Match& m, uint32_t team) { return team != kNoTeam && (m.home == team || m.away == team); }
 uint32_t other(const Match& m, uint32_t team) { return m.home == team ? m.away : m.home; }
@@ -209,6 +210,58 @@ size_t send_mails(World& w, const MlTables& t, const std::vector<World::Message>
     calls.reg = *call_up_competition(w, w.date);
     send(calls, w.date);
   }
+  if (const Team* nation = w.team_of(w.national_job); nation && calendar_has_event(w, 21, w.date)) {
+    constexpr int kFriendlies = 56;
+    Mail picks = mail(24, nation->handle);
+    picks.reg = uint16_t(*call_up_competition(w, w.date));
+    picks.variant = picks.reg != kFriendlies;
+    picks.number = nation->country;
+    send(picks, w.date);
+  }
+  // The draw of a continental cup: of the first of the day's cups he is in, at the first stop after the day, for the last of them from the day itself on.
+  if (own && !begins) {
+    struct Entry { int event, reg, first_match; };
+    static constexpr Entry kEntries[] = {{56, 3, 33}, {56, 2, 59}, {56, 5, 33}, {57, 9, 61}, {57, 8, 60}, {58, 15, 62}};
+    const int64_t today = day_number(w.date), before = day_number(last_stop);
+    for (const Entry& e : kEntries) {
+      const auto named = calendar_event_date(w, e.event), starts = calendar_event_date(w, e.first_match);
+      if (!named || !starts) continue;
+      const int64_t day = day_number(make_date(date_year(w.date) - (date_month(*named) > date_month(w.date)), date_month(*named), date_day(*named)));
+      constexpr int kSameDay = 58;
+      if (!(day < today && (day > before || (day == before && e.event != kSameDay))) && !(e.event == kSameDay && day == today && before != today)) continue;
+      if (!w.reg_words.count(e.reg) || !lists_team(w, e.reg, own->handle)) continue;
+      Mail entry = mail(10, own->handle);
+      entry.reg = uint16_t(e.reg);
+      entry.date = make_date(date_year(w.date) + !icc_eligible(w, t.competitions, own->handle), date_month(*starts), date_day(*starts));
+      send(entry, w.date);
+      break;
+    }
+  }
+  // The match of the world's best club against a selection: that it is held, and that the selection is named.
+  if (own && (calendar_has_event(w, 54, w.date) || calendar_has_event(w, 55, w.date)) && leader_or_winner(w, kClubWorldCup) == own->handle) {
+    if (calendar_has_event(w, 54, w.date)) { Mail held = mail(13); held.reg = kClubWorldCup; send(held, w.date); }
+    if (calendar_has_event(w, 55, w.date)) send(mail(14), w.date);
+  }
+  if (const uint16_t best = w.coach_of_year.published.coach; best < w.coaches.size() && w.coaches[best].id != kManagerCoachId && calendar_has_event(w, 27, w.date)) {
+    constexpr uint8_t kManagerOfYear = 7;
+    Mail award = mail(16);
+    award.code = kManagerOfYear;
+    award.coach = w.coaches[best].id;
+    send(award, w.date);
+  }
+  std::vector<TrainingNews> report;
+  for (const TrainingNews& n : w.training_news) {
+    if (n.kind == TrainingNews::SkillLearned || (n.kind == TrainingNews::StyleLearned && n.what != 0)) {
+      Mail learned = mail(n.kind == TrainingNews::SkillLearned ? 86 : 87);
+      learned.players[0] = n.player;
+      learned.number = n.what;
+      send(learned, w.date);
+    } else if (n.kind >= TrainingNews::RatingUp && report.size() < kReportRows) {
+      report.push_back(n);
+    }
+  }
+  w.training_news.clear();
+  if (!report.empty()) send(mail(91), w.date).report = std::move(report);
   if (calendar_has_event(w, 12, w.date) && date_year(w.date) > kFirstYear) send(mail(30), w.date);
   if (own && calendar_has_event(w, 18, w.date) && testimonial(w, t.competitions, *own)) send(mail(42, own->handle), w.date);
   const bool new_month = !begins && date_month(w.date) != date_month(last_stop);
@@ -242,11 +295,11 @@ std::vector<size_t> mailbox_order(const World& w) {
   return out;
 }
 
-TextLine mail_sender(const TextTables& t, const Mail& m) {
+TextLine mail_sender(const MlTables& t, const Mail& m) {
   constexpr int kClub = 5;
-  const int sender = t.mails.at(size_t(m.mail)).sender;
+  const int sender = t.texts.mails.at(size_t(m.mail)).sender;
   if (sender == kClub) return {0, {{TextValue::Kind::Team, m.team}}};
-  return mail_line(t, m, t.senders.at(size_t(sender)));
+  return mail_line(t, m, t.texts.senders.at(size_t(sender)));
 }
 
 std::vector<uint64_t> mail_players(const Mail& m) {

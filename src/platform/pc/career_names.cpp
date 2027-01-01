@@ -238,7 +238,8 @@ std::string CareerNames::money_sign(const pes::ml::World& w) const { return amou
 std::string CareerNames::value(const pes::ml::World& w, const TextValue& v, const std::string& manager, const std::vector<uint64_t>& players) const {
   constexpr uint32_t kJanuary = 1638812, kDate = 7078092;
   switch (v.kind) {
-    case TextValue::Kind::Coach: return manager;
+    case TextValue::Kind::Coach: return v.value ? coach(uint32_t(v.value)).name : manager;
+    case TextValue::Kind::Country: return country(int(v.value));
     case TextValue::Kind::Player: {
       if (players.size() < 2) return player(w, pes::ml::view::player_of(v.value).value_or(UINT32_MAX));
       std::string all;

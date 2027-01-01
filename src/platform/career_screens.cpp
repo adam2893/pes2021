@@ -250,7 +250,7 @@ std::vector<pes::screens::MailRow> CareerScreens::mails(const std::vector<size_t
   for (const size_t at : box) {
     const pes::ml::MailboxItem& i = world().mailbox[at];
     const auto line = [&](const pes::ml::TextLine& l) { return s_.names.line(world(), l, s_.manager, mail_players(i.mail)); };
-    out.push_back({line(mail_title(s_.tables.texts, i.mail)), line(mail_sender(s_.tables.texts, i.mail)), date(view::day_of(i.sent)), i.unread});
+    out.push_back({line(mail_title(s_.tables, i.mail)), line(mail_sender(s_.tables, i.mail)), date(view::day_of(i.sent)), i.unread});
   }
   return out;
 }
@@ -258,8 +258,12 @@ std::vector<pes::screens::MailRow> CareerScreens::mails(const std::vector<size_t
 pes::screens::MailBody CareerScreens::mail(size_t position) const {
   const pes::ml::MailboxItem& i = world().mailbox[position];
   pes::screens::MailBody b;
+  if (!i.report.empty()) {
+    for (const pes::ml::TextLine& l : training_report_text(i.report)) b.text += (b.text.empty() ? "" : "\n") + s_.names.line(world(), l, s_.manager);
+    return b;
+  }
   if (i.month.empty()) {
-    b.text = s_.names.line(world(), mail_body(s_.tables.texts, i.mail), s_.manager, mail_players(i.mail));
+    b.text = s_.names.line(world(), mail_body(s_.tables, i.mail), s_.manager, mail_players(i.mail));
     return b;
   }
   b.month = s_.names.text(kMonthList, {s_.names.text(kJanuary + uint32_t(view::day_of(i.sent).month) - 1)});

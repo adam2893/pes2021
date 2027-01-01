@@ -199,7 +199,7 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 - **Known differences, please ignore:** the original blurs the footballer behind the lower panel of the main menu; a thin dark outline around "Confirm" and "Return"; very slightly different edges of small letters.
 - **Verdicts:** automated correctness: see `docs/ui-study-2026-12-28.md` section 9. Fidelity: measured, same place. Integration: none yet (a tool draws the pictures). Play: **passed** (user, 29 December 2026: "they all look good").
 
-## Match engine V1: one player with a ball (open)
+## Match engine V1: one player with a ball (passed 1 January 2027; the button "steady" is tried again)
 
 - **Milestone:** first step after slice B of the match engine (`docs/me/roadmap.md`). About 20 minutes. It does not hold up other work.
 - **Build:** start with `sh ~/Documents/pes2021/private-reference/playtest/me-v2/play.sh solo` (since 1 January 2027 the merged slice C, 878fcedd; the program of slice B stays in `me-v1`). It stays as it is while the project goes on. A controller may be connected before or during the test; the keyboard works too.
@@ -208,7 +208,7 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | | Controller | Keyboard |
 |---|---|---|
 | move | left stick | W A S D |
-| sprint / slow, steady | RB / RT | left Shift / Space |
+| sprint / defending: eyes on the ball | RB / RT | left Shift / Space |
 | short pass, through pass, long pass, shot | A, Y, B, X | K, I, L, J (hold: more power) |
 | manual pass or shot, modifier | LT, LB | E, Q |
 | press of the right stick | right stick in | C |
@@ -218,7 +218,7 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 
 - **Task:**
   1. Without the ball: walk, run, sprint, stop, turn sharply in both directions. (3 minutes)
-  2. Run to the ball, take it along, dribble slowly and at a sprint, turn with it, let go of the stick. (4 minutes)
+  2. Run to the ball, take it along, dribble at a jog and at a sprint, turn with it, let go of the stick. (4 minutes)
   3. Short pass, through pass, long pass, shot, each with little and with full power, while standing and while running; shoot at the goal from 20 and from 11 metres. (5 minutes)
   4. Run after your own pass and take the ball while it still rolls or bounces. (3 minutes)
   5. Skill moves: they start from the right stick, as in your own game (command setting "simple"). Hold it ahead of the player, to their left, to their right or behind them, and push the left stick within a quarter of a second. Hold RT, push the right stick shortly to one side and let it go: a feint without touching the ball. Tap RB twice while moving. Press the right stick in twice while the left one is pushed: the ball goes up over the opponent. Try each while standing, dribbling and sprinting. (4 minutes)
@@ -229,9 +229,10 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 - **Try with an emulated DualShock 4 (user, 29 December 2026; phone app PadLink, two recordings, repeated without a window):** the user reports that the buttons work. The second recording confirms it for short, through and long pass, shot, sprint and "ball back"; two skill moves started. Skill moves are hard to judge from above without animations.
   - *Finding 1: slow, steady (RT / R2) changes nothing while he dribbles.* The recording repeated without that button gives the same pace and the same touches. **No fault as far as compared:** the original, run twice from one state for 120 frames with and without the button (match-engine session, same day), gives the same place, speed, facing, action and clip in every frame. The button only sets a mark in the message; who reads it, perhaps near an opponent, is not read yet (slice C).
   - *Finding 2, known gap:* the line "not ported yet" appears while the right stick alone is held in a dribble (shielding the ball, **probable**; needs opponents, slice C). It also shows for a moment before a skill move that works, which misleads.
-- **Verdict:** open: feel compared with PES 2021 not judged; a real controller is untried (UI-P8).
+- **Verdict (user, 1 January 2027, program 878fcedd, keyboard):** **passed**, 5 of 5 tasks; `play.sh alone` (V2 task 5) passed as well. A real controller is still untried (UI-P8).
+  - *Finding 3: Space changes nothing while dribbling.* The recording (9,000 frames) holds Space more than twenty times, the longest for four seconds: the key arrives. The pace asked for stays 16 km/h with the ball. **Not a fault of the engine as far as compared (finding 1); our instructions were wrong:** they called the button "slow". In the original the pace of a dribble is 16 km/h, or 28 with sprint; neither this button nor the tilt of the stick changes it. The button belongs to the man without the ball, whose eyes stay on the ball while he side-steps. Instructions and help text are corrected. Retest: `play.sh defend`, part B of `RETEST.md` in the folder.
 
-## Match engine V2: one against one, with two users (open)
+## Match engine V2: one against one, with two users (passed by the user 1 January 2027; the steered opponent is not covered yet)
 
 - **Milestone:** match engine slice C (`docs/me/slice-c.md`, criterion C-10). About 15 minutes. A second person makes it better; alone it works too, see task 5. It does not hold up other work.
 - **Build:** `sh ~/Documents/pes2021/private-reference/playtest/me-v2/play.sh duel` (master 878fcedd, slice C as merged). The folder stays as it is while the project goes on. Two controllers, or one controller for the player with the ball and the keyboard for the opponent.
@@ -250,9 +251,11 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 - **Placeholders in it:** the view (plain shapes); the opponent has no mind of his own; no team mates, no referee, so a foul is not whistled and a ball that leaves the pitch rolls on until you call it back (Start or Backspace).
 - **Known limits:** register ME-C3 to ME-C8 (`docs/s1b-obligations.md`). Arms and legs of two men can lie in each other for a few frames.
 - **If something looks wrong:** remember roughly when it was. Everything pressed is written to `recordings/` beside the program and can be played again exactly.
-- **Verdict:** open.
+- **Verdict (user, 1 January 2027, program 878fcedd):** **passed**, 4 of 4 tasks of the duel and 2 of 2 alone; nothing unexpected.
+  - *What the recording covers:* it holds the buttons of one user only (16,279 frames, keyboard, no controller). Nobody steered the opponent; he moved 11 metres in all and tackled 55 frames long by the engine's own rules when the ball came near him. So an opponent who presses, runs shoulder to shoulder, slides or steps into a shot has **not been tried by a person yet**.
+  - *Repair of the test:* since 1 January a start file with buttons steers the player with the ball and the user steers the opponent, so one person with a keyboard is enough: `play.sh defend`, `play.sh block`. Retest: part C of `RETEST.md`.
 
-## Match engine V3: the goalkeeper and the penalty (open)
+## Match engine V3: the goalkeeper and the penalty (tasks 1 to 3 and 5 passed 1 January 2027; task 4 is tried again)
 
 - **Milestone:** match engine slice C (`docs/me/slice-c.md`, criterion C-10). About 15 minutes, for one person. It does not hold up other work.
 - **Build:** `sh ~/Documents/pes2021/private-reference/playtest/me-v2/play.sh keeper` for tasks 1 to 4, `play.sh penalty` for task 5.
@@ -269,7 +272,8 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 - **Look at:** does he save about as much as a goalkeeper of the game does; does he ever stand still when he should not, or dive when nothing comes.
 - **Placeholders in it:** the view; nobody receives his throws and punts; no referee, no restart after a goal.
 - **Known limits:** in the penalty nobody else stands on the pitch and there is no run-up to choose; register ME-C1, ME-C2, ME-C6.
-- **Verdict:** open.
+- **Verdict (user, 1 January 2027, program 878fcedd):** tasks 1, 2, 3 and 5 **passed**. Task 4 **open**: the user never noticed that the goalkeeper was theirs.
+  - *Finding 4:* the recording (10,852 frames) has one catch. The goalkeeper was the user's for 7.5 seconds and walked 5.6 metres as the keys said; no throw or punt was pressed, and he punted by himself. **A fault of the test view, not of the engine or the keys:** nothing on the screen said that the goalkeeper was theirs, and the help text said that he decides for himself. Repaired: a yellow ring and the buttons appear while he is the user's, and the view follows him. Without a window every button works after a catch: walking, throw, throw into space, punt, ball down, punt by himself. Retest: `play.sh hands`, part A of `RETEST.md`; the first shot there is caught.
 
 ## MD1, part 6: the match engine's window beside the career (prepared 27 December 2026, accepted 28 December 2026 after a repair)
 

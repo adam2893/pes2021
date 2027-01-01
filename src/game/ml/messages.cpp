@@ -117,10 +117,12 @@ void user_club_move(World& w, const UserMoveRecord& m, DealsReport* r) {
     if (w.scene_active) {
       post(msg::kPlayerLeft, fee_reached);
       if (m.type == 0 && m.fee == 0) post(msg::kPlayerLeftFree, 0);
+      std::erase(w.deals.unseen, m.player);
     }
     return;
   }
   if (!w.scene_active) return;
+  w.deals.note_unseen(m.player);
   if (m.type == 2) {
     post_message(w, player_message(w, msg::kLoanEnded, m.player));
     return;

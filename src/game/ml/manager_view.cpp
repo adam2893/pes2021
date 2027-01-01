@@ -97,7 +97,7 @@ std::vector<Glory> past_glories(const World& w, const CompetitionTables& t) {
       auto titles = n->titles;
       std::ranges::stable_sort(titles, [](const auto& a, const auto& b) { return date_before(a.date, b.date); });
       out.push_back(n->glory);
-      for (const auto& x : titles) out.back().seasons.push_back(season_years(w, t, x.team, x.date));
+      for (const auto& x : titles) out.back().seasons.push_back(season_years(w, t, x.team, x.date)), out.back().fresh |= x.fresh;
     }
   }
   return out;

@@ -1,4 +1,6 @@
 // See world_save.h. One field list per struct (the io functions below) serves both directions, so writer and reader cannot drift apart.
+#include "ml/manager_history.h"
+#include "ml/manager_offers.h"
 #include "ml/world_save.h"
 
 #include <array>
@@ -29,7 +31,7 @@ static_assert(sizeof(PassDeal) == 44, "PassDeal changed: save the new field and 
 static_assert(sizeof(CalendarSlot) == 8, "CalendarSlot changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(PendingEvent) == 44, "PendingEvent changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(ManagerLineupSlot) == 16, "ManagerLineupSlot changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World) == 15336, "World changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World) == 15360, "World changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Coach) == 544, "Coach changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachMove) == 16, "CoachMove changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachOfYear) == 40, "CoachOfYear changed: save the new field and raise kWorldSaveVersion");
@@ -214,7 +216,7 @@ template <class A> void f(A& a, World::Job& j) {
 }
 template <class A> void f(A& a, PostOffer& o) { fields(a, o.team, o.made, o.answer_by); }
 template <class A> void f(A& a, ManagerOffers::Request& r) { fields(a, r.club, r.answer_on); }
-template <class A> void f(A& a, ManagerOffers& o) { fields(a, o.clubs, o.nations, o.request, o.chosen_club, o.chosen_nation); }
+template <class A> void f(A& a, ManagerOffers& o) { fields(a, o.clubs, o.nations, o.request, o.chosen_club, o.chosen_nation); since<50>(a, o.club_unseen); since<50>(a, o.nation_unseen); }
 template <class A> void f(A& a, Match& m) {
   fields(a, m.record, m.reg, m.round, m.date, m.home, m.away, m.rules, m.home_goals, m.away_goals, m.goals, m.hour, m.minute, m.venue, m.night,
          m.played, m.recorded, m.lineup[0], m.lineup[1], m.result, m.has_result, m.fin_done);
@@ -284,6 +286,7 @@ template <class A> void f(A& a, UserDeals::Posted& p) { fields(a, p.negotiation,
 template <class A> void f(A& a, UserDeals& d) {
   fields(a, d.station, d.lists, d.entry_state, d.asked_better, d.offer_policy, d.queued, d.queued_b, d.offers, d.agent_lists, d.first_unsupported, d.entries, d.loaned_in, d.loaned_out,
          d.entries_known, d.agent_posted);
+  since<50>(a, d.unseen);
 }
 template <class A> void f(A& a, World::ManagerStreaks& s) { fields(a, s.league_wins, s.wins, s.league_losses, s.losses); }
 template <class A> void f(A& a, SearchLayer& l) { fields(a, l.layer, l.clubs, l.cursor, l.set); }
@@ -312,9 +315,9 @@ template <class A> void f(A& a, MonthEntry& e) { fields(a, e.kind, e.date, e.mat
 template <class A> void f(A& a, ManagerHistory::Result& r) { fields(a, r.competition, r.wins, r.place); }
 template <class A> void f(A& a, ManagerHistory::Member& m) { fields(a, m.player, m.fate, m.prize, m.best_player, m.top_scorer, m.top_assists, m.best_eleven); }
 template <class A> void f(A& a, ManagerHistory::Season& s) { fields(a, s.began, s.ends, s.club, s.in_a_row, s.results, s.squad); }
-template <class A> void f(A& a, ManagerHistory::Title& t) { fields(a, t.competition, t.team, t.date); }
+template <class A> void f(A& a, ManagerHistory::Title& t) { fields(a, t.competition, t.team, t.date); since<50>(a, t.fresh); }
 template <class A> void f(A& a, ManagerHistory::Note& n) { fields(a, n.what, n.date, n.competition, n.team, n.number, n.rank); }
-template <class A> void f(A& a, ManagerHistory::Diary& d) { fields(a, d.player, d.ticked, d.registered, d.notes); }
+template <class A> void f(A& a, ManagerHistory::Diary& d) { fields(a, d.player, d.ticked, d.registered, d.notes); since<50>(a, d.fresh); }
 template <class A> void f(A& a, ManagerHistory& h) { fields(a, h.seasons, h.titles, h.squad_club, h.diaries); }
 template <class A> void f(A& a, TrainingNews& n) { fields(a, n.kind, n.player, n.what, n.old, n.by); }
 template <class A> void f(A& a, MailboxItem& i) { fields(a, i.mail, i.sent, i.unread, i.hours, i.month); since<50>(a, i.report); }
@@ -378,7 +381,14 @@ std::vector<uint8_t> save_session(const World& w, const pes::competition::Xorshi
 }
 
 uint64_t session_fingerprint(const World& w, const pes::competition::Xorshift128& rng, const pes::competition::XorshiftAlt& alt) {
-  const std::vector<uint8_t> b = save_session(w, rng, &alt);
+  // What he has looked at is left out: pages take the marks of something new away and the typed program has no pages, yet both play the same career.
+  World x = w;
+  x.deals.unseen.clear();
+  offers_seen(x, false);
+  offers_seen(x, true);
+  titles_seen(x);
+  favourites_seen(x);
+  const std::vector<uint8_t> b = save_session(x, rng, &alt);
   uint64_t h = 0;
   for (size_t i = 1; i <= 8; ++i) h = h << 8 | b[b.size() - i];
   return h;

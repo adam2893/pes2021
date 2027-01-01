@@ -8,6 +8,8 @@
 #include "ml/calendar.h"
 #include "ml/user_commands.h"
 #include "scout/day_calendar.h"
+#include "ml/manager_history.h"
+#include "ml/manager_offers.h"
 #include "ml/messages.h"
 #include "ml/negotiation_news.h"
 #include "ml/user_dev_pass.h"
@@ -752,7 +754,19 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
   // The manager store's stop purge (0x1412F8780, ml/messages.h): MLScene_MatchDayPrep_StoreStatusDate runs it after MatchSim_RunDay, so before
   // every message of the user's match and of ML_DayDriver.
-  if (stop_status_2) messages_keep_only(w, kStopPurgeKeep);
+  if (stop_status_2) {
+    // Time goes on after a stop (ML_DayDriver 0x141304810): what was new for him there is not new any more, looked at or not.
+    offers_seen(w, false);
+    offers_seen(w, true);
+    titles_seen(w);
+    std::erase_if(w.deals.unseen, [&w](uint32_t player) {   // only talks he has to answer, or that were answered, stay marked
+      return std::ranges::none_of(std::array<size_t, 3>{0, 1, 2}, [&](size_t list) {
+        const TalksState s = talks_state(w, list, player);
+        return s >= TalksState::accepted && s <= TalksState::offered_again;
+      });
+    });
+    messages_keep_only(w, kStopPurgeKeep);
+  }
   messages_match_day(w);
   const std::vector<World::Message> store_before = w.messages;
 

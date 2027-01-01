@@ -38,7 +38,7 @@ void compare(const std::string& path, const MlTables& t, Seen& seen, bool verbos
   const auto e = slurp(path);
   if (e.empty()) { std::printf("FAIL: dump missing: %s\n", path.c_str()); ++fails; return; }
   World w = pes::platform::load_ml_world(e);
-  const ManagerHistory game = w.history;
+  ManagerHistory game = w.history;
   if (game.seasons.empty()) { std::printf("FAIL: no season in %s\n", path.c_str()); ++fails; return; }
   ++seen.dumps;
   const ManagerHistory::Season& now = game.seasons.back();
@@ -68,6 +68,7 @@ void compare(const std::string& path, const MlTables& t, Seen& seen, bool verbos
   ManagerHistory::Season found = now;
   std::erase_if(found.results, [&](const auto& r) { return std::ranges::none_of(played, [&](const Match* m) { return m->reg == r.competition; }); });
   seen.gone += int(now.results.size() - found.results.size());
+  for (auto* h : {&w.history, &game}) for (auto& x : h->titles) x.fresh = false;   // the mark goes at the next stop: no part of the record
   bool same = mine.size() == found.results.size() && std::ranges::is_permutation(mine, found.results) && w.history.titles == game.titles;
   seen.results += int(now.results.size());
   seen.titles += int(std::ranges::count_if(game.titles, [&](const auto& x) { return !date_before(x.date, now.began); }));
@@ -76,8 +77,8 @@ void compare(const std::string& path, const MlTables& t, Seen& seen, bool verbos
     std::printf("%s %s: %08x\n", same ? "ok  " : "FAIL", path.c_str(), today);
     for (const auto& r : now.results) std::printf("  game   %3d wins %d place %d\n", r.competition, r.wins, r.place);
     for (const auto& r : mine) std::printf("  engine %3d wins %d place %d\n", r.competition, r.wins, r.place);
-    for (const auto& r : game.titles) std::printf("  game   title %3d team %u %08x\n", r.competition, r.team, r.date);
-    for (const auto& r : w.history.titles) std::printf("  engine title %3d team %u %08x\n", r.competition, r.team, r.date);
+    for (const auto& r : game.titles) std::printf("  game   title %3d team %u %08x %d\n", r.competition, r.team, r.date, r.fresh);
+    for (const auto& r : w.history.titles) std::printf("  engine title %3d team %u %08x %d\n", r.competition, r.team, r.date, r.fresh);
   }
 
   int shown = 0;

@@ -9,6 +9,7 @@
 #include "ml/date.h"
 #include "ml/ml_day_internal.h"
 #include "ml/objectives_cycle.h"
+#include "ml/player_actions.h"
 #include "ml/standings_world.h"
 #include "ml/user_commands.h"
 #include "ml/user_offer.h"
@@ -341,6 +342,24 @@ std::vector<ObjectiveView> objectives_view(const World& w) {
     out.push_back({ObjectiveView::State(o.state), int(id), o.reg != 0xFFFF ? std::optional<int>(o.reg) : std::nullopt, int(o.news >> 6 & 0x3F)});
   }
   return out;
+}
+
+Unseen unseen(const World& w) {
+  Unseen u;
+  const auto marked = [&](NegotiationList list) {
+    return w.manager_club != kNoTeam && std::ranges::any_of(negotiation_players(w, list), [&](uint32_t p) { return std::ranges::find(w.deals.unseen, p) != w.deals.unseen.end(); });
+  };
+  u.first_day = w.date == w.season_start;
+  u.messages = std::ranges::any_of(w.mailbox, &MailboxItem::unread);
+  u.talks = !w.deals.unseen.empty();
+  if (u.talks) u.my_team = marked(NegotiationList::my_team), u.other_teams = marked(NegotiationList::other_teams), u.youth = marked(NegotiationList::youth);
+  u.scouting = std::ranges::any_of(scouts_view(w), &ScoutView::news);
+  u.titles = std::ranges::any_of(w.history.titles, &ManagerHistory::Title::fresh);
+  u.favourites = std::ranges::any_of(w.history.diaries, &ManagerHistory::Diary::fresh);
+  const ManagerOffers& o = w.manager_offers;
+  u.offers = (o.club_unseen && (!o.clubs.empty() || !o.nations.empty())) || o.nation_unseen ||
+             (w.manager_club == kNoTeam && (calendar_has_event(w, 24, w.date) || calendar_has_event(w, 25, w.date)));   // the last days to take a post
+  return u;
 }
 
 std::vector<ScoutView> scouts_view(const World& w) {

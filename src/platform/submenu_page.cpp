@@ -30,7 +30,7 @@ class SubmenuPage : public Page {
 
  private:
   void show(size_t focus, uint32_t now) {
-    view_.emplace(pages_.lib(), pages_.text(title_), rows_, look_.ticked, focus, now, look_.marked ? look_.marked() : std::nullopt, look_.closed);
+    view_.emplace(pages_.lib(), pages_.text(title_), rows_, look_.ticked, focus, now, look_.marked ? look_.marked() : std::nullopt, look_.closed, look_.mark);
   }
 
   Pages& pages_;

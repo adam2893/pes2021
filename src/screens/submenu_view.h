@@ -18,7 +18,7 @@ class SubmenuView {
   // `ticked`: the row with the tick, for a list with boxes. `marked`: the row with the mark for something new, for one without. `closed`: the rows that cannot
   // be taken; they are dimmed and the focus passes them by.
   SubmenuView(ui::Library& lib, std::string title, std::vector<std::string> rows, std::optional<size_t> ticked, size_t focus, uint32_t now,
-              std::optional<size_t> marked = std::nullopt, std::vector<bool> closed = {});
+              std::optional<size_t> marked = std::nullopt, std::vector<bool> closed = {}, const char* mark = "newIcon_on");
 
   bool move(ui::Step step, uint32_t now);
   size_t focus() const { return at_.focus; }
@@ -28,6 +28,7 @@ class SubmenuView {
   void show(uint32_t now);
   bool closed(size_t row) const { return row < closed_.size() && closed_[row]; }
 
+  const char* mark_;   // the layout's name for the dot
   std::vector<std::string> rows_;
   std::optional<size_t> ticked_, marked_;
   std::vector<bool> closed_;

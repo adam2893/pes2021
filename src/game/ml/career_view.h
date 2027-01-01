@@ -259,6 +259,17 @@ struct ScoutView {
 };
 std::vector<ScoutView> scouts_view(const World& w);
 
+// What the manager has not seen yet: the marks on the career menu and its pages (MainMenuML_IsNew 0x140F10980, 0x140B6B810, 0x140B6CD70).
+struct Unseen {
+  bool first_day = false;                                      // the career's first day of play: the mark of "Next"
+  bool messages = false;
+  bool my_team = false, other_teams = false, youth = false, scouting = false;   // the ways of "Negotiations"
+  bool talks = false;                                          // a player whose talks have news, listed or not
+  bool titles = false, favourites = false, offers = false;     // the ways of "Management Career"
+  bool negotiations() const { return talks || scouting; }
+};
+Unseen unseen(const World& w);
+
 // The players the manager's club has lent out.
 struct LentView { uint32_t player = 0, to = kNoTeam; Day until; std::optional<int64_t> option; };   // option: what the club may buy him for
 std::vector<LentView> lent_view(const World& w);

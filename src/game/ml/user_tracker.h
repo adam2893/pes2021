@@ -181,6 +181,9 @@ struct UserDeals {
   // UI-9: the slots {list, index} a negotiation was put into since the day's news were made (ml/negotiation_news.h). Not saved: only the other side's rounds make
   // news, and they come within the day's step.
   std::vector<std::pair<size_t, size_t>> changed;
+  // UI-9: the players whose talks have news the user has not seen (+0x1675D34, 0x140F0A0B0): a hundred places, a further one is not noted. Only the marks read it.
+  std::vector<uint32_t> unseen;
+  void note_unseen(uint32_t player) { if (unseen.size() < 100 && std::ranges::find(unseen, player) == unseen.end()) unseen.push_back(player); }
   // A7 I2a-0 (session 122; docs/a7-path-i-criteria-2026-12-12.md 7.1a): the tracker's held-contract object (tracker +0x428): +0x68 the
   // entries (PlayerContracts, UserClub_Tracker_FindEntry's), +0x80 the loaned-in and +0x98 the loaned-out TeamContracts. Weak references
   // to registered contracts, in vector order; a dead one is skipped by every reader (the game erases it lazily in place, which keeps the
@@ -199,7 +202,7 @@ struct UserDeals {
 };
 
 // What the rules would hand to other systems: listener message ids and the manager messages of the closed slots (stored by ml::user_tracker_day), contracts
-// whose in-force switch needs the apply step (not ported), players dropped from the owner's 100-entry handle set (not modelled).
+// whose in-force switch needs the apply step (not ported), players dropped from the owner's 100-entry handle set (UserDeals::unseen).
 struct DealsReport {
   std::vector<std::pair<uint32_t, uint64_t>> station_messages;  // {id, contract id} or {kMsgSlotClosed, first contract id of the negotiation}
   std::vector<std::pair<uint32_t, int>> manager_messages;       // {118, list} then maybe {109, 0}; {46, contract id} (path I)

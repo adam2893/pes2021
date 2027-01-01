@@ -34,11 +34,11 @@ std::string season_text(const CareerSession& s, const view::SeasonYears& y) {
 
 class TitlesPage : public Page {
  public:
-  TitlesPage(Pages& pages, const CareerSession& s, uint32_t now) : pages_(pages), view_(pages.lib(), rows(s), now) {}
+  TitlesPage(Pages& pages, CareerSession& s, uint32_t now) : pages_(pages), s_(s), view_(pages.lib(), rows(s), now) {}
 
   void act(const MenuInput& in, uint32_t now) override {
     if (in.step) view_.move(*in.step, now);
-    else if (in.back) pages_.close(now);
+    else if (in.back) ml::titles_seen(s_.career.world), pages_.close(now);
   }
   ui::DrawList draw(uint32_t now, bool) const override { return view_.draw(now); }
   std::vector<ui::ButtonHint> hints() const override { return {{ui::kReturnButton, pages_.text(kReturn)}}; }
@@ -49,6 +49,7 @@ class TitlesPage : public Page {
     for (const view::Glory& g : view::past_glories(s.career.world, s.tables.competitions)) {
       TitlesView::Row r{{s.names.competition(g.named_after), s.names.competition_picture(g.competition)}, std::to_string(g.seasons.size()), {}, ""};
       for (const auto& y : g.seasons) r.seasons.push_back(season_text(s, y));
+      r.fresh = g.fresh;
       if (r.seasons.size() > TitlesView::kSeasons) r.more = s.names.text(kMoreTitles, {std::to_string(r.seasons.size() - TitlesView::kSeasons)});
       out.push_back(std::move(r));
     }
@@ -56,6 +57,7 @@ class TitlesPage : public Page {
   }
 
   Pages& pages_;
+  CareerSession& s_;
   TitlesView view_;
 };
 
@@ -99,6 +101,7 @@ class SeasonsPage : public Page {
 class FavouritePage : public Page {
  public:
   FavouritePage(Pages& pages, CareerSession& s, const CareerScreens& contents) : pages_(pages), s_(s), contents_(contents), players_(view::favourite_players(s.career.world)), view_(pages.lib()) {
+    ml::favourites_seen(s.career.world);
     show();
   }
 
@@ -164,7 +167,7 @@ class ManagementPage : public Page {
  public:
   ManagementPage(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t now)
       : pages_(pages), s_(session), contents_(contents),
-        tiles_(pages.lib(), TilesView::management, {{4915263, 17694872, "icon_titleCollection"}, {4915277, 17694871, "icon_favoritePlayers"}, {4915264, 17694873, "icon_result"}, {kOffers, 18219688, "icon_offer"}}, 0, now) {}
+        tiles_(pages.lib(), TilesView::management, {{4915263, 17694872, "icon_titleCollection"}, {4915277, 17694871, "icon_favoritePlayers"}, {4915264, 17694873, "icon_result"}, {kOffers, 18219688, "icon_offer"}}, 0, now) { again(now); }
 
   void act(const MenuInput& in, uint32_t now) override {
     if (in.step) { tiles_.move(*in.step, now); return; }
@@ -182,6 +185,12 @@ class ManagementPage : public Page {
         return;
       default: open_offers(pages_, s_, contents_, now);
     }
+  }
+  void again(uint32_t) override {
+    const view::Unseen u = view::unseen(s_.career.world);
+    tiles_.mark(0, u.titles);
+    tiles_.mark(1, u.favourites);
+    tiles_.mark(3, u.offers);
   }
   ui::DrawList draw(uint32_t now, bool) const override { return tiles_.draw(now); }
   const menu::HelpTopic* help() const override { return &menu::page_help::kManagementCareer; }

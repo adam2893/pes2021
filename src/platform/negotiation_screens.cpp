@@ -235,7 +235,8 @@ screens::NegotiationRow negotiation_row(const CareerSession& s, NegotiationList 
   const ml::World& w = s.career.world;
   const auto alive = [&](TalkKind k) { return ml::negotiation_alive(w, size_t(k), p.player.player); };
   const bool out = list != NegotiationList::other_teams && alive(TalkKind::Sale), in = alive(list == NegotiationList::other_teams ? TalkKind::Purchase : TalkKind::Renewal);
-  return {s.names.listed_player(w, p.player.player), int(p.player.position), std::to_string(p.player.rating), in && out ? Mark::both : in ? Mark::in : out ? Mark::out : Mark::none};
+  return {s.names.listed_player(w, p.player.player), int(p.player.position), std::to_string(p.player.rating), in && out ? Mark::both : in ? Mark::in : out ? Mark::out : Mark::none,
+          std::ranges::find(w.deals.unseen, p.player.player) != w.deals.unseen.end()};
 }
 
 size_t negotiation_pages(NegotiationList list) { return list == NegotiationList::my_team ? 6 : 5; }

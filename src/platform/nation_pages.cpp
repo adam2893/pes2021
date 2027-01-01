@@ -1,5 +1,7 @@
 #include "nation_pages.h"
 
+#include <algorithm>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -18,23 +20,28 @@ constexpr CareerEntry kNation[] = {{CareerEntry::nation_plan, 1048613}, {CareerE
 constexpr CareerEntry kClub[] = {{CareerEntry::club_plan, 1048613},      {CareerEntry::negotiations, 1900577},     {CareerEntry::training, 60948489},
                                  {CareerEntry::skill_training, 1704263}, {CareerEntry::youth_training, 3342469},   {CareerEntry::shirt_numbers, 2097165}};
 
-void open_entries(Pages& pages, uint32_t title, std::vector<CareerEntry> entries, const EntryOpen& available, EntryTaken taken, uint32_t now) {
+void open_entries(Pages& pages, uint32_t title, std::vector<CareerEntry> entries, const EntryOpen& available, const EntryOpen& is_new, EntryTaken taken, uint32_t now) {
   std::vector<std::string> rows;
   SubmenuLook look;
   for (const CareerEntry& e : entries) {
     rows.push_back(pages.text(e.text));
     look.closed.push_back(!available(e.id));
   }
+  look.mark = "newIcon_campaign";
+  look.marked = [entries, is_new]() -> std::optional<size_t> {   // one entry at most has a mark: "Negotiations"
+    const auto at = std::ranges::find_if(entries, [&](const CareerEntry& e) { return is_new(e.id); });
+    return at == entries.end() ? std::nullopt : std::optional<size_t>(at - entries.begin());
+  };
   open_submenu(pages, title, std::move(rows), 0, [entries = std::move(entries), taken = std::move(taken)](size_t row, uint32_t then) { taken(entries[row].id, then); }, std::move(look), now);
 }
 
 }  // namespace
 
-void open_national_teams(Pages& pages, const EntryOpen& available, EntryTaken taken, uint32_t now) {
-  open_entries(pages, 7078056, {std::begin(kNation), std::end(kNation)}, available, std::move(taken), now);
+void open_national_teams(Pages& pages, const EntryOpen& available, const EntryOpen& is_new, EntryTaken taken, uint32_t now) {
+  open_entries(pages, 7078056, {std::begin(kNation), std::end(kNation)}, available, is_new, std::move(taken), now);
 }
-void open_club_team(Pages& pages, const EntryOpen& available, EntryTaken taken, uint32_t now) {
-  open_entries(pages, 42008603, {std::begin(kClub), std::end(kClub)}, available, std::move(taken), now);
+void open_club_team(Pages& pages, const EntryOpen& available, const EntryOpen& is_new, EntryTaken taken, uint32_t now) {
+  open_entries(pages, 42008603, {std::begin(kClub), std::end(kClub)}, available, is_new, std::move(taken), now);
 }
 
 void open_national_schedule(Pages& pages, const CareerSession& session, const CareerScreens& contents) {

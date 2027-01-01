@@ -13,6 +13,7 @@ namespace pes::platform {
 struct SubmenuLook {
   std::optional<size_t> ticked = {};
   std::function<std::optional<size_t>()> marked = {};   // asked again when a page over it has been closed
+  const char* mark = "newIcon_on";                      // the layout's name for the dot: blue, or "newIcon_campaign" in orange
   bool returns = true;                                  // the button for "return" closes it
   std::vector<bool> closed = {};                        // the rows that cannot be taken
 };

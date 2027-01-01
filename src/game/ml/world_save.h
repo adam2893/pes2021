@@ -53,7 +53,7 @@ struct WorldSave {
 std::vector<uint8_t> save_career(const World& w);
 std::vector<uint8_t> save_session(const World& w, const pes::competition::Xorshift128& rng, const pes::competition::XorshiftAlt* alt);
 
-// The checksum of a session save: two careers with the same one are the same in everything a save holds, both generators included.
+// The checksum of a session save without the marks of something new: two careers with the same one are the same in everything else a save holds, both generators included.
 uint64_t session_fingerprint(const World& w, const pes::competition::Xorshift128& rng, const pes::competition::XorshiftAlt& alt);
 
 // Throws std::runtime_error on anything but a complete save of a version from kOldestWorldSave to this one: bad magic, other version, unknown

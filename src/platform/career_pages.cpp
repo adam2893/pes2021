@@ -147,9 +147,20 @@ class CareerPage : public Page {
 
  private:
   void build(uint32_t now) {
-    // The marks of what is new are left out: the career does not know yet what its manager has seen (UI-P11).
-    menu_.emplace(contents_.day(), [this](uint8_t entry) { return available(entry); }, [](uint8_t) { return false; });
+    menu_.emplace(contents_.day(), [this](uint8_t entry) { return available(entry); }, [this](uint8_t entry) { return is_new(entry); });
     view_.emplace(pages_.lib(), *menu_, contents_.menu(), now);
+  }
+
+  // 0x140F10980.
+  bool is_new(uint8_t entry) const {
+    const ml::view::Unseen u = ml::view::unseen(s_.career.world);
+    switch (entry) {
+      case CareerEntry::next: return u.first_day;
+      case CareerEntry::messages: return u.messages;
+      case CareerEntry::negotiations: case CareerEntry::club_team: return u.negotiations();
+      case CareerEntry::management_career: return u.titles || u.favourites || u.offers;
+      default: return false;
+    }
   }
 
   // The original's conditions (0x140F0F9C0): `employed` he has a club that has not dismissed him.
@@ -235,8 +246,8 @@ class CareerPage : public Page {
         return;
       case CareerEntry::save: open_save_page(pages_, s_, now); return;
       case CareerEntry::auto_save: ask_auto_save(now); return;
-      case CareerEntry::national_teams: open_national_teams(pages_, [this](uint8_t e) { return available(e); }, [this](uint8_t e, uint32_t then) { take({.entry = e}, then); }, now); return;
-      case CareerEntry::club_team: open_club_team(pages_, [this](uint8_t e) { return available(e); }, [this](uint8_t e, uint32_t then) { take({.entry = e}, then); }, now); return;
+      case CareerEntry::national_teams: open_national_teams(pages_, [this](uint8_t e) { return available(e); }, [this](uint8_t e) { return is_new(e); }, [this](uint8_t e, uint32_t then) { take({.entry = e}, then); }, now); return;
+      case CareerEntry::club_team: open_club_team(pages_, [this](uint8_t e) { return available(e); }, [this](uint8_t e) { return is_new(e); }, [this](uint8_t e, uint32_t then) { take({.entry = e}, then); }, now); return;
       case CareerEntry::nation_players: open_nation_list(pages_, s_, contents_, now); return;
       case CareerEntry::nation_selection: open_nation_selection(pages_, s_, contents_, now); return;
       case CareerEntry::nation_schedule: open_national_schedule(pages_, s_, contents_); return;

@@ -2,7 +2,19 @@
 target_sources(pes_engine PRIVATE
   src/engine/formats/fmdl/fmdl.cpp
   src/engine/formats/fpk/fpk.cpp
-  src/engine/formats/skl/skl.cpp)
+  src/engine/formats/skl/skl.cpp
+  src/engine/scene/assets.cpp
+  src/engine/scene/player.cpp
+  src/engine/scene/scene.cpp)
+if(TARGET menu_drawing)   # with SDL3
+  add_library(scene_drawing STATIC src/platform/sdl/scene_renderer.cpp)
+  target_link_libraries(scene_drawing PUBLIC menu_drawing)
+  target_sources(pes_host PRIVATE src/platform/sdl/scene_view.cpp)
+  target_link_libraries(pes_host PRIVATE scene_drawing)
+  pes_test(scene_renderer tests/platform/scene_renderer_test.cpp LIBS scene_drawing)
+endif()
 pes_test(model_unit tests/engine/model_unit_test.cpp LIBS pes_engine)
 pes_test(model_golden tests/engine/model_golden_test.cpp LIBS pes_engine DATA TIMEOUT 600)
 pes_command_test(model_stadiums_golden DATA TIMEOUT 600 COMMAND model_golden_test stadiums)
+pes_test(scene_unit tests/engine/scene_unit_test.cpp LIBS pes_engine)
+pes_test(scene_golden tests/platform/scene_golden_test.cpp DATA TIMEOUT 600)

@@ -1,0 +1,78 @@
+// Data test of the original player on the original pitch (env PES_DATA = the Data folder; skips with 77 if unset). In every clip of the game the 19 joints of the
+// drawn body lie within 1 mm of the joints of the match engine's pose; the body at rest is the original's own; nothing tears.
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+
+#include "anim/animation_data.h"
+#include "pc/exe_tables.h"
+#include "scene/player.h"
+
+using namespace pes;
+using scene::Point;
+static int failures = 0;
+#define CHECK(c) do { if (!(c)) { std::printf("FAIL line %d: %s\n", __LINE__, #c); ++failures; } } while (0)
+
+static float way(const Point& a, const Point& b) { return std::sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) + (a.z - b.z) * (a.z - b.z)); }
+static Point place_of(const scene::Affine& a) { return {a[0][3], a[1][3], a[2][3]}; }
+static Point bent(const fmdl::Vertex& v, const std::vector<scene::Affine>& bones) {
+  Point sum{0, 0, 0};
+  for (size_t k = 0; k < 4; ++k) {
+    const Point p = scene::moved(bones[v.bones[k]], {v.at[0], v.at[1], v.at[2]});
+    const float w = float(v.weights[k]) / 255;
+    sum.x += p.x * w, sum.y += p.y * w, sum.z += p.z * w;
+  }
+  return sum;
+}
+
+int main() {
+  const char* game = std::getenv("PES_DATA");
+  if (!game) { std::printf("PES_DATA not set: skipped\n"); return 77; }
+  vfs::Vfs files;
+  files.mount_game(game);
+  scene::Assets assets(files);
+  const scene::Rig rig(assets);
+  const auto model = scene::player(assets, rig, {});
+  const auto field = scene::pitch(files, assets, "st048");
+  CHECK(rig.skeleton().bones.size() == 175);
+  CHECK(model->bones == 175);
+  size_t unpainted = 0;
+  for (const auto& m : {model, field.model}) for (const auto& p : m->parts) unpainted += !p.surface.base;
+  CHECK(unpainted == 0);
+  std::printf("player: %zu parts, %zu vertices, %zu triangles; pitch: %zu parts, %zu triangles\n", model->parts.size(), model->vertices.size(), model->indices.size() / 3, field.model->parts.size(),
+              field.model->indices.size() / 3);
+  for (const auto& p : model->parts) std::printf("  %-24s %6u %s%s%s\n", p.surface.technique.c_str(), p.count / 3, p.surface.normal ? "n" : "-", p.surface.cut_out ? " cut" : "", p.surface.blended ? " blend" : "");
+
+  const auto data = anim::load_animation_data(files, platform::read_clip_names(std::string(game) + "/../PES2021.exe"));
+  const auto& rest = rig.skeleton().bones;
+  float worst = 0, longest = 0;
+  size_t poses = 0;
+  const Point at{10, 0, -4};
+  const float facing = 35;
+  const scene::Affine stands = scene::affine({0, std::sin(facing * 0.00872664626f), 0, std::cos(facing * 0.00872664626f)}, at);
+  for (size_t c = 0; c < data.clips.size(); ++c) {
+    for (const int frame : {0, data.clips[c].frames / 2, data.clips[c].frames}) {
+      const anim::Pose pose = data.clips[c].pose_at(float(frame));
+      const auto joints = anim::joints_of(pose, data.skeleton);
+      const auto bones = rig.bend(pose, at, facing);
+      for (size_t j = 1; j < anim::kBones; ++j) {
+        const size_t b = size_t(rig.bone_of_joint(j));
+        worst = std::max(worst, way(scene::moved(bones[b], place_of(rest[b].rest)), scene::moved(stands, joints[j].at)));
+      }
+      ++poses;
+      // An edge of the drawn body never becomes longer than a hand: no part is left behind. Of every 40th clip, as each has 40,000 edges.
+      if (c % 40 == 0 && frame == data.clips[c].frames / 2)
+        for (size_t i = 0; i < model->indices.size(); i += 3) {
+          const Point p = bent(model->vertices[model->indices[i]], bones), q = bent(model->vertices[model->indices[i + 1]], bones);
+          CHECK(std::isfinite(p.x + p.y + p.z));
+          longest = std::max(longest, way(p, q));
+        }
+    }
+  }
+  std::printf("%zu clips, %zu poses: joints at most %.4f mm off; longest edge %.1f cm\n", data.clips.size(), poses, double(worst) * 1000, double(longest) * 100);
+  CHECK(data.clips.size() > 4000);
+  CHECK(worst < 0.001f);
+  CHECK(longest < 0.2f);
+  return failures != 0;
+}

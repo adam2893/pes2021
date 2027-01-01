@@ -1,0 +1,181 @@
+#include "scene/player.h"
+
+#include <array>
+#include <cstring>
+#include <stdexcept>
+#include <string_view>
+
+namespace pes::scene {
+namespace {
+
+constexpr const char* kCommon = "Asset/model/character/#Win/common_package.fpk";
+constexpr const char* kUniform = "Asset/model/character/uniform/nocloth/#Win/";
+constexpr const char* kSkin = "Asset/model/character/common/sourceimages/#windx11/";
+constexpr const char* kJoints = "common/anime/FoxAnim/Body/CharacterAssets/body_anim_skel.ask";
+constexpr const char* kAxes = "common/demo/anime/FoxAnim/FixDemo/CharacterAssets/body_render_skel.ask";
+
+// The joints of a clip in the order of its file (formats/anim/clip.h).
+enum Joint : size_t { root, hip, thigh_l, leg_l, foot_l, thigh_r, leg_r, foot_r, belly, chest, neck, head, shoulder_l, arm_l, forearm_l, hand_l, shoulder_r, arm_r, forearm_r, hand_r };
+constexpr std::array<const char*, anim::kBones> kNames{"", "dsk_hip", "sk_thigh_l", "sk_leg_l", "sk_foot_l", "sk_thigh_r", "sk_leg_r", "sk_foot_r", "sk_belly", "sk_chest", "sk_neck", "sk_head",
+                                                       "sk_shoulder_l", "sk_upperarm_l", "sk_forearm_l", "sk_hand_l", "sk_shoulder_r", "sk_upperarm_r", "sk_forearm_r", "sk_hand_r"};
+
+// Placeholder PH-G3: which joint a helper bone goes with, and how far it follows the next one. Ours, chosen by where the bones are; the original's rules
+// are in its program and not read. The longest beginning of a name counts. Left side; the right one is the same.
+struct Follow { std::string_view name; Joint on, next; float share; };
+constexpr Follow kFollow[] = {
+    {"dsk_back", chest, chest, 0}, {"dsk_belly", belly, belly, 0}, {"dsk_scm", neck, head, 0.5f}, {"dsk_neckback", neck, head, 0.5f},
+    {"dsk_ear", head, head, 0}, {"dsk_clavicle", chest, shoulder_l, 0.5f}, {"dsk_collar", chest, shoulder_l, 0.5f}, {"dsk_trapezius", chest, shoulder_l, 0.5f},
+    {"dsk_sternum", chest, chest, 0}, {"dsk_pectoralis", chest, arm_l, 0.25f}, {"dsk_scapula", chest, arm_l, 0.25f},
+    {"dsk_underarm", chest, arm_l, 0.4f}, {"dsk_deltoid", shoulder_l, arm_l, 0.6f}, {"dsk_sleeve", shoulder_l, arm_l, 0.9f},
+    {"pos_arm_target", shoulder_l, arm_l, 1}, {"dsk_upperarm", shoulder_l, arm_l, 1}, {"dsk_upperarm_skin", shoulder_l, arm_l, 0.8f}, {"dsk_elbow", arm_l, forearm_l, 0.5f},
+    {"dsk_forearm", arm_l, forearm_l, 1}, {"dsk_wrist", forearm_l, hand_l, 0.5f}, {"dsk_hip_", hip, thigh_l, 0.5f}, {"dsk_pants", hip, thigh_l, 0.8f},
+    {"dsk_hem", hip, thigh_l, 1}, {"dsk_thigh", hip, thigh_l, 1}, {"dsk_knee", thigh_l, leg_l, 0.5f},
+    {"dsk_leg", thigh_l, leg_l, 1}, {"dsk_foot", leg_l, foot_l, 1}, {"dsk_toe", leg_l, foot_l, 1}};
+
+bool ends(std::string_view s, std::string_view with) { return s.size() >= with.size() && s.substr(s.size() - with.size()) == with; }
+size_t on_side(size_t joint, bool right) {  // the same joint of the other side
+  if (!right) return joint;
+  return joint >= thigh_l && joint <= foot_l ? joint + 3 : joint >= shoulder_l && joint <= hand_l ? joint + 4 : joint;
+}
+
+// Boots are made on straight legs, his body with the legs apart: brings corners from the one pose at rest to the other, so that one matrix serves both.
+void take_over(std::span<fmdl::Vertex> corners, const skl::Skeleton& made_on, const skl::Skeleton& body) {
+  std::vector<Affine> way(body.bones.size(), kStill);
+  for (const skl::Bone& b : made_on.bones) if (const int to = body.find(b.name); to >= 0) way[size_t(to)] = after(body.bones[size_t(to)].rest, inverse(b.rest));
+  for (fmdl::Vertex& v : corners) {
+    const auto turned = [&](const fmdl::Float3& p, bool place) {
+      fmdl::Float3 sum{};
+      for (size_t k = 0; k < 4; ++k)
+        for (size_t i = 0; i < 3; ++i) {
+          const auto& r = way[v.bones[k]][i];
+          sum[i] += float(v.weights[k]) / 255 * (r[0] * p[0] + r[1] * p[1] + r[2] * p[2] + (place ? r[3] : 0.0f));
+        }
+      return sum;
+    };
+    v.at = turned(v.at, true);
+    v.normal = turned(v.normal, false);
+    const fmdl::Float3 t = turned({v.tangent[0], v.tangent[1], v.tangent[2]}, false);
+    v.tangent = {t[0], t[1], t[2], v.tangent[3]};
+  }
+}
+
+}  // namespace
+
+Rig::Rig(Assets& assets) {
+  const auto common = assets.package(kCommon);
+  const fpk::File* file = common->find("body.skl");
+  if (!file) throw std::runtime_error("no skeleton of the players");
+  body_ = skl::parse(common->bytes(*file));
+  joints_ = anim::read_skeleton(fpk::plain(assets.files().read(kJoints)));
+
+  // How the model's bones are turned at the pose at rest of the clips: the turns of the second skeleton, in the space of the model. 44 bytes a bone from byte 8.
+  const auto axes = fpk::plain(assets.files().read(kAxes));
+  if (axes.size() < 8 + 44 * anim::kBones) throw std::runtime_error("the skeleton with the axes is too short");
+  for (size_t j = 0; j < anim::kBones; ++j) {
+    bone_of_joint_[j] = j == root ? -1 : body_.find(kNames[j]);
+    if (j != root && bone_of_joint_[j] < 0) throw std::runtime_error(std::string("the players' skeleton has no ") + kNames[j]);
+    if (j == root) continue;
+    anim::Rotation r;
+    std::memcpy(&r, &axes[8 + 44 * j + 28], sizeof r);
+    to_joint_[j] = after(affine(r, {}), inverse(body_.bones[size_t(bone_of_joint_[j])].rest));
+  }
+
+  for (size_t b = 0; b < body_.bones.size(); ++b) {
+    std::string name = body_.bones[b].name;
+    bool is_joint = false;
+    for (const int joint : bone_of_joint_) is_joint |= joint == int(b);
+    if (is_joint) continue;
+    if (name.rfind("tip_", 0) == 0) name.erase(0, 4);           // the far end of the bone it is called after
+    if (name.rfind("dsk_pos_", 0) == 0) name.erase(4, 4);       // the place such a bone aims at
+    Helper h{int(b), belly, belly, 0};
+    size_t longest = 0;
+    for (size_t j = 1; j < anim::kBones; ++j) if (name == kNames[j]) h.on = h.next = j, longest = name.size();
+    for (const Follow& f : kFollow)
+      if (f.name.size() > longest && name.substr(0, f.name.size()) == f.name) longest = f.name.size(), h = {int(b), on_side(f.on, ends(name, "_r")), on_side(f.next, ends(name, "_r")), f.share};
+    if (!longest) throw std::runtime_error("the players' skeleton has an unknown bone " + body_.bones[b].name);
+    helpers_.push_back(h);
+  }
+}
+
+std::vector<Affine> Rig::bend(const anim::Pose& pose, const Point& at, float facing) const {
+  const float half = facing * 0.00872664626f;
+  const Affine stands = affine({0, std::sin(half), 0, std::cos(half)}, at);
+  const auto joints = anim::joints_of(pose, joints_);
+  std::array<Affine, anim::kBones> by_joint;
+  by_joint[root] = stands;
+  std::vector<Affine> out(body_.bones.size());
+  for (size_t j = 1; j < anim::kBones; ++j) {
+    by_joint[j] = after(stands, after(affine(joints[j].turned, joints[j].at), to_joint_[j]));
+    out[size_t(bone_of_joint_[j])] = by_joint[j];
+  }
+  for (const Helper& h : helpers_) {
+    Affine& to = out[size_t(h.bone)];
+    if (h.share == 0 || h.on == h.next) { to = by_joint[h.on]; continue; }
+    if (h.share == 1) { to = by_joint[h.next]; continue; }
+    // Turned in between, with the joint that lies between the two staying where it is.
+    const auto& rest = body_.bones[size_t(bone_of_joint_[h.next])].rest;
+    const Point pivot{rest[0][3], rest[1][3], rest[2][3]}, there = moved(by_joint[h.next], pivot);
+    to = affine(between(rotation_of(by_joint[h.on]), rotation_of(by_joint[h.next]), h.share), {});
+    const Point turned = moved(to, pivot);
+    to[0][3] = there.x - turned.x, to[1][3] = there.y - turned.y, to[2][3] = there.z - turned.z;
+  }
+  return out;
+}
+
+std::shared_ptr<const Model> player(Assets& assets, const Rig& rig, const Look& look) {
+  auto model = std::make_shared<Model>();
+  model->bones = rig.skeleton().bones.size();
+  const std::string skin = std::to_string(look.skin), kit = "Asset/model/character/uniform/texture/#windx11/" + look.kit + ".ftex";
+  const Picture colours = assets.picture(kit), gloss = assets.picture(kit.substr(0, kit.size() - 5) + "_srm.ftex");
+  const Picture arms = assets.picture(kSkin + ("arm_" + skin) + "_bsm.ftex");
+  if (!colours) throw std::runtime_error("no kit " + look.kit);
+
+  const auto add = [&](std::span<const uint8_t> bytes, const Picture& base, const Picture& shine) {
+    const fmdl::Model from = fmdl::parse(bytes);
+    std::vector<uint16_t> bones;
+    for (const fmdl::Bone& b : from.bones) {
+      // Fingers, jaw and the like are bones of their own skeletons: they stay as they are on the hand and the head (placeholder PH-G3).
+      const bool right = ends(b.name, "_r"), finger = b.name.rfind("skh_", 0) == 0;
+      const int known = rig.skeleton().find(b.name);
+      bones.push_back(uint16_t(known >= 0 ? known : rig.bone_of_joint(finger ? (right ? hand_r : hand_l) : head)));
+    }
+    assets.add(*model, from, bones, [&](const fmdl::Model&, const fmdl::Mesh& mesh, Surface& s) {
+      if (from.groups[mesh.group].name == "MESH_dirt") return false;  // the same skin again, for mud: later
+      // Wet eyes, the shade round them and under the collar: later. Of what is laid over, only the eyelashes stay.
+      if (s.technique.rfind("pes3DDC", 0) == 0 || s.technique.find("3DFW") != std::string::npos) return false;
+      if (base) s.base = base;
+      if (shine) s.gloss = shine;
+      return s.base != nullptr;
+    });
+  };
+  const auto common = assets.package(kCommon);
+  const auto part = [&](const std::string& name, const Picture& base, const Picture& shine) {
+    const fpk::File* f = common->find(name + ".fmdl");
+    if (!f) throw std::runtime_error("no part " + name);
+    add(common->bytes(*f), base, shine);
+  };
+  const auto uniform = [&](const std::string& name) { add(fpk::plain(assets.files().read(kUniform + name + ".fmdl")), colours, gloss); };
+  part("arm", arms, {});
+  part("hand_l", arms, {});
+  part("hand_r", arms, {});
+  part("thigh_" + look.socks, assets.picture(kSkin + ("thigh_" + skin) + "_bsm.ftex"), {});
+  part("socks_" + look.socks, colours, gloss);
+  part("pants_out_sub", colours, gloss);
+  part("eye_new", {}, {});
+  for (const char* name : {"shirt_out", "collar_001", "sleeve_short_001", "pants_001"}) uniform(name);
+  const auto package = [&](const std::string& path) {
+    const auto p = assets.package(path);
+    for (const fpk::File& f : p->files()) {
+      if (!ends(f.path, ".fmdl") || ends(f.path, "oral.fmdl")) continue;
+      const size_t first = model->vertices.size(), name = f.path.rfind('/') + 1;
+      add(p->bytes(f), {}, {});
+      const fpk::File* own = p->find(f.path.substr(name, f.path.size() - name - 4) + "skl");
+      if (own) take_over(std::span(model->vertices).subspan(first), skl::parse(p->bytes(*own)), rig.skeleton());
+    }
+  };
+  package("Asset/model/character/face/real/" + std::to_string(look.face) + "/#Win/face.fpk");
+  package("Asset/model/character/boots/" + look.boots + "/#Win/boots.fpk");
+  return model;
+}
+
+}  // namespace pes::scene

@@ -79,8 +79,11 @@ pes::screens::CareerMenuContent CareerScreens::menu() const {
   // One remark a day: the original draws another each time the menu is built, from the career's own generator, which a page must not move here (S1b-M8).
   pes::competition::Xorshift128 draws{{w.date, 362436069, 521288629, 88675123}};
   if (const auto diary = pes::ml::diary_line(w, s_.tables, draws)) c.diary = s_.names.line(w, *diary, s_.manager);
-  // The news and the pictures: the career does not write those texts yet (register S1D-8, UI-P11), so nothing is made up here.
-
+  for (const auto& n : w.news) {
+    std::string text = s_.names.line(w, n.body, s_.manager);
+    if (n.quote.text != 0) text += " " + s_.names.line(w, n.quote, s_.manager);
+    c.news.push_back({s_.names.line(w, n.title, s_.manager), std::move(text)});
+  }
   if (m.league) {
     const auto rows = view::table_view(w, *m.league).rows;
     const auto at = std::find_if(rows.begin(), rows.end(), [&](const auto& r) { return r.team == own; });

@@ -3,6 +3,7 @@
 #include "ml/date.h"
 #include "ml/deadline_day.h"
 #include "ml/mailbox.h"
+#include "ml/news.h"
 #include "ml/played_match.h"
 #include "ml/scenes.h"
 
@@ -40,13 +41,16 @@ RunReport career_next(Career& c, const MlTables& t, uint32_t until, const RunObs
   }
   if (r.steps == 0) return r;
   begin_deadline_day(c.world);
+  write_news(c.world, t);
   r.mails = send_mails(c.world, t, known, from);  // mails and scenes come on a day of status 2 only (0x1412EE300, 0x1412ED930)
   r.waiting_scene = next_scene(c.world, t, r.scenes);
   return r;
 }
 
 void career_begins(Career& c, const MlTables& t) {
-  if (!first_stop_is_later(c.world)) send_mails(c.world, t, {}, kDateInvalid);
+  if (first_stop_is_later(c.world)) return;
+  write_news(c.world, t);
+  send_mails(c.world, t, {}, kDateInvalid);
 }
 
 int career_scene(Career& c, const MlTables& t) {

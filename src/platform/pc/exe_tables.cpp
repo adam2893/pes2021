@@ -619,6 +619,21 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
     for (size_t i = 0; i < 30; ++i) t.texts.places.push_back(pe_u32(raw, i * 4));
   if (const std::string raw = pe_read(exe, 0x142984D30, 23 * 12); raw.size() == 23 * 12)
     for (size_t i = 0; i < 23; ++i) t.texts.roles.push_back(pe_u32(raw, i * 12));
+  // The news report's stories and pictures (ml/text_tables.h, NewsTables).
+  if (const std::string lists = pe_read(exe, 0x142924F30, pes::ml::NewsTables::kStories * 16); lists.size() == pes::ml::NewsTables::kStories * 16)
+    for (size_t story = 0; story < pes::ml::NewsTables::kStories; ++story) {
+      const uint64_t at = uint64_t(pe_u32(lists, story * 16)) | uint64_t(pe_u32(lists, story * 16 + 4)) << 32;
+      const size_t n = pe_u32(lists, story * 16 + 8);
+      const std::string rows = pe_read(exe, at, n * 76);
+      auto& out = t.news.stories.emplace_back();
+      for (size_t i = 0; rows.size() == n * 76 && i < n; ++i) {
+        const auto word = [&](size_t k) { return int(int32_t(pe_u32(rows, i * 76 + 4 * k))); };
+        const auto text = [&](size_t k) { return word(k) == -1 ? 0u : uint32_t(word(k)); };
+        out.push_back({word(1), word(2), word(3), word(4), word(5), word(6), word(7), text(9), text(11), text(13), {word(15), word(16), word(18)}, word(17) != 0});
+      }
+    }
+  if (const std::string raw = pe_read(exe, 0x1428E6CE0, 44 * 16); raw.size() == 44 * 16)
+    for (size_t i = 0; i < 44; ++i) t.news.pictures.push_back(int(pe_u32(raw, i * 16 + 4)));
   // Finance_MatchBonusAmount's table (0x14298A290): 37 rows of {reg, stage code, amount}, 12 bytes each.
   if (const std::string raw = pe_read(exe, 0x14298A290, 37 * 12); raw.size() == 37 * 12)
     for (size_t i = 0; i < 37; ++i)

@@ -23,4 +23,23 @@ struct TextTables {
   bool complete() const { return mails.size() == 100 && senders.size() == 9 && talks.size() == 65 && injuries.size() == 7 && statuses.size() == 4 && places.size() == 30 && roles.size() == 23; }
 };
 
+// The report's stories (0x142924F30: 342 lists of rows of 76 bytes) and the picture of each of their picture classes (0x1428E6CE0). Used by ml/news.h.
+struct NewsTables {
+  static constexpr size_t kStories = 342;
+  static constexpr int kNoPicture = 44;    // a class without a picture of its own
+  struct Row {
+    int variant = 0, graphics = 0;         // graphics: the least setting of the original's graphics that tells it
+    int category = 0;
+    int priority = 0, priority_again = 0;  // the lowest first; the second once the career has told the story before
+    int followers = 0;                     // what it brings his club
+    int mode = 0;                          // 0 not in Become a Legend, 1 not in Master League, else in both
+    uint32_t title = 0, body = 0, quote = 0;
+    std::array<int, 3> picture{};          // classes: about the one side, about the other, in place of a picture of the match
+    bool match_picture = false;            // told with a picture of the match when there is one
+  };
+  std::vector<std::vector<Row>> stories;
+  std::vector<int> pictures;               // by class
+  bool complete() const { return stories.size() == kStories && pictures.size() == size_t(kNoPicture); }
+};
+
 }  // namespace pes::ml

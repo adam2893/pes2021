@@ -31,7 +31,7 @@ static_assert(sizeof(PassDeal) == 44, "PassDeal changed: save the new field and 
 static_assert(sizeof(CalendarSlot) == 8, "CalendarSlot changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(PendingEvent) == 44, "PendingEvent changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(ManagerLineupSlot) == 16, "ManagerLineupSlot changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World) == 15384, "World changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World) == 15432, "World changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Coach) == 544, "Coach changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachMove) == 16, "CoachMove changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachOfYear) == 40, "CoachOfYear changed: save the new field and raise kWorldSaveVersion");
@@ -322,6 +322,9 @@ template <class A> void f(A& a, ManagerHistory& h) { fields(a, h.seasons, h.titl
 template <class A> void f(A& a, TrainingNews& n) { fields(a, n.kind, n.player, n.what, n.old, n.by); }
 template <class A> void f(A& a, World::SquadUse& u) { fields(a, u.player, u.matches, u.played); }
 template <class A> void f(A& a, MailboxItem& i) { fields(a, i.mail, i.sent, i.unread, i.hours, i.month); since<50>(a, i.report); }
+template <class A> void f(A& a, TextValue& v) { fields(a, v.kind, v.value); }
+template <class A> void f(A& a, TextLine& l) { fields(a, l.text, l.values); }
+template <class A> void f(A& a, NewsItem& n) { fields(a, n.story, n.variant, n.picture, n.title, n.body, n.quote, n.team, n.other_team, n.player, n.other_player, n.reg); }
 // Every World field in declaration order, except scene_wait (save refuses while a scene is open) and the process-lifetime state (world_save.h), which follows in a session snapshot only.
 template <class A> void f(A& a, World& w) {
   fields(a, w.teams, w.players, w.club_team_lineup, w.cpu_club_budgets, w.manager_club, w.club_job, w.national_job, w.dev, w.matches, w.calendar, w.own_fake_slots,
@@ -341,6 +344,8 @@ template <class A> void f(A& a, World& w) {
   since<49>(a, w.season_managers);
   since<50>(a, w.last_scene);
   since<50>(a, w.squad_use);
+  since<51>(a, w.news);
+  since<51>(a, w.news_told);
   if (a.session) fields(a, w.objective_latch, w.renew_thr, w.renew_thr_set, w.agents.index, w.agents.plans);
 }
 template <class A> void f(A& a, WorldSave& s) {

@@ -13,6 +13,8 @@ namespace {
 constexpr float kCannotBeTaken = 0.4f;     // strength of such a choice, as on the main menu
 constexpr float kSmallText = 0.667f;       // the layout's scale for the small texts
 constexpr uint32_t kRankings = 0x1A0005, kNext = 0x1B0000, kFollowers = 0x3300BF, kPartners = 0x3300C1;   // texts the program sets
+const std::string kNews = "main/window/p_news/";
+constexpr size_t kNewsLines = 4;   // at a time
 const std::string kTab = "main/window/p_menu/c_menu_", kPanel = "main/window/p_newsMenu/c_newsChoice_", kListPage = "main/window/pGroup_deepSub/p_subDeep_3",
                   kEntry = kListPage + "/c_sub_";
 constexpr size_t kListPlaces = 7;
@@ -32,6 +34,7 @@ size_t ranking_window(size_t teams, size_t own) { return teams <= kRankingRows |
 CareerMenuView::CareerMenuView(ui::Library& lib, menu::CareerMenu& menu, CareerMenuContent content, uint32_t now)
     : lib_(with_packages(lib)), menu_(menu), content_(std::move(content)), info_(lib, "modeMainMenuFl"), bar_(lib, "modeMainMenuFlMenu"), list_(lib, "modeMainMenuFlDialog") {
   fill_page();
+  news_since_ = now;
   show_focus(now);
   if (menu_.entry()) show_list(now, true);
 }
@@ -49,12 +52,11 @@ void CareerMenuView::fill_page() {
   const auto boxes = info_.boxes(0), bar_boxes = bar_.boxes(0);
   const auto width = [](const auto& all, const std::string& p) { const ui::Box& b = all.at(p); return b.x1 - b.x0; };
   const auto put = [&](const std::string& p, const std::string& t) { info_.part(p).text = t; };
-  const auto lines = [&](const std::string& p, size_t count, const std::string& t) {
+  const auto lines = [&](const std::string& p, const std::string& t) {
     ui::TextStyle small;
     small.scale = kSmallText;
     small.wrap = true;
-    const auto all = ui::wrapped_lines(t, width(boxes, p + "0"), small, [&](int n) { return lib_.font(n); });
-    for (size_t i = 0; i < std::min(count, all.size()); ++i) put(at(p, i), all[i]);
+    return ui::wrapped_lines(t, width(boxes, p + "0"), small, [&](int n) { return lib_.font(n); });
   };
 
   // The bar with the tabs.
@@ -76,11 +78,15 @@ void CareerMenuView::fill_page() {
   // Diary and news.
   info_.part("main/window/p_journal").label = "journal_start";
   info_.part("main/window/p_journal/journal_img").label = "journalImage_blank";
-  lines("main/window/p_journal/journal_text/journal_text_", 5, c.diary);
+  const std::string remark = "main/window/p_journal/journal_text/journal_text_";
+  const auto diary = lines(remark, c.diary);
+  for (size_t i = 0; i < std::min<size_t>(5, diary.size()); ++i) put(at(remark, i), diary[i]);
   info_.part("main/window/p_news").label = "news_stop";
-  for (const char* p : {"d_news_current", "d_news_previous", "newsNumberGroup0"}) info_.part("main/window/p_news/" + std::string(p)).visible = false;
-  put("main/window/p_news/newsText/news_title", c.news_title);
-  lines("main/window/p_news/newsText/news_text_", 4, c.news);
+  // Placeholder (docs/s1b-obligations.md, UI-P11): nearly every story of the original has a scene with a player beside it, which it builds in 3D; ours have none.
+  for (const char* p : {"d_news_current", "d_news_previous"}) info_.part(kNews + p).visible = false;
+  info_.part(kNews + "newsNumberGroup0").visible = !c.news.empty();
+  for (const auto& n : c.news) news_lines_.push_back(lines(kNews + "newsText/news_text_", n.text));
+  show_news();
 
   // The ranking.
   put("main/window/p_leagueRank/leagueRank_listHeader", text(kRankings));
@@ -133,6 +139,39 @@ void CareerMenuView::fill_page() {
   for (size_t i = 0; i < 3; ++i)
     info_.part(at(info + "/loaderTex_sponsor_", i)).file = "common/demo/fixdemoobj/item_backboard_" + std::string(c.national ? "national" : "club") +
         "/sourceimages/tga/#windx11/edit_sponsor_0" + std::to_string(i + 1) + (c.national ? "_v2" : "") + "_bsm_alp.ftex";
+}
+
+void CareerMenuView::show_news() {
+  const auto& news = content_.news;
+  if (news.empty()) return;
+  const std::string dots = kNews + "newsNumberGroup0", count = "setNumNews_" + std::to_string(news.size());
+  info_.part(dots).label = count;
+  info_.part(dots + "/newsNumberGroup1").label = count;
+  for (size_t i = 0; i < news.size(); ++i) info_.part(at(dots + "/newsNumberGroup1/newsNumber_", i)).label = i == story_ ? "newsNumber_active" : "newsNumber_inactive";
+  info_.part(kNews + "newsText/news_title").text = news[story_].title;
+  const auto& lines = news_lines_[story_];
+  for (size_t i = 0; i < kNewsLines; ++i) {
+    const size_t line = sheet_ * kNewsLines + i;
+    info_.part(at(kNews + "newsText/news_text_", i)).text = line < lines.size() ? lines[line] : "";
+  }
+}
+
+bool CareerMenuView::more_news() const { return content_.news.size() > 1 || (!news_lines_.empty() && news_lines_[story_].size() > kNewsLines); }
+
+bool CareerMenuView::turn_news(bool back, uint32_t now) {
+  if (!more_news()) return false;
+  const size_t n = content_.news.size();
+  if (back && sheet_ > 0) --sheet_;
+  else if (!back && (sheet_ + 1) * kNewsLines < news_lines_[story_].size()) ++sheet_;
+  else story_ = back ? (story_ + n - 1) % n : (story_ + 1) % n, sheet_ = 0;
+  news_since_ = now;
+  show_news();
+  return true;
+}
+
+void CareerMenuView::run_news(uint32_t now) {
+  constexpr uint32_t kStays = 8 * 60;
+  if (now - std::min(now, news_since_) >= kStays) turn_news(false, now);
 }
 
 void CareerMenuView::show_focus(uint32_t now) {
@@ -219,9 +258,11 @@ bool CareerMenuView::back(uint32_t now) {
 std::vector<ui::ButtonHint> CareerMenuView::buttons(bool list) const {
   std::vector<ui::ButtonHint> out{{ui::kConfirmButton, text(0x6C0023)}, {ui::kReturnButton, text(0x6C0029)}};
   if (list) return out;
-  if (menu_.panel() == menu::CareerMenu::Panel::news) out.erase(out.begin());   // "Play" and "Change News Story" stand there with a piece of news, which we have not
+  const bool news = menu_.panel() == menu::CareerMenu::Panel::news;
+  if (news) out.erase(out.begin());
   out.insert(out.begin(), {ui::kHelpButton, text(0x6C0030)});
   out.push_back({ui::kYButton, text(0x330088)});
+  if (news && more_news()) out.push_back({ui::kRightStick, text(0x190274)});
   return out;
 }
 

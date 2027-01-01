@@ -136,8 +136,8 @@ void career_menu(Library& lib, uint32_t frame, const std::string& which, DrawLis
   c.hashtag = "#ANDERLECHT";
   c.followers = "385,479";
   c.diary = "Manager GUARDIOLA Certain, \"Title Is Ours\"";
-  c.news_title = "Looking Forward to the Match Against GENT";
-  c.news = "ANDERLECHT's M. KANA made a few comments ahead of the match against GENT:  \"We've been training really well. I think we're going to do well.\"";
+  c.news.push_back({"Looking Forward to the Match Against GENT",
+                    "ANDERLECHT's M. KANA made a few comments ahead of the match against GENT:  \"We've been training really well. I think we're going to do well.\""});
   for (const auto& [team, name] : std::initializer_list<std::pair<uint32_t, const char*>>{{kAnderlecht, "ANDERLECHT"}, {kGent, "GENT"}, {kCharleroi, "SPORTING CHARLEROI"},
            {5194, "SINT-TRUIDEN"}, {5195, "WAASLAND-BEVEREN"}, {5191, "ANTWERP"}, {5192, "KV OOSTENDE"}, {1197, "STANDARD LI\u00c8GE"}, {2013, "KORTRIJK"}, {2019, "ZULTE-WAREGEM"}})
     c.ranking.push_back({"-", team, name, "0"});

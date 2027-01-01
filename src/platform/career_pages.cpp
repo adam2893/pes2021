@@ -89,7 +89,9 @@ class CareerPage : public Page {
   CareerPage(Pages& pages, CareerSession& session, uint32_t now) : pages_(pages), s_(session), contents_(session) { build(now); }
 
   void act(const MenuInput& in, uint32_t now) override {
+    view_->run_news(now);
     if (in.step && view_->move(*in.step, now)) return;
+    if (in.flick && !menu_->entry() && menu_->panel() == menu::CareerMenu::Panel::news && view_->turn_news(in.flick < 0, now)) return;
     if (in.y && !menu_->entry()) { open_mailbox(pages_, s_, contents_, now); return; }
     if (in.help && view_->explains()) { open_help(pages_, menu::kMasterLeagueHelp, now); return; }
     if (in.back && !view_->back(now)) { leave(now); return; }

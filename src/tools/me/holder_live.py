@@ -20,6 +20,8 @@ LOOKED = 0x142117C30                                                            
 SEEN = 0x1421194A2                                                               # his sight of the pitch goes on here: who is near, the others' line and the worth of the places are done
 SIGHT, STAGE, HIMSELF = 0x142119390, 0x1421197B0, 0x14063C9F0
 IMAGE, IMAGE_AT = 0x14211D710, 12992 - 236                                    # the attack he pictures to himself
+DRIBBLE, DRIBBLE_AT, DRIBBLE_SIZE = 0x14212FE70, 13216 - 236, 728             # his dribbles
+SECTION, TUNING, TOUCHES = 0x141E5CA20, 0x1437F4808, 20 * 72 * 52                # a section of a file of constants as the program keeps it: ballplayer.o is number 28 of constant_player
 STAGE_AT = 12976 - 236                                                          # what he keeps of the attack's stage, from his sight on
 MOMENT = 0x14063A490                                                            # what is left of the moment before is still there when this begins
 NEAR, LINE, WORTH = 0x14063C670, 0x142138220, 0x142137F90
@@ -49,6 +51,7 @@ class HolderCheck:
         self.room = self.m.synthetic('his sight', 20480)
         self.m.define(self.room, bytes(20480), 'his sight', 'his sight')
         self.small = self.room + 16384
+        self.touches = struct.pack('<8I', 16, 32, *(0,) * 6) + self.m.read(self.s.ask(SECTION, self.m.pointer(TUNING), 28) + 20, TOUCHES)   # as in the file
 
     def holder(self, context: int, me: int) -> bytes:
         """What the man with the ball reads (HolderSight)."""
@@ -65,6 +68,7 @@ class HolderCheck:
         minute, team = int(s.xmm0) // 3600, s.team[int(me >= MEN)]
         played = g(info + 5460, 'i') in (2, 3) and g(touch + 45, 'B') and restart[0] and restart[1] == 3 and g(touch + 16, 'i') >= restart[2]
         toucher = ask(0x140A62EA0, self.s.registry, g(touch + 4, 'Q')) & 0xFFFFFFFF
+        was, one = ask(0x140A3E190, messages, 1), lambda at: (g(at, 'i'), g(at + 4, 'Q'), g(at + 56, 'i'), g(at + 64, 'i'))
         return (struct.pack('<6i6f7i', me, g(info + 4504, 'i'), *g(touch, '2i'), g(touch + 16, 'i'), ask(0x140A3E790, messages, 0) & 0xFFFFFFFF, *(v * 0.0625 for v in g(touch + 80, '6h')), g(touch + 56, 'i'), known, by_side if known else 0, toucher, *event(37)[:3])
                 + struct.pack('<3i', *event(12))
                 + struct.pack('<3i4f', bool(played), g(ask(0x140A3E5D0, messages, 7, 0), 'i') != 55, g(s.ball + 10528, 'i'), *g(info + 5468, '3f'), g(m.pointer(self.s.registry + 864) + 8, 'f'))
@@ -72,14 +76,8 @@ class HolderCheck:
                 + m.read(s.ball + 10236, 12) + m.read(info + 5948, 8)
                 + struct.pack('<7i', *goals, g(info + 4456, 'i'), minute, g(team + 1748, 'i'), g(team + 308, 'i'), g(team + 4, 'i'))
                 + struct.pack('<2i', *(g(team + at, 'B') for at in (47266, 46816))) + b''.join(m.read(team + at, size) for at, size in ((16, 4), (24, 4), (44, 8), (64, 8))) + struct.pack('<i', g(info + 4564, 'i') != 0) + m.read(s.listed[me] + 220, 12)
-                + struct.pack('<2i', g(team + 8, 'i'), g(team + 72, 'i') != 0) + self.to_goal_line(context, int(me >= MEN))
+                + struct.pack('<2i', g(team + 8, 'i'), g(team + 72, 'i') != 0) + struct.pack('<2ifi', g(touch + 64, 'i'), one(touch) == one(was), g(s.data[me] + 1368, 'f'), g(stats + 20, 'i'))
                 + b''.join(self.abilities(p) for p in range(me // MEN * MEN, me // MEN * MEN + MEN)))
-
-    def to_goal_line(self, context: int, side: int) -> bytes:
-        g = self.s.get
-        men = self.s.ask(0x140A714E0, self.m.pointer(context + 24), g(self.s.team[side] + 596, 'b') & 0xFF)
-        far = dict(g(men + 88 * side + 8 * n, 'if') for n in range(g(men + 176 + side, 'B')))
-        return struct.pack('<11f', *(far.get(p, 1e10) for p in range(MEN * side, MEN * side + MEN)))
 
     def abilities(self, p: int) -> bytes:
         g, live, listed = self.s.get, self.s.live[p], self.s.listed[p]
@@ -138,23 +136,38 @@ class HolderCheck:
         g, read = self.s.get, self.m.read
         return read(at + 160, 56) + struct.pack('<2I', *g(at + 216, '2B')) + read(at + 220, 4) + read(at + 8, 4) + read(at + 60, 4) + struct.pack('<3I', *(g(at + n, 'B') for n in (72, 73, 88))) + read(at + 76, 4) + read(at + 104, 4) + read(at + 120, 4) + read(at + 152, 4)
 
+    def answer(self, at: int) -> bytes:
+        g = self.s.get
+        return struct.pack('<2if3i', g(at, 'i'), *g(at + 8, 'if'), *g(at + 16, 'b2B')) if g(at, 'i') else bytes(24)
+
+    def dribbles(self, at: int) -> bytes:
+        g = self.s.get
+        return struct.pack('<fif2iif2i', *(g(at + n, form) for n, form in ((664, 'f'), (668, 'B'), (672, 'f'), (676, 'i'), (680, 'i'), (684, 'B'), (688, 'f'), (692, 'i'), (696, 'i'))))
+
     def whole_sight(self, name: str, context: int, me: int, he: int, moment: int, given: list[bytes], before: int, plan: bytes = b'') -> None:
         """All of his sight is renewed, from what he saw the frame before."""
         m, s, room = self.m, self.s, self.room
         image, answer = room + IMAGE_AT, self.small + 1024
-        m.write(room, m.read(before, IMAGE_AT + 224))
+        m.write(room, m.read(before, DRIBBLE_AT + DRIBBLE_SIZE))
         m.write(room + 2924, bytes(8484 - 2924))
         team = s.team[int(me >= MEN)]
         self.kept = struct.pack('<i', s.get(room + STAGE_AT + 8, 'i')) + b''.join(m.read(room + 8484 + 204 + 368 * n + 32, 16) for n in range(MEN))
-        if plan: self.other_plan(image)
+        unit = room + DRIBBLE_AT
+        if plan: self.other_plan(image), self.other_dribbles(unit)
         kind, way = (3, self.r.uniform(0, 360)) if self.r.random() < 0.8 else (0, 0.0)
         m.write(answer, struct.pack('<4i3f', kind, 0, 0, 0, 0, 0, 0)), m.write(answer + 12, struct.pack('<f', way))
-        self.kept += self.image(image) + struct.pack('<if', kind == 3, way)
+        self.kept += self.image(image) + struct.pack('<if', kind == 3, way) + self.dribbles(unit) + self.answer(unit + 700)
         s.ask(SIGHT, room, context, he, moment, team, 1 | 2 | 8)
         s.ask(STAGE, room + STAGE_AT, context, he, moment, room, team)
         self.ask(name, context, me, given, self.space(room) + m.read(room + STAGE_AT + 8, 4))
         s.ask(IMAGE, image, context, he, moment, room, room + STAGE_AT, team, answer)
-        self.ask(name.replace('space', 'image'), context, me, given, self.image(image))
+        pictured = self.image(image)
+        self.ask(name.replace('space', 'image'), context, me, given, pictured)
+        bundle = answer + 32
+        m.write(bundle, struct.pack('<8Q', he, context, 0, team, moment, room, room + STAGE_AT, image))
+        s.ask(DRIBBLE, unit, answer, bundle)
+        self.ask(name.replace('space', 'dribble'), context, me, given, self.dribbles(unit) + self.answer(answer), len(pictured))
+        self.seen['  answers (does, how, past somebody): %d %d %d' % struct.unpack('<2i12xi', self.answer(answer))] += 1
 
     def mates(self) -> None:
         """Everything about his mates, whatever the original wanted to renew of it in this frame."""
@@ -167,9 +180,9 @@ class HolderCheck:
             self.ask('mates', context, me, self.given(context, int(me >= MEN)), self.lanes(self.room))
         self.play.at_rest(once)
 
-    def ask(self, name: str, context: int, me: int, given: list[bytes], want: bytes) -> None:
+    def ask(self, name: str, context: int, me: int, given: list[bytes], want: bytes, skip: int = 0) -> None:
         side, s, m = int(me >= MEN), self.s, self.m
-        out = call(self.port, b'holder', [name.split(',')[0].encode(), *given, self.holder(context, me), self.m.read(self.s.ball, 10640), self.memory + self.kept, bytes(20480)])[10]
+        out = call(self.port, b'holder', [name.split(',')[0].replace('dribble', 'image').encode(), *given, self.holder(context, me), self.m.read(self.s.ball, 10640), self.memory + self.kept, bytes(20480), self.touches])[10][skip:]
         self.seen[name] += 1
         if out[:len(want)] == want: return
         self.seen[name, 'ANOTHER ANSWER'] += 1
@@ -191,13 +204,13 @@ class HolderCheck:
         he = m.reg("r8")
         me = s.get(he, "i")
         side, b = int(me >= MEN), self.before
-        self.memory, self.kept = b[8:16] + b[20:28] + b[76:80] + struct.pack('<I', b[80]), bytes(180 + 112)
+        self.memory, self.kept = b[8:16] + b[20:28] + b[76:80] + struct.pack('<I', b[80]), bytes(180 + 112 + 60)
         def once() -> None:
             given = self.given(context, side)
             for name, what, where in (('moment', self.moment, -116), ('near', self.near, 0), ('line', self.line, 688), ('worth', self.worth, 2200)): self.ask(name, context, me, given, what(at + where))
             self.whole_sight('space', context, me, he, at + 120 - 236, given, at)
         play.at_rest(once)
-        regions = [(s.info, 6400), *((d, 1600) for d in s.data), *((x, 32) for x in s.action), (m.pointer(context + 24) + 149500, 6300), (m.pointer(context + 224) + 0x180698, 128), (s.stats[me] + 5140, 24), (s.ball, 10640), (s.team[side], 80), *((s.team[side] + n, 4) for n in (308, 1748, 46816, 47264)),
+        regions = [(s.info, 6400), *((d, 1600) for d in s.data), *((x, 32) for x in s.action), (m.pointer(context + 24) + 149500, 6300), (m.pointer(context + 224) + 0x180698, 256), (s.stats[me] + 20, 4), (s.stats[me] + 5140, 24), (s.ball, 10640), (s.team[side], 80), *((s.team[side] + n, 4) for n in (308, 1748, 46816, 47264)),
                    *((s.live[p], 80) for p in range(MEN * side, MEN * side + MEN)), *((s.listed[p] + 72, 160) for p in range(MEN * side, MEN * side + MEN))]
         for _ in range(self.made_up):
             saved = [(a, m.read(a, size)) for a, size in regions]
@@ -223,6 +236,14 @@ class HolderCheck:
         put(8, 'i', r.choice((1, 2, 3))), put(60, 'i', r.choice((1, 2))), put(72, '2B', r.random() < 0.5, r.random() < 0.5), put(76, 'i', mate())
         put(88, 'B', r.random() < 0.5), put(104, 'i', mate()), put(120, 'i', mate()), put(152, 'i', mate())
         put(160, '2i', r.choice((0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9)), r.randint(0, 300)), put(196, '2i', r.randint(1, 8), r.randint(1, 8))
+
+    def other_dribbles(self, unit: int) -> None:
+        """Something else is left of his dribbles."""
+        r, now = self.r, self.s.get(self.s.info + 4504, 'i')
+        put = lambda at, form, *v: self.m.write(unit + at, struct.pack('<' + form, *v))
+        few = lambda most: r.choice((0, 0, r.randint(1, most)))
+        put(664, 'f', r.uniform(0, 360)), put(668, 'B', r.random() < 0.2), put(672, 'f', r.uniform(0, 360)), put(676, '2i', r.randint(0, 12), now - r.randint(0, 20)), put(684, 'B', r.random() < 0.3)
+        put(688, 'f', r.uniform(0, 360)), put(692, '2i', few(4), few(5)), put(700, '4if3B', r.choice((0, 3, 3, 4)), 0, r.randint(3, 6), 0, r.uniform(0, 360), 0, 0, 0)
 
     def can(self, context: int, side: int) -> None:
         """Everybody of the team can do something else, and is told something else."""
@@ -261,7 +282,11 @@ class HolderCheck:
         put(kept + 155676, 'i', r.choice((me, me, NOBODY))), put(kept + 149564, 'i', r.choice((me, NOBODY, 11 * side + 3)))
         place = lambda: (x + r.uniform(-2, 2), r.choice((0.1, 0.1, 0.6, 1.9)), z + r.uniform(-2, 2))
         put(s.stats[me] + 5140, '6f', *place(), *place()), put(kept + 149548, '3f', *place())
-        put(touch, 'i', r.choice((1, 2, 5, 6, 7, 8, 9, 11, 14, 15, 16, 20))), put(touch + 4, 'i', r.randint(0, 1)), put(touch + 56, 'i', r.randint(0, 3))
+        put(touch, 'i', r.choice((1, 2, 5, 6, 7, 8, 9, 11, 14, 15, 16, 20))), put(touch + 4, 'i', r.randint(0, 1)), put(touch + 56, 'i', r.randint(0, 6)), put(touch + 64, 'i', 0)
+        if r.random() < 0.15: put(touch, 'i', 6), put(touch + 56, 'i', 6), put(touch + 64, 'i', 17)
+        put(touch + 86, '3h', *(r.randint(-130, 130) for _ in range(3))), put(s.stats[me] + 20, 'i', r.choice((3, 3, 3, 3, 3, 3, 10, 18))), put(s.data[me] + 1368, 'f', r.uniform(0, 360))
+        put(s.action[me] + 26, '2H', r.randint(0, 20), r.choice((0, r.randint(1, 20))))
+        put(s.ball + 10568, '3f', *(r.uniform(-16, 16) for _ in range(3)))
         now, (bx, by, bz) = place(), s.get(s.ball + 136, '3f')
         way = r.uniform(-0.3, 0.3)
         for n in range(250):

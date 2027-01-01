@@ -2,6 +2,7 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <optional>
@@ -61,6 +62,18 @@ inline std::optional<float> foot_share(const Vec3& a, const Vec3& b, const Vec3&
   const float x = b.x - a.x, z = b.z - a.z, squared = z * z + x * x;
   if (squared < 0.00000011920929f) return {};
   return (((x * c.x + c.y * 0.0f) + z * c.z) - ((x * a.x + 0.0f) + z * a.z)) / squared;
+}
+
+// The two points where a way from there touches the circle; seen from the middle of it, the first is on the side of the smaller angle. Nothing from inside. 0x140A902D0
+inline std::optional<std::array<Vec3, 2>> tangents(const Vec3& from, const Vec3& centre, float radius) {
+  const float far = level(from, centre);
+  if (radius > far) return {};
+  if (far == radius) return std::array{from, from};
+  const float half = math::rough_atan2(std::sqrt(far * far - radius * radius), radius) * kDegrees, there = direction(centre, from);
+  std::array<Vec3, 2> touches{centre, centre};
+  go(touches[0], math::wrapped_degrees(there - half), radius);
+  go(touches[1], math::wrapped_degrees(there + half), radius);
+  return touches;
 }
 
 inline float between(float at_0, float at_1, float percent) { return ((at_1 - at_0) * percent) / 100.0f + at_0; }

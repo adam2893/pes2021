@@ -40,6 +40,8 @@ struct HolderSight {
     int32_t in_a_row = 0;                    // the how manieth of the same man (probable)
     Vec3 place, velocity;
     int32_t detail = 0;                      // +56
+    int32_t feint = 0;                       // +64: the number of it
+    bool again = false;                      // the touch before was the same man's, of the same kind, detail and feint
     bool by_somebody = false;                // it is known who touched it, and he was of
     int32_t by_side = 0;                     // this side
     int32_t by = kNobodyInShape;             // 0 to 21
@@ -69,7 +71,8 @@ struct HolderSight {
   bool restart_waits = false;                // match +4564 (a guess)
   int32_t open_side = 0;                     // +8: 1 the right, another the left, 0 none (probable): where the team wants to take the ball from the other side
   bool side_settled = false;                 // +72 is not 0: whom he looks for over there stays as it is (a guess)
-  std::array<float, kShapeMen> to_goal_line{};   // how far each of his team is from the line of the goal that they attack, as the match has measured it last (KeptDistances::Goal::along)
+  float trunk = 0;                           // where the upper part of his body points, degrees
+  int32_t next_action = 0;                   // what he will do next (+20 of what the board knows of him)
   float wants_to = 0, asked = 0;             // ActionState +284 and +292: the way he wants to go, and the one he is asked for
 
   const ShapeSight& team() const { return *around->team; }

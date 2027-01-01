@@ -271,7 +271,7 @@ struct Painter {
     float outermost = 0.0f;
     for (int32_t n = 0; n < kShapeMen; ++n) {
       const int32_t player = s.team().player(n);
-      if (player == he.player || s.to_goal_line[static_cast<size_t>(n)] > pitch.goal.line - (along(he.place) + 5.0f) || v.mates.is[static_cast<size_t>(n)] != MateIs::free) continue;
+      if (player == he.player || s.around->kept->goal(he.up).along[static_cast<size_t>(player)] > pitch.goal.line - (along(he.place) + 5.0f) || v.mates.is[static_cast<size_t>(n)] != MateIs::free) continue;
       const Vec3& there = s.around->place(player);
       const std::optional<float> near = nearest_squared(player);
       if (middle > along(there) || !near || 225.0f > *near || !(there.z * side > outermost * side)) continue;
@@ -421,14 +421,7 @@ struct Painter {
     const float near = ramp(along(p), pitch.goal.line * 0.5f, pitch.penalty_area_x - 5.0f);
     const float far = level(p, m.goal), round = std::min(((ramp(off, 0.0f, 40.0f) * 6.0f + ramp(aside, half, pitch.penalty_area_half_width) * 10.0f) + half) * near, far * 0.8f);
     if (!(round > 0.0f) || round > far) return m.goal;
-    // The two points where a way from him touches the circle round the middle of the goal. 0x140A902D0
-    std::array<Vec3, 2> touches{p, p};
-    if (far != round) {
-      const float half_angle = math::rough_atan2(std::sqrt(far * far - round * round), round) * kDegrees, to_him = direction(m.goal, p);
-      touches = {m.goal, m.goal};
-      go(touches[0], math::wrapped_degrees(to_him - half_angle), round);
-      go(touches[1], math::wrapped_degrees(to_him + half_angle), round);
-    }
+    const std::array<Vec3, 2> touches = *tangents(p, m.goal, round);
     const float first = direction(m.goal, touches[sign(p.z) == sign(-he.up)]);
     const float second = direction(m.goal, touches[!his.left_footed]);
     Vec3 place = m.goal;

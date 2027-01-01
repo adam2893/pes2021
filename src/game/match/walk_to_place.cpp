@@ -339,7 +339,7 @@ void choose_manner(const WalkSight& s, int man, bool joins, RunTimes& times, Wal
       return;
     }
     pace = joins ? joining_pace(s, man, target, first_point, times) : spared_pace(s, man, target, holding_pace(s, man, target, times));
-    action = kRuns;
+    action = kRuns, order.sprints = joins && pace >= 4;
     if (joins && pace <= 3 && t.men[at(man)].has_style(0) && h.he.kind == kHoldsShape && !h.he.at_once && angle(s.up_way(), way) <= 90.0f)   // 0x140952A30
       pace = squared > 2.25f ? 4 : squared > 1.0f ? 3 : squared > 0.25f ? 2 : pace;
     bool watches = joins ? watches_in_attack(h, target, pace, t.in_hands ? t.real_ball : t.ball, runs) : watches_in_shape(h, target, pace);
@@ -363,6 +363,21 @@ void choose_manner(const WalkSight& s, int man, bool joins, RunTimes& times, Wal
   const float first = order.corners != 0 ? direction(h.p, first_point) : way;
   const int32_t at_ball = t.holder < kPlayersOnPitch ? t.holder : t.nearest_to_ball;
   if (angle(s.up_way(), first) > 45.0f && at_ball < kPlayersOnPitch && angle(first, direction(h.p, s.place(at_ball))) > 120.0f) pace = std::min(pace, 3), action = kWatches;
+}
+
+bool may_ease_off(const WalkSight& s, int man, const WalkOrder& order) {
+  const Here h(s, man);
+  if (may_run_past(s, man, order.target) || h.shape.supports[at(man)] != 0 || h.he.second_support != 0) return false;
+  if (order.joins) return !order.sprints;
+  if ((h.t.line_given || s.gathers) && h.up * h.t.real_ball.x > h.up * h.p.x) return false;
+  return h.defends.row == 2 || level_squared(h.p, order.target) <= 3.2399998f;
+}
+
+bool turns_early(const WalkSight& s, int man, const WalkOrder& order) {
+  if (may_run_past(s, man, order.target)) return false;
+  if (order.joins) return !order.sprints;
+  const Here h(s, man);
+  return h.defends.row == 2 || level_squared(h.p, order.target) <= 5.76f;
 }
 
 WalkOrder walk_to_place(const WalkSight& s, int man, RunTimes& times) {

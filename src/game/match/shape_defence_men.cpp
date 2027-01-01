@@ -231,7 +231,7 @@ void cover_neighbours(const ShapeSight& s, const DefendingRows& rows, int defend
     if (const float far = std::fabs(ball - places[at(i)].z); least[at(row)] > far) least[at(row)] = far, nearest[at(row)] = i;
   }
   for (int i = 0; i < kShapeMen; ++i) {
-    const auto [row, seat] = rows.now[at(i)];
+    const int32_t row = rows.now[at(i)].row, seat = rows.now[at(i)].from_left;
     if (!plays(i) || row >= 2 || nearest[at(row)] == i) continue;
     const int count = men_in_row(s, rows, row);
     if (count < 2 || seat == (ball < 0.0f ? 0 : count - 1)) continue;

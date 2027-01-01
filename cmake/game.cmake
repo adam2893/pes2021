@@ -147,6 +147,7 @@ add_library(pes_game STATIC
   src/game/match/shape_duties.cpp
   src/game/match/shape_frame.cpp
   src/game/match/shape_team.cpp
+  src/game/match/team_play.cpp
   src/game/match/shape_turnover.cpp
   src/game/match/keeper_ready.cpp
   src/game/match/keeper_run.cpp

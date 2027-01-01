@@ -119,6 +119,46 @@ int meeting(const std::string& data, float from, bool fast, bool with_ball) {
 }
 
 // A ball that nobody has lies where he runs: his legs knock it away before he can play it. That counts as his touch, of the kind of a mere body in the way (13), but does not make it his.
+// Two whole teams: one state as well, and a team keeps its shape, which means that its men are near the places that it has worked out for them.
+void two_teams(Practice& first, Practice& second, const MatchState& fresh, const Controlled& c, bool user) {
+  constexpr int kFrames = 1350;
+  for (Practice* p : {&first, &second}) p->restore(fresh), p->place_teams(trial_sheets(), c.traits, c.keeper_traits, user);
+  int equal = 0, apart = 0, restored = 0, men = 0, far = 0, upside = 0;
+  std::array<int, 2> had{};
+  double away = 0.0;
+  for (int frame = 0; frame < kFrames; ++frame) {
+    const Pad pad{user && frame % 90 < 4 ? Pad::short_pass : user && frame % 200 < 120 ? Pad::sprint : 0u, {user ? Stick{static_cast<float>(frame / 60 * 75 % 360), 1.0f} : Stick{}, Stick{}}};
+    if (frame % (4 * kEvery) == kEvery - 1) {
+      const auto snapshot = std::make_unique<MatchState>(second.state());
+      for (int i = 0; i < kAstray; ++i) second.frame({Pad::shoot, {Stick{static_cast<float>(frame % 360), 1.0f}, Stick{}}});
+      apart += checksum(second.state()) != checksum(*snapshot);
+      second.restore(*snapshot), ++restored;
+    }
+    first.frame(pad), second.frame(pad);
+    const MatchState& s = first.state();
+    equal += checksum(s) == checksum(second.state());
+    if (const int32_t owner = s.control.owner; owner < kPlayers) ++had[static_cast<size_t>(team_of(owner))];
+    if (frame < 400) continue;   // on their way from where they began
+    const std::array<int32_t, 2> at_ball = first.men_at_ball();
+    for (int32_t player = 0; player < kPlayers; ++player) {
+      if (player % kShapeMen == 0 || player == at_ball[0] || player == at_ball[1]) continue;
+      const Vec3& place = s.teams[static_cast<size_t>(team_of(player))].formed.shape.places[static_cast<size_t>(player % kShapeMen)];
+      const Vec3& is = s.motion[static_cast<size_t>(player)].position;
+      const float distance = std::hypot(is.x - place.x, is.z - place.z);
+      away += distance, ++men, far += !(distance < 25.0f);
+    }
+    for (const int32_t side : {0, 1}) {   // a goalkeeper stays in his own half
+      const int32_t keeper = side * kShapeMen;
+      upside += !(s.motion[static_cast<size_t>(keeper)].position.x * attack_sign(keeper) < 0.0f);
+    }
+  }
+  std::printf("two teams, %s: %d of %d frames equal, put back %d times; a man is %.1f m from his place, further than 25 m in %d of %d; the ball is with one side for %d frames, with the other for %d\n",
+              user ? "one of them a user's" : "both the computer's", equal, kFrames, restored, away / men, far, men, had[0], had[1]);
+  CHECK(equal == kFrames && apart == restored && restored > 5 && upside == 0);
+  CHECK(away / men < 8.0 && far * 50 < men);
+  CHECK(user || had[0] + had[1] > 100);
+}
+
 void ball_in_the_way(const std::string& data) {
   const Controlled c;
   Practice p(data, c.traits, c.seed);
@@ -517,6 +557,7 @@ int main() {
   from_his_hands(first, second, *fresh, Pad::long_pass, kPunt, 25, 90), from_his_hands(first, second, *fresh, Pad::short_pass, kKeeperThrow, 5, 50);
   from_his_hands(first, second, *fresh, Pad::through_pass, kKeeperThrow, 5, 50), from_his_hands(first, second, *fresh, Pad::sprint, kDropsBall, 0, 3);
   from_his_hands(first, second, *fresh, kNoButton, kPunt, 20, 90);
+  two_teams(first, second, *fresh, c, false), two_teams(first, second, *fresh, c, true);   // last: from here on there are teams
   std::printf("practice: %s\n", fails ? "FAILED" : "passed");
   return fails != 0;
 }

@@ -1,5 +1,8 @@
 #include "practice.h"
 
+#include <algorithm>
+#include <cmath>
+
 #include "formats/afp/afp.h"
 #include "match/keeper_play.h"
 #include "match/player_frame_penalty.h"
@@ -37,6 +40,17 @@ void Ground::place_ball(MatchState& state, const Vec3& place) {
   around.in_scene.reset();
 }
 
+std::array<TeamSheet, 2> trial_sheets() {
+  using enum Role;
+  // Places as in the editor of a game plan: in the own half, the formation pushed together.
+  const PlannedShape three{{none, centre_back, centre_back, full_back, full_back, defensive_midfielder, centre_midfielder, centre_midfielder, winger, winger, centre_forward},
+                           {{{-50, 0, 0}, {-41, 0, 8}, {-41, 0, -8}, {-39, 0, 23}, {-39, 0, -23}, {-29, 0, 0}, {-25, 0, 14}, {-25, 0, -14}, {-14, 0, 21}, {-14, 0, -21}, {-9, 0, 0}}}};
+  const PlannedShape one{{none, centre_back, centre_back, full_back, full_back, defensive_midfielder, defensive_midfielder, side_midfielder, side_midfielder, attacking_midfielder, centre_forward},
+                         {{{-50, 0, 0}, {-41, 0, 8}, {-41, 0, -8}, {-39, 0, 23}, {-39, 0, -23}, {-30, 0, 10}, {-30, 0, -10}, {-20, 0, 23}, {-20, 0, -23}, {-20, 0, 0}, {-9, 0, 0}}}};
+  constexpr std::array<uint8_t, 5> kMiddle{5, 5, 5, 5, 5};
+  return {TeamSheet{.plan = {three, three, three}, .numbers = kMiddle}, TeamSheet{.plan = {one, one, one}, .numbers = kMiddle}};
+}
+
 namespace {
 
 vfs::Vfs mounted(const std::string& data_dir) {
@@ -52,10 +66,11 @@ Practice::Practice(const std::string& data_dir, const PlayerTraits& traits, uint
       dribbling_(decode_dribble_constants(player_tuning_["dribble.o"])), trapping_(decode_trap_constants(player_tuning_["trap.o"])),
       skills_(decode_skill_constants(player_tuning_["feint.o"], player_tuning_["dribble.o"])),
       gestures_(decode_skill_gestures(match_tuning_["feintCommand.o"], kRate)), kicking_(kick_tuning(match_tuning_, player_tuning_)),
-      contacts_(decode_contact_limits(player_tuning_["contact.o"])),
+      contacts_(decode_contact_limits(player_tuning_["contact.o"])), team_{decode_shape_tuning(team_tuning_["basePosition.o"]), decode_walk_tuning(team_tuning_["basePosition.o"])},
       ground_(files_, match_tuning_, kPitch), setting_{animation_, moving_, dribbling_, trapping_, skills_, ground_.ball, ground_.stadium.world, kicking_, decode_kick_gauge(match_tuning_["pes15Test.o"]), gestures_, contacts_, decode_tackle_constants(player_tuning_["tackle.o"]), decode_slide_constants(player_tuning_["sliding.o"]), decode_duel_constants(team_tuning_["pairAnime.o"]), decode_dodge_constants(player_tuning_["tackle.o"], match_tuning_["pes15Test.o"]), decode_press_constants(match_tuning_["pes15Test.o"]), decode_block_constants(player_tuning_["block.o"]), decode_save_constants(player_tuning_["gk.o"]), decode_hand_reach(player_tuning_["gk.o"], player_tuning_["goalKick.o"])},
       match_{.pitch = kPitch, .rate = kRate}, state_(std::make_unique<MatchState>()), published_(std::make_unique<MatchState>()) {
   traits_[kPlayer] = traits;
+  for (size_t p = 0; p < state_->random.size(); ++p) state_->random[p] = MatchRandom{seed + 3 + static_cast<uint32_t>(p)};
   for (uint32_t n = 0; const int player : {kPlayer, kOpponent, kKeeper}) state_->random[static_cast<size_t>(player)] = MatchRandom{seed + n++};
 }
 
@@ -102,61 +117,123 @@ void Practice::place_penalty() {
   place_ball(ball);
 }
 
+void Practice::place_teams(const std::array<TeamSheet, 2>& sheets, const PlayerTraits& traits, const PlayerTraits& keeper, bool user) {
+  sheets_ = sheets, user_ = user;
+  for (int player = 0; player < kPlayers; ++player) {
+    const size_t side = static_cast<size_t>(team_of(player)), man = static_cast<size_t>(player % kShapeMen);
+    const float up = attack_sign(player);
+    const Vec3& there = sheets[side].plan[static_cast<size_t>(PlanPhase::kick_off)].places[man];
+    place(player, {up * there.x, 0.0f, up * there.z}, up > 0.0f ? 90.0f : 270.0f, man == 0 ? keeper : traits);
+    if (man != 0) continue;
+    match_.goalkeepers[side] = player, state_->keepers[side] = {}, state_->keepers[side].decides = state_->random[static_cast<size_t>(player)];
+  }
+  state_->users = {}, state_->teams = {};
+  place_ball({0.0f, kBallRadius, 0.0f});
+  MoveMatch match = match_now({});
+  match.phase_frames = 0;
+  TeamsInFrame(*state_, *sheets_, team_, traits_, match, setting_).think();   // they begin with the whole shape of now
+}
+
 PlayerFrame Practice::frame_for_one(const Pad& pad, PlayerOrder* order) {
+  if (sheets_) return frame(pad, order);
   const PlayerFrame played = keeper_has_ball() ? frame({}, order, &pad) : frame(pad, order);
   for (const int player : {kPlayer, kKeeper}) state_->commands[static_cast<size_t>(player)].buttons_before = pad.buttons;   // a button that is still held when the ball changes hands is no new press
   return played;
 }
 
-PlayerFrame Practice::frame(const Pad& pad, PlayerOrder* order, const Pad* second) {
-  begin_frame(*state_);
+MoveMatch Practice::match_now(const std::array<const Pad*, 2>& users) const {
   MoveMatch match = match_;
   match.frame = match.phase_frames = static_cast<int32_t>(state_->frame);
-  match.level[1] = second ? 0 : kLevel;
-  match.user_setting = {MoveMatch::kUsualSetting, second ? MoveMatch::kUsualSetting : MoveMatch::kNoUser};
+  for (size_t side = 0; side < 2; ++side) match.level[side] = users[side] ? 0 : kLevel, match.user_setting[side] = users[side] ? MoveMatch::kUsualSetting : MoveMatch::kNoUser;
   if (const int32_t does = state_->actions[kPlayer].kind; does == kWaitsAtPenalty || (does == kPenalty && state_->control.touch_player != kPlayer))
     match.phase = 3, match.restart = kPenaltyRestart, match.restart_side = 0, match.taker = kPlayer;
   else if (state_->control.touch_restart != 0) match.phase_frames = match.frame - state_->control.touch_frame + 1;   // play began with that touch
+  return match;
+}
+
+std::array<int32_t, 2> Practice::men_at_ball() const {
+  if (!sheets_) return {kPlayer, kOpponent};
+  std::array<int32_t, 2> men{kNoPlayer, kNoPlayer};
+  const int32_t owner = state_->control.owner;
+  for (int32_t side = 0; side < 2; ++side)
+    for (const int32_t who : {owner, state_->next_play.expected, state_->next_play.first[static_cast<size_t>(side)]}) {
+      if (!on_pitch(who) || team_of(who) != side) continue;
+      if (who != match_.goalkeepers[static_cast<size_t>(side)]) men[static_cast<size_t>(side)] = who;
+      break;
+    }
+  return men;
+}
+
+PlayerCommand Practice::command_at_ball(int32_t player) const {
+  const int32_t owner = state_->control.owner;
+  if (on_pitch(owner)) return {.kind = team_of(owner) != team_of(player) ? CommandKind::press : CommandKind::none};
+  const auto i = static_cast<size_t>(player);
+  return {.kind = CommandKind::run, .degrees = static_cast<int32_t>(direction(state_->motion[i].position, state_->plans[i].at)), .strength = 127};
+}
+
+PlayerFrame Practice::frame(const Pad& pad, PlayerOrder* order, const Pad* second) {
+  begin_frame(*state_);
+  const std::array<const Pad*, 2> users{user_ ? &pad : nullptr, second};
+  const MoveMatch match = match_now(users);
   settle_possession(*state_, match, setting_);
   look_ahead(*state_, traits_, match, setting_);
   std::array<PlayerDecision, 22> decisions;
-  // The second user has the goalkeeper while the ball is his: in his hands or, once he has dropped it, at his feet. Otherwise the goalkeeper thinks for himself.
-  const bool steers_keeper = second && keeper_has_ball(), at_feet = steers_keeper && !state_->control.held_by(kKeeper);
-  if (!steers_keeper) state_->commands[kKeeper] = {.buttons_before = second ? second->buttons : 0};
+  std::array<bool, 22> by_order{};   // or else by a command
+  const std::array<int32_t, 2> at_ball = men_at_ball();
+  std::optional<TeamsInFrame> teams;
+  if (sheets_) teams.emplace(*state_, *sheets_, team_, traits_, match, setting_);
   const auto decide = [&](int player) -> PlayerDecision {
-    const PlayerTraits& traits = traits_[static_cast<size_t>(player)];
-    if (player == kPlayer) return steer_player(*state_, player, pad, traits, match, setting_);
-    if (player == kOpponent) return second && !steers_keeper ? steer_player(*state_, player, *second, traits, match, setting_) : command_player(*state_, player, {}, traits, match, setting_);
-    if (at_feet) return steer_player(*state_, player, *second, traits, match, setting_);
-    if (!steers_keeper) return keeper_order(*state_, player, traits_, match, setting_);
-    const PlayerCommand command = user_command(*state_, player, *second, traits, match, setting_);
-    return keeper_order(*state_, player, traits_, match, setting_, &command);
+    const auto i = static_cast<size_t>(player), side = i / kShapeMen;
+    const PlayerTraits& traits = traits_[i];
+    const Pad* user = users[side];
+    // A user has the goalkeeper while the ball is his: in his hands or, once he has dropped it, at his feet. Otherwise the goalkeeper thinks for himself.
+    const int32_t keeper = match.goalkeepers[side];
+    const bool steers_keeper = user && on_pitch(keeper) && state_->control.owner == keeper;
+    if (player == keeper) {
+      if (steers_keeper && !state_->control.held_by(player)) return steer_player(*state_, player, *user, traits, match, setting_);
+      by_order[i] = true;
+      if (!steers_keeper) {
+        state_->commands[i] = {.buttons_before = user ? user->buttons : 0};
+        return keeper_order(*state_, player, traits_, match, setting_);
+      }
+      const PlayerCommand command = user_command(*state_, player, *user, traits, match, setting_);
+      return keeper_order(*state_, player, traits_, match, setting_, &command);
+    }
+    const bool his = at_ball[side] == player;
+    if (teams && (!his || steers_keeper)) {
+      by_order[i] = true, state_->commands[i] = {.buttons_before = user ? user->buttons : 0};
+      return teams->goes_to_place(player);
+    }
+    if (teams) state_->teams[side].men[i % kShapeMen] = {};
+    if (user && !steers_keeper) return steer_player(*state_, player, *user, traits, match, setting_);
+    return command_player(*state_, player, teams ? command_at_ball(player) : PlayerCommand{}, traits, match, setting_);
   };
-  for (const int player : kAll)
+  for (int player = 0; player < kPlayers; ++player)
     if (plays(player)) decisions[static_cast<size_t>(player)] = decide(player);
   renew_plans(*state_, traits_, match, setting_);
-  if (order) *order = decisions[kPlayer].order;
+  if (order && on_pitch(at_ball[0])) *order = decisions[static_cast<size_t>(at_ball[0])].order;
   settle_side(*state_, match);
+  if (teams) teams->think();
   settle_claims(*state_, match, setting_);
   *published_ = *state_;
   ground_.around.last_touch = last_touch_of(*state_);
   const PlayerContacts contacts(*published_, traits_, match, setting_);
   PlayersInTurn turns(*state_);
   PlayerFrame played;
-  for (const int player : kAll) {
+  for (int player = 0; player < kPlayers; ++player) {
     if (!plays(player)) continue;
     const size_t i = static_cast<size_t>(player);
     const std::optional<StaggerSituation> hit = contacts.judge(player);
     const StaggerSituation* by = hit ? &*hit : nullptr;
-    const PlayerFrame out = player == kKeeper && !at_feet ? move_player_frame(*state_, player, decisions[i].order, traits_[i], match, setting_, by) : follow_command(*state_, player, decisions[i], traits_[i], match, setting_, by);
-    if (player == kPlayer) played = out;
+    const PlayerFrame out = by_order[i] ? move_player_frame(*state_, player, decisions[i].order, traits_[i], match, setting_, by) : follow_command(*state_, player, decisions[i], traits_[i], match, setting_, by);
+    if (player == at_ball[0]) played = out;
     turns.acted(player, *published_);
   }
   turns.all_acted();
   contacts.push(*state_);
   const std::vector<BodyPart> rods = contacts.rods(*state_);
   ground_.around.rods = rods;
-  for (const int player : kAll) {
+  for (int player = 0; player < kPlayers; ++player) {
     if (!plays(player)) continue;
     const size_t i = static_cast<size_t>(player);
     ground_.around.players[i] = player_at_ball(*state_, i, traits_[i], setting_, match.rate);

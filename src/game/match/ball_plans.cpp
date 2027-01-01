@@ -162,7 +162,8 @@ void renew_plans(MatchState& state, std::span<const PlayerTraits, 22> traits, co
     if (state.bodies[i].now.clip < 0) continue;
     const auto player = static_cast<int32_t>(i);
     BallPlan& plan = renewed[i];
-    const Vec3 stops = match.goalkeepers[i / 11] == player ? state.keepers[i / 11].stops : stop_offset(state.motion[i], state.bodies[i], {}, expected(state, i, setting, match.rate), state.actions[i].kind, match.rate);
+    const ManPlay& man = state.teams[i / 11].men[i % 11];
+    const Vec3 stops = match.goalkeepers[i / 11] == player ? state.keepers[i / 11].stops : man.decides ? man.stops : stop_offset(state.motion[i], state.bodies[i], {}, expected(state, i, setting, match.rate), state.actions[i].kind, match.rate);
     if (plan.known == 0) plan.stops = stops;
     const BallPlanView v{.player = player, .since = is_player(state.control.owner) ? state.history.runs[0].frames : since_touch, .dribbles_on = last.kind == kDribbleTouch && last.player == before.player,
                          .side_has = state.history.side == team_of(player), .jumped = state.next_play.jumped != 0, .place = state.motion[i].position, .facing = state.motion[i].facing, .rate = given.rate};

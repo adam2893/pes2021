@@ -32,11 +32,13 @@ struct RowPlace {
   float front = 0, back = 0;
   float left = 0, right = 0;
   uint8_t men = 0, men_on_pitch = 0;
+  std::array<uint8_t, 2> unused{};                          // no padding: the match state keeps it
 };
 // Which row a man belongs to, and the how manieth he is in it from the left side of the pitch on; -1: in no row.
 struct Seat {
   int32_t row = 0;
   int8_t from_left = -1;
+  std::array<int8_t, 3> unused{};
 };
 
 // What a match goes on with after a stop; MoveMatch::restart has the same numbers. Names probable.

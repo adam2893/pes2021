@@ -4,6 +4,7 @@
 #include <array>
 #include <map>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -14,6 +15,7 @@
 #include "match/player_frame.h"
 #include "match/ball_plans.h"
 #include "match/possession.h"
+#include "match/team_play.h"
 #include "vfs/vfs.h"
 
 namespace pes::platform {
@@ -30,6 +32,10 @@ class Tuning {
   std::vector<uint8_t> bytes_;
   std::map<std::string, std::span<const uint8_t>> sections_;
 };
+
+// Two formations to try the teams with, a 4-3-3 and a 4-2-3-1 with everything in the middle of its range.
+// placeholder: no club's own; until the match gets the game plans of a career.
+std::array<TeamSheet, 2> trial_sheets();
 
 // The game's measures of a pitch of 105 by 68 metres (seen in a running match; where it keeps them is not established).
 inline constexpr PitchMeasures kPitch{{52.56f, 3.66f, 2.44f, 0.12f, 0.12f}, 34.06f, 47.06f, 9.16f, 36.14f, 20.12f, 2.5f, 54.32031f, 54.43359f, 9.15f, 41.56f};
@@ -60,6 +66,10 @@ class Ground {
 // One player whom a user steers, and perhaps an opponent and the goalkeeper of the goal that he attacks. No referee: a ball that leaves the pitch rolls on until somebody places it again.
 // placeholder: the opponent decides nothing. He stands, or goes where the second user steers him, until the computer players come (slice D).
 // placeholder: the goalkeeper decides by himself, but with the ball in his hands he only walks up until a user tells him what to do with it (keeper_play.h).
+//
+// Or two whole teams (place_teams). Whoever is not at the ball keeps his place in the team's shape (team_play.h). Each side has one man at the ball: who has it, or gets it next, or is the first at it.
+// placeholder: a user has always that man of his side, and with the computer he only runs to a ball that is nobody's, goes for the opponent who has it and stands with his own; until slice D has
+// the decisions of the players and the change from one to another.
 class Practice {
  public:
   static constexpr int kPlayer = 7, kOpponent = 18, kKeeper = 11;
@@ -75,13 +85,20 @@ class Practice {
   void place_opponent(const Vec3& place, float facing, const PlayerTraits& traits);
   void place_keeper(const Vec3& place, float facing, const PlayerTraits& traits);
   void place_ball(const Vec3& place, bool his = false);
+  // Everybody on his place in the shape of his team, the ball in the middle of the pitch. `user`: somebody plays the first side; or else the computer plays both.
+  // placeholder: all play as well as `traits` says, and the ball is simply there; until the match gets the teams of a career and a kick-off.
+  void place_teams(const std::array<TeamSheet, 2>& sheets, const PlayerTraits& traits, const PlayerTraits& keeper, bool user);
+  bool has_teams() const { return sheets_.has_value(); }
   // The player waits at the penalty mark for the user's kick, and the goalkeeper, if there is one, on his line. From the touch on it is play as always.
   void place_penalty();
   // `second`: the user of the other side. He steers the opponent, and the goalkeeper while that one has the ball.
   PlayerFrame frame(const Pad& pad, PlayerOrder* order = nullptr, const Pad* second = nullptr);
   // With one controller for both: it has the goalkeeper while the ball is his, and the player otherwise.
   PlayerFrame frame_for_one(const Pad& pad, PlayerOrder* order = nullptr);
-  bool keeper_has_ball() const { return plays(kKeeper) && state_->control.owner == kKeeper; }
+  int user_keeper() const { return sheets_ ? 0 : kKeeper; }   // the goalkeeper whom the user has while the ball is his
+  bool keeper_has_ball() const { return plays(user_keeper()) && state_->control.owner == user_keeper(); }
+  // Who is at the ball for each side: with a user the man he steers. 255: nobody.
+  std::array<int32_t, 2> men_at_ball() const;
   const MatchState& state() const { return *state_; }
   void restore(const MatchState& state) { *state_ = state; }
   bool plays(int player) const { return present_[static_cast<size_t>(player)]; }
@@ -89,8 +106,9 @@ class Practice {
   const anim::AnimationData& animation() const { return animation_; }
 
  private:
-  static constexpr std::array kAll{kPlayer, kKeeper, kOpponent};
   void place(int player, const Vec3& place, float facing, const PlayerTraits& traits);
+  MoveMatch match_now(const std::array<const Pad*, 2>& users) const;
+  PlayerCommand command_at_ball(int32_t player) const;   // what the man at the ball does when the computer plays his side
 
   std::array<PlayerTraits, kPlayers> traits_;
   vfs::Vfs files_;
@@ -103,7 +121,10 @@ class Practice {
   const SkillGestures gestures_;
   const KickTuning kicking_;
   const ContactLimits contacts_;
+  const TeamTuning team_;
   Ground ground_;
+  std::optional<std::array<TeamSheet, 2>> sheets_;   // none: no teams
+  bool user_ = true;                      // somebody plays the first side
   PlayerSetting setting_;                 // its builds change with the players
   MoveMatch match_;                       // what never changes; the frame is the state's
   const std::unique_ptr<MatchState> state_;

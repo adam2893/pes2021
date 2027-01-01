@@ -265,6 +265,7 @@ class CareerPage : public Page {
         return;
       case CareerEntry::save: open_save_page(pages_, s_, now); return;
       case CareerEntry::auto_save: ask_auto_save(now); return;
+      case CareerEntry::save_team: open_team_save_page(pages_, s_, now); return;
       case CareerEntry::national_teams: open_national_teams(pages_, [this](uint8_t e) { return available(e); }, [this](uint8_t e) { return is_new(e); }, [this](uint8_t e, uint32_t then) { take({.entry = e}, then); }, now); return;
       case CareerEntry::club_team: open_club_team(pages_, [this](uint8_t e) { return available(e); }, [this](uint8_t e) { return is_new(e); }, [this](uint8_t e, uint32_t then) { take({.entry = e}, then); }, now); return;
       case CareerEntry::nation_players: open_nation_list(pages_, s_, contents_, now); return;

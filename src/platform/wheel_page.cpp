@@ -16,7 +16,7 @@ namespace {
 namespace view = ml::view;
 using screens::TeamWheelView;
 
-constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029, kSelectTeam = 2162714, kNationality = 2293760, kNoLeague = 17629355, kClassicTeams = 6684919;   // texts of the game
+constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029, kSelectTeam = 2162714, kNationality = 2293760, kNoLeague = 17629355, kClassicTeams = 6684919, kUserData = 7078083;   // texts of the game
 
 class WheelPage : public Page {
  public:
@@ -80,9 +80,10 @@ TeamGroups team_groups(const Pages& pages, const CareerSession& s, const ClubWhe
     for (size_t part = 0; part < view::kWorldParts; ++part) found.push_back({.text = view::world_part_text(part), .clubs = view::national_teams(s.career.world, part)});
   if (wheel.classics)
     if (auto teams = view::classic_teams(s.career.world); !teams.empty()) found.push_back({.text = kClassicTeams, .clubs = std::move(teams)});
+  if (wheel.stored) found.push_back({.text = kUserData});
   for (const view::ClubGroup& g : found) {
     const size_t i = out.cards.size();
-    if (i >= clubs + (wheel.nations ? view::kWorldParts : 0)) out.cards.push_back({Card::Kind::classics, 0, pages.text(g.text), {}, {}});
+    if (i >= clubs + (wheel.nations ? view::kWorldParts : 0)) out.cards.push_back({g.clubs.empty() ? Card::Kind::stored : Card::Kind::classics, 0, pages.text(g.text), {}, {}});
     else if (i >= clubs) out.cards.push_back({Card::Kind::countries, uint32_t(i - clubs), pages.text(g.text), {}, {}});
     else if (g.regulation >= 0) out.cards.push_back({Card::Kind::competition, s.names.competition_picture(g.regulation), s.names.whole_competition(g.regulation), g.country, {}});
     else out.cards.push_back({Card::Kind::clubs, g.part == Part::europe ? 0u : g.part == Part::africa ? 1u : g.part == Part::latin_america ? 3u : 4u, pages.text(g.text), {}, {}});

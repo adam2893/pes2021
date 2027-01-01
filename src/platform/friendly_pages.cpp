@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -20,11 +21,14 @@
 #include "ml/game_plan.h"
 #include "ml/match_exchange.h"
 #include "ml/random_selection.h"
+#include "ml/save_slots.h"
+#include "ml/stored_team.h"
 #include "option_pages.h"
 #include "pc/career_files.h"
 #include "pc/construct_world.h"
 #include "profile.h"
 #include "random_selection_pages.h"
+#include "save_pages.h"
 #include "screens/match_menu_view.h"
 #include "screens/side_choice_view.h"
 #include "setting_pages.h"
@@ -45,6 +49,7 @@ constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029, kNo = 0x6C0007, kYes
                    kEditPreset = 4522016, kSelectPreset = 4521993, kLiveUpdate = 7078246, kLiveUpdateOnly = 60948601, kAskLiveUpdate = 34537659, kLeaveMenu = 13238447, kLeaveDrawn = 13172791, kBaseTeams = 13172767, kSelectBase = 65594, kOk = 7077913, kKeeper = 6619137;
 enum Entry : size_t { strip, stadium, kick_off, game_plan, general, camera, system_settings, kEntries };
 constexpr uint32_t kEntryTexts[kEntries] = {19661331, 19661332, 19661333, 19661334, 19661335, 786577, 60948712};   // 0x1401C3570
+constexpr uint32_t kLoadTeam[] = {16515144, 16515145}, kTooFewPlayers = 33488968, kUnknownTeam = 64880904, kStrangers = 36045477;
 constexpr int kEuropeanNations = 33;                  // the competition of its match (0x1412EAA00) and its picture
 constexpr uint16_t kUsualBall = 22;                   // "MOMENTO", when nothing is remembered: the first with the condition 26 of BallCondition.bin
 
@@ -65,13 +70,19 @@ struct Friendly {
   std::vector<menu::Ball> balls;
   std::map<uint32_t, std::vector<menu::Strip>> strips;   // by the team's number in the files
   std::array<uint32_t, 2> teams{};                   // home, away
-  size_t own_teams = session.career.world.teams.size();   // of the game; what follows them is drawn
+  const size_t own_teams = session.career.world.teams.size(), own_players = session.career.world.players.size();   // of the game; what follows them is drawn or from a file
   size_t choice_depth = 0;                           // the pages up to the one the teams are chosen on
   RandomCategories categories;                       // of a Random Selection Match
 
   const ml::World& world() const { return session.career.world; }
   menu::SystemSettings& settings() const { return match.settings.user.values; }
   uint32_t below(uint32_t n) { return std::uniform_int_distribution<uint32_t>(0, n - 1)(session.lots); }
+  void only_own() {
+    ml::World& w = session.career.world;
+    w.teams.erase(w.teams.begin() + ptrdiff_t(own_teams), w.teams.end());
+    w.players.erase(w.players.begin() + ptrdiff_t(own_players), w.players.end());
+    w.dev.resize(own_players);
+  }
   size_t main_side() const { return sides.pad(0).place == SideChoice::Place::away; }
   void remember() const {
     Profile p = read_profile(session.files);
@@ -208,9 +219,17 @@ class MatchMenuPage : public Page {
 
 // ---- the teams
 
+// What lies below a question that has no page of its own: the background alone.
+class NothingPage : public Page {
+ public:
+  void act(const MenuInput&, uint32_t) override {}
+  ui::DrawList draw(uint32_t, bool) const override { return {}; }
+  Behind behind() const override { return Behind::moving; }
+};
+
 class TeamChoicePage : public Page {
  public:
-  TeamChoicePage(Shared f, uint32_t now) : f_(std::move(f)), groups_(team_groups(f_->pages, f_->session, ClubWheel{.nations = true, .match = true, .classics = !f_->match.random() && !f_->match.european()})), view_(f_->pages.lib()) {
+  TeamChoicePage(Shared f, uint32_t now) : f_(std::move(f)), groups_(team_groups(f_->pages, f_->session, ClubWheel{.nations = true, .match = true, .classics = plain(), .stored = plain()})), view_(f_->pages.lib()) {
     for (const auto side : {TeamPairView::home, TeamPairView::away}) {
       columns_[side].seen.resize(groups_.groups.size());
       stand_at(side, f_->memory.teams[side]);
@@ -238,22 +257,14 @@ class TeamChoicePage : public Page {
       random(now);
     } else if (in.confirm && !c.group) {
       c.place = view_.wheel(at_).focus();
+      c.stored = groups_.groups[c.place].clubs.empty();
+      if (c.stored) { taken(now); return; }
       teams(at_, c.place, now);
       view_.active(at_, now);
     } else if (in.confirm) {
       c.team = view_.wheel(at_).focus();
-      if (at_ == TeamPairView::away) {
-        for (size_t k = 0; k < 2; ++k) f_->teams[k] = groups_.groups[*columns_[k].group].clubs[columns_[k].team];   // both: two drawn squads may have stood there
-        for (size_t k = 0; k < 2; ++k) f_->memory.teams[k] = view::team_id(f_->teams[k]);
-        f_->remember();
-        f_->choice_depth = f_->pages.depth();
-        if (f_->match.random()) draw_squads(now);
-        else f_->pages.open(std::make_shared<MatchMenuPage>(f_, now));
-        return;
-      }
-      view_.ready(at_, true, now);
-      at_ = TeamPairView::away;
-      view_.active(at_, now);
+      c.stored = false;
+      taken(now);
     }
   }
   ui::DrawList draw(uint32_t now, bool) const override { return view_.draw(now); }
@@ -264,7 +275,52 @@ class TeamChoicePage : public Page {
   }
 
  private:
-  struct Column { std::optional<size_t> group; size_t place = 0, team = 0; std::vector<size_t> seen; };   // the group whose teams stand there; where the focus was among the groups, and within each
+  // The group whose teams stand there; where the focus was among the groups, and within each; `stored`: the team comes from a file.
+  struct Column { std::optional<size_t> group; size_t place = 0, team = 0; std::vector<size_t> seen; bool stored = false; };
+
+  bool plain() const { return !f_->match.random() && !f_->match.european(); }
+  // The team of the side that is operated is chosen; after the away one's it goes on. A file's team leaves what was remembered of its side.
+  void taken(uint32_t now) {
+    if (at_ == TeamPairView::home) {
+      view_.ready(at_, true, now);
+      at_ = TeamPairView::away;
+      view_.active(at_, now);
+      return;
+    }
+    f_->only_own();
+    for (size_t k = 0; k < 2; ++k) {   // both: two drawn squads may have stood there
+      if (columns_[k].stored) continue;
+      f_->teams[k] = groups_.groups[*columns_[k].group].clubs[columns_[k].team];
+      f_->memory.teams[k] = view::team_id(f_->teams[k]);
+    }
+    f_->remember();
+    f_->choice_depth = f_->pages.depth();
+    if (f_->match.random()) draw_squads(now);
+    else load_stored(0, now);
+  }
+  // The teams from files one after the other, then the menu before the match.
+  void load_stored(size_t side, uint32_t now) {
+    while (side < 2 && !columns_[side].stored) ++side;
+    if (side == 2) { f_->pages.open(std::make_shared<MatchMenuPage>(f_, now)); return; }
+    say(kLoadTeam[side], [this, side](uint32_t then) {
+      open_team_load_page(f_->pages, f_->session, [this, side](int slot, uint32_t at) { bring(side, slot, at); }, then);
+    }, now);
+  }
+  void bring(size_t side, int slot, uint32_t now) {
+    ml::TeamFiles files(f_->session.files);
+    const ml::BroughtTeam b = ml::bring_team(f_->session.career.world, ml::load_slot(files, slot).world);
+    if (b.refused != ml::BroughtTeam::Refused::no) { say(b.refused == ml::BroughtTeam::Refused::too_few ? kTooFewPlayers : kUnknownTeam, [](uint32_t) {}, now); return; }
+    f_->teams[side] = b.team;
+    if (b.strangers) say(kStrangers, [this, side](uint32_t then) { load_stored(side + 1, then); }, now);
+    else load_stored(side + 1, now);
+  }
+  void say(uint32_t text, std::function<void(uint32_t)> then, uint32_t now) {   // over the background alone
+    f_->pages.open(std::make_shared<NothingPage>());
+    f_->pages.ask({"", f_->pages.text(text), {{f_->pages.text(kOk)}}}, [f = f_, then = std::move(then)](size_t, uint32_t at) {
+      f->pages.close_to(f->choice_depth, at);
+      then(at);
+    }, {}, now);
+  }
 
   size_t europe() const { return groups_.groups.size() - view::kWorldParts; }   // the first of the parts of the world; without classic teams, as the European match has it
   void leagues(TeamPairView::Side side, uint32_t now) { view_.fill(side, f_->pages.text(kSides[side]), "", groups_.cards, columns_[side].place, now); }
@@ -290,8 +346,6 @@ class TeamChoicePage : public Page {
   }
   // The two drawn squads play as teams of their own at the end of the list, with the number and so the name, the emblem and the strips of the base teams.
   void draw_squads(uint32_t now) {
-    std::vector<ml::Team>& all = f_->session.career.world.teams;
-    all.erase(all.begin() + ptrdiff_t(f_->own_teams), all.end());
     const std::array<uint32_t, 2> bases = f_->teams;
     const auto ready = [f = f_, bases](const std::array<ml::Squad, 2>& squads, uint32_t then) {
       ml::World& w = f->session.career.world;
@@ -309,7 +363,7 @@ class TeamChoicePage : public Page {
   void random(uint32_t now) {
     const Column& c = columns_[at_];
     const std::optional<uint32_t> now_on = c.group ? std::optional(groups_.groups[*c.group].clubs[view_.wheel(at_).focus()]) : std::nullopt;
-    const size_t group = f_->match.european() ? europe() : f_->below(uint32_t(groups_.groups.size()));
+    const size_t group = f_->match.european() ? europe() : f_->below(uint32_t(groups_.groups.size() - plain()));   // not a file's
     std::vector<size_t> others;
     const auto& clubs = groups_.groups[group].clubs;
     for (size_t i = 0; i < clubs.size(); ++i)
@@ -326,14 +380,6 @@ class TeamChoicePage : public Page {
 };
 
 // ---- the sides
-
-// What lies below the question about the live update: the background alone.
-class NothingPage : public Page {
- public:
-  void act(const MenuInput&, uint32_t) override {}
-  ui::DrawList draw(uint32_t, bool) const override { return {}; }
-  Behind behind() const override { return Behind::moving; }
-};
 
 constexpr size_t kBack = 2;                          // no answer of the question, but the way back
 

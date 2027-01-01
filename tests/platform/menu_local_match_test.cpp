@@ -13,6 +13,8 @@
 #include "menu/lineup_order.h"
 #include "menu_app.h"
 #include "ml/career_view.h"
+#include "pc/career_files.h"
+#include "pc/construct_world.h"
 #include "profile.h"
 
 using pes::platform::MenuApp;
@@ -215,6 +217,51 @@ int main(int argc, char** argv) try {
   CHECK(p.app.depth() == 3);
   p.press("bbbbb");
   CHECK(p.app.depth() == 1);
+
+  // "Save Team Data" in a career, and that team as "User Data" against itself from the file and against a club.
+  {
+    pes::platform::CareerSession c(data, argv[1], "eng");
+    const pes::ml::World w = pes::platform::world_before_career(c.vfs, c.exe);
+    const auto club = std::find_if(w.teams.begin(), w.teams.end(), [&](const pes::ml::Team& t) { return c.names.team(t.handle) == "ANDERLECHT"; });
+    c.begin(pes::ml::view::team_id(club->handle), {.coach = pes::platform::career_coach_pool(c.vfs).records.at(0).id}, "SOMEBODY", 5);
+    c.save(1);
+  }
+  Person q{MenuApp(o)};
+  q.press("dr" "a" "dd" "a" "a" "...." "a");   // Master League, Load, the first save; the first day's window
+  const pes::platform::CareerSession* career = q.app.career();
+  CHECK(career && career->open);
+  const size_t menu_depth = q.app.depth();
+  q.press("rrrrr" "a" "dd" "a");
+  CHECK(q.app.depth() == menu_depth + 1);
+  q.press("a" "....");                        // the first place
+  CHECK(q.app.depth() == menu_depth && files.read("team_career_0001.sav"));
+  const pes::ml::World saved = career->career.world;
+  q.press("b" "ra" "..");
+  CHECK(q.app.depth() == 1);
+  q.press("ul" "aaaa" "dddddddddddddddddddddddddddddddddddddddd" "a" "dddddddddddddddddddddddddddddddddddddddd" "a");
+  CHECK(q.app.depth() == 5);                  // "Load Home Team Data."
+  q.press("a" "b");                           // back from the list: the teams
+  CHECK(q.app.depth() == 3);
+  q.press("a" "a" "a" "...." "a" "a" "....");   // both sides from the file
+  CHECK(q.app.depth() == 4);
+  {
+    const pes::ml::World& w = q.app.career()->career.world;
+    const pes::ml::Team *own = saved.team_of(pes::ml::view::manager_view(saved).club), *home = &w.teams.at(w.teams.size() - 2), *away = &w.teams.back();
+    CHECK(own && own->roster.size() == home->roster.size() && home->slots == own->slots && away->slots == own->slots);
+    for (size_t i = 0; own && i < own->roster.size(); ++i) {
+      const pes::ml::Player &was = saved.players.at(own->roster[i]), &is = w.players.at(home->roster.at(i));
+      CHECK(is.id30 == was.id30 && is.age == was.age && is.days_out == 0 && is.stamina == 100 && w.dev.at(home->roster[i]).f == saved.dev.at(own->roster[i]).f);
+      CHECK(home->roster[i] != away->roster.at(i));
+    }
+  }
+  q.press("a");                               // Kick Off
+  CHECK(q.app.depth() == 5 && q.app.title().find("stand-in") != std::string::npos);
+  q.press("ra");                              // "Select Team"
+  CHECK(q.app.depth() == 3);
+  q.press("b" "uuuuuuuu" "aa" "uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu" "aa");   // two teams of the game again
+  CHECK(q.app.depth() == 4);
+  const size_t with_files = saved.teams.size() + 7;
+  CHECK(q.app.career()->career.world.teams.size() == with_files);
   std::printf("a local match by buttons: %d failures\n", fails);
   return fails != 0;
 } catch (const std::exception& e) {

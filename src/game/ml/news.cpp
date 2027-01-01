@@ -45,6 +45,19 @@ NewsItem& NewsPass::tell(int story, int variant, std::vector<TextValue> title, s
   return found.emplace_back(std::move(n));
 }
 
+int NewsPass::place_in_squad(const Team& team, uint32_t player) const {
+  const int own = rating_of(w, player, t.development);
+  int place = 1;
+  bool before = true;   // of two equal ones the first in the squad
+  for (const uint32_t p : team.roster) {
+    if (p == player) { before = false; continue; }
+    if (p >= w.players.size()) continue;
+    const int r = rating_of(w, p, t.development);
+    if (r > own || (r == own && before)) ++place;
+  }
+  return place;
+}
+
 std::optional<uint32_t> NewsPass::speaker(uint32_t team, uint32_t best) {
   const auto tm = std::find_if(w.teams.begin(), w.teams.end(), [&](const Team& x) { return x.handle == team; });
   if (tm == w.teams.end() || tm->coach == kNoCoach) return std::nullopt;
@@ -91,12 +104,14 @@ std::vector<NewsItem> select_news(const NewsTables& t, std::vector<NewsItem> fou
 
 }  // namespace detail
 
-void write_news(World& w, const MlTables& t) {
+void write_news(World& w, const MlTables& t, uint32_t last_stop) {
   w.news.clear();
   if (!t.news.complete() || w.user_team() == nullptr) return;
   pes::competition::Xorshift128 rng{{w.date, 362436069, 521288629, 88675123}};
-  detail::NewsPass n{w, t, rng, {}};
+  detail::NewsPass n{w, t, rng, last_stop, {}};
   detail::news_before_match(n);
+  detail::news_general(n);
+  detail::news_transfers(n);
   w.news = detail::select_news(t.news, std::move(n.found), w.news_told, rng);
   for (const NewsItem& i : w.news)
     if (std::find(w.news_told.begin(), w.news_told.end(), i.story) == w.news_told.end()) w.news_told.push_back(i.story);

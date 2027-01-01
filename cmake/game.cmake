@@ -232,6 +232,8 @@ add_library(pes_game STATIC
   src/game/ml/mailbox.cpp
   src/game/ml/news.cpp
   src/game/ml/news_before_match.cpp
+  src/game/ml/news_general.cpp
+  src/game/ml/news_transfers.cpp
   src/game/ml/game_plan.cpp
   src/game/ml/career_values.cpp
   src/game/ml/career_view.cpp

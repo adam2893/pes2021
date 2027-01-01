@@ -41,7 +41,7 @@ RunReport career_next(Career& c, const MlTables& t, uint32_t until, const RunObs
   }
   if (r.steps == 0) return r;
   begin_deadline_day(c.world);
-  write_news(c.world, t);
+  write_news(c.world, t, from);
   r.mails = send_mails(c.world, t, known, from);  // mails and scenes come on a day of status 2 only (0x1412EE300, 0x1412ED930)
   r.waiting_scene = next_scene(c.world, t, r.scenes);
   return r;
@@ -49,7 +49,7 @@ RunReport career_next(Career& c, const MlTables& t, uint32_t until, const RunObs
 
 void career_begins(Career& c, const MlTables& t) {
   if (first_stop_is_later(c.world)) return;
-  write_news(c.world, t);
+  write_news(c.world, t, kDateInvalid);
   send_mails(c.world, t, {}, kDateInvalid);
 }
 

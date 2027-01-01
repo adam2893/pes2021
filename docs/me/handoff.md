@@ -1,11 +1,12 @@
 # Match engine handoff
 
-Updated 2026-12-27. Scope, decisions and criteria: `docs/me/README.md`. Evidence: `docs/me/findings.md`, `docs/me/animation.md`.
+Updated 2027-01-01. Scope, decisions and criteria: `docs/me/README.md`. Evidence: `docs/me/findings.md`, `docs/me/animation.md`.
 
 ## State
 
-- **Slice B, state (2026-12-27):** one player is played with controller or keyboard on portable code: he runs, turns, dribbles, traps, kicks and does skill moves. Rules equal the original in made-up and running frames; followed in the running game he keeps the same clips for two
-  seconds in the middle case. Report: `slice-b-report.md`; details and named gaps: `slice-b.md` (B9 last). Demonstration: `pes_host --data <dir> --practice`, packed for the user in `private-reference/playtest/me-v1`. Merge into master waits for the user.
+- **Slice C, state (2027-01-01):** one against one with a goalkeeper on portable code: two bodies meet, tackle, slide, press, block, duel, stagger, fall; the goalkeeper moves, saves, catches, throws and kicks; penalties. Branch `worktree-me-slice-c`, master 91a7d6b2 taken in. Report: `slice-c-report.md`; details: `slice-c.md`.
+  **Not fully verified:** the overlap of two bodies reaches 73 % instead of 99 % (C-1); ragdoll and the 49 other misses are mandatory open work (ME-C4, ME-C14, milestone M10). No blocking dependency for slice D was found; duels last longer or shorter because of it. The user's tests V2 and V3 are open. The merge into master waits for the user's word.
+- **Slice B, state:** merged on 2026-12-28 with open points (`README.md` 63 to 68; ME-B5, B6, B10, B16, B17). One player is played with controller or keyboard: he runs, turns, dribbles, traps, kicks and does skill moves. Report: `slice-b-report.md`; details and named gaps: `slice-b.md`.
 - **Slice A, state:** contacts, kicks and the whole frame of the ball are portable C++ (`src/game/match/`). In running matches from six images the port took the place of the original for 514 frames without a difference. From the recorded kicks alone it carried the ball
   through 38 recorded matches, 1,232,990 frames equal in every byte. `pes_host --data <dir> --kick <file>` plays one kick without the original. Players, their decisions and their animations are inputs until slices B to D.
 - **F2 done: the original match engine runs offline.** From one memory image the game's own code computes the following frames on the Mac, equal to the recorded
@@ -40,9 +41,11 @@ Updated 2026-12-27. Scope, decisions and criteria: `docs/me/README.md`. Evidence
 
 ## Next
 
-1. The user's answer to the report on slice B (merge into master) and the user's test V1 (`docs/playtests.md`). A finding is repeated from its recording, then compared with the original.
-2. MD1 with the Master League session after S2 (`docs/md1-plan.md`): the match engine's part takes 3 to 5 hours.
-3. Slice C in steps C1 to C4 (`roadmap.md`, "Slices C to E in steps, with hours"), on a branch of its own. First: criteria, and which decisions act on a steered player too (being led onto a pass, what he looks at), because they caused most of the last differences of slice B.
+1. The user's answer to the report on slice C (merge into master with C-1 expressly open), and the user's tests V1 to V3 (`docs/playtests.md`). A finding is repeated from its recording, then compared with the original.
+2. Right after the merge: estimate slice D anew, from the pace of slice C (156,000 instructions between 27 December and 1 January) and from the functions that exist already. Aim: the shortest path, supported by evidence, to a match of eleven against eleven that can be watched (`README.md` 70). What the computer's players are
+   told to do most in running matches gives the order: keep their place (63 % of the man-frames), mark (19), wait (5), delay, run to a cross, cover, dribble, get a pass.
+3. Slice D begins with the sample D1: being led to the ball (ME-B7).
+4. M10 (ragdoll, last millimetres of the overlap) after the first match to watch and before slice D is accepted.
 
 Later:
 

@@ -367,7 +367,7 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
   way.pose = anim::bent(way.pose, performer.animation.skeleton, body.form.bends);
   go_on(body.arms, performer.rate);
   const float facing = motion.facing / kDegrees, c = std::cos(facing), s = std::sin(facing);
-  const float size = std::clamp(performer.body, 0.9167f, 1.0833f);
+  const float size = std::clamp(performer.body, 0.9166f, 1.0833f);
   Vec3 clips{size * (way.side * c + way.ahead * s), 0, size * (way.ahead * c - way.side * s)};
   if (asked.leads) {
     const float length = std::sqrt(clips.x * clips.x + clips.z * clips.z);

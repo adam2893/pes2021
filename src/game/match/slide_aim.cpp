@@ -96,7 +96,7 @@ bool is_at_ball(const SlideOpponent& him, const Vec3& own_place, int32_t work, c
   const Vec3 seen = math::turned(there - him.place, -1.0f * direction_degrees(him.step));
   if (std::fabs(seen.x) < 1.0f && seen.z > -0.0f && std::sqrt(him.step.x * him.step.x + him.step.z * him.step.z) * static_cast<float>(time) > seen.z) return true;
   const float his = squared(there, him.place), own = squared(there, own_place);
-  return (work == 52 && 17.64f > his) || own + 0.64f > his || !(his >= 12.25f);
+  return (work == 52 && 17.6399975f > his) || own + 0.64f > his || !(his >= 12.25f);
 }
 
 SlideAim aim_slide(const SlideAimSituation& s) {

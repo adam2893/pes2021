@@ -21,7 +21,7 @@ constexpr int32_t kMoves = 2;
 constexpr int32_t kSlid = 11;             // KickRecord::kind and MoveMatch::touch_kind
 constexpr float kReachOfFoot = 0.21737187f;  // metres, 0x140787C00
 constexpr float kSettles = 0.4f;          // share of the frames from the touch until he can be up
-constexpr float kKeptHeight = 0.1087f;    // metres: the ball he keeps rolls on
+constexpr float kKeptHeight = 0.10868593f;   // metres: the ball he keeps rolls on
 
 }  // namespace
 

@@ -4,6 +4,8 @@ Opponent and goalkeeper (M5). 2026-12-27 to 2027-01-01. Criteria, tables and lim
 
 ## In plain words
 
+**Slice C is not fully verified against the original yet.** How deep two bodies overlap misses its target (73 % of the frames instead of 99 %), and the user's own tests are open. What that means for the next slice is answered below ("Does this undermine slice D?").
+
 **Two people can play one against one, and there is a goalkeeper.** With a keyboard and controllers a defender presses, tackles, slides, blocks and holds an opponent off; whoever is hit staggers or falls as in the original, and a ball that meets a body bounces off it. The goalkeeper keeps his
 place, comes out, saves, gets up for a second save, picks the ball up and brings it back into play by himself or by the user's buttons. Penalties are taken and saved. A player who shields the ball, turns on the spot or cuts it sideways now does it with the original's own movements.
 
@@ -26,7 +28,7 @@ Not there yet: team mates and opponents who decide by themselves (slice D); thro
 | Penalty: taker, aim, goalkeeper; both sides by a user or the goalkeeper by himself | ported; aiming in steps (a setting) is not |
 | Dribble by the table of movements, dribble with an opponent near, ball that comes high, right stick | ported; the slide with the ball out of a parry is not |
 | Feet led to the ball and to the ground | ported for field players; three ways of a goalkeeper's feet are not |
-| Arms against an opponent | ported; the publisher's ragdoll that lifts an arm or leg off another man is not (behavioural limit) |
+| Arms against an opponent | ported; **the publisher's ragdoll that holds an arm or a leg off another man is not: mandatory open work** (ME-C4, milestone M10) |
 
 What is left out has a row in `docs/s1b-obligations.md`, section 8 (ME-B and ME-C).
 
@@ -65,26 +67,88 @@ original's receiver. These are distributions from one player on one pitch, no pr
 | C-6 beside the original | reported | table above |
 | C-7 followed players | reported | 28 players, 17 with the same movements to the end, 19 within 5 cm |
 | C-8 state | met | `practice_test`: every scene put back in the middle goes on bit for bit |
-| C-9 planted faults | being measured | |
+| C-9 planted faults | measured; **most go unnoticed** | 466 of 1,261 usable faults are noticed (37 %). Comparing the numbers with the original found nine wrong ones, now corrected; see "Planted faults" |
 | C-10 demonstration | **open** | the user's tests V2 and V3 |
 | C-11 production rules | met | no platform code, no address as data; checked by `light_checks.sh` |
 
 ## The overlap of bodies (C-1)
 
-Criterion: the depth within 1 mm in 99 % of the frames. Reached: 73 %. What is known about the rest, with the confidence it has:
+Criterion: the depth within 1 mm in 99 % of the frames. Reached: 73 % (417 of 570). The target stays. What is known about the 153 misses, with the confidence it has:
 
 1. **Our rule is not the cause (confirmed).** Fed with the original's own trunks from the two recordings of the running game, it returns the original's depth in 5,248 of 5,250 cases within 0.1 mm. A miss means that a body stands or leans otherwise, or that a leg is somewhere else.
-2. **The original's physics step changes the overlap (confirmed in the emulator).** One scene was played twice by the original itself, once with the ragdoll's step (0x141B2EEA0) switched off. For eleven frames of contact the depth is the same to the last digit, then it differs by 11 to 214 mm. With the step a hand is
-   up to 69 cm away from its clip and a foot 75 cm; without it 3 cm and 2 mm. This is a controlled comparison: nothing of the port is in it.
-3. **It is probably the main cause in the running game (probable).** Of the 153 misses, 82 are in frames in which the original holds a hand or foot 5 cm or more off its clip, and 22 in frames where a leg counts for only one of the two sides. Where the limbs follow the clip and both men stand right,
-   255 of 272 are within 1 mm and all within 5 mm. 52 of the 82 come from one single duel, so the share is not a reliable number. The ragdoll cannot be switched off in the running game.
-4. **49 misses are not explained by it:** 22 where a man's place was off before, 17 of 1 to 3.4 mm without a known cause, 10 with a third man whose legs the recording does not have.
+2. **The original's physics moves arms and legs away from the animation (confirmed in the emulator).** In a duel a hand of the original is up to 69 cm and a foot up to 75 cm away from the animation's place; with the physics step (0x141B2EEA0) switched off 3 cm and 2 mm.
+3. **That this is the main cause of the wrong depths is probable, not confirmed.** Of the 153 misses, 82 are in frames in which the original holds a hand or foot 5 cm or more off its clip, and 22 in frames where a leg counts for only one of the two sides. In one duel followed closely (`pr_near`) the original's foot
+   stands 4 to 6 cm beside the clip, and just that removes the contact of legs, 2.5 cm deep, which the port sees there. 52 of the 82 come from a single duel, so the share is not a reliable number.
+4. **The remaining 49** were looked at one by one on 1 January:
+   - **39 small ones, 1.0 to 7.9 mm.** In every one the man's own trunk stands or leans 0.9 to 10 mm elsewhere, and the depth is wrong by hardly more than that (at most 0.5 mm more, in 32 of 39 not more at all). So they belong to the accuracy of place and posture, 19 and 20 of them, not to the
+     overlap. None of them crosses a limit at which a player is pushed, staggers or falls. Why place and posture are off by these millimetres is not known for each.
+   - **10 with a third man.** In 7 the contact lies on the steered man's own shin, but 19 to 34 cm from the visible leg of the third man, who is stumbling or in another duel: his physical leg is probably not where the animation shows it, so this is the ragdoll again. In 3 the numbers fit the finer body
+     for the steered man, and the port gives him the plain one; who has the finer body is not in the recordings (probable).
 
-A first attribution had been too generous to the port. Looking at the misses one by one brought up a fault of our own: the original gives the finer body with shins and feet to three players at a time, everybody else has two plain shins and needs 10 cm of overlap. The port gave
-everybody the finer one. In one scene that was 9 cm; now it is 1 mm. With 22 players it would have mattered in every crowd. The check now covers it with 12,000 made-up lists of both kinds of bodies, 0 different.
+**Two corrections to earlier versions of this section.** "The third man's legs are not in the recording" was wrong: they are. And the sentence that the physics changes the overlap "by 11 to 214 mm, confirmed" said too much: a control on 1 January showed that with the step switched off the original's physical body does
+not follow the animation any more but drifts away from it, up to 0.9 m in 25 frames. Runs with the step switched off therefore show that the step moves the limbs, not how large the error of the port is. They are not used as evidence for that any more.
 
-**What follows.** The target is not waived, and nothing here shows that the physics is not needed. The step is ME-C4 in the register, now ranked as an open target instead of a cosmetic gap. The physics engine is third-party code inside the game; its own shape data and joints would have to be read and a
-solver written that gives the same poses.
+Looking at the misses one by one also brought up a fault of our own: the original gives the finer body with shins and feet to three players at a time, everybody else has two plain shins and needs 10 cm of overlap. The port gave everybody the finer one. In one scene that was 9 cm; now it is 1 mm.
+With 22 players it would have mattered in every crowd. The check now covers it with 12,000 made-up lists of both kinds of bodies, 0 different.
+
+## Planted faults (C-9)
+
+One number in the code is changed on purpose, by 2 % or by one, and the recordings are compared again. A fault that changes nothing shows a number that the comparison does not guard. 1,321 faults in 122 files of the match code, slices A to C, on the final code. Judged with the recorded scenes and, where a file has them, stored calls of the original's functions. The long comparisons with made-up inputs are not part of it, so what only they would notice counts as unnoticed here.
+
+| | Goalkeeper | Meetings of two bodies | Ball, kicks, traps, movement | Penalty | Together |
+|---|---|---|---|---|---|
+| Noticed | 188 | 140 | 135 | 3 | **466** |
+| **Not noticed:** | | | | | |
+| does not compile | 9 | 7 | 0 | 0 | 16 |
+| equivalent: the same machine code | 1 | 2 | 3 | 0 | 6 |
+| unreachable | none shown | none shown | none shown | none shown | 0 |
+| insufficient coverage: the line never runs in a recording | 39 | 26 | 64 | 13 | 142 |
+| insufficient coverage: only a much larger fault at the same place is noticed | 51 | 48 | 52 | 3 | 154 |
+| insufficient coverage: the result changes by less than the comparison shows | 3 | 2 | 8 | 0 | 13 |
+| insufficient coverage: the line runs, and even a much larger fault is not noticed | 203 | 120 | 160 | 3 | 486 |
+| genuine difference from the original | 0 | 1 | 0 | 0 | 1 (in the 486) |
+| Not repeated, because the line has changed since the first round | 8 | 5 | 22 | 3 | 38 |
+
+- **Nothing is called unreachable or equivalent without proof.** Some of the 486 may be either: a limit that no value can reach, a movement that looks the same. That was not examined, so they count as missing coverage.
+- **The 795 numbers without a guard were compared with the original.** A program looked for each of them among the numbers that the functions named in our source load or test, and in the tables beside them; 781 were found, 14 were looked up by hand. Of these, 7 are measurements on the original's bodies, 6 are in the original in another form or place (centimetres, a double, a pair of limits), and **1 was wrong.** Small whole numbers occur everywhere: for 408 of the 781 the find says little.
+- **That one led to a stricter comparison of all decimal numbers, bit for bit** (`src/tools/me/number_check.py`). It found eight more that had been rounded or mistyped. The recordings had noticed none of them, because their effect is smaller than what is compared:
+
+| Number | Was | Is in the original | Effect |
+|---|---|---|---|
+| smallest body factor that scales a step (`player_body.cpp`) | 0.9167 | 0.9166 (0x1425DDF78) | players under 165 cm moved 0.01 % too far, 1 mm in 10 m |
+| jump height (`body_height.h`) | 0.435 | 0.43499994 (0x1426489C4) | less than 0.001 mm |
+| height at which a slide leaves the ball he keeps (`player_frame_slide.cpp`) | 0.1087 m | 0.10868593 m, the ball's radius (0x140786817) | 0.014 mm |
+| ball too high to get in front of a man (`duel_move.cpp`) | 0.217372 m | 0.21737187 m (0x140778736) | 0.0001 mm |
+| whether a slide reaches (`slide_aim.cpp`), squared | 17.64 | 17.6399975 (0x140A510B9) | 0.0003 mm |
+| a defender's step to the side in a block, a trap's height, a chip's share, how near an arm reaches | last digit of a float | 0x14072B1EC, 0x140865B0C, 0x140A50955, 0x14080AEAD | none that could be measured |
+
+  Of 727 decimal numbers outside tables, 646 are now among those the original's code loads, bit for bit; 17 differ from a loaded one by less than 3 parts in 10,000, and each of these is a coefficient or table entry found exactly in the original's data, a default that real data replaces, or 3.456 (ME-B15).
+- **What stays open:** the 795 places themselves. That the number is right does not show that the rule around it is used right. The thinnest files: penalty run-up, stagger, taking a ready position, stepping on after an action, bending a kick. Register: ME-C15.
+
+## Does this undermine slice D?
+
+**Short answer: no blocking dependency was found. Duels do come out differently because of it, so it has to be closed before slice D can be accepted, but not before slice D can be built.**
+
+Measured with the port against the original, from a start before the meeting to 45 frames after it: 19 staged scenes, in which the port plays both men and mostly the ball, and 20 meetings in the recordings of the running game, in which it plays the steered man. Small numbers; no proof for every situation.
+
+| Asked | Affected? | Evidence |
+|---|---|---|
+| Who meets whom | no case found | in all 570 contact frames the other man is the original's |
+| Tackles | no case found | 6 of 6 staged tackles: same winner, same reaction of the man tackled. 4 of 4 slides: the same falls |
+| Falls, staggers | once | the same in all scenes but one: in `du_a` the original's man staggers a second time, the port's runs on |
+| **Duels (two men leaning on each other)** | **yes** | 7 of 11 last longer or shorter: mostly by 1 to 19 frames (0.02 to 0.3 s). In one of the 7 the run-up already differed. In the running game these are the only 3 of 20 meetings that go on differently |
+| Recovery after contact | through the duel | whoever is let go 7 frames earlier can run 7 frames earlier. After tackles, slides and falls no difference |
+| Possession | in timing; another winner not seen, not excluded | no scene in which the other man wins the ball. In 3 of the 19 the next touch comes at another time (`pt_sf`: 7 frames later, so late that the recording ends first), and over a whole match that can decide who gets a ball |
+| Decisions of the computer's players | not directly | the joints that the physics moves were followed through one frame of three scenes in the original: contacts, duels, gestures and footsteps read them, no function of the decision classes (`match::ai`) does. One reader is called from the players' thinking step (0x140928FC0); it asks only whether a foot is near the ground, for dirt on the shirt (probable). Decisions see the result: place, action, contact, ball |
+
+**Why slice D needs no rework for it.** The missing step belongs between the pose of a player and the search for overlaps. It changes the joints and the physical body that the port already keeps for each player (`PlayerBody`), and the rules after it stay as they are. No decision would get another input or another
+interface. Decisions are checked against the original with the original's own bodies and situations as input, so a wrong millimetre in a body does not hide or excuse a wrong decision.
+
+**What must be watched.** Numbers of a whole match that depend on duels (how long they last, balls won in them) cannot be accepted before the physics is there. Slice D can show a match to watch first and is accepted only after milestone M10 (`roadmap.md`).
+
+**What the ragdoll costs.** In one duel the original runs 122,551 bytes of it, about 27,000 instructions: 15,000 of the publisher's own layer and 12,000 of the engine beneath. That is a sixth of slice C. Parts that only other situations use come on top.
+
+**Mandatory work from it, with milestone and measure:** ME-C4 (the ragdoll) and ME-C14 (the 49 misses) in `docs/s1b-obligations.md`, both due with M10.
 
 ## What is open, by its weight for slice D
 
@@ -92,7 +156,8 @@ solver written that gives the same poses.
 
 | What | Why it matters with eleven a side | Register |
 |---|---|---|
-| The ragdoll | computer players start duels and shoves all the time; how long they last, who keeps the ball | ME-C4 |
+| The ragdoll (mandatory, M10: after the first match to watch, before slice D is accepted) | computer players start duels and shoves all the time; how long they last, who is free first | ME-C4 |
+| The 49 other misses (mandatory, M10) | millimetres in place and posture, the body of a third man | ME-C14 |
 | Being led to the ball | without it nobody receives a pass as in the original; first sample of slice D | ME-B7 |
 | Who is first at the ball | a stand-in now, named as one; every decision of a team begins with it | ME-C2 |
 | Eyes on the ball while running | every man without the ball asks it; 50 of 502 frames differ | ME-C10 |
@@ -109,14 +174,14 @@ solver written that gives the same poses.
 | Three ways of a goalkeeper's feet | ME-C6 |
 | Small branches, wet pitch, gestures | ME-C7, ME-C11 |
 | Reactions of restarts and of the referee (slice E) | ME-C9 |
-| Single differences without a known cause; the 17 misses of 1 to 3.4 mm above | ME-C13 |
+| Single differences without a known cause | ME-C13 |
 
 ## Limits
 
 - **Small distances decide.** The original's animation and physics engines are replaced by own code. Millimetres in a leg or an arm can decide whether two men touch, and from there both go other ways. This is the main reason why a stretch of play parts from the original.
 - **Decisions of the computer:** nobody is led onto a pass, a pass looks for no team mate, a throw goes where the stick points, and a computer player who is not the goalkeeper stands still unless a second user steers him.
 - **Facts nobody fills yet:** shown by name in the code, listed in ME-C11 and ME-C12.
-- **Weak spots of the checks:** made-up situations reach every rule, but not every limit in it; the planted faults (C-9) say where.
+- **Weak spots of the checks:** made-up situations reach every rule, but not every limit in it; "Planted faults" says where.
 
 ## What slice C taught about size and pace
 

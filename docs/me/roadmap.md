@@ -117,6 +117,7 @@ Each one follows the same path: criteria, reading, oracle cases, port, deliberat
 | M7 | Team AI and tactics | 1,359 / 176,564 | M5 |
 | M8 | Referee: fouls, cards, offside, advantage | 1,191 / 75,249 | M3; severity rules can go earlier |
 | M9 | Match flow: set pieces, halves, substitutions, injuries, result back to Master League | not measured | M4 to M8 |
+| M10 | **Physics of the bodies** (ragdoll) and the last millimetres of the overlap: ME-C4, ME-C14. Mandatory (user, 2027-01-01) | about 27,000 instructions run in one duel | M3; after the first match to watch, **before slice D is accepted** |
 
 Fidelity follows guide 18.5: on-pitch play is exact where the executable gives the rule. A subsystem may use a behavioural standard only
 with a written acceptance test. Rendering, commentary and camera are separate work.

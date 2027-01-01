@@ -133,7 +133,7 @@ bool Arm::beside(const Other& him, bool walks, bool near) {
       if (distance > 0.8f && distance < 1.5f && side < 67.5f) return starts(2810, him.left(), 0.4f);
       if (distance > 0.1f && distance < 1.2f) {
         if (side > 67.5f && side < 90.0f) return starts(2812, him.left(), 0.4f);
-        if (side > 90.0f && side < 135.0f) return starts(distance < 0.84f ? 2814 : random_.chance(75) ? 2813 : 2811, him.left(), 0.4f);
+        if (side > 90.0f && side < 135.0f) return starts(distance < 0.840000033f ? 2814 : random_.chance(75) ? 2813 : 2811, him.left(), 0.4f);
         if (side >= 135.0f && side < 157.5f) return starts(2815, him.left(), 0.4f);
         if (side >= 157.5f) return starts(2807, him.left(), 0.4f);
       }

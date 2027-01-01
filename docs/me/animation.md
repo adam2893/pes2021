@@ -190,7 +190,7 @@ were written down. Then the step was computed again from the clip files only and
 1. **Step of one clip** = root position at its present time minus the root position at its time one frame before, in the clip's own axes. The sideways part is negated when
    mirrored. Clip frame = 30 x time, counted from 0; between two keys the root moves in a straight line. At the end of a loop the rest and the beginning are added.
 2. **Direction:** the step is turned by the player's facing before the frame minus the clip's own turn (yaw of its root rotation) at that time.
-3. **Size:** the step is multiplied by the player's body factor at player +1684, kept between 0.9167 and 1.0833 (copies at action object +2560 and +13564). It is near height / 180
+3. **Size:** the step is multiplied by the player's body factor at player +1684, kept between 0.9166 and 1.0833 (copies at action object +2560 and +13564). It is near height / 180
    but not equal: three players of 178 cm have 0.9885, 0.9961 and 0.9986. Rules about distances and heights take height / 180 itself (action object +15128), see `slice-c.md`, "Two sizes of a player". How it is made is not read (**guess:** leg length).
 4. **Running mixes two paces.** A run is a set of six clips (probably from slow to fast); two neighbours have a weight above 0, for example 22 % `run_3_3` and 78 % `run_4_4`. The
    steps are added with these weights. The clips run at different rates so that their strides stay together: both share one phase (time / length), which

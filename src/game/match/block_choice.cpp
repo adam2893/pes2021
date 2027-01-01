@@ -504,7 +504,7 @@ float Defender::column_angle(int32_t row, const View& v) const {
     case 239: case 240: case 242: case 243: case 244: case 245: case 246: case 247: case 248: case kAside: case 251: case 252: case 253: case 254: case 255: case 256: case 257: case 259:
     case 262: case 263: case 264: case 266: case 267: case 268: case 282: case 284: {
       constexpr float kMiddle = 0.108685933f, kWide = 1.8f;   // metres
-      const float off = std::fabs(offset(6.0f).x), wide = kMiddle >= off ? 0.0f : off >= kWide ? 1.0f : (off - kMiddle) / 1.69131410f;
+      const float off = std::fabs(offset(6.0f).x), wide = kMiddle >= off ? 0.0f : off >= kWide ? 1.0f : (off - kMiddle) / 1.69131398f;
       const float least = std::fabs(given) > 0.0f ? 1.0f : 0.0f, side = sign_of(given);
       return (68.5f - least) * side * wide + side * least;
     }

@@ -299,7 +299,7 @@ int main(int argc, char** argv) {
       const BodyStep way = play_clips(k.body, at<float>(row.move, 68), performer);
       if (static_cast<float>(k.body.now.fade.age) >= k.body.now.fade.seconds * 54.0f) k.whole = true;  // from here on every older clip is known
       if (!k.whole || row.phase != 1 || row.player % 11 == 0) continue;
-      const float yaw = old.facing / kDegrees, c = std::cos(yaw), s = std::sin(yaw), size = std::clamp(performer.body, 0.9167f, 1.0833f);
+      const float yaw = old.facing / kDegrees, c = std::cos(yaw), s = std::sin(yaw), size = std::clamp(performer.body, 0.9166f, 1.0833f);
       const float x = size * (way.side * c + way.ahead * s), z = size * (way.ahead * c - way.side * s);
       const float dx = row.position[0] - old.position[0] - x, dz = row.position[2] - old.position[2] - z, error = std::hypot(dx, dz);
       const float turned = std::fabs(math::turn(math::wrapped_degrees(old.facing), math::wrapped_degrees(row.facing)) - way.turn);

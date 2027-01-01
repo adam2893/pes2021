@@ -140,6 +140,9 @@ The full text is in `docs/user-decisions.md` and in the guide, 18.15.
 66. The five functions without effect are a finding for four scenes, not a proof.
 67. Slice C goes on without a break. Duels need longer recordings of the original and a comparison of whole joined frames, not only of single functions.
 68. The public page keeps built, integrated, verified and remaining fidelity work apart.
+69. (2027-01-01) The 99 % of the overlap (C-1) is not waived, and nobody may assume that the physics behind it is unnecessary. Planted faults that nobody notices are sorted into equivalent, unreachable, not compiling, not covered by a test, and real differences.
+70. After the merge of slice C, slice D is estimated anew from the pace measured in slice C and the functions that already exist. The aim is the shortest path, supported by evidence, to a match of eleven against eleven that can be watched, without lower fidelity and without invented play.
+71. The ragdoll and the 49 other misses are mandatory work with a milestone and measurable criteria (M10, ME-C4, ME-C14). Slice C may be merged with its fidelity criterion expressly open once it is shown that slice D does not rest on them; until they are closed it is not called fully verified.
 
 ## Validation classes
 

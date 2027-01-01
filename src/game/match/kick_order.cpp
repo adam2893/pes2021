@@ -35,7 +35,7 @@ Vec3 aim_of_shot(const AskedKick& asked, const KickSide& s, bool chip) {
   const float longest = std::fmax(level(s.place, posts[0]), level(s.place, posts[1]));
 
   const float to_goal = s.to_goal, stick = turn(to_goal, asked.direction);
-  float share = chip ? 0.81f : 0.9f;
+  float share = chip ? 0.809999943f : 0.9f;
   if (s.owner) share = free_way(s, middle, half, longest, 20.0f) ? 0.3f : free_way(s, middle, half, longest, 8.0f) ? 0.5f : share;
   bool aside = std::fabs(stick) > 10.0f;
   if (!aside) {

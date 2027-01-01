@@ -69,7 +69,7 @@ Vec3 leaning_place(const DuelSituation& s, bool& runs_on) {
   const float stronger = static_cast<float>(own.physical_contact - other.physical_contact);
   const float share = stronger <= -5.0f ? 0.0f : stronger >= 20.0f ? 1.0f : (stronger + 5.0f) / 25.0f;
   float forward = (((side < 0.0f ? -1.0f : 1.0f) * -1.0f * 3.0f) * share * 54.0f) / s.rate;   // the stronger he is, the further he gets in front, degrees a frame
-  if (ball(1).y > 0.217372f) forward = 0.0f;
+  if (ball(1).y > 0.21737187f) forward = 0.0f;
   go(place, math::wrapped_degrees(math::wrapped_degrees(other.facing + side) + forward), away);
   return place;
 }

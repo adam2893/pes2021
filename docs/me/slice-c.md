@@ -1063,14 +1063,36 @@ again on 1 January with the plain body's legs and with depths to a thousandth of
 | trunks, hands and feet with the clip, place 2 to 10 mm off | 128 | 106 (83 %) | 124 |
 | trunks, a hand or foot of the original 5 cm or more away from its clip | 138 | 56 (41 %) | 90 |
 | the original counts a leg, or the port does and the original does not | 22 | 0 | 0 |
-| a third man, whose legs are not in the recording | 10 | 0 | 0 |
+| a third man | 10 | 0 | 0 |
 
 - **The rule of the overlap is exact.** Fed with the trunks as the original itself has them in the two recordings, it gives the original's depth in 5,248 of 5,250 cases within 0.1 mm, in 5,244 within 0.01 mm. So a wrong depth in play is always a body that stands or leans otherwise, or a leg.
-- **What the ragdoll does to it, confirmed in the emulator:** the same scene of a presser and a man with the ball was played by the original twice, once with the ragdoll's step (0x141B2EEA0) switched off. Same clips in both, depth equal to the last digit for the first eleven frames of the contact;
-  then it differs by 11 to 214 mm. Against its clip the right hand is up to 69 cm off with the ragdoll and 3 cm without, the right foot 75 cm and 2 mm, belly and chest up to 5 cm and 0. One scene, and one more of 31 December with an arm only.
+- **What the ragdoll does to arms and legs, confirmed in the emulator:** the same scene of a presser and a man with the ball was played by the original twice, once with the ragdoll's step (0x141B2EEA0) switched off. With it the right hand is up to 69 cm and the right foot up to 75 cm off its clip, without it
+  3 cm and 2 mm.
+- **Corrected on 1 January: how much it changes the depth is not shown by that.** The two runs had the same depth for eleven frames and then 11 to 214 mm of difference, but a control (state `s5_c98`, players 5 and 21, 26 frames) shows what "switched off" means: with the step the 16 parts of the finer body stay
+  with the joints (feet 12 cm from the nearest part's middle in every frame); without it they drift away, 0.4 m after 8 frames and 0.9 m after 25. The step is what makes the physical body follow the animation. So runs without it are no stand-in for the port, which puts the body exactly on the animation.
 - **In the running game it is probable, not confirmed**, for the third and fourth kind above: the feet and the belly lie on the clip while an arm is 40 to 87 cm away from it and the chest follows by 1.5 to 3 cm (cut 01677, 52 of the 82 misses of the third kind); legs of the original that touch are apart again in the
   next frame (cut 08972, 20 of 22 of the fourth). The ragdoll cannot be switched off there.
-- **Not explained by it:** 17 misses of the first kind, up to 3.4 mm, five of them at the beginning of a duel (06455) and five in a run (11451), and 22 of the second, where the place was off before.
+- **The other 49, looked at one by one on 1 January.** 39 of 1.0 to 7.9 mm (the 17 of the first kind and the 22 of the second): the man's own trunk stands or leans 0.9 to 10 mm elsewhere, 19 by place and 20 by posture, and the depth is off by at most 0.5 mm more than that; none crosses one of the limits
+  (0.05, 0.06, 0.16, 0.23, 0.26, 0.46 m). In frames where the hands and feet lie within 2 cm of the clip and the place is right, 210 of 214 depths are within 1 mm; 13 of the 17 have a hand or foot 2 to 5 cm off. One of them decides something all the same: in cut 06455 the original's man turns in the duel because he
+  faces 20.046 degrees away, the limit is 20, and the port's is about 0.05 degrees less; nine frames later the two play mirrored movements of the duel. 10 with a third man, whose legs the recording does have (an earlier text said no): in 7 (07289, 08075, 08235) the contact is 4 to 9 cm from the steered man's own shin and
+  19 to 34 cm from the third man's visible one, who is stumbling or in another duel; in 3 (11933) the depths fit the finer body for the steered man with the pose of the frame before, and who has it is not recorded.
+- **Limits crossed by the others:** 11 of the 82 with a limb held off, 7 of the 22 with a leg on one side, 3 of the 10 with a third man, mostly the one at 0.46 m (stagger, trip).
+
+**How meetings of two bodies end (1 January).** The port from a start before the meeting, compared to 45 frames after it, by the list of actions of each man.
+
+| Scene | Port plays | Result |
+|---|---|---|
+| tackles `cx_a`, `tk_a`, `tk_b`, `pt_a`, `pt_b`, `pt_sf` | both men; the ball too, but for `tk_b` | same winner, same reactions in all six, the frames up to 3 apart (`pt_sf`: 2 earlier from before the contact, and the ball is trapped 7 later). `pt_b` is equal for 104 frames, then the original's man takes the ball in the last three |
+| slides `sl_a` to `sl_d` | both men and the ball | the same falls in the same frames |
+| shove `cx_b`, no contact `pt_c`, `pr_far` | the same | equal |
+| duels | the same | `pr_fast` equal; `pt_sb` equal for the 50 frames recorded; `pr_near` one man lets go 7 frames earlier; `pt_sr` ends 7 frames later; `pt_s` 22 frames instead of 66, but the run-up differed before; `du_a` a second stagger is missing |
+| running game, 20 meetings of the cuts `mx1` and `du4` whose start is clean (place within 1 cm, same clip) | the steered man | 17 the same in every run (36 of 39 runs). The other three are duels: 02187 one hold of 1 frame instead of 2 and a later one missing, 06455 54 frames instead of 35, and 48 in one piece instead of 3 and 25 |
+
+With the ball played by the port as well, more of the live runs part, because the recorded players then do not touch the port's ball; those runs say nothing about contacts and are not counted.
+
+**Who reads what the ragdoll moves.** In three states (`f0090` of a stretch from S5, `s5_c98`, `s5_c106`, the last two with contact) one frame was run with and without the step and every function noted that reads a changed value in the next frame, outside the physics and the posing: who is near (0x140463E80), the
+start of a duel and its hands (0x140775BC9, 0x140776BF0), the belly (0x1406E5FC0), gestures (0x140809144), feet on the ground and their speed (0x1408BFE65, 0x1408C0581, 0x14092F6D0), a foot near the ground (0x140928FC0, called from the thinking step; dirt, probable), and in one state each the two unnamed readers of a hand's place
+0x1408450D5 and 0x140844ED7 with 0x1407B0DBD. None is a method of a `match::ai` class. Three single frames, no proof for all situations.
 
 **A fault of the comparison, found on 1 January:** a man who is led by the recording had no heels and no toes, because these are not in it, so no leg of the port's man could meet his foot. Now they stand to his ankle as the port's own pose of his clips has them. In one scene (18304) a
 tackler's foot brings the dribbler down in the original; the port let him dodge on, and with the foot there he stumbles and falls with the same movements in the same frames, within 6 cm for 24 frames. In two starts of one other scene the feet now touch a frame early: the gap there is

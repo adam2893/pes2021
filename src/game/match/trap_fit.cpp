@@ -95,7 +95,7 @@ TrapRules::Box TrapRules::box(const TrapChoice& c, anim::Choice clip) const {
       b.above = c.height == 3 ? 0.05f : c.height == 4 ? 0.01f : kFar;
       b.below = clip.clip == 3413 ? 0.0f : kFar;
     } else {
-      b.above = c.height == 4 || c.height == 5 ? 0.054342963f : kFar;
+      b.above = c.height == 4 || c.height == 5 ? 0.0543429665f : kFar;
       b.below = c.height == 4 ? 0.32605779f : c.height == 5 ? 0.43474373f : kFar;
     }
   }

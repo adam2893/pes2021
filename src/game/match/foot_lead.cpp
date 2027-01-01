@@ -353,7 +353,7 @@ class Leading {
     foot.place = at.ankle;
     if (!at.down || !at.as_shown) foot.place.y = standing_height(at.ankle.y);
     foot.share = foot.state == State::settled ? 0.0f : 0.99f;
-    const bool stretched = (!fixed && at.reach > 0.9f * size) || (at.reach > 0.63f * size && at.own.x > 0.5f * size);   // for the right foot too (kept as it is)
+    const bool stretched = (!fixed && at.reach > 0.9 * size) || (at.reach > 0.63 * size && at.own.x > 0.5f * size);   // for the right foot too (kept as it is)
     if (foot.state == State::rests) {
       if (drawn < 0.0001f) foot.state = State::settled;
       const State other = feet.planting.feet[1 - i].state;
@@ -401,7 +401,7 @@ class Leading {
     const Vec3 way = foot.place - goal;
     const float drawn = level(foot.place, goal), out = i == 0 ? at.own.x : -at.own.x;   // to this foot's own side
     foot.place = goal, foot.place.y = standing_height(at.ankle.y);
-    foot.share = at.reach <= 0.9f * size && at.reach > 0.63f * size && at.own.z >= -0.4f * size && out >= 0 && out <= 0.5f * size && way.y < 0 ? 0.8f : 0.99f;
+    foot.share = at.reach <= 0.9 * size && at.reach > 0.63 * size && at.own.z >= -0.4f * size && out >= 0 && out <= 0.5f * size && way.y < 0 ? 0.8f : 0.99f;
     const bool away = (foot.place.y >= heel_up && way.y < -0.00025f) || out < -0.3f * size;
     if (foot.state == State::rests && drawn > (at.down && !away ? 0.1f : 0.0001f)) {
       foot.state = State::lifts, foot.share = 0.8f;

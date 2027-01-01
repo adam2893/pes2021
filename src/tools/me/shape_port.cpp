@@ -35,7 +35,7 @@ ShapeSight shape_sight(Packed& in) {
   const auto flag = [&] { return in.next<int32_t>() != 0; };
   const auto real = [&] { return in.next<float>(); };
   PitchMeasures& p = s.pitch;
-  for (float* v : {&p.goal.line, &p.half_width, &p.goal_area_x, &p.goal_area_half_width, &p.penalty_area_x, &p.penalty_area_half_width, &p.penalty_mark_x, &p.middle, &p.goal.half_width}) *v = real();
+  for (float* v : {&p.goal.line, &p.half_width, &p.goal_area_x, &p.goal_area_half_width, &p.penalty_area_x, &p.penalty_area_half_width, &p.penalty_mark_x, &p.middle, &p.goal.half_width, &p.goal.height}) *v = real();
   s.side = number(), s.up = real(), s.phase = in.next<Phase>(), s.has_ball = flag(), s.in_play = flag(), s.restart = number(), s.restart_kind = number(), s.penalty_follows = flag();
   s.needs_goals = flag(), s.attack_level = number(), s.nearest_to_ball = number(), s.last_touch = number(), s.receiver = number(), s.in_hands = flag(), s.target_man = flag();
   s.real_ball = in.next<Vec3>(), s.ball = in.next<Vec3>(), s.ball_along = real(), s.ball_side = real(), s.ball_across = real();

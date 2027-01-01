@@ -7,6 +7,7 @@
 #include "match/holder_ground.h"
 #include "match/holder_mates.h"
 #include "match/holder_passes.h"
+#include "match/holder_shot.h"
 #include "match/holder_sight.h"
 #include "match/holder_space.h"
 #include "walk_port.h"
@@ -34,7 +35,7 @@ HolderSight holder_sight(Packed& in, const WalkSight& around, const BallPath& ba
   s.player = number(), s.frame = number();
   s.touch = {.kind = number(), .side = number(), .frame = number(), .in_a_row = number(), .place = in.next<Vec3>(), .velocity = in.next<Vec3>(), .detail = number(), .by_somebody = number() != 0, .by_side = number(), .by = number()};
   for (LoggedEvent* e : {&s.won, &s.taken_over}) *e = in.next<LoggedEvent>();
-  s.restart_played = number() != 0, s.way_kept = number() != 0, s.ball_cause = number(), s.restart_place = in.next<Vec3>(), s.luck = in.next<float>();
+  s.restart_played = number() != 0, s.way_kept = number() != 0, s.ball_cause = number(), s.restart_place = in.next<Vec3>(), s.luck = in.next<float>(), s.percent = number();
   s.meets_ball = in.next<Vec3>(), s.newest_meeting = in.next<Vec3>(), s.played = number(), s.touch_at = number(), s.wants_to = in.next<float>(), s.asked = in.next<float>();
   s.next_touch = in.next<Vec3>(), s.takers = in.next<std::array<int32_t, 2>>(), s.goals = in.next<std::array<int32_t, 2>>(), s.period = number(), s.minute = number(), s.user_order = number(), s.daring = number(), s.haste = number();
   s.all_forward = number() != 0, s.crosses_early = number() != 0, s.crosser = number(), s.long_passer = number(), s.attack_frames = in.next<std::array<int32_t, 2>>();
@@ -42,7 +43,7 @@ HolderSight holder_sight(Packed& in, const WalkSight& around, const BallPath& ba
   s.open_side = number(), s.side_settled = number() != 0, s.touch.feint = number(), s.touch.again = number() != 0, s.trunk = in.next<float>(), s.next_action = number();
   s.sent = in.next<std::array<int32_t, kShapeMen>>();
   for (Abilities& a : s.men) {
-    for (int32_t* value : {&a.dribbling, &a.finishing, &a.low_pass, &a.lofted_pass, &a.speed, &a.physical, &a.kicking_power, &a.jump, &a.height}) *value = number();
+    for (int32_t* value : {&a.dribbling, &a.finishing, &a.low_pass, &a.lofted_pass, &a.speed, &a.physical, &a.kicking_power, &a.jump, &a.height, &a.weak_foot}) *value = number();
     a.left_footed = number() == 1, a.skills = in.next<uint64_t>(), a.playing_style = in.next<uint32_t>(), a.computer_styles = in.next<uint32_t>();
   }
   if (in.left() != 0) throw std::runtime_error("what the man with the ball sees has another size");
@@ -78,10 +79,10 @@ DribbleMemory dribbles_of(Packed& in) {
   DribbleMemory d;
   const auto number = [&] { return in.next<int32_t>(); };
   d.wanted = in.next<float>(), d.rounds = number(), d.best = in.next<float>(), d.played = number(), d.frame = number(), d.attacks = number(), d.after_trick = in.next<float>(), d.feinted = number(), d.tricked = number();
-  d.answer = {static_cast<HolderAnswer::Does>(number()), number(), in.next<float>(), number(), number(), number()};
+  d.answer.does = static_cast<HolderAnswer::Does>(number()), d.answer.how = number(), d.answer.way = in.next<float>(), d.answer.side = number(), d.answer.goes_on = number(), d.answer.by_image = number();
   return d;
 }
-void give(Answer& out, const HolderAnswer& a) { out(static_cast<int32_t>(a.does), a.how, a.way, a.side, a.goes_on, a.by_image, a.whom, a.gives_and_goes, a.outjumps, a.ahead, a.over_them); }
+void give(Answer& out, const HolderAnswer& a) { out(static_cast<int32_t>(a.does), a.how, a.way, a.side, a.goes_on, a.by_image, a.whom, a.gives_and_goes, a.outjumps, a.ahead, a.over_them, a.at); }
 
 struct Step {
   const WalkSight& sight;
@@ -164,6 +165,7 @@ const std::map<std::string, void (*)(const Step&)> kSteps{
        const HolderAnswer answer = dribble(d, view, image, near_men(*s.sight.pitch, 1 - he.side, he.place), s.touches);
        s.out(d.wanted, d.rounds, d.best, d.played, d.frame, d.attacks, d.after_trick, d.feinted, d.tricked);
        give(s.out, answer);
+       give(s.out, shot(view, image));
        for (auto unit = HolderUnit::pass_before_goal; unit <= HolderUnit::pass_to_target; unit = static_cast<HolderUnit>(static_cast<int32_t>(unit) + 1)) {
          PassMemory passes = s.passing;
          give(s.out, pass(unit, passes, view, image));

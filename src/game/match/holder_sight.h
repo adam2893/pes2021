@@ -20,6 +20,7 @@ struct LoggedEvent {
 struct Abilities {
   int32_t dribbling = 0, finishing = 0, low_pass = 0, lofted_pass = 0, speed = 0, physical = 0, kicking_power = 0, jump = 0;   // `jump` is a guess
   int32_t height = 0;                        // cm
+  int32_t weak_foot = 0;                     // how well he uses it, 0 to 3
   bool left_footed = false;                  // the value 1 of it; which foot that is follows from where he likes to shoot from (probable)
   uint64_t skills = 0;                       // a bit each, in the live values (+64) as in the roster (+72, 0x14063E960); which is which is open
   uint32_t playing_style = 0;                // +72 and +80: one bit
@@ -51,7 +52,8 @@ struct HolderSight {
   bool way_kept = false;                     // an event of kind 7 is in the log
   int32_t ball_cause = 0;                    // FlightCause
   Vec3 restart_place;                        // where the last restart is taken
-  float luck = 0;                            // the number that the match draws for a frame (registry +864), 0 to 1
+  float luck = 0;                            // the number that the match draws for a frame (registry +864), 0 to 1,
+  int32_t percent = 0;                       // and another of 0 to 99 (+4; who draws it is open)
   Vec3 meets_ball, newest_meeting;           // where he means to meet the ball (BoardPlayer)
   int32_t played = 0, touch_at = 0;          // frames of what he does: now, and at its touch
   Vec3 next_touch;                           // where his next touch of it is due (ball +10236, a guess); y below 0: none is

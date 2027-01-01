@@ -21,7 +21,7 @@ LOOKED = 0x142117C30                                                            
 SEEN = 0x1421194A2                                                               # his sight of the pitch goes on here: who is near, the others' line and the worth of the places are done
 SIGHT, STAGE, HIMSELF = 0x142119390, 0x1421197B0, 0x14063C9F0
 IMAGE, IMAGE_AT = 0x14211D710, 12992 - 236                                    # the attack he pictures to himself
-PASSES = {2: ('before goal', 0x14212ABA0), 3: ('behind', 0x142129110), 4: ('forwards', 0x14212A700), 5: ('to side', 0x14212B8B0), 6: ('safely', 0x14212B520), 7: ('cross', 0x142129590), 8: ('early cross', 0x14212A2D0),
+UNITS = {0: ('shoot', 0x142121920), 2: ('before goal', 0x14212ABA0), 3: ('behind', 0x142129110), 4: ('forwards', 0x14212A700), 5: ('to side', 0x14212B8B0), 6: ('safely', 0x14212B520), 7: ('cross', 0x142129590), 8: ('early cross', 0x14212A2D0),
           9: ('long', 0x14212AD40), 10: ('one two', 0x14212AEB0), 11: ('high ball', 0x142129BE0), 12: ('special', 0x14212BB00), 13: ('to target', 0x14212B9E0)}
 DRIBBLE, DRIBBLE_AT, DRIBBLE_SIZE = 0x14212FE70, 13216 - 236, 728             # his dribbles
 SECTION, TUNING, TOUCHES = 0x141E5CA20, 0x1437F4808, 20 * 72 * 52                # a section of a file of constants as the program keeps it: ballplayer.o is number 28 of constant_player
@@ -75,7 +75,7 @@ class HolderCheck:
         was, one = ask(0x140A3E190, messages, 1), lambda at: (g(at, 'i'), g(at + 4, 'Q'), g(at + 56, 'i'), g(at + 64, 'i'))
         return (struct.pack('<6i6f7i', me, g(info + 4504, 'i'), *g(touch, '2i'), g(touch + 16, 'i'), ask(0x140A3E790, messages, 0) & 0xFFFFFFFF, *(v * 0.0625 for v in g(touch + 80, '6h')), g(touch + 56, 'i'), known, by_side if known else 0, toucher, *event(37)[:3])
                 + struct.pack('<3i', *event(12))
-                + struct.pack('<3i4f', bool(played), g(ask(0x140A3E5D0, messages, 7, 0), 'i') != 55, g(s.ball + 10528, 'i'), *g(info + 5468, '3f'), g(m.pointer(self.s.registry + 864) + 8, 'f'))
+                + struct.pack('<3i4f', bool(played), g(ask(0x140A3E5D0, messages, 7, 0), 'i') != 55, g(s.ball + 10528, 'i'), *g(info + 5468, '3f'), g(m.pointer(self.s.registry + 864) + 8, 'f')) + struct.pack('<i', g(m.pointer(self.s.registry + 864) + 4, 'B'))
                 + m.read(stats + 5140, 24) + struct.pack('<2i2f', *g(action + 26, '2H'), g(action + 284, 'f'), g(action + 292, 'f'))
                 + m.read(s.ball + 10236, 12) + m.read(info + 5948, 8)
                 + struct.pack('<7i', *goals, g(info + 4456, 'i'), minute, g(team + 1748, 'i'), g(team + 308, 'i'), g(team + 4, 'i'))
@@ -86,7 +86,7 @@ class HolderCheck:
     def abilities(self, p: int) -> bytes:
         g, live, listed = self.s.get, self.s.live[p], self.s.listed[p]
         if self.m.read(live + 64, 16) != self.m.read(listed + 72, 16): raise RuntimeError(f'man {p}: his skills are not those of the roster')   # the original reads both
-        return struct.pack('<10i', *(g(live + n, 'B') for n in (23, 26, 27, 28, 39, 40, 42, 44, 49, 52))) + self.m.read(live + 64, 16)
+        return struct.pack('<11i', *(g(live + n, 'B') for n in (23, 26, 27, 28, 39, 40, 42, 44, 49, 38, 52))) + self.m.read(live + 64, 16)
 
     # The original's answers as the port gives them
     def moment(self, at: int) -> bytes:
@@ -143,8 +143,9 @@ class HolderCheck:
     def answer(self, at: int) -> bytes:
         g, nothing = self.s.get, (NOBODY, 0, 0, 0, 0)
         does = g(at, 'i')
-        if does == 2: return struct.pack('<2if8i', does, g(at + 12, 'i'), 0, 0, 0, 0, g(at + 8, 'i'), *g(at + 16, '3B'), g(at + 20, 'B'))
-        return struct.pack('<2if8i', does, *g(at + 8, 'if'), *g(at + 16, 'b2B'), *nothing) if does else struct.pack('<2if8i', 0, 0, 0, 0, 0, 0, *nothing)
+        if does == 2: return struct.pack('<2if8i', does, g(at + 12, 'i'), 0, 0, 0, 0, g(at + 8, 'i'), *g(at + 16, '3B'), g(at + 20, 'B')) + bytes(12)
+        if does == 1: return struct.pack('<2if8i', does, g(at + 8, 'i'), 0, 0, 0, 0, *nothing) + struct.pack('<3f', *(g(at + n, 'f') for n in (12, 20, 16)))
+        return struct.pack('<2if8i', does, *g(at + 8, 'if'), *g(at + 16, 'b2B'), *nothing) + bytes(12) if does else struct.pack('<2if8i', 0, 0, 0, 0, 0, 0, *nothing) + bytes(12)
 
     def dribbles(self, at: int) -> bytes:
         g = self.s.get
@@ -175,13 +176,13 @@ class HolderCheck:
         s.ask(DRIBBLE, unit, answer, bundle)
         parts['dribble'] = self.dribbles(unit) + self.answer(answer)
         self.seen['  answers (does, how, past somebody): %d %d %d' % struct.unpack('<2i12xi', self.answer(answer)[:24])] += 1
-        for number, (kind, function) in PASSES.items():
+        for number, (kind, function) in UNITS.items():
             one = answer + 1024
             m.write(one, bytes(80) + struct.pack('<i', found if number == 9 else NOBODY)), m.write(answer, bytes(28)), m.write(one + 80, bytes(0))
             m.write(one + 68, struct.pack('<i', found))
             s.ask(function, one, answer, bundle)
-            parts['pass ' + kind] = self.answer(answer) + m.read(one + 68, 4)
-            self.seen['  answers of %s (does, how, its flags): %d %d %d%d%d%d' % (kind, *struct.unpack('<2i20x4i', self.answer(answer)))] += 1
+            parts[kind if number < 2 else 'pass ' + kind] = self.answer(answer) + (m.read(one + 68, 4) if number in range(2, 14) else b'')
+            self.seen['  answers of %s (does, how, its flags): %d %d %d%d%d%d' % (kind, *struct.unpack('<2i20x4i12x', self.answer(answer)))] += 1
         self.ask(name.replace('space', 'image'), context, me, given, parts)
 
     def mates(self) -> None:
@@ -231,7 +232,7 @@ class HolderCheck:
             for name, what, where in (('moment', self.moment, -116), ('near', self.near, 0), ('line', self.line, 688), ('worth', self.worth, 2200)): self.ask(name, context, me, given, what(at + where))
             self.whole_sight('space', context, me, he, at + 120 - 236, given, at)
         play.at_rest(once)
-        regions = [(s.info, 6400), *((d, 1600) for d in s.data), *((x, 32) for x in s.action), (m.pointer(context + 24) + 149500, 6300), (m.pointer(context + 224) + 0x180698, 256), (s.stats[me] + 20, 4), (s.stats[me] + 5140, 24), (s.ball, 10640), (s.team[side], 80), *((s.team[side] + n, 4) for n in (308, 1748, 46816, 47264)),
+        regions = [(s.info, 6400), (m.pointer(s.registry + 864) + 4, 1), *((d, 1600) for d in s.data), *((x, 32) for x in s.action), (m.pointer(context + 24) + 149500, 6300), (m.pointer(context + 224) + 0x180698, 256), (s.stats[me] + 20, 4), (s.stats[me] + 5140, 24), (s.ball, 10640), (s.team[side], 80), *((s.team[side] + n, 4) for n in (308, 1748, 46816, 47264)),
                    *((x, 80) for x in s.live), *((x + 72, 160) for x in s.listed), *((x + 4772, 4) for x in s.stats), (s.team[side] + 652, 704), (s.team[side] + 19412, 88), (s.team[side] + 41620, 60), (s.team[side] + 47268, 4), (s.team[side] + 36360 + 0x13, 21),
                    (s.team[1 - side] + 1368, 44)]
         for _ in range(self.made_up):
@@ -274,7 +275,7 @@ class HolderCheck:
         few = lambda bits: sum(1 << n for n in range(bits) if r.random() < 0.15)
         for p in range(2 * MEN):
             for n in (23, 26, 27, 28, 39, 40, 42, 44): put(s.live[p] + n, 'B', r.randint(50, 99))
-            put(s.live[p] + 49, 'B', r.randint(165, 199)), put(s.live[p] + 52, 'B', r.randint(0, 1))
+            put(s.live[p] + 49, 'B', r.randint(165, 199)), put(s.live[p] + 52, 'B', r.randint(0, 1)), put(s.live[p] + 38, 'B', r.randint(0, 3))
             own = few(41), 1 << r.randint(0, 20), few(7)
             put(s.listed[p] + 72, 'Q2I', *own), put(s.live[p] + 64, 'Q2I', *own), put(s.listed[p] + 220, '3i', *(r.randint(0, 2) for _ in range(3)))
         mate = lambda: r.choice((NOBODY, *range(MEN * side, MEN * side + MEN)))
@@ -334,6 +335,13 @@ class HolderCheck:
             for p in r.sample(mates, 4):
                 put(s.data[p] + 1372, '3f', x - up * r.uniform(5, 16), 0, z + r.uniform(-5, 5)), put(s.info + 5960 + p, 'B', 1), put(s.action[p] + 1, 'B', 3), put(s.data[p] + 1364, 'f', (90 if up == 1 else 270) + r.uniform(-50, 50))
                 put(s.data[p] + 1396, '3f', up * r.uniform(0.02, 0.14), 0, r.uniform(-0.02, 0.02))
+        if self.others_move and r.random() < 0.3:                                # somewhere before the goal, the goalkeeper on his line or out of it
+            away, aside = r.uniform(5, 32), r.uniform(-50, 50)
+            x, z = up * (line - away), away * math.tan(math.radians(aside))
+            put(mine, '3f', x, 0, z), put(s.data[me] + 1364, 'f', ((90 if up == 1 else 270) + r.gauss(0, 50)) % 360)
+            keeper = theirs[0]
+            put(s.data[keeper] + 1372, '3f', up * (line - r.choice((0.5, 1, 4, 12, away - 1))), 0, r.uniform(-4, 4)), put(s.info + 5960 + keeper, 'B', r.random() < 0.97), put(s.action[keeper] + 1, 'B', r.choice((2, 2, 3, 71, 57)))
+            for p in r.sample(theirs[1:], r.randint(0, 3)): put(s.data[p] + 1372, '3f', x + up * r.uniform(1, 8), 0, z + r.uniform(-5, 5))
         put(kept + 155676, 'i', r.choice((me, me, NOBODY))), put(kept + 149564, 'i', r.choice((me, NOBODY, 11 * side + 3)))
         place = lambda: (x + r.uniform(-2, 2), r.choice((0.1, 0.1, 0.6, 1.9)), z + r.uniform(-2, 2))
         put(s.stats[me] + 5140, '6f', *place(), *place()), put(kept + 149548, '3f', *place())
@@ -342,6 +350,7 @@ class HolderCheck:
         put(touch + 86, '3h', *(r.randint(-130, 130) for _ in range(3))), put(s.stats[me] + 20, 'i', r.choice((3, 3, 3, 3, 3, 3, 10, 18))), put(s.data[me] + 1368, 'f', r.uniform(0, 360))
         put(s.action[me] + 26, '2H', r.randint(0, 20), r.choice((0, r.randint(1, 20))))
         put(s.ball + 10568, '3f', *(r.uniform(-16, 16) for _ in range(3)))
+        put(m.pointer(s.registry + 864) + 4, 'B', r.choice((5, 30, 80)))
         now, (bx, by, bz) = place(), s.get(s.ball + 136, '3f')
         way = r.uniform(-0.3, 0.3)
         for n in range(250):

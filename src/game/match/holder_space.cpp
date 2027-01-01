@@ -12,8 +12,6 @@ constexpr int32_t kLostBall = 14;            // a kind of touch (a guess)
 constexpr int32_t kAllPressed = 6;           // HolderSight::user_order
 constexpr int32_t kSecondHalf = 3, kSecondExtraHalf = 7;
 constexpr uint64_t kLongShots = 1ull << 39 | 1ull << 33 | 1ull << 8;   // bits of the skills; which these three are is open
-constexpr float kFirstAside = 15.0f, kLastAside = 40.0f;               // degrees: the limits of ShotZones::aside
-constexpr float kAsideNear = 16.0f, kAsideFar = 22.0f;                 // metres: those of `away` when he is not straight before the goal
 
 bool lies(const Walker& w) { return (w.action >= 15 && w.action <= 17) || w.stumbles; }
 float squared(const Vec3& d) { return (d.y * d.y + d.x * d.x) + d.z * d.z; }
@@ -160,13 +158,13 @@ ShotZones shot_zones(const HolderSight& s, const Holder& he, const Vec3& ball) {
   } else {
     const Vec3 post{line, 0.0f, (ball.z < 0.0f ? -1.0f : 1.0f) * posts};
     z.metres = std::sqrt(squared(post - ball)), z.angle = way_between(he.attack, direction(ball, post));
-    z.aside = z.angle <= kFirstAside ? Range::near : z.angle > kLastAside ? Range::out : Range::middle;
+    z.aside = z.angle <= ShotZones::kFirstAside ? Range::near : z.angle > ShotZones::kLastAside ? Range::out : Range::middle;
   }
   if (ball.x * he.up < 0.0f) {
     z.aside = z.away = Range::out;
   } else {
     const bool straight = z.aside == Range::near;
-    z.away = (straight ? z.near_metres : kAsideNear) >= z.metres ? Range::near : (straight ? z.far_metres : kAsideFar) >= z.metres ? Range::middle : Range::far;
+    z.away = (straight ? z.near_metres : ShotZones::kAsideNear) >= z.metres ? Range::near : (straight ? z.far_metres : ShotZones::kAsideFar) >= z.metres ? Range::middle : Range::far;
   }
   // Of the thirteen zones only these are ever asked for: right before the goal, level with the penalty area's side, and the corner from which his weaker foot would shoot.
   const float back = math::wrapped_degrees(he.attack + 180.0f), area = pitch.penalty_area_half_width;
@@ -221,6 +219,7 @@ AttackStage attack_stage(AttackStage before, const HolderSight& s, const Holder&
 bool ShotZones::in_range() const { return metres >= 0.0f && ((zones & 1) != 0 || (away < Range::out && aside < Range::out)); }
 bool ShotZones::near_enough() const { return in_range() && away <= Range::middle; }
 bool ShotZones::can_shoot() const { return in_range() && away <= Range::near; }
+bool ShotZones::in_air() const { return in_range() && metres <= kInAir; }
 bool ShotZones::straight_on() const { return in_range() && aside == Range::near; }
 
 }  // namespace pes::match

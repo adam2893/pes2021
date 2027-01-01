@@ -46,11 +46,15 @@ struct ShotZones {
   float angle = 0;                           // from straight before that point
   Range aside = Range::out, away = Range::out;
   uint32_t zones = 0;                        // a bit for each of the 13 that the ball is in
-  float near_metres = 11, far_metres = 12;   // the limits before the goal; better shooters have wider ones
+  float near_metres = 18, far_metres = 24;   // the limits before the goal; better shooters have wider ones
+  static constexpr float kFirstAside = 15.0f, kLastAside = 40.0f;               // degrees: the limits of `aside`
+  static constexpr float kAsideNear = 16.0f, kAsideFar = 22.0f;                 // metres: those of `away` when he is not straight before the goal
+  static constexpr float kInAir = 12.0f;
   bool can_shoot() const;                    // 0x140699820
   bool straight_on() const;                  // 0x140699710
   bool in_range() const;                     // 0x1406997E0
   bool near_enough() const;                  // 0x1406997A0
+  bool in_air() const;                       // 0x140699750: also for a ball that is high
 };
 ShotZones shot_zones(const HolderSight& sight, const Holder& he, const Vec3& ball);
 // The same for one of the 22 and his place in so many frames: how he would stand there with the ball. 0x14063E010, 0x14063E140, 0x14063E270

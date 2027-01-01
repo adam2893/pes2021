@@ -5,6 +5,7 @@
 #include <cmath>
 #include <stdexcept>
 
+#include "ui/shared_parts.h"
 #include "ui/text.h"
 
 namespace pes::ui {
@@ -39,8 +40,9 @@ struct Size { double w = 0, h = 0; };
 
 class Player {
  public:
-  Player(Library& lib, const std::map<std::string, Part>& parts, DrawList* out, std::map<std::string, Box>* boxes, SceneReport& rep, uint32_t now)
-      : lib_(lib), parts_(parts), out_(out), boxes_(boxes), rep_(rep), now_(now) {}
+  Player(Library& lib, const std::map<std::string, Part>& parts, DrawList* out, std::map<std::string, Box>* boxes, SceneReport& rep, uint32_t now,
+         const std::pair<std::string, std::string>& pictures)
+      : pictures_(pictures), lib_(lib), parts_(parts), out_(out), boxes_(boxes), rep_(rep), now_(now) {}
 
   // `stretch`: the size a plate movie is stretched to.
   void movie(const Layout& l, const Mat& m, const Tone& t, uint32_t age, const std::string& path, const Size* stretch = nullptr) {
@@ -49,6 +51,11 @@ class Player {
   }
 
  private:
+  std::optional<PlateImage> plate(const afp::Package& near, const std::string& name) {
+    const auto& [from, to] = pictures_;
+    return lib_.plate(near, !from.empty() && name.starts_with(from) ? to + name.substr(from.size()) : name);
+  }
+
   const Part* part(const std::string& path) const {
     const auto it = parts_.find(path);
     return it == parts_.end() ? nullptr : &it->second;
@@ -136,7 +143,7 @@ class Player {
       if (p && !p->picture.empty()) {
         // An icon has its own size and stands in the middle of its part, on whole pixels; another picture fills the part.
         const auto icon = [&](const std::string& name) {
-          const auto found = lib_.plate(*l.package, name);
+          const auto found = plate(*l.package, name);
           if (!found) return false;
           const Size room = content(l, s.char_id, of(s));
           quad(*found, at * Mat{1, 0, 0, 1, std::floor((room.w - found->width) / 2 + 1e-3), std::floor((room.h - found->height) / 2 + 1e-3)}, found->width, found->height, t, path);
@@ -145,6 +152,11 @@ class Player {
         const bool box = type == "uirCheckbox";
         if (box && p->picture == "cmnCheckbox-1") icon("cmnCheckbox-0");   // the tick is a picture of its own, over the empty box
         if (!(box || type.rfind("uirIcon", 0) == 0) || !icon(p->picture)) picture(*l.package, p->picture, m, t, path);
+        return;
+      }
+      if (p && p->softens) {
+        quad({nullptr, kPart, kPart, 0, 0, 1, 1}, m, kPart, kPart, t, path);
+        if (out_) out_->back().softens = true;
         return;
       }
       if (type == "uirSlider") {
@@ -174,7 +186,7 @@ class Player {
       return;
     }
     if (const auto n = l.timeline.char_names.find(s.char_id); n != l.timeline.char_names.end())
-      if (const auto pl = lib_.plate(*l.package, n->second)) { quad(*pl, m, pl->width, pl->height, t, path); return; }
+      if (const auto pl = plate(*l.package, n->second)) { quad(*pl, m, pl->width, pl->height, t, path); return; }
     if (const auto sh = l.shapes.find(s.char_id); sh != l.shapes.end()) { shape(sh->second, m, t, path); return; }
     rep_.unresolved.push_back(path + " <- character " + std::to_string(s.char_id));
   }
@@ -199,7 +211,7 @@ class Player {
     const double left = adjustable ? kArrow : 0, width = std::floor(part_width) - 2 * left - p.bar->beside;   // PesUtils.getIntegerPixcels; measured: 458.9 gives a track of 464
     const Mat at = part * Mat{1, 0, 0, 1, left, kTop};
     const auto piece = [&](const char* name, double x, double y, double w, double h, bool mirrored, const Tone& tone) {
-      const auto image = lib_.plate(near, name);
+      const auto image = plate(near, name);
       if (!image) { rep_.unresolved.push_back(path + " <- picture " + name); return; }
       quad(*image, at * Mat{mirrored ? -1.0 : 1.0, 0, 0, 1, mirrored ? x + w : x, y}, w, h, tone, path);
     };
@@ -307,7 +319,7 @@ class Player {
       return;
     }
     if (const auto n = l.timeline.char_names.find(id); n != l.timeline.char_names.end())
-      if (const auto pl = lib_.plate(*l.package, n->second)) { corner(0, 0); corner(pl->width, 0); corner(0, pl->height); corner(pl->width, pl->height); return; }
+      if (const auto pl = plate(*l.package, n->second)) { corner(0, 0); corner(pl->width, 0); corner(0, pl->height); corner(pl->width, pl->height); return; }
     if (const auto sh = l.shapes.find(id); sh != l.shapes.end())
       for (size_t i = 0; i + 1 < sh->second.xy.size(); i += 2) corner(sh->second.xy[i], sh->second.xy[i + 1]);
   }
@@ -316,9 +328,8 @@ class Player {
     Draw d;
     d.mask = mask_;
     d.node = path;
-    const auto cut = [](double v) { return float(std::trunc(std::clamp(v, 0.0, 1.0) * 127 + 1e-6) / 127); };
-    for (int i = 0; i < 4; ++i) d.mul[i] = cut(t.mul[i]);
-    for (int i = 0; i < 3; ++i) d.add[i] = cut(t.add[i]);
+    for (int i = 0; i < 4; ++i) d.mul[i] = whole_step(t.mul[i]);
+    for (int i = 0; i < 3; ++i) d.add[i] = whole_step(t.add[i]);
     return d;
   }
 
@@ -333,7 +344,7 @@ class Player {
   }
 
   void picture(const afp::Package& near, const std::string& name, const Mat& m, const Tone& t, const std::string& path) {
-    if (const auto p = lib_.plate(near, name)) quad(*p, m, kPart, kPart, t, path);
+    if (const auto p = plate(near, name)) quad(*p, m, kPart, kPart, t, path);
     else rep_.unresolved.push_back(path + " <- picture " + name);
   }
 
@@ -358,7 +369,7 @@ class Player {
     // A text nobody sets is the one the layout names, unless that is the place for a word or a number ("%s", "%d"): then it stays empty.
     std::string words;
     if (p->text) words = *p->text;
-    else if (const uint32_t id = uint32_t(afp::number(s, "TextID", 0)); id && id != 0x670000 && id != 0x670001) words = lib_.text(id).value_or("");
+    else if (const uint32_t id = uint32_t(afp::number(s, "TextID", 0)); id && id != 0x670000 && id != 0x670001) words = pad_text(lib_.text(id).value_or(""));
     if (words.empty()) return;
     TextStyle st;
     st.font = p->font ? p->font : int(afp::number(s, "Font", 0));
@@ -415,6 +426,7 @@ class Player {
     }
   }
 
+  const std::pair<std::string, std::string>& pictures_;
   Library& lib_;
   const std::map<std::string, Part>& parts_;
   DrawList* out_;
@@ -478,14 +490,14 @@ Scene::Scene(Library& library, std::string movie) : library_(library), movie_(st
 DrawList Scene::draw(uint32_t frame, SceneReport* report) const {
   DrawList out;
   SceneReport local;
-  Player(library_, parts_, &out, nullptr, report ? *report : local, frame).movie(*library_.layout(movie_), Mat{}, Tone{}, frame, "");
+  Player(library_, parts_, &out, nullptr, report ? *report : local, frame, pictures_).movie(*library_.layout(movie_), Mat{}, Tone{}, frame, "");
   return out;
 }
 
 std::map<std::string, Box> Scene::boxes(uint32_t frame) const {
   std::map<std::string, Box> out;
   SceneReport local;
-  Player(library_, parts_, nullptr, &out, local, frame).movie(*library_.layout(movie_), Mat{}, Tone{}, frame, "");
+  Player(library_, parts_, nullptr, &out, local, frame, pictures_).movie(*library_.layout(movie_), Mat{}, Tone{}, frame, "");
   return out;
 }
 

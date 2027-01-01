@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "screens/league_info.h"
 #include "ui/focus.h"
 #include "ui/shared_parts.h"
 
@@ -30,11 +31,16 @@ class TeamWheelView {
   TeamWheelView(ui::Library& lib, std::string title, std::string above, std::vector<Card> cards, size_t focus, uint32_t now);
 
   void players(const std::vector<Player>& best);   // of the card with the focus
+  // In place of the players: what is told about the league with the focus, or only a text.
+  void league(const LeagueInfo& info);
+  void help(std::string text);
+  void nothing();
   bool move(ui::Step step, uint32_t now);          // up and down; the wheel has two ends
   size_t focus() const { return focus_; }
   ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr) const { return scene_.draw(now, report); }
 
  private:
+  void headline(uint32_t text);
   void show();
   void emblem(const std::string& at, const Card* card, float width);
 

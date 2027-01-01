@@ -12,6 +12,7 @@
 #include "ml/standings_world.h"
 #include "ml/user_commands.h"
 #include "ml/user_offer.h"
+#include "ml/regulation_queries.h"
 #include "ml/user_tracker.h"
 #include "scout/day_calendar.h"
 
@@ -149,32 +150,87 @@ TableView table_view(const World& w, int competition) {
   return v;
 }
 
+GroupStageView group_stage(const World& w, int competition) {
+  GroupStageView out;
+  const World::RegWords* words = reg_of(w, competition);
+  const int stage = words ? competition_stage(w, words->kind, 2) : -1;
+  if (stage < 0) return out;
+  const int whole = regulation_parent_or_self(w, stage);
+  for (const int group : regulation_children(w, whole)) out.groups.push_back(table_view(w, group));
+  out.letters = (reg_of(w, whole)->w300 >> 16 & 7) == 1;
+  const ManagerView m = manager_view(w);
+  const auto own = std::find_if(out.groups.begin(), out.groups.end(), [&](const TableView& g) {
+    return std::any_of(g.rows.begin(), g.rows.end(), [&](const auto& r) { return r.team == m.club || r.team == m.nation; });
+  });
+  if (own != out.groups.end()) out.own = size_t(own - out.groups.begin());
+  return out;
+}
+
+bool TieView::known() const { return teams[0] != kNoTeam && teams[1] != kNoTeam; }
+
+TieView::Goals TieView::total() const {
+  Goals sum{};
+  for (const Goals& leg : legs) for (size_t i = 0; i < 2; ++i) sum[i] += leg[i];
+  return sum;
+}
+
+TieView tie_view(const World& w, const Match& m) {
+  const auto other = std::find_if(w.matches.begin(), w.matches.end(), [&](const Match& x) { return legs_of_one_tie(m, x); });
+  TieView t;
+  t.two_legs = other != w.matches.end();
+  const Match& last = t.two_legs && m.rules.leg == 0 ? *other : m;
+  const Match& first = t.two_legs && m.rules.leg == 1 ? *other : m;
+  t.teams = {first.home, first.away};
+  const auto goals = [](const Match& x) { return TieView::Goals{x.goals.home + x.goals.et_home, x.goals.away + x.goals.et_away}; };
+  if (t.two_legs && over(first)) t.legs.push_back(goals(first));
+  if (!over(last)) return t;
+  const auto sides = [&](TieView::Goals g) { return t.two_legs ? TieView::Goals{g[1], g[0]} : g; };   // of the last leg, as the tie names them
+  t.legs.push_back(sides(goals(last)));
+  t.extra = sides({last.goals.et_home, last.goals.et_away});
+  t.penalties = sides({last.goals.pen_home, last.goals.pen_away});
+  const TieView::Goals sum = t.total();
+  const bool level = t.two_legs && sum[0] == sum[1];
+  if (t.penalties != TieView::Goals{}) t.end = TieView::End::penalties;
+  else if (t.extra != TieView::Goals{}) t.end = level && detail::extra_time_away_goals(w, last) ? TieView::End::extra_time_away_goals : TieView::End::extra_time;
+  else t.end = level && last.rules.away_goals ? TieView::End::away_goals : TieView::End::normal;
+  const auto outcome = team_match_outcome(w, int(last.record), t.teams[0]);
+  if (outcome == 0 || outcome == 1) t.winner = *outcome;
+  return t;
+}
+
 RoundView round_view(const World& w, uint32_t match) {
   const auto own = std::find_if(w.matches.begin(), w.matches.end(), [&](const Match& m) { return m.record == match; });
   if (own == w.matches.end()) throw std::invalid_argument("round_view: no such match");
   using pes::competition::CompetitionSlot;
   World then = w, since = w;   // as that evening left it, and what later results have added to the clubs' sums
-  for (Team& t : since.teams)
-    if (CompetitionSlot* sum = competition_slot(t, own->reg)) *sum = {.reg = sum->reg};
+  const World::RegWords* own_words = reg_of(w, own->reg);
+  const int stage = own_words ? regulation_parent_or_self(w, competition_stage(w, own_words->kind, 2)) : -1;
+  std::vector<int> counted{own->reg};   // and the groups beside its own
+  if (stage >= 0 && own_words->w76 == stage) counted = regulation_children(w, stage);
+  const auto counts = [&](int reg) { return std::find(counted.begin(), counted.end(), reg) != counted.end(); };
+  for (const int reg : counted)
+    for (Team& t : since.teams)
+      if (CompetitionSlot* sum = competition_slot(t, reg)) *sum = {.reg = sum->reg};
   for (Match& m : then.matches) {
-    if (m.reg != own->reg || !over(m) || day_number(m.date) <= day_number(own->date)) continue;
+    if (!counts(m.reg) || !over(m) || day_number(m.date) <= day_number(own->date)) continue;
     update_competition_slots(since, m, SlotUpdateSource::Record);
     m.played = m.recorded = false;
     m.home_goals = m.away_goals = -1;
   }
-  for (size_t i = 0; i < w.teams.size(); ++i) {
-    CompetitionSlot* sum = competition_slot(then.teams[i], own->reg);
-    const CompetitionSlot* more = competition_slot(std::as_const(since.teams[i]), own->reg);
+  for (size_t i = 0; i < w.teams.size(); ++i) for (const int reg : counted) {
+    CompetitionSlot* sum = competition_slot(then.teams[i], reg);
+    const CompetitionSlot* more = competition_slot(std::as_const(since.teams[i]), reg);
     if (!sum || !more) continue;
     for (uint8_t CompetitionSlot::* n : {&CompetitionSlot::points, &CompetitionSlot::played, &CompetitionSlot::wins, &CompetitionSlot::draws, &CompetitionSlot::losses, &CompetitionSlot::away_wins})
       sum->*n = uint8_t(sum->*n - more->*n);
     for (int32_t CompetitionSlot::* n : {&CompetitionSlot::goals_for, &CompetitionSlot::goals_against, &CompetitionSlot::away_goals}) sum->*n -= more->*n;
   }
-  RoundView v{own->reg, round_text(w, *own), {match_view(*own)}, {}};
+  RoundView v{own->reg, over(*own), round_text(w, *own), {tie_view(then, *own)}, {}, {}};
   for (const Match& m : then.matches)
-    if (m.reg == own->reg && m.round == own->round && m.rules.leg == own->rules.leg && m.record != match) v.matches.push_back(match_view(m));
+    if (m.reg == own->reg && m.round == own->round && m.rules.leg == own->rules.leg && m.record != match) v.ties.push_back(tie_view(then, m));
   const auto words = w.reg_words.find(own->reg);
   if (words != w.reg_words.end() && words->second.type != 3) v.table = table_view(then, own->reg);
+  if (stage >= 0 && own_words->w76 == stage) v.groups = group_stage(then, own->reg);
   return v;
 }
 
@@ -256,7 +312,7 @@ ManagerView manager_view(const World& w) {
   ManagerView v{w.manager_club, w.national_job, w.job.dismissed != 0, {}, {}};
   if (const auto own = club_competitions(w); !own.empty()) {
     v.league = own[0];
-    if (const int place = competition_place(w, own[0], w.manager_club); place >= 1 && place < kNoPlace) v.place = place;
+    if (const int place = competition_place(w, own[0], w.manager_club) - 12; place >= 1 && place <= 0x1C) v.place = place;  // 12 + position in a league
   }
   return v;
 }

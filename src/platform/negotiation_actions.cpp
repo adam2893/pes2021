@@ -68,6 +68,7 @@ class RolePage : public Page {
   ui::DrawList draw(uint32_t now, bool) const override { return view_.draw(now); }
   std::vector<ui::ButtonHint> hints() const override { return {ui::dialog_hints(pages_.lib()).back()}; }
   Behind behind() const override { return Behind::page; }
+  bool sheet_goes_first() const override { return true; }
 
  private:
   Pages& pages_;
@@ -90,6 +91,7 @@ class PolicyPage : public Page {
   ui::DrawList draw(uint32_t now, bool) const override { return view_.draw(now); }
   std::vector<ui::ButtonHint> hints() const override { return view_.hints(); }
   Behind behind() const override { return Behind::page; }
+  bool sheet_goes_first() const override { return true; }
 
  private:
   Pages& pages_;

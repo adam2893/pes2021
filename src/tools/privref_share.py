@@ -8,13 +8,16 @@ usage: privref_share.py [--apply] <repository>     without --apply it only check
        privref_share.py --self-test
 
 Run it through `privref_backup.sh share`, which holds the backup lock and has checked that the backup is on the server.
-A file is left alone when it is excluded, new or changed within a day, open for writing, hard linked, different from its
-committed pointer, or when the object does not have the hash its name says. Repeating a run is harmless.
+A file is left alone when it is excluded, in use, changed since the backup, hard linked, different from its committed
+pointer, or when the object does not have the hash its name says. Repeating a run is harmless.
+
+A file's age does not matter. A write that ended before the swap shows in the old file's size and time; a program that could
+still write to the old file has it open or mapped, which is asked after the swap, when no program can newly open it by name; a
+program that opens the file later gets the clone. In the first two cases the old file goes back to its place.
 """
-import ctypes, hashlib, os, re, stat, struct, subprocess, sys, tempfile, time
+import ctypes, hashlib, mmap, os, re, stat, struct, subprocess, sys, tempfile, time
 
 EXCLUDE = ('me/port-c/', 'me/tools/')   # written during the day by the match-engine work
-QUIET_SECONDS = 24 * 3600
 LIBC = ctypes.CDLL(None, use_errno=True)
 RENAME_SWAP, COPYFILE_METADATA, CLONE_ID = 2, 7, 0x100
 
@@ -80,6 +83,13 @@ def open_for_writing(repo):
     return paths
 
 
+def in_use(path):
+    """True when a program of this user has the file open or mapped, for reading too (mere watchers do not count)."""
+    found = LIBC.proc_listpidspath(1, 0, os.fsencode(path), 2, (ctypes.c_int * 64)(), 256)
+    check(min(found, 0), 'proc_listpidspath')
+    return found > 0
+
+
 def same_and_whole(path, thing, oid):
     """True when both files hold the same bytes and these have the recorded hash."""
     digest = hashlib.sha256()
@@ -99,32 +109,40 @@ def mark(path):
 
 
 def swap_in(path, thing, before, spare):
-    """Put a clone of the object in the file's place; False when the file changed meanwhile (it then stays)."""
+    """Put a clone of the object in the file's place; False when the file changed or is in use (it then stays)."""
+    with open(thing, 'rb') as f:
+        os.fsync(f.fileno())
     check(LIBC.clonefile(os.fsencode(thing), os.fsencode(spare), 0), 'clonefile')
     check(LIBC.copyfile(os.fsencode(path), os.fsencode(spare), None, COPYFILE_METADATA), 'copyfile')
     s = os.lstat(path)
     os.utime(spare, ns=(s.st_atime_ns, s.st_mtime_ns))
-    if mark(path) != before:
+    clone = mark(spare)
+    if mark(path) != before or in_use(path):
         os.unlink(spare)
         return False
     check(LIBC.renamex_np(os.fsencode(spare), os.fsencode(path), RENAME_SWAP), 'renamex_np')
-    # The old file now has the spare name. A write that came in just before the swap shows here and is put back.
-    # The change time is left out: the renaming itself sets it.
-    old = mark(spare)
-    if old[:3] != before[:3]:
-        check(LIBC.renamex_np(os.fsencode(spare), os.fsencode(path), RENAME_SWAP), 'renamex_np back')
+    # The old file now has the spare name. First who holds it, then whether it was written: a writer that lets go in between
+    # shows in the second. The change time is left out: the renaming itself sets it.
+    if not in_use(spare) and mark(spare)[:3] == before[:3]:
         os.unlink(spare)
-        return False
+        return True
+    check(LIBC.renamex_np(os.fsencode(spare), os.fsencode(path), RENAME_SWAP), 'renamex_np back')
+    for _ in range(50):
+        if not in_use(spare):
+            break
+        time.sleep(0.1)
+    if in_use(spare) or mark(spare)[:3] != clone[:3]:
+        raise RuntimeError(f'{path} was used while it was exchanged; {spare} may hold a write: compare the two by hand')
     os.unlink(spare)
-    return True
+    return False
 
 
-def run(repo, apply, quiet=QUIET_SECONDS):
+def run(repo, apply):
     repo = os.path.realpath(repo)
     spare = os.path.join(repo, '.git', 'share-spare')
     if os.path.lexists(spare):
         raise RuntimeError(spare + ' is left from a broken run; it may be the only copy of a file: look before removing it')
-    busy, now, counts, failed = open_for_writing(repo), time.time(), {}, 0
+    busy, counts, failed = open_for_writing(repo), {}, 0
     shared = size_shared = 0
     for path, oid, size in committed_objects(repo):
         file, thing = os.path.join(repo, path), os.path.join(repo, '.git/lfs/objects', oid[:2], oid[2:4], oid)
@@ -136,14 +154,13 @@ def run(repo, apply, quiet=QUIET_SECONDS):
                       'changed since the backup' if before[1] != size else
                       'hard linked' if before[4] != 1 else
                       'shared already' if clone_id(file) is not None and clone_id(file) == clone_id(thing) else
-                      'changed within a day' if now - before[2] / 1e9 < quiet else
                       'open for writing' if file in busy else '')
             if not reason and not same_and_whole(file, thing, oid):
                 reason = 'content differs from the backup'
                 failed += 1
                 print('DIFFERENT ' + path)
             if not reason and apply and not swap_in(file, thing, before, spare):
-                reason = 'changed during the run'
+                reason = 'changed or in use during the run'
         except FileNotFoundError:
             if os.path.lexists(spare):
                 raise
@@ -190,12 +207,13 @@ def self_test():
             assert run(repo, True) == 1                # the two differences are reported
         after = os.stat(repo + '/a.bin')
         assert clone_id(repo + '/a.bin') == clone_id(thing('a.bin')) and after.st_nlink == 1
+        assert clone_id(repo + '/new.bin') == clone_id(thing('new.bin'))    # written a moment ago
         assert (after.st_mode, after.st_mtime_ns, after.st_uid) == (before.st_mode, before.st_mtime_ns, before.st_uid)
         for n in names:
             with open(os.path.join(repo, n), 'rb') as f:
                 assert f.read() == content[n], n
-            assert n == 'a.bin' or os.stat(os.path.join(repo, n)).st_ino != os.stat(thing(n)).st_ino
-            assert n == 'a.bin' or clone_id(os.path.join(repo, n)) != clone_id(thing(n)), n
+            assert os.stat(os.path.join(repo, n)).st_ino != os.stat(thing(n)).st_ino
+            assert n in ('a.bin', 'new.bin') or clone_id(os.path.join(repo, n)) != clone_id(thing(n)), n
         inode = after.st_ino
         run(repo, True)
         assert os.stat(repo + '/a.bin').st_ino == inode    # a second run changes nothing
@@ -210,6 +228,29 @@ def self_test():
         assert not swap_in(repo + '/open.bin', thing('open.bin'), seen, repo + '/.git/share-spare')
         with open(repo + '/open.bin', 'rb') as f:
             assert f.read(4) == b'late'
+        # A program that still has the file, open or only mapped, keeps it, whatever moment it came: also just before the swap.
+        late, path, spare = in_use, repo + '/new.bin', repo + '/.git/share-spare'
+        for hold in ('open', 'mapped', 'at the swap'):
+            before, f = mark(path), None if hold == 'at the swap' else open(path, 'r+b')
+            if hold == 'mapped':
+                f, handle = mmap.mmap(f.fileno(), 0), f
+                handle.close()
+            if hold == 'at the swap':
+                def in_use_late(p):
+                    nonlocal f
+                    if p == path and f is None:
+                        assert not late(p)
+                        f = open(p, 'r+b')
+                        return False
+                    return late(p)
+                globals()['in_use'] = in_use_late
+            assert not swap_in(path, thing('new.bin'), before, spare), hold
+            globals()['in_use'] = late
+            assert not os.path.lexists(spare) and mark(path)[0] == before[0], hold
+            f.write(hold.encode())
+            f.close()
+            with open(path, 'rb') as g:
+                assert g.read(len(hold)) == hold.encode()
         open(repo + '/.git/share-spare', 'w').close()
         try:
             run(repo, True)

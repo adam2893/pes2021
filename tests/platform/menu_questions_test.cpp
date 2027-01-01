@@ -22,6 +22,7 @@ static int play(char** argv) {
   using enum Key;
   ButtonPlayer p{MenuApp({std::getenv("PES_DATA"), argv[1], "use", {}, 7}), std::ofstream(argv[2])};
   p.press({down, right, take, down, down, take, take});   // Master League, Load, the first place
+  p.wait(p.kLoading);
   p.typed << "chance 7\nload 1\n";
   p.go_through();
   p.typed.close();

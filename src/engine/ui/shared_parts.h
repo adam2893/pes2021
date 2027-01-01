@@ -1,5 +1,6 @@
 // The parts of a screen that the original's program arranges itself, the same way on every menu.
 #pragma once
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -13,9 +14,9 @@ constexpr float kUnavailable = 0.4f;   // the strength of a choice that cannot b
 
 // Which button a hint at the foot of the screen shows, and what it does.
 struct ButtonHint { uint32_t button_text; std::string label; uint32_t second_button = 0; };   // the second one beside the first, where two do it
-constexpr uint32_t kHelpButton = 0x670003, kConfirmButton = 0x670012, kReturnButton = 0x670013, kXButton = 0x670008, kYButton = 0x670005, kLeftTrigger = 0x67000B, kRightTrigger = 0x67000C, kRightStick = 0x670032, kRightStickPressed = 0x670053;   // the original shows them in this order
+constexpr uint32_t kHelpButton = 0x670003, kConfirmButton = 0x670012, kReturnButton = 0x670013, kXButton = 0x670008, kYButton = 0x670005, kLeftTrigger = 0x67000B, kRightTrigger = 0x67000C, kRightStick = 0x670032, kRightStickPressed = 0x670053, kCrossUp = 0x67009B, kCrossDown = 0x67009C;   // the original shows them in this order
 
-// A text with the letters of the picture font in place of its codes for buttons. Throws std::runtime_error for a code that is not known.
+// A text with the letters of the picture font in place of its codes for buttons; indents and colours stay for layout_text. Throws std::runtime_error for a code that is not known.
 std::string pad_text(std::string_view text);
 
 // Fills cmnFooter (or another movie with footer/button_n/{padIcon,text}): each hint starts where the one before ends;
@@ -28,9 +29,12 @@ std::vector<ButtonHint> dialog_hints(Library& lib);
 
 // The hints as a scene of their own at the foot of the screen, at rest.
 DrawList footer(Library& lib, const std::vector<ButtonHint>& hints, SceneReport* report = nullptr);
+constexpr uint32_t kFooterFade = 12;   // pictures in which the original's comes in (cmnFooter)
 
 // What the original puts behind most of its menus: the moving coloured background, and the game's name at the top left.
-Scene moving_background(Library& lib);
+Scene moving_background(Library& lib, int set = 0);   // set: of its pictures and its ground's colour, 0 to 3
+struct PageHead { Scene scene; std::shared_ptr<const Scene> backdrop; };   // what a page has instead of the usual: its head and, if not null, the background
+Scene picture_background(Library& lib, const std::string& name);   // a picture in its place, of the game's folder for these
 Scene header(Library& lib);
 
 // The bar at the top right of a career's page (movie cmnInformationParts): the date where there is one, then at most three amounts, the last one at the right edge.
@@ -63,10 +67,15 @@ void slider_room(Scene& s, const std::string& part, float width, bool number = f
 // cmnSelectorJump, a value with the sign that it opens something, at the right end; and its room.
 void jump_room(Scene& s, const std::string& part, float width);
 
+// cmnTextInput for one word to type: the word between two margins, the sign of a keyboard at the right end; and its room.
+void typed_room(Scene& s, const std::string& part, float width);
+
 // Whether a part shows that the focus is on it: the change begins now. The arrows of a selector or slider and the sign of a jump are seen only then.
 void look(Scene& s, const std::string& part, bool here, uint32_t now);
 void look_arrows(Scene& s, const std::string& selector, bool here, uint32_t now);
 void look_jump(Scene& s, const std::string& jump, bool here, uint32_t now);
+// The plate of a choice in a list: its glow begins again when the focus comes.
+void choice_plate(Scene& s, const std::string& choice, bool here, uint32_t now);
 inline std::optional<int> look_colour(bool here) { return here ? std::optional(kFocusedText) : std::nullopt; }
 
 // The bar beside a list (uirScroll): `total` rows, `visible` of them on the page, `first` the one on top. Without more rows than places there is none.
@@ -76,13 +85,20 @@ void scroll_bar(Scene& s, const std::string& part, size_t total, size_t visible,
 // How the original's pages come and go (the movie cmnFrameAnime): a new page comes from the right, the one before it leaves to the left; on the way back
 // the other way round. The page is moved and faded as a whole.
 enum class Movement : uint8_t { in, out, back_in, back_out };
-uint32_t movement_length(Library& lib, Movement m);                          // in pictures
-void move_page(Library& lib, Part& page, Movement m, uint32_t age);          // `age` pictures after it began; it stays as the last one leaves it
+// dialog: the movie cmnFrameAnimeDialog, by which what lies over a page comes and goes.
+struct Place { float x = 0, y = 0, strength = 1, scale = 1; };   // scaled about the middle of the stage: a window begins 1.2 times as large
+uint32_t movement_length(Library& lib, Movement m, bool dialog = false);                // in pictures
+Place movement_place(Library& lib, Movement m, uint32_t age, bool dialog = false);      // `age` pictures after it began; it stays as the last one leaves it
+void move_page(Library& lib, Part& page, Movement m, uint32_t age);
+DrawList put(DrawList what, const Place& at);                                          // all of it, moved and faded
 
 // A page under an open question: the glow of its focus stands at its beginning (all three captures of such a page).
 DrawList draw_covered(Scene page, uint32_t now, SceneReport* report = nullptr);
 
-// The dark sheet that the original lays over a screen below an open list or question.
+// The dark sheet that the original lays over a screen below an open list or question, and how strong it is `age` pictures after it began to come or to
+// go (the movie cmnBlind).
 Draw veil();
+constexpr uint32_t kVeilFade = 10;   // pictures until it is there or gone
+Place veil_place(Library& lib, bool comes, uint32_t age);
 
 }  // namespace pes::ui

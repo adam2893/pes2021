@@ -3,7 +3,9 @@
 #pragma once
 #include <cstdint>
 #include <string>
+#include <vector>
 
+#include "ui/focus.h"
 #include "ui/scene.h"
 
 namespace pes::screens {
@@ -11,7 +13,7 @@ namespace pes::screens {
 struct StaffReport {
   struct Budget { std::string title, value, change; };   // change: empty when there is none
   std::string title, text;   // text: at most five lines
-  Budget transfer, salary;   // without titles: a letter of text alone, at most eight lines
+  Budget transfer, salary;
   uint32_t team = 0;         // whose emblem closes the letter
 };
 
@@ -24,7 +26,22 @@ class StaffReportView {
   ui::Scene scene_;
 };
 
-// The same letter on the last day of the transfer window: a clock in place of the title, and a text.
+// What the staff explains, over a page (layout staffReportDialog, 0x140CB7330): six lines, and a bar beside them when there are more.
+class StaffLetterView {
+ public:
+  StaffLetterView(ui::Library& lib, const std::string& text, uint32_t team);
+  bool move(ui::Step step);   // up and down, when there are more lines than places
+  ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr) const;   // with the veil over the page
+
+ private:
+  void show();
+
+  ui::Scene scene_;
+  std::vector<std::string> lines_;
+  size_t first_ = 0;
+};
+
+// The letter of a deal on the last day of the transfer window: a clock in place of the title, and a text.
 class DeadlineLetterView {
  public:
   DeadlineLetterView(ui::Library& lib, const std::string& text, uint32_t team);

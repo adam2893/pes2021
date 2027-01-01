@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "menu/help_topics.h"
 #include "menu_window.h"
 #include "screens/dialog_view.h"
 #include "screens/list_dialog_view.h"
@@ -16,22 +17,50 @@
 
 namespace pes::platform {
 
+class Pages;
+
 class Page {
  public:
   virtual ~Page() = default;
   virtual void act(const MenuInput& in, uint32_t now) = 0;
   virtual ui::DrawList draw(uint32_t now, bool covered) const = 0;   // covered: a page that lies over it is open
+  virtual ui::DrawList head(uint32_t) const { return {}; }           // the badge and the name at its top left, in place of the game's name
   virtual std::vector<ui::ButtonHint> hints() const { return {}; }
+  virtual std::pair<std::vector<ui::ButtonHint>, float> footer(uint32_t) const { return {hints(), 1.0f}; }   // the same at a moment, and how strongly they stand there
+  virtual const menu::HelpTopic* help() const { return nullptr; }     // what the page explains by itself; the button for it is then named first
+  virtual bool explains() const { return help() != nullptr; }        // the button for help does something here
+  virtual void explain(Pages& pages, uint32_t now);                  // opens that explanation
+  virtual bool bare() const { return false; }                        // no buttons are named, not even those of a question over it
   virtual bool types() const { return false; }                       // letters are typed: keys of the menus that are letters are none here
   virtual void again(uint32_t) {}                                    // the page over it has been closed
+  virtual void arrives(uint32_t) {}                                  // when it begins to come in, after the page before it has gone
+  virtual bool moves_itself() const { return false; }                // its own picture has the page's movements in it
+  // When another page takes its place: it goes on by itself for so many pictures and is then gone at once, only its dark sheet fades (the career's menu with
+  // an open list). 0: it leaves as every page does.
+  virtual uint32_t ends_itself(uint32_t) const { return 0; }
+  virtual bool sheet_goes_first() const { return false; }            // of a window: when it closes, the dark sheet begins to go before it, not after
   // What the original has behind it: a picture of its own, the moving background, that and the game's name, or the page below.
   enum class Behind : uint8_t { own, moving, named, page };
   virtual Behind behind() const { return Behind::named; }
+  virtual std::shared_ptr<const ui::Scene> backdrop() const { return nullptr; }   // instead of the usual moving background
+};
+
+// A page with a head of its own, which may bring its background with it; without one it has the game's name.
+class HeadedPage : public Page {
+ public:
+  explicit HeadedPage(std::optional<ui::PageHead> head) : head_(std::move(head)) {}
+  Behind behind() const override { return head_ ? Behind::moving : Behind::named; }
+  std::shared_ptr<const ui::Scene> backdrop() const override { return head_ ? head_->backdrop : nullptr; }
+
+  ui::DrawList head(uint32_t now) const override { return head_ ? head_->scene.draw(now) : ui::DrawList{}; }
+
+ private:
+  std::optional<ui::PageHead> head_;
 };
 
 class Pages {
  public:
-  explicit Pages(ui::Library& lib) : lib_(lib), background_(ui::moving_background(lib)), header_(ui::header(lib)) {}
+  explicit Pages(ui::Library& lib) : lib_(lib), background_(std::make_shared<ui::Scene>(ui::moving_background(lib))), header_(ui::header(lib)) {}
 
   ui::Library& lib() { return lib_; }
   std::string text(uint32_t number) const { return std::string(lib_.text(number).value_or("")); }
@@ -39,6 +68,7 @@ class Pages {
   void open(std::shared_ptr<Page> page) { stack_.push_back(std::move(page)); }
   void close(uint32_t now);
   size_t depth() const { return stack_.size(); }
+  bool seen(const Page& page) const;           // it is the topmost, or lies below windows only
   void close_to(size_t depth, uint32_t now);   // until so many are left
 
   // A question of the original's kind. `taken` gets the number of the answer, after the question is closed; `on_back`: the answer that the button for
@@ -49,6 +79,9 @@ class Pages {
   // close_to.
   void choose(screens::ListDialog d, std::function<void(size_t row, uint32_t now)> taken, uint32_t now);
 
+  // The folder at the bottom right of whatever is shown, while a file is written: from one picture until another, and a little longer.
+  void writes(uint32_t from, uint32_t until);
+
   // Not a message of the original: it stands outside its picture, in the window's title (placeholder PH-6).
   void notice(std::string text);
   void missing(const std::string& what) { notice("\"" + what + "\" is not available in this program yet"); }
@@ -58,13 +91,42 @@ class Pages {
   void quit() { over_ = true; }
   bool over() const { return over_; }
 
+  // While pages or dialogs come and go, nothing is taken: what is pressed then is lost, as in the original.
   void act(const MenuInput& in, uint32_t now);
   ui::DrawList draw(uint32_t now) const;
 
  private:
+  using Stack = std::vector<std::shared_ptr<Page>>;
+  // A picture in the layers that move by themselves, from back to front. The dark sheet lies directly below the topmost window.
+  struct Window { ui::DrawList draws, footer; bool sheet = false, sheet_goes_first = false; };
+  struct Layers { Page::Behind behind = Page::Behind::own; std::shared_ptr<const ui::Scene> backdrop; ui::DrawList header, page, footer; std::vector<Window> windows; };
+  // From one picture at rest to the next. Times are pictures; what does not happen has its time at `begin`.
+  struct Change {
+    Layers from;
+    bool pages = false, back = false;          // the page changes, not only what lies over it; back: to one that was open already
+    bool sheet_stays = false, opens = false, own_way = false, confirmed = false;   // confirmed: by the button for that, which closes a question by another movement; sheet_stays: a window goes with its page, below which it stays open
+    size_t stays = 0;                          // so many windows of `from` stay open
+    std::shared_ptr<Page> ends;                // the page before, while it ends itself
+    bool sheet = false;                        // a dark sheet goes
+    std::vector<uint32_t> closes;              // when each of the others begins to go
+    uint32_t window_out = 0;                   // how long that takes
+    uint32_t sheet_goes = 0, page_goes = 0, page_gone = 0, page_comes = 0, window_at = 0, footer_at = 0, taken_from = 0, end = 0;
+  };
+
+  ui::DrawList draw_pages(uint32_t now) const;
+  static size_t lowest(const Stack& s);        // the page that the topmost one lies over, or itself
+  Layers layers(const Stack& s, uint32_t now) const;
+  void change(Layers from, const Stack& before, bool confirmed, uint32_t now);
+  std::vector<std::pair<const Window*, ui::Place>> closing(const Change& c, uint32_t now) const;   // the windows not yet gone, the topmost last
+  ui::DrawList background(const ui::Scene& backdrop, uint32_t now) const;
+
   ui::Library& lib_;
-  ui::Scene background_, header_;
-  std::vector<std::shared_ptr<Page>> stack_;
+  std::shared_ptr<const ui::Scene> background_;
+  ui::Scene header_;
+  Stack stack_;
+  std::optional<Change> change_;
+  std::optional<ui::Scene> folder_;
+  uint32_t writes_from_ = 0, writes_until_ = 0;
   std::string notice_;
   bool over_ = false;
 };

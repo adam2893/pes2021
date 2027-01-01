@@ -9,6 +9,7 @@ add_library(pes_platform STATIC
   src/platform/pc/construct_world.cpp
   src/platform/pc/editdata.cpp
   src/platform/pc/exe_tables.cpp
+  src/platform/pc/languages.cpp
   src/platform/pc/team_keys.cpp)
 target_include_directories(pes_platform PUBLIC src/platform)
 target_link_libraries(pes_platform PUBLIC pes_game pes_engine)

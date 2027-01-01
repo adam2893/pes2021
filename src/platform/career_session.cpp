@@ -4,6 +4,7 @@
 #include <stdexcept>
 
 #include "match/stand_in.h"
+#include "ml/general_settings.h"
 #include "ml/shirt_numbers.h"
 #include "ml/world_save.h"
 #include "pc/career_files.h"
@@ -26,6 +27,7 @@ CareerSession::CareerSession(const std::string& data_dir, const std::string& sav
   if (!tables.complete()) throw std::runtime_error("PES2021.exe beside the Data folder is missing or not version 1.01.00");
   tables.competitions.derbies = read_derbies(data);
   tables.competitions.grounds = read_grounds(data);
+  tables.competitions.card_rules = read_card_rules(vfs);
   read_scout_countries(vfs, tables.transfers.scout);
   read_fixed_fields(vfs, tables.development);
   career.play_match = [this](const pes::match::Setup& s) { return pes::match::stand_in_match(s, tables.development.rating); };
@@ -62,10 +64,28 @@ void CareerSession::save(int number) {
   unsaved = false;
 }
 
+bool CareerSession::save_itself() {
+  if (!pes::ml::saves_itself(career.world)) return false;
+  save(slot);
+  return true;
+}
+
+void CareerSession::begin(uint32_t club, const CareerSettings& settings, std::string manager_name, uint32_t seed, std::optional<uint32_t> second_seed) {
+  auto c = construct_world(vfs, exe, club, seed, pes::ml::World{}, settings);
+  if (!c.ok() || !c.s0) throw std::runtime_error("the career cannot be created: " + (c.issues.empty() ? std::string("unknown reason") : c.issues.front()));
+  career.world = std::move(c.world);
+  career.rng.s = c.rng.s;
+  if (second_seed) career.alt = pes::competition::XorshiftAlt::from_seed(*second_seed);
+  manager = std::move(manager_name);
+  pes::ml::career_begins(career, tables);
+  opened();
+}
+
 void CareerSession::opened() {
   open = true;
   unsaved = false;
   search = {};
+  compared.reset();
   pes::ml::career_loaded(career.world, tables, pes::ml::played_options(career));  // before any command can change what the clubs' agents know of the players
 }
 

@@ -21,12 +21,33 @@ Start it with the game's `Data` folder (the one inside the folder that holds `PE
 | Option | Meaning |
 |---|---|
 | `--saves <folder>` | where your saves lie; without it, the folder your system gives programs for their files |
-| `--language <folder>` | the language of the game's texts, as the installed game names it (`eng` is the default) |
+| `--language <folder>` | the language of the game's texts, as the installed game names it (`eng` is the default; the program with menus starts in the language chosen in its settings) |
 | `--script <file>` | reads the commands from a file instead of the keyboard; the program ends with the file |
 | `--plain` | no line editing, history or Tab when typing |
 | `--no-log` | no log of the session |
 
+The typed career never saves by itself, also when Auto-save is switched on in the career's menu.
+
 Reading the game's files takes some seconds. Then type `help` at any time for the list of commands.
+
+## The same with the original's menus
+
+`--menu` in place of `--career` opens the window with the original's screens, built from your own game files. Both programs read and write the same saves.
+
+| Keyboard | Controller | What it does |
+|---|---|---|
+| arrows | cross, left stick | go through a page |
+| Enter, X, Space | A | confirm |
+| Escape, D | B | return |
+| A | X | the button named at the foot, such as "Sort" |
+| W | Y | the mailbox in the career's menu, else what the foot says |
+| Q, E | LB, RB | turn pages |
+| Z, C | LT, RT | turn lists |
+| B | View | Help, where the foot names it |
+| comma, full stop | right stick to the left and right | the other formation in the game plan |
+| R | right stick pressed | automatic line-up in the game plan |
+
+A choice that this program does not have yet is answered in the title of the window.
 
 ## A first career
 
@@ -133,6 +154,11 @@ save                              any time no scene waits
 | `budget` | 0 to 4, small to large | 2 |
 | `transfers` | how often other clubs trade, 0 to 4 | 2 |
 | `negotiation` | how hard talks are, 0 (easy) to 4 | 2 |
+| `salaries` | `annual` or `weekly`: how salaries are shown on the pages | `annual` |
+| `currency` | `yen`, `euro`, `dollar`, `pound` or `real`: what the pages show amounts in; fixed for the career | `yen` |
+| `level` | how strong the other side plays in your matches, 0 (Beginner) to 6 (Legend); the matches here are decided by a stand-in, which does not use it yet | 2 |
+| `minutes` | the length of a match, 5 to 15, 20, 25 or 30; not used yet either | 10 |
+| `attire` | `suit`, `shirt` or `sportswear`; kept, not shown | `suit` |
 | `window` | `on` or `off`: transfers in the first window | on |
 | `stops` | during a transfer window: `progress`, `every` (day), `5days`, `never` | progress |
 | `lineup` | `club`: the club's own players; `original`: the Master League's made-up players | club |
@@ -161,9 +187,10 @@ hour pass without doing anything, `next` ends the day.
 | Command | What it shows |
 |---|---|
 | `status` | date, club, money, next match |
+| `settings [setting=value ...]` | the general settings of the career; with some of `transfers`, `negotiation`, `budget`, `salaries`, `level`, `minutes`, `stops` it changes them. Transfers in the first window and the currency are fixed when the career begins |
 | `squad [club]` | the players of your club or another one |
 | `tactics [club]` | the coach's three sets of three formations with their settings, and the six set-piece takers. Settings and roles are numbers here; the pages of the game plan name them |
-| `plan [change] [tactics=1..3] [formation=1..3]` | your game plan: the eleven, the bench, the support settings; with one change of it (`plan help` names them: swap, list, place, fluid, style, instruct, switch, slider, captain, taker, join, choose, support, auto, store, load, default). The same rules as the pages. The tactics do not change a match yet; the eleven and the bench do |
+| `plan [change] [tactics=1..3] [formation=1..3]` | your game plan: the eleven, the bench, the support settings; with one change of it (`plan help` names them: swap, list, place, fluid, style, instruct, switch, slider, captain, taker, join, choose, support, auto, copy, store, load, default). The same rules as the pages. The tactics do not change a match yet; the eleven and the bench do |
 | `player <player>`, `find <part of a name>` | one player with abilities, skills and training; players of every club |
 | `table [competition]`, `competitions` | a league's table; your competitions |
 | `match` | your next match: both teams with their elevens, competition, ground, kick-off, and what happens when it is level. Who is injured on the day of the match is replaced in your eleven; he does not come back into it by himself, as in the original |
@@ -288,7 +315,7 @@ does not know, or something the original's menus would not offer. `not possible 
 Known faults in careers whose matches are simulated (none you play here): the players miss the training progress a match gives, and an injured player can start. What your players do in
 a match does not raise abilities yet.
 
-Followers won or lost by results, releasing a player, the emergency list, squad numbers and line-ups by hand, a match you play yourself, and the menus.
+Followers won or lost by results, the emergency list, the squad of a national team, and a match you play yourself.
 
 Your matches are decided by a stand-in with the line-up the game picks: the rules the original has for matches between two computer clubs, without tactics,
 substitutions, set-piece takers, weather, referees, cards and injuries, and without the minutes of the goals.

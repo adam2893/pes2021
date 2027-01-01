@@ -54,7 +54,9 @@ struct NegotiationSkills {
   std::array<std::string, 5> styles;
 };
 
-using NegotiationPage = std::variant<NegotiationOffer, NegotiationPlayer, NegotiationAbilities, NegotiationSkills, PlayerRole>;
+struct NegotiationRole { PlayerRole role; Development development; };
+
+using NegotiationPage = std::variant<NegotiationOffer, NegotiationPlayer, NegotiationAbilities, NegotiationSkills, NegotiationRole>;
 
 class NegotiationView {
  public:
@@ -74,7 +76,7 @@ class NegotiationView {
   void fill(const NegotiationPlayer& p);
   void fill(const NegotiationAbilities& a);
   void fill(const NegotiationSkills& s);
-  void fill(const PlayerRole& r);
+  void fill(const NegotiationRole& n);
   std::string text(uint32_t n) const { return std::string(lib_.text(n).value_or("")); }
 
   ui::Library& lib_;

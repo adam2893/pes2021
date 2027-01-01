@@ -49,9 +49,9 @@ struct PlayerPositions {
 };
 
 // A page whose values this program does not have yet: its frame and title alone.
-struct PlayerPageMissing { bool sheet = false; };              // sheet: the frame of the development sheet, or else of rows
+struct PlayerPageMissing {};
 
-using PlayerPage = std::variant<PlayerFacts, PlayerRows, PlayerRole, PlayerPositions, PlayerPageMissing>;
+using PlayerPage = std::variant<PlayerFacts, PlayerRows, PlayerRole, PlayerPositions, Development, PlayerPageMissing>;
 
 // `corner`: where the panel begins. page: from 1. The shared packages (cmn...) must be open.
 ui::Scene player_panel(ui::Library& lib, const PlayerPage& content, std::string title, size_t page, size_t pages, const ui::Box& corner);

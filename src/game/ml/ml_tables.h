@@ -157,6 +157,8 @@ struct CompetitionTables {
   std::vector<SeasonEvent> season_events;
   // Competition_SuperCup_SourceRegulations (0x141544680): super cup id -> the regulations whose stored entrants its two places come from
   std::map<int, std::pair<int, int>> supercup_sources;
+  std::map<int, std::array<int, 3>> supercup_shown;        // and the two competitions its rules name, then the one that sends another club when one club won both
+  std::map<int, int> card_rules;                           // regulation -> which rule about cautions holds (CompetitionRegulation.bin, live +0x2F4); from the game's data, not the exe
   bool complete() const {
     return duty_days.size() == 12 && formats.size() == 175 && qual_slots.size() == 0x70 && kickoff.rows.size() == 165 && kickoff.aliases.size() == 28 &&
            venue_fixed.pick4.size() == 4 && venue_fixed.pick3.size() == 3 && bye_tables.size() >= 5;

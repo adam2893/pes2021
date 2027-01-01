@@ -7,7 +7,7 @@ namespace pes::platform {
 struct MenuProgram {
   std::string data_dir;
   std::string saves_dir;          // the careers; the same as those of the typed commands
-  std::string language = "eng";   // folder of the game's texts
+  std::string language;   // folder of the game's texts; empty: the one chosen in the settings
   long frames = -1;               // for checks without a person: closes after so many pictures
   std::string snapshot;           // the last picture as a BMP
 };

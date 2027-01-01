@@ -323,5 +323,5 @@
 0x140b79270	UI_TeamRoleList_Explain	probable	no	the staff's words at the first visit of the team role list (byte EditData +0x1795D31, text 14745688); slot of the class ModeMLTeamRoleList (stage UI-4)
 0x140b37b20	UI_PlayerStatus_Explain	probable	no	the staff's words at the first visit of the player status page (byte EditData +0x1795D33, text 14745687) (stage UI-4)
 0x140c834c0	PlayerList_Explain	probable	no	the staff's words at the first visit of two uses of the player list: kind 15 individual training (byte EditData +0x1795D35, text 14745684), kind 20 favourite players (+0x1795D39, text 17694882) (stage UI-4)
-0x140b8d080	UI_ClubPerformance_Explain	probable	no	the staff's words at the first visit of the club performance page (byte EditData +0x1795D3C, text 14745706) (stage UI-4)
+0x140b8d080	MLTeamStatus_Explain	probable	no	the staff's words at the first visit of the page Team Status (byte EditData +0x1795D3C, text 14745706); called Club Performance by mistake before (stage UI-6)
 0x140cb72c0	UI_StaffLetter_Open	probable	no	(kind name, flag, content): opens the staff's letter page; all explanations and the letter after a deal call it with "staff"; read in part (stage UI-4)

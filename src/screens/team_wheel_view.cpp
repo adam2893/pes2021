@@ -10,23 +10,19 @@
 namespace pes::screens {
 namespace {
 
-const std::string kHome = "main/teamSelect/teamSelect_home", kWheel = kHome + "/window", kChoice = kWheel + "/page/choice", kPage = "main/window/page";
+const std::string kHome = "main/teamSelect/teamSelect_home", kWheel = kHome + "/window", kChoice = kWheel + "/page/choice", kPage = "main/window/page", kLeague = "main/window/page_league";
 const std::string kLarge = kChoice + "/listItems_2/listItem_large/listItem", kPower = kChoice + "/teamPower/loaderSwf/main";
 constexpr float kWidth = 702, kSmallEmblem = 53, kLargeEmblem = 258, kFlag = 42;
 constexpr int kAbove = 4, kPlaces = 9;                  // of the small cards; the fifth place is the large one's
 constexpr float kGaugeRoom = 320.04f;                   // a full bar is this much longer than its two ends
 constexpr uint32_t kSquadList = 3932234, kOthers = 36765717;
+constexpr float kCupEmblem = 120, kDivisionEmblem = 32;
 constexpr const char* kCountries[] = {"nationalEurope", "nationalAfrica", "nationalNorthAmerica", "nationalLatinAmerica", "nationalAsia"};
 constexpr const char* kClubs[] = {"clublEurope", "clubAfrica", "", "clubLatinAmerica", "clubAsia"};   // the first is misspelt in the game's files
 
 std::string small(int place) { return kChoice + (place < kAbove ? "/listItems_0" : "/listItems_1") + "/listItem_" + std::to_string(place); }
 
 std::string group_picture(const char* name, float width) { return std::string("common/render/symbol/other/emblemOther-") + name + (width > 256.5f ? "_ll.png" : "_l.png"); }
-std::string flag_picture(uint32_t country, float width) {
-  char name[16];
-  std::snprintf(name, sizeof name, "flag_%03u", unsigned(country));
-  return std::string("common/render/symbol/flag/") + name + (width <= 100 ? ".png" : width <= 256.5f ? "_l.png" : "_ll.png");
-}
 
 ui::Library& with(ui::Library& lib) {
   for (const char* p : {"general/teamSelectSingle", "parts/cmnTeamSelect"}) lib.open(std::string("common/menu/") + p + ".bin");
@@ -40,8 +36,6 @@ TeamWheelView::TeamWheelView(ui::Library& lib, std::string title, std::string ab
     : lib_(with(lib)), cards_(std::move(cards)), focus_(std::min(focus, cards_.empty() ? 0 : cards_.size() - 1)), scene_(lib, "teamSelectSingle") {
   scene_.part("fullHDChecker").visible = false;
   scene_.part(kHome).movie = "cmnTeamSelect";
-  scene_.part("main/window").label = "switch_playerList";
-  scene_.part("main/window/headline/text_title").text = std::string(lib.text(kSquadList).value_or(""));
   ui::headline(scene_, kWheel + "/headline/headline", std::move(title), kWidth);
   scene_.part(kWheel + "/headline/headline/title").align = 1;
   scene_.part(kWheel + "/headline/leagueName").text = std::move(above);
@@ -57,6 +51,8 @@ TeamWheelView::TeamWheelView(ui::Library& lib, std::string title, std::string ab
 }
 
 void TeamWheelView::players(const std::vector<Player>& best) {
+  scene_.part("main/window").label = "switch_playerList";
+  headline(kSquadList);
   scene_.part(kPage).label = best.size() > kPlayers ? "number_over" : "number_default";
   std::string over;
   if (best.size() > kPlayers) {
@@ -72,6 +68,36 @@ void TeamWheelView::players(const std::vector<Player>& best) {
     scene_.part(c + "/playerName").text = best[i].name;
   }
 }
+
+void TeamWheelView::league(const LeagueInfo& info) {
+  scene_.part("main/window").label = "switch_leagueInfo";
+  headline(kLeagueInfoTitle);
+  for (size_t i = 0; i < kLeagueInfoCups; ++i) {
+    ui::Part& cup = scene_.part(kLeague + "/compes/emblemCompe_" + std::to_string(i));
+    cup.visible = i < info.cups.size();
+    if (cup.visible) cup.file = competition_emblem(lib_, info.cups[i], kCupEmblem, Ground::dark);
+  }
+  scene_.part(kLeague + "/item_replacement/replacement").text = std::string(lib_.text(info.divisions ? kPromotionOn : kPromotionOff).value_or(""));
+  static constexpr const char* kDivisions[] = {"leagueUpper", "leagueLower"};
+  for (size_t i = 0; i < 2; ++i) {
+    const std::string at = kLeague + "/item_" + kDivisions[i] + "/" + kDivisions[i];
+    ui::Part& emblem = scene_.part(at + "_emblem");
+    emblem.visible = scene_.part(at + "_name").visible = info.divisions.has_value();
+    if (!info.divisions) continue;
+    emblem.file = competition_emblem(lib_, (*info.divisions)[i].competition, kDivisionEmblem, Ground::dark);
+    scene_.part(at + "_name").text = (*info.divisions)[i].name;
+  }
+}
+
+void TeamWheelView::help(std::string text) {
+  scene_.part("main/window").label = "switch_helpBox";
+  headline(kLeagueInfoTitle);
+  scene_.part("main/window/helpBox/text_help").text = std::move(text);
+}
+
+void TeamWheelView::nothing() { scene_.part("main/window").visible = false; }
+
+void TeamWheelView::headline(uint32_t text) { scene_.part("main/window/headline/text_title").text = std::string(lib_.text(text).value_or("")); }
 
 bool TeamWheelView::move(ui::Step step, uint32_t) {
   size_t to = focus_;

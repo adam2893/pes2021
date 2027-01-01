@@ -170,13 +170,22 @@ TextLayout layout_text(std::string_view s, float x, float y, float width, const 
   const bool over = room > 0 && widest > room, narrower = st.squeeze || st.wrap;
   out.too_wide = over && !narrower;
   const float narrow = over && narrower ? float(room) / float(widest) : 1;   // all lines alike
+  // In a text made narrower a letter that is a picture (the buttons) keeps its width: what follows it moves on, and the line stays in its
+  // place by the sum. The original takes the first two lines together there (0x140E28110: its list of lines begins with the second).
+  const auto is_picture = [&](const Letter& l) { return fonts(l.font)->bpp() == 32; };
+  std::vector<float> kept(lines.size(), 0);
+  for (size_t n = 0; n < lines.size(); ++n)
+    for (const Letter& l : lines[n]) if (narrow != 1 && is_picture(l)) kept[n] += float(l.g->advance) * (1 - narrow) * st.scale;
+  if (lines.size() > 1) kept[0] = kept[1] = kept[0] + kept[1];
+  float moved = 0;   // by the pictures before a letter
   for (size_t n = 0; n < lines.size(); ++n) {
+    if (n != 1) moved = 0;
+    const float shift = st.align == 1 ? kept[n] / 2 : st.align == 2 ? kept[n] : 0;
     const float line = float(widths[n]) * st.scale;
     out.line_width.push_back(line);
     float left = x;
     // The shift within the line is whole units (0x140E27F80). A line of the font's own size starts from the box's left edge (measured: 0.48
     // pixel apart in a box of 351.04); one of another size, or one made narrower, lies around the middle or ends at the right edge.
-    // A letter that is a picture keeps its width (the buttons that turn pages).
     if (st.align == 1 || st.align == 2) {
       if (st.scale * narrow != 1) left += (width - float(room) * st.scale) / (st.align == 1 ? 2 : 1);
       left += (st.align == 1 ? std::floor(float(room - widths[n]) / 2) : float(room - widths[n])) * st.scale;
@@ -187,11 +196,11 @@ TextLayout layout_text(std::string_view s, float x, float y, float width, const 
     for (const Letter& l : lines[n]) {
       const wfnt::Glyph& g = *l.g;
       if (g.w && g.h) {
-        const float own = narrow != 1 && fonts(l.font)->bpp() == 32 ? 1 : narrow;
         const int top = baseline - g.bearing_y - st.margin;
-        out.glyphs.push_back({l.g, l.font, fixed + (left + float(pen + g.bearing_x - st.margin) * st.scale - fixed) * own, y + round_pixel(float(top) * st.scale),
-                              y + round_pixel(float(top + g.h + 2 * st.margin) * st.scale), float(letter_width(g, st.margin)) * st.scale * own, l.colour});
+        out.glyphs.push_back({l.g, l.font, fixed + (left + float(pen + g.bearing_x - st.margin) * st.scale - fixed) * narrow + moved - shift, y + round_pixel(float(top) * st.scale),
+                              y + round_pixel(float(top + g.h + 2 * st.margin) * st.scale), float(letter_width(g, st.margin)) * st.scale * (is_picture(l) ? 1 : narrow), l.colour});
       }
+      if (narrow != 1 && is_picture(l)) moved += float(g.advance) * (1 - narrow) * st.scale;
       pen += g.advance;
     }
   }

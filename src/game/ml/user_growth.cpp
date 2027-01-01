@@ -190,15 +190,17 @@ int growth_league_rounds(const World& w, uint32_t team) {
 namespace {
 
 // FUN_141535AE0(rec, &days, 0, 0, 0x1E) for game kind 9. `um` = the prepared user match (its result record), or nullptr. Returns the
-// ability carries.
-int grow_player(World& w, const DevelopmentTables& t, uint32_t idx, uint32_t days, const Match* um, std::vector<std::string>& issues) {
+// ability carries. outlook: the same call with the third argument 1 (its fourth and fifth are raw and kind): other terms, no match, and the
+// accumulators stay as they are.
+int grow_player(const World& w, const DevelopmentTables& t, uint32_t idx, pes::team::DevSamplePlayer& d, World::TrainingEntry* entry, uint32_t days, const Match* um,
+                const GrowthOutlook* outlook, std::vector<std::string>* issues) {
   const Player& p = w.players[idx];
-  auto& d = w.dev[idx];
   const Team* club = detail::manager_team(w);
   const int state = int(p.w13c & 0xF);
   const bool loaned = club && (((p.f14a & 1) && p.loan_owner == club->handle) || state == 3);
-  const auto& terms = t.user_growth.terms[loaned ? 2 : 0];
-  const float f38c = growth_teammate_factor(w, t, idx, &issues);
+  const auto& terms = t.user_growth.terms[outlook && outlook->raw ? 3 : loaned ? 2 : outlook ? 1 : 0];
+  const int kind = outlook ? outlook->kind : 0x1E;
+  const float f38c = growth_teammate_factor(w, t, idx, issues);
   // The last match: minutes factor (0.5 under 46 minutes when played, 1 from 46, else 0) and rating / 10 (5 without an entry).
   const Match::ResultEntry* me = um ? result_entry(*um, uint64_t(p.id30) << 32 | idx) : nullptr;
   const float minutes_f = !me ? 0.0f : me->minutes < 0x2E ? (me->played ? 0.5f : 0.0f) : 1.0f;
@@ -212,7 +214,6 @@ int grow_player(World& w, const DevelopmentTables& t, uint32_t idx, uint32_t day
   }
   const float u404 = growth_rating_factor(w, t, idx);
   const float f3b8 = um ? growth_squad_match_factor(w, t, p.team0, *um) : 1.0f;
-  World::TrainingEntry* entry = const_cast<World::TrainingEntry*>(find_training_entry(w, idx));
   const uint32_t to_new_year = uint32_t(days_between(make_date(date_year(w.date) + 1, 1, 1), w.date));
   const bool gk = pes::team::position_flag(getters(d), 0) != 0;
   int carries = 0;
@@ -240,7 +241,7 @@ int grow_player(World& w, const DevelopmentTables& t, uint32_t idx, uint32_t day
         band = c > 0 ? 0 : c < 0 ? 2 : 1;
       }
       const float a = float(band == 2 ? p.growth >> 9 & 0xFF : p.growth & 0x1FF) / 100.0f;
-      const int amount = training_amount(entry, id, 0x1E, false, t.training);
+      const int amount = training_amount(entry, id, kind, outlook && outlook->raw, t.training);
       float age_t = ((coef - terms[0][size_t(band)]) * a) / kDaysPerYear;
       float train = 0.0f;
       if (p.days_out == 0) {  // record byte +0x148 (days out)
@@ -267,8 +268,8 @@ int grow_player(World& w, const DevelopmentTables& t, uint32_t idx, uint32_t day
     } else if ((0.0f < sum && v > 0x62) || (sum < 0.0f && v < 0x29)) {
       continue;
     }
-    int16_t temp = 0;
-    const int carry = growth_accumulate(entry ? entry->acc[size_t(id)] : temp, id, int(sum));
+    int16_t temp = entry ? entry->acc[size_t(id)] : int16_t(0);
+    const int carry = growth_accumulate(entry && !outlook ? entry->acc[size_t(id)] : temp, id, int(sum));
     if (carry != 0) {
       d.f[size_t(id)] = v + carry;
       ++carries;
@@ -278,6 +279,10 @@ int grow_player(World& w, const DevelopmentTables& t, uint32_t idx, uint32_t day
 }
 
 }  // namespace
+
+void growth_outlook(const World& w, const DevelopmentTables& t, uint32_t idx, pes::team::DevSamplePlayer& d, uint32_t days, const GrowthOutlook& how) {
+  if (t.user_growth.loaded && t.season_dev.complete()) grow_player(w, t, idx, d, const_cast<World::TrainingEntry*>(find_training_entry(w, idx)), days, nullptr, &how, nullptr);
+}
 
 UserGrowthReport user_growth_step(World& w, const DevelopmentTables& t, uint32_t days) {
   UserGrowthReport r;
@@ -300,7 +305,7 @@ UserGrowthReport user_growth_step(World& w, const DevelopmentTables& t, uint32_t
     if (!in_user_club(w, i)) continue;
     no_entry += find_training_entry(w, i) == nullptr;
     const int before = pes::team::position_rating(getters(w.dev[i]), t.rating, 0xD, 2) & 0xFF;
-    r.carries += grow_player(w, t, i, days, um, r.issues);
+    r.carries += grow_player(w, t, i, w.dev[i], const_cast<World::TrainingEntry*>(find_training_entry(w, i)), days, um, nullptr, &r.issues);
     ++r.players;
     const int after = pes::team::position_rating(getters(w.dev[i]), t.rating, 0xD, 2) & 0xFF;
     if (after - before > 0) {

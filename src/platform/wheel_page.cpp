@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "ml/career_view.h"
+#include "ml/competition_view.h"
 #include "ml/player_search.h"
 #include "player_screens.h"
 #include "ui/shared_parts.h"
@@ -15,7 +16,7 @@ namespace {
 namespace view = ml::view;
 using screens::TeamWheelView;
 
-constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029, kSelectTeam = 2162714;   // texts of the game
+constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029, kSelectTeam = 2162714, kNationality = 2293760, kNoLeague = 17629355;   // texts of the game
 
 class WheelPage : public Page {
  public:
@@ -32,6 +33,7 @@ class WheelPage : public Page {
 
  private:
   void list() {
+    if (w_.beside) w_.beside(view_, view_.focus());
     if (!w_.players) return;
     std::vector<TeamWheelView::Player> out;
     for (const uint32_t p : w_.players(view_.focus()))
@@ -49,17 +51,46 @@ class WheelPage : public Page {
 
 void open_wheel(Pages& pages, const CareerSession& session, Wheel wheel, uint32_t now) { pages.open(std::make_shared<WheelPage>(pages, session, std::move(wheel), now)); }
 
+screens::LeagueInfo league_info(const CareerSession& s, int league) {
+  const view::LeagueInfo found = view::league_info(s.career.world, league);
+  screens::LeagueInfo out;
+  for (size_t i = 0; i < found.cups.size() && i < screens::kLeagueInfoCups; ++i) out.cups.push_back(s.names.competition_picture(found.cups[i]));
+  const auto division = [&](int regulation) { return screens::LeagueInfo::Division{s.names.competition_picture(regulation), s.names.whole_competition(regulation)}; };
+  if (found.upper >= 0 && found.lower >= 0) out.divisions = {division(found.upper), division(found.lower)};
+  return out;
+}
+
+namespace {
+// What the wheel says about the clubs of a part of the world that play in no league: one has to be chosen for them, and which (0x140C6B380).
+uint32_t leagues_of(view::ClubGroup::Part part) {
+  using Part = view::ClubGroup::Part;
+  return part == Part::europe ? 17629357 : part == Part::latin_america ? 17629356 : 17629369;
+}
+}  // namespace
+
 void open_club_wheel(Pages& pages, const CareerSession& s, const CareerScreens& contents, ClubWheel wheel, uint32_t now) {
   using Card = TeamWheelView::Card;
   using Part = view::ClubGroup::Part;
   auto found = view::club_groups(s.career.world, s.tables);
   if (wheel.leagues_only) std::erase_if(found, [](const view::ClubGroup& g) { return g.regulation < 0; });
+  if (wheel.new_career) std::erase_if(found, [](const view::ClubGroup& g) { return g.regulation < 0 && g.part == Part::africa; });   // the original's page has none
+  const size_t clubs = found.size();
+  if (wheel.nations)
+    for (size_t part = 0; part < view::kWorldParts; ++part) found.push_back({.text = view::world_part_text(part), .clubs = view::national_teams(s.career.world, part)});
   const auto groups = std::make_shared<const std::vector<view::ClubGroup>>(std::move(found));
   Wheel w{.title = kSelectTeam};
   for (const view::ClubGroup& g : *groups) {
-    if (g.regulation >= 0) w.cards.push_back({Card::Kind::competition, s.names.competition_picture(g.regulation), s.names.whole_competition(g.regulation), g.country, {}});
+    const size_t i = w.cards.size();
+    if (i >= clubs) w.cards.push_back({Card::Kind::countries, uint32_t(i - clubs), pages.text(g.text), {}, {}});
+    else if (g.regulation >= 0) w.cards.push_back({Card::Kind::competition, s.names.competition_picture(g.regulation), s.names.whole_competition(g.regulation), g.country, {}});
     else w.cards.push_back({Card::Kind::clubs, g.part == Part::europe ? 0u : g.part == Part::africa ? 1u : g.part == Part::latin_america ? 3u : 4u, pages.text(g.text), {}, {}});
   }
+  if (wheel.new_career)
+    w.beside = [&pages, &s, groups](TeamWheelView& v, size_t i) {
+      const view::ClubGroup& g = groups->at(i);
+      if (g.regulation >= 0) v.league(league_info(s, g.regulation));
+      else v.help(pages.text(kNoLeague) + "\n" + pages.text(leagues_of(g.part)));
+    };
   w.taken = [&pages, &s, &contents, wheel = std::move(wheel), groups, names = w.cards](size_t i, uint32_t then) {
     const view::ClubGroup& g = groups->at(i);
     Wheel in{.title = kSelectTeam, .above = names[i].name};
@@ -69,6 +100,25 @@ void open_club_wheel(Pages& pages, const CareerSession& s, const CareerScreens& 
     }
     in.players = [&s, groups, i](size_t card) { return view::listed_squad(s.career.world, groups->at(i).clubs[card]); };
     in.taken = [taken = wheel.taken, groups, i](size_t card, uint32_t at) { taken(groups->at(i).clubs[card], at); };
+    open_wheel(pages, s, std::move(in), then);
+  };
+  open_wheel(pages, s, std::move(w), now);
+}
+
+void open_country_wheel(Pages& pages, const CareerSession& s, CountryWheel wheel, uint32_t now) {
+  using Card = TeamWheelView::Card;
+  const auto alone = [](TeamWheelView& v, size_t) { v.nothing(); };
+  Wheel w{.title = kNationality};
+  if (!wheel.players) w.beside = alone;
+  for (size_t part = 0; part < view::kWorldParts; ++part) w.cards.push_back({Card::Kind::countries, uint32_t(part), pages.text(view::world_part_text(part)), {}, {}});
+  w.taken = [&pages, &s, alone, wheel = std::move(wheel)](size_t part, uint32_t then) {
+    Wheel in{.title = kNationality, .above = pages.text(view::world_part_text(part))};
+    std::vector<int> ids;
+    for (const auto& k : s.names.countries())
+      if (view::world_part(k.confederation) == part) ids.push_back(k.id), in.cards.push_back({Card::Kind::country, uint32_t(k.id), s.names.country(k.id), {}, {}});
+    if (wheel.players) in.players = [&s, ids](size_t card) { return view::best_of_country(s.career.world, s.tables, ids[card], TeamWheelView::kPlayers); };
+    else in.beside = alone;
+    in.taken = [taken = wheel.taken, ids](size_t card, uint32_t at) { taken(ids[card], at); };
     open_wheel(pages, s, std::move(in), then);
   };
   open_wheel(pages, s, std::move(w), now);

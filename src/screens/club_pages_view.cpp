@@ -141,12 +141,12 @@ void PlayerStatusView::show() {
   ui::scroll_bar(scene_, kPage + "/scroll", lines, kStatusRows, first_);
 }
 
-PlayerResultsView::PlayerResultsView(ui::Library& lib, std::vector<Page> pages)
-    : pages_(std::move(pages)), scene_([&]() -> ui::Library& {
+PlayerResultsView::PlayerResultsView(ui::Library& lib, std::vector<Page> pages, bool own)
+    : pages_(std::move(pages)), form_(own ? "scene_offlineMyTeam" : "scene_offlineOtherTeam"), scene_([&]() -> ui::Library& {
         for (const char* icon : {"NumMatches", "NumGoal", "NumAssist", "AverageRating"}) lib.open("common/menu/parts/cmnIcon" + std::string(icon) + ".bin");
         return with(lib, "general/playerRecord");
       }(), "playerRecord") {
-  scene_.part(kPage + "/listHeader").label = "scene_offlineMyTeam";
+  scene_.part(kPage + "/listHeader").label = form_;
   scene_.part(kPage + "/listHeader/title_yellowCard").label = "penaltyCard_y1";
   scene_.part(kPage + "/listHeader/title_redCard").label = "penaltyCard_r1";
   show();
@@ -174,7 +174,7 @@ void PlayerResultsView::show() {
     scene_.part(c).visible = first_ + i < page.rows.size();
     if (first_ + i >= page.rows.size()) continue;
     const Row& r = page.rows[first_ + i];
-    scene_.part(c).label = "scene_offlineMyTeam";
+    scene_.part(c).label = form_;
     scene_.part(c + "/iconUserHighlight").visible = false;
     position_icon(scene_, c + "/iconPosition", r.position);
     scene_.part(c + "/playerName").text = r.name;

@@ -91,6 +91,13 @@ int main() {
     b.take(stick(SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 0)), b.take(stick(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 32767));
     CHECK(b.next(96).trigger == 1 && !b.next(112).trigger);
   }
+  {  // Help
+    MenuButtons b;
+    b.take(key(SDL_SCANCODE_B, true));
+    CHECK(b.next(0).help && !b.next(16).help);
+    b.take(button(SDL_GAMEPAD_BUTTON_BACK, true));
+    CHECK(b.next(32).help && !b.next(48).help);
+  }
   {  // the cross, and the stick: half way counts, and it has to come well back before it counts anew
     MenuButtons b;
     b.take(button(SDL_GAMEPAD_BUTTON_DPAD_LEFT, true));

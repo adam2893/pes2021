@@ -383,6 +383,11 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       for (size_t k = 0; k < t.acc.size(); ++k) t.acc[k] = int16_t(e[o + 0x16 + 2 * k] | e[o + 0x17 + 2 * k] << 8);
       w.training.push_back(t);
     }
+  constexpr size_t kRatings = 0x1676324 + 0x72B24, kRatingRow = 0xC0;  // the ratings of each half year, in rows of their own order
+  if (e.size() >= kRatings + 82 * kRatingRow)
+    for (size_t i = 0; i < 82; ++i)
+      for (auto& t : w.training)
+        if (const size_t o = kRatings + i * kRatingRow; t.ref >> 32 && t.ref == u64(e, o)) std::copy_n(e.begin() + ptrdiff_t(o + 9), t.ratings.size(), t.ratings.begin());
   if (e.size() >= 0x16ECBCC + 8) w.training_hold_key = u64(e, 0x16ECBCC);
   constexpr size_t kMessages = 0x1798AB0 + 0x80A98, kMessage = 0x38;  // the manager's message store (World::Message)
   if (e.size() >= kMessages + 200 * kMessage)
@@ -543,6 +548,8 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
   w.club_job = u32(e, 0x1798AB0);
   w.national_job = u32(e, 0x1798AB4);
   w.job.country = u16(e, 0x1789464);
+  w.job.figure = u32(e, 0x17B54D8);
+  w.auto_save = e[0x17894FC] != 0;
   {
     const uint32_t a = u32(e, 0x17B5784), b = u32(e, 0x17B5788);  // manager record +0x2B0, +0x2B4
     w.streaks = {uint16_t(a & 0xFFF), uint16_t(a >> 12 & 0xFFF), uint16_t(b & 0xFFFF), uint16_t(b >> 16 & 0xFFF)};
@@ -601,7 +608,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
   // Squad meter table (EditData +0x1674D98, 40 entries of 0x18 bytes): player ref (index u16 at +0, id dword at +4; id 0 = free), meter byte at +8.
   for (size_t k = 0; k < 40; ++k) {
     const size_t o = 0x1674D98 + 0x18 * k;
-    if (u32(e, o + 4) != 0) w.squad_meter.rows[k] = {u16(e, o), e[o + 8]};
+    if (u32(e, o + 4) != 0) w.squad_meter.rows[k] = {u16(e, o), e[o + 8], e[o + 9]};
   }
   w.day_matches.assign(366, {});
   for (size_t d = 0; d < 366; ++d) {

@@ -22,6 +22,8 @@ namespace pes::ml {
 struct CoachFile {
   uint32_t id = 0;
   int age = 0;  // Player_GetField 0x2D (Player.bin bits 408..413 + 15)
+  int cls = 0;  // field 0x30: "Choose Your Appearance" lists the higher ones first, then by id (0x140B4AB40)
+  int country = 0;
 };
 
 struct CoachPool {

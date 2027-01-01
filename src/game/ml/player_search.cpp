@@ -1,5 +1,6 @@
 #include "ml/player_search.h"
 
+#include "ml/general_settings.h"
 #include <algorithm>
 #include <limits>
 
@@ -50,7 +51,7 @@ bool meets(const std::array<bool, N>& asked, SearchMethod by, Has has) {
 
 }  // namespace
 
-std::vector<uint32_t> search_players(const World& w, const MlTables& t, const SearchConditions& c, int64_t currency,
+std::vector<uint32_t> search_players(const World& w, const MlTables& t, const SearchConditions& c,
                                      const std::function<std::string(uint32_t)>& name_of) {
   std::vector<std::string> issues;
   const pes::scout::DayCalendar calendar(w, false, issues);
@@ -95,8 +96,8 @@ std::vector<uint32_t> search_players(const World& w, const MlTables& t, const Se
     std::array<bool, 3> stars{};
     for (size_t k = 0; k < stars.size(); ++k) stars[k] = c.inspires[k] != 0;
     if (!meets(stars, c.inspires_by, [&](size_t k) { return inspire_stars(v, Inspires(k)) == c.inspires[k]; })) continue;
-    if (c.value && !within(*c.value, v.value * currency)) continue;
-    if (c.salary && !within(*c.salary, v.salary * currency)) continue;
+    if (c.value && !within(*c.value, shown_money(w, v.value))) continue;
+    if (c.salary && !within(*c.salary, shown_money(w, shown_salary(w, int32_t(v.salary))))) continue;
     out.push_back(player);
   }
   return out;
@@ -176,6 +177,12 @@ std::optional<size_t> world_part(int confederation) {   // 0x14271F770
     case 3: case 7: return 4;
     default: return std::nullopt;
   }
+}
+
+std::vector<uint32_t> national_teams(const World& w, size_t part) {   // in the order of the records; their kind is the part (captured, all five)
+  std::vector<uint32_t> out;
+  for (const Team& t : w.teams) if (t.national && t.kind == part) out.push_back(t.handle);
+  return out;
 }
 
 uint32_t world_part_text(size_t part) {   // 0x140EA08E0

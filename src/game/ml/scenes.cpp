@@ -176,7 +176,9 @@ static void judge_pass(World& w, const MlTables& t, int pass, SceneReport& rep) 
       post_message(w, m);
     }
     rep.shown.push_back(id);
-    w.scene_wait.open.push_back(id);
+    // The event screen takes the scene that was judged last (0x140BA9370); the second pass has room for one scene, which a later one replaces.
+    if (pass == 1) w.scene_wait.open.clear();
+    w.scene_wait.open.insert(w.scene_wait.open.begin(), id);
   }
 }
 

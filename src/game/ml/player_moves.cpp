@@ -5,6 +5,7 @@
 #include "ml/messages.h"
 #include "ml/ml_day_internal.h"
 #include "ml/squad.h"
+#include "ml/transfer_news.h"
 #include "ml/user_commands.h"
 #include "ml/user_training.h"
 #include "transfer/squad_need.h"
@@ -126,6 +127,9 @@ void store_budgets(World& w, const pes::transfer::World& tw) {
 // 40 of 40, 36 of 36). The 1 January moves do not (probe 45: 27 of 509 movers).
 size_t apply_deals(World& w, const DevelopmentTables& t, const std::vector<pes::transfer::Deal>& deals, bool mark) {
   for (const auto& d : deals) {
+    if (d.from >= 0 || d.kind == pes::transfer::DealKind::Free)   // else a new player gets his first club
+      note_transfer(w, {d.player, d.from >= 0 ? w.teams[size_t(d.from)].handle : kNoTeamSlot, w.teams[d.to].handle, int32_t(d.fee), w.date,
+                        uint8_t(w.players[d.player].w13c & 0xF), d.kind == pes::transfer::DealKind::Loan});
     if (d.from >= 0) {
       roster_remove(w, w.teams[size_t(d.from)], d.player, t.rating);
     }
@@ -306,6 +310,9 @@ void add_issue(std::vector<std::string>& issues, const std::string& s) {
 }  // namespace
 
 void execute_moves(World& w, const pes::team::RatingTables& rating, const std::vector<Move>& moves, std::vector<std::string>& issues) {
+  std::vector<World::TransferNews> news;
+  for (const Move& m : moves)
+    if (!m.exchanged) news.push_back({m.player, m.from, m.to, m.fee, w.date, uint8_t(w.players[m.player].w13c & 0xF), m.loan});
   // MLTransfer_Player_RemoveFromTeam: the move record's "from" (+0x10) is the transfer offer's seller (a loaned player's owner)
   for (const Move& m : moves) {
     Player& pl = w.players[m.player];
@@ -347,6 +354,7 @@ void execute_moves(World& w, const pes::team::RatingTables& rating, const std::v
     }
     big_transfer_message(w, m.player, m.from, m.to, m.loan);
   }
+  for (const auto& n : news) note_transfer(w, n);
 }
 
 void execute_buyout(World& w, const BuyoutMove& m) {

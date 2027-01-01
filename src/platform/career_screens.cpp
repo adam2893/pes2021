@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "ml/calendar.h"
 #include "ml/career_view.h"
 #include "ml/mailbox.h"
 
@@ -16,12 +17,6 @@ constexpr uint32_t kJanuary = 1638812, kRank = 1638552;
 constexpr uint32_t kTransferWindow = 1638977;
 constexpr uint32_t kDate = 7078092, kMonthDay = 7078093, kMonthList = 17694856, kTime = 7078117, kHashtag = 3342528;
 
-std::string grouped(uint64_t n) {   // 385,479
-  std::string s = std::to_string(n);
-  for (size_t i = s.size(); i > 3; i -= 3) s.insert(i - 3, ",");
-  return s;
-}
-
 uint32_t number_of(uint32_t team) { return team == kNoTeam ? 0 : view::team_id(team); }
 
 }  // namespace
@@ -32,15 +27,36 @@ CareerScreens::CareerScreens(const CareerSession& session) : s_(session) {
   for (size_t i = 0; i + 16 <= b.size(); i += 16) colours_[uint32_t(b[i] | b[i + 1] << 8)] = {b[i + 4], b[i + 5], b[i + 6]};
 }
 
+std::string CareerScreens::month_name(int month, int year) const { return s_.names.text(kJanuary + uint32_t(month) - 1) + " " + std::to_string(year); }   // the order in other languages: UI-P13
 std::string CareerScreens::date(view::Day d) const { return d ? s_.names.text(kDate, {std::to_string(d.year), std::to_string(d.month), std::to_string(d.day)}) : ""; }
 
-std::string CareerScreens::club(uint32_t team) const { return s_.names.team(team); }
+std::string CareerScreens::club(uint32_t team) const { return team == kNoTeam ? "" : s_.names.team(team); }
+
+bool CareerScreens::managed(uint32_t team) const {
+  const view::ManagerView m = view::manager_view(world());
+  return team != kNoTeam && (team == m.club || team == m.nation);
+}
+
+pes::screens::Manager CareerScreens::manager(pes::ui::Library& lib, uint16_t coach) const {
+  const uint32_t id = world().coaches.at(coach).id;
+  const bool own = id == pes::ml::kManagerCoachId;
+  const auto& job = world().job;
+  pes::screens::Manager m;
+  m.name = own ? s_.manager : s_.names.coach(id).name;
+  m.own_figure = own && job.figure != 0;
+  m.picture = m.own_figure ? pes::screens::manager_picture(job.figure) : pes::screens::coach_picture(lib, id);
+  m.country = !own ? s_.names.coach(id).country : job.country == pes::ml::kNoCountry ? 0 : job.country;
+  if (m.country) m.country_name = s_.names.country(m.country);
+  return m;
+}
 
 pes::menu::CareerDay CareerScreens::day() const {
   const view::CalendarView c = view::calendar_view(world());
   const view::ManagerView m = view::manager_view(world());
   pes::menu::CareerDay d;
-  if (c.match) d.kind = pes::menu::CareerDay::Kind::match_day;
+  constexpr uint16_t kSeasonEnds = 25;   // an event of the calendar; it goes before a match (0x140C907F0)
+  if (pes::ml::calendar_has_event(world(), kSeasonEnds, world().date)) d.kind = pes::menu::CareerDay::Kind::season_end;
+  else if (c.match) d.kind = pes::menu::CareerDay::Kind::match_day;
   d.transfer_deadline = c.deadline_hours > 0;
   d.nation_only = m.club == kNoTeam && m.nation != kNoTeam;
   return d;
@@ -96,28 +112,50 @@ pes::screens::CareerMenuContent CareerScreens::menu() const {
   return c;
 }
 
-std::vector<pes::screens::ResultsView::Match> CareerScreens::results(const view::RoundView& round) const {
-  const view::ManagerView m = view::manager_view(world());
-  const auto own = [&](uint32_t team) { return team != kNoTeam && (team == m.club || team == m.nation); };
+std::vector<pes::screens::ResultsView::Match> CareerScreens::results(const std::vector<view::TieView>& ties) const {
+  using End = view::TieView::End;
   std::vector<pes::screens::ResultsView::Match> out;
-  for (const view::MatchView& x : round.matches) {
-    auto& row = out.emplace_back(pes::screens::ResultsView::Match{number_of(x.home), number_of(x.away), club(x.home), club(x.away), {}, false, {}, {own(x.home), own(x.away)}});
-    if (!x.goals) continue;
-    const auto& g = *x.goals;
-    row.goals = {std::to_string(g.home + g.et_home), std::to_string(g.away + g.et_away)};
-    if (g.pen_home != g.pen_away) row.penalties = {std::to_string(g.pen_home), std::to_string(g.pen_away)};
-    row.extra_time = row.penalties || g.et_home || g.et_away;   // nothing else ends extra time without a goal
+  for (const view::TieView& x : ties) {
+    auto& row = out.emplace_back();
+    row.home = number_of(x.teams[0]);
+    row.away = number_of(x.teams[1]);
+    row.home_name = club(x.teams[0]);
+    row.away_name = club(x.teams[1]);
+    row.own = {managed(x.teams[0]), managed(x.teams[1])};
+    row.two_legs = x.two_legs;
+    if (x.legs.empty()) continue;
+    const auto pair = [](const view::TieView::Goals& g) { return pes::screens::ResultsView::Match::Pair{std::to_string(g[0]), std::to_string(g[1])}; };
+    row.goals = pair(x.total());
+    if (x.two_legs) for (const auto& leg : x.legs) row.legs.push_back(pair(leg));
+    row.extra_time = x.end == End::extra_time || x.end == End::extra_time_away_goals || x.end == End::penalties;
+    if (x.end == End::penalties) row.penalties = pair(x.penalties);
+    if (x.two_legs && (x.end == End::penalties || x.end == End::away_goals || x.end == End::extra_time_away_goals)) row.ahead = x.winner;
   }
   return out;
 }
 
+pes::screens::TournamentView::Contents CareerScreens::tree(const view::TreeView& t) const {
+  pes::screens::TournamentView::Contents c;
+  const auto pair = [](const view::TieView::Goals& g) { return pes::screens::TournamentView::Pair{std::to_string(g[0]), std::to_string(g[1])}; };
+  for (const uint32_t team : t.teams) c.teams.push_back({number_of(team), club(team), managed(team), team != kNoTeam});
+  for (const auto& x : t.ties)
+    c.ties.push_back({x.column, x.team, {x.tie.teams[0] != kNoTeam, x.tie.teams[1] != kNoTeam}, x.tie.winner, x.winner_out, pair(x.tie.total())});
+  for (const auto& [from, to] : {std::pair{&t.final, &c.final}, std::pair{&t.third, &c.third}}) {
+    if (!*from) continue;
+    const view::TieView& x = **from;
+    auto& card = to->emplace(pes::screens::TournamentView::Card{{number_of(x.teams[0]), number_of(x.teams[1])}, {}, x.winner});
+    if (x.end != view::TieView::End::open) card.goals = pair(x.total());
+  }
+  c.third_place_match = t.third_place_match;
+  return c;
+}
+
 std::vector<pes::screens::RankingView::Row> CareerScreens::ranking(const view::TableView& table) const {
-  const view::ManagerView m = view::manager_view(world());
   std::vector<pes::screens::RankingView::Row> out;
   for (const auto& r : table.rows) {
     const auto n = [](int x) { return std::to_string(x); };
     out.push_back({r.place ? n(r.place) : "-", number_of(r.team), club(r.team), {n(r.points), n(r.wins), n(r.draws), n(r.losses), n(r.goals_for), n(r.goals_against), n(r.goals_for - r.goals_against)},
-                   r.team == m.club || r.team == m.nation});
+                   managed(r.team)});
   }
   return out;
 }
@@ -132,7 +170,7 @@ std::vector<pes::screens::ScheduleDay> CareerScreens::schedule(const std::vector
   for (const view::ScheduleDayView& x : season) {
     Day& d = out.emplace_back();
     d.day = x.day.day;
-    d.month = s_.names.text(kJanuary + uint32_t(x.day.month) - 1) + " " + std::to_string(x.day.year);   // the order in other languages: UI-P13
+    d.month = month_name(x.day.month, x.day.year);
     if (x.match) {
       d.kind = Day::Kind::match;
       d.icon = Day::Icon::competition;
@@ -198,7 +236,7 @@ pes::screens::CalendarContent CareerScreens::calendar(uint32_t from, uint32_t to
       d.icon = shown[size_t(at)].icon;
       d.competition = shown[size_t(at)].competition;
     }
-    d.title = shown[ring(at)].month;
+    d.title = month_name(v.day.month, v.day.year + (at >= n) - (at < 0));   // the days around the season's own are of the seasons beside it
     if (v.window) d.title += " / " + s_.names.text(kTransferWindow);
   }
   c.first = picture(first);

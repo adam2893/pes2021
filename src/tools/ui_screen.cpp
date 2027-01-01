@@ -6,10 +6,11 @@
 //     first match), career_list (the same with the first tab's list open),
 //     career_question (the question that "Skip Match" asks), load, save, save_again (the lists of saves),
 //     mail (the mailbox on the first day), negotiations (its six tiles), negotiation_sale, negotiation_bid (its lists "My Team" and "Other Teams"), negotiation_menu (a player's menu in the first), negotiation_policy, negotiation_refused, negotiation_role (its windows), offer_transfer, offer_renewal (the conditions of an offer), schedule, schedule_match (the season by day, on 1 August and on the first match day), fixtures (that round before it is played),
+//     promotion (clubs that change places between two divisions; --frame is the moment)
 //     calendar (the days from 27 to 29 August going by; --frame is the moment)
 //     categories, competitions (the lists of competitions), competitions_question, competitions_league (the second with its question),
 //     results (a round's matches), table, table_before (the league's table after the round and before it)
-//   ui_screen walk <saves folder> <keys> [same options]: the menu program itself, operated by keys (up, down, left, right, take, back, y, x, turn, trigger, wait = none, separated by commas,
+//   ui_screen walk <saves folder> <keys> [same options, --background <footballer><colours>]: the menu program itself, operated by keys (up, down, left, right, take, back, y, x, turn, trigger, wait = none, separated by commas,
 //     one a second from the second one on); the picture is of --frame pictures after the last key; =<file> among the keys writes the draws of that moment
 //   ui_screen movie <package path[,path...]> <movie> [same options] [--play path=label ...]
 //     --tree: the parts of the layout with their classes, settings and labels (length: label@frame)
@@ -36,8 +37,10 @@
 #include "screens/career_menu_view.h"
 #include "screens/competition_pages.h"
 #include "screens/club_pages_view.h"
+#include "screens/promotion_view.h"
 #include "screens/dialog_view.h"
 #include "screens/emblems.h"
+#include "screens/lineup_type_view.h"
 #include "screens/list_dialog_view.h"
 #include "screens/policy_view.h"
 #include "screens/player_search_view.h"
@@ -89,27 +92,13 @@ constexpr uint32_t kAtRest = 1000;   // a frame at which every movement in has e
 constexpr uint32_t kAnderlecht = 174, kGent = 1196, kCharleroi = 2010, kLeague = 111, kCup = 112, kCupClub = 5193;   // clubs, and the emblem numbers of the competitions
 constexpr uint32_t kTopGlow = 6 + 12 * 84, kSubGlow = 12 * 90;
 
-void lineup(Library& lib, Layers& out, uint32_t frame) {
-  out.push_back({moving_background(lib), 0});
-  lib.open("common/menu/general/modeStartType.bin");
-  Scene s(lib, "modeStartType");
-  s.part("main/window/headline/title").text = text_of(lib, 1704253);   // the layout's own m_mainTextID
-  s.part("main/window/helpBox/help_text").text = text_of(lib, 0xE1005F);
-  const uint32_t item[2] = {0x1A013E, 0x1A013C}, description[2] = {0x11701B2, 0x11701B3};
-  for (int i = 0; i < 2; ++i) {
-    const std::string c = "main/window/page/choice_" + std::to_string(i);
-    lib.open("common/menu/general/modeStartType_tex/modeStartTypeMl_" + std::to_string(i) + ".bin");
-    s.part(c + "/item").text = text_of(lib, item[i]);
-    s.part(c + "/descriptionMultiline0/description_0").text = text_of(lib, description[i]);
-    s.part(c + "/image").picture = "modeStartTypeMl-" + std::to_string(i);
-  }
-  choice_plates(s, "main/window/page", 2, 2);
-  focus_choice(s, "main/window/page/choice_0", {"item", "descriptionMultiline0/description_0"});
-  out.push_back({std::move(s), frame});
-  out.push_back({header(lib), kAtRest});
-  Scene foot(lib, "cmnFooter");
-  footer_hints(foot, lib, {{kConfirmButton, text_of(lib, 0x6C0023)}, {kReturnButton, text_of(lib, 0x6C0029)}});
-  out.push_back({std::move(foot), kAtRest});
+DrawList lineup(Library& lib, uint32_t frame, SceneReport& report) {
+  DrawList made = moving_background(lib).draw(0, &report);
+  const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
+  add(pes::screens::LineupTypeView(lib, 0).draw(frame, &report));
+  add(header(lib).draw(kAtRest, &report));
+  add(footer(lib, {{kConfirmButton, text_of(lib, 0x6C0023)}, {kReturnButton, text_of(lib, 0x6C0029)}}, &report));
+  return made;
 }
 
 // The main menu as the captures show it: at rest, the glow of the focus running for `glow` pictures (0 = the glow's first).
@@ -191,7 +180,7 @@ DrawList round_page(Library& lib, const std::string& which, uint32_t frame, Scen
   const bool results = which == "results", fixtures = which == "fixtures", before = which == "table_before";
   DrawList made = moving_background(lib).draw(0, &report);
   const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
-  add(competition_header(lib, kLeague, before ? "Jupiler Pro League" : "Regular season").draw(kAtRest, &report));
+  add(competition_head(lib, kLeague, before ? "Jupiler Pro League" : "Regular season").scene.draw(kAtRest, &report));
   if (results) {
     std::vector<ResultsView::Match> matches;
     for (const auto& [home, away, h, a] : std::initializer_list<std::tuple<uint32_t, uint32_t, const char*, const char*>>{{kAnderlecht, kGent, "0", "4"}, {1195, kCharleroi, "3", "1"},
@@ -369,7 +358,7 @@ DrawList club_page(Library& lib, const std::string& which, uint32_t frame, Scene
     }
     while (rows.size() < 28) row(0, "", 0, 0, 0, none);
     std::vector<PlayerResultsView::Page> pages(7, {cup ? "2022-2023  European Super Cup" : "Overall Records", rows});
-    PlayerResultsView view(lib, pages);
+    PlayerResultsView view(lib, pages, true);
     if (cup) view.turn(1), view.turn(1);
     add(team_header(lib, 173, "LIVERPOOL R").draw(kAtRest, &report));
     add(view.draw(frame, &report));
@@ -619,6 +608,32 @@ DrawList exchange_list(Library& lib, uint32_t frame, SceneReport& report) {
   add(view.draw(frame, &report));
   add(footer(lib, {{kConfirmButton, "Confirm"}, {kReturnButton, "Return"}, {pes::ui::kXButton, text_of(lib, 2621542)}}, &report));
   return made;
+}
+
+// The course of a player's rating with the captured curves: beside the list of players, and on the page of the negotiations (development_talks).
+DrawList development(Library& lib, const std::string& which, uint32_t frame, SceneReport& report) {
+  const bool talks = which == "development_talks";
+  pes::screens::Development d;
+  d.within = 1 / 6.0f;
+  const auto curve = [](std::initializer_list<int> ratings) { std::vector<float> v; for (const int r : ratings) v.push_back(float(r) / 100.0f); return v; };
+  if (talks) {
+    d.ages = {29, 31, 33};
+    d.now = 71;
+    d.actual = curve({74, 74, 74, 74, 72, 71, 71});
+    d.expected = curve({0, 0, 0, 0, 0, 71, 70, 70, 70});
+    d.training = curve({0, 0, 0, 0, 0, 71, 71, 70, 70});
+    d.training_words = text_of(lib, 3342463);
+    pes::screens::NegotiationView view(lib, 0);
+    view.page(pes::screens::NegotiationRole{{"-", {}, 0, 0}, d}, text_of(lib, 1704102), 6, 6);
+    return view.draw(frame, &report);
+  }
+  d.ages = {20, 23, 26};
+  d.now = 77;
+  d.actual = curve({72, 74, 74, 76, 76, 77, 77, 77, 77});
+  d.expected = curve({0, 0, 0, 0, 0, 0, 0, 77, 79, 79, 79, 79, 79});
+  d.training = curve({0, 0, 0, 0, 0, 0, 0, 77, 79, 79, 80, 80, 80});
+  d.training_words = text_of(lib, 3342463) + " (4\uFF05)";
+  return pes::screens::player_panel(lib, d, text_of(lib, 1638566), 8, 9, {789, 119}).draw(frame, &report);
 }
 
 // "Scouting" of that career: the list of orders with the focus on the first or the second, the first with its menu, and the page of the first and the second order.
@@ -899,6 +914,17 @@ DrawList searching(Library& lib, const std::string& which, uint32_t frame, Scene
   return made;
 }
 
+// The clubs of the English leagues that changed places on 30 June 2021 of a captured career.
+DrawList promotion(Library& lib, uint32_t frame, SceneReport& report) {
+  const pes::screens::PromotionView view(lib, {{{9, {{104, "LEEDS W"}, {377, "BRIGHTON WB"}, {4194, "SHEFFIELD RB"}}}, {66, {{4071, "BOURNEMOUTH RB"}, {388, "NORWICH YG"}, {379, "CARDIFF B"}}}}}, 0);
+  DrawList made = moving_background(lib).draw(0, &report);
+  const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
+  add(header(lib).draw(kAtRest, &report));
+  add(view.draw(frame, &report));
+  if (view.over(frame)) add(footer(lib, {{kConfirmButton, "Confirm"}}, &report));
+  return made;
+}
+
 // The mailbox of the captured career on its first day: five of the six mails, all of them new, and the text of the first.
 DrawList mail_page(Library& lib, uint32_t frame, SceneReport& report) {
   std::vector<pes::screens::MailRow> rows{{"Training Regimes", "Assistant Coach"}, {"Scouting Activities", "Scout"}, {"Managing the Budget", "Executive Officer"},
@@ -953,13 +979,31 @@ DrawList competitions_page(Library& lib, const std::string& what, uint32_t frame
 
 void write_draws(std::ofstream& f, const DrawList& list, size_t layer);
 
-DrawList walk(const char* data, const std::string& saves, const std::string& keys, uint32_t frame) {
-  pes::platform::MenuApp app({data, saves, "use", {}, 1});
-  uint32_t now = 60;
+DrawList walk(const char* data, const std::string& saves, const std::string& keys, uint32_t frame, pes::screens::MainMenuView::Background background) {
+  pes::platform::MenuApp app({data, saves, "use", background, 1});
+  constexpr uint32_t kKey = 90;   // pictures from key to key: the longest movement of the pages is over by then
+  uint32_t now = kKey;
   std::stringstream all(keys);
   bool held = false;   // "hold" presses the confirm button and keeps it down, "let" lets it go
-  for (std::string k; std::getline(all, k, ','); now += 60) {
-    if (k[0] == '=') { std::ofstream out(k.substr(1)); write_draws(out, app.draw(now - 60 + frame), 0); now -= 60; continue; }
+  for (std::string k; std::getline(all, k, ','); now += kKey) {
+    if (k[0] == '=') {   // "=file" or "=file@frame"
+      const size_t at = k.rfind('@');
+      std::ofstream out(k.substr(1, at == k.npos ? at : at - 1));
+      write_draws(out, app.draw(now - kKey + (at == k.npos ? frame : uint32_t(std::stoul(k.substr(at + 1))))), 0);
+      now -= kKey;
+      continue;
+    }
+    if (k.starts_with("film:")) {   // "film:prefix:count": so many pictures without a key, the draws of each in prefix_<n>
+      const size_t at = k.rfind(':');
+      for (uint32_t n = 0; n < uint32_t(std::stoul(k.substr(at + 1))); ++n) {
+        const uint32_t shown = now - kKey + n;
+        if (!app.act({}, shown)) throw std::runtime_error("the program has ended in the film");
+        std::ofstream out(k.substr(5, at - 5) + "_" + std::to_string(n));
+        write_draws(out, app.draw(shown), 0);
+      }
+      now += uint32_t(std::stoul(k.substr(at + 1))) - kKey;
+      continue;
+    }
     pes::platform::MenuInput in;
     if (k == "take") in.confirm = true;
     else if (k == "hold") in.confirm = held = true;
@@ -973,13 +1017,15 @@ DrawList walk(const char* data, const std::string& saves, const std::string& key
     else if (k == "trigger") in.trigger = 1;
     else if (k == "x") in.x = true;
     else if (k == "erase") in.erase = true;
+    else if (k == "help") in.help = true;
     else if (k.starts_with("type:")) in.typed = k.substr(5);
     else if (k != "wait") in.step = Step{k == "up" ? Direction::up : k == "down" ? Direction::down : k == "left" ? Direction::left : k == "right" ? Direction::right : throw std::runtime_error("no such key: " + k), true};
     in.held = held;
+    if (in.step) in.down[size_t(in.step->direction)] = true;
     if (!app.act(in, now)) throw std::runtime_error("the program has ended at: " + k);
   }
   std::printf("%s\n", app.title().c_str());
-  return app.draw(now - 60 + frame);
+  return app.draw(now - kKey + frame);
 }
 
 void write_png(const std::string& path, const Canvas& c) {
@@ -1008,6 +1054,7 @@ void write_png(const std::string& path, const Canvas& c) {
 void write_draws(std::ofstream& f, const DrawList& list, size_t layer) {
   static const char* const kMask[] = {"none", "open", "inside", "close"};
   for (const Draw& d : list) {
+    if (d.softens) continue;   // the lists of the captures leave out the original's blur too: it is another shader
     f << "{\"layer\": " << layer << ", \"node\": \"" << d.node << "\", \"mask\": \"" << kMask[int(d.mask)] << "\", \"tex\": ";
     if (d.image) f << '[' << d.image->width << ", " << d.image->height << ", \"" << d.image->name << "\"]"; else f << "null";
     const auto four = [&](const char* n, const float* v) { f << ", \"" << n << "\": [" << v[0] << ", " << v[1] << ", " << v[2] << ", " << v[3] << ']'; };
@@ -1171,12 +1218,14 @@ int main(int argc, char** argv) {
     std::string png, jsonl, list;
     float scale = 1;   // of the picture; the captured window is 2/3 of 1920 x 1080
     bool boxes = false, tree = false;
+    pes::screens::MainMenuView::Background background;
     std::vector<std::pair<std::string, std::string>> texts, plays;
     size_t i = 1 + (a[0] == "movie" || a[0] == "walk" ? 2 : 0);
     const auto next = [&] { if (++i >= a.size()) throw std::runtime_error("missing value"); return a[i]; };
     const auto pair = [&] { const std::string v = next(); const size_t e = v.find('='); if (e == std::string::npos) throw std::runtime_error("path=value expected"); return std::pair(v.substr(0, e), v.substr(e + 1)); };
     for (; i < a.size(); ++i) {
       if (a[i] == "--frame") frame = uint32_t(std::stoul(next()));
+      else if (a[i] == "--background") { const std::string b = next(); background = {b.at(0) - '0', b.at(1) - '0'}; }
       else if (a[i] == "--png") png = next();
       else if (a[i] == "--scale") scale = std::stof(next());
       else if (a[i] == "--jsonl") jsonl = next();
@@ -1195,12 +1244,13 @@ int main(int argc, char** argv) {
       for (std::string p; std::getline(paths, p, ',');) lib.open(p);
       if (tree) { const Layout* l = lib.layout(a.at(2)); if (!l) throw std::runtime_error("no layout " + a.at(2)); write_tree(*l, l->timeline.root_clip, 0, ""); }
       layers.push_back({Scene(lib, a.at(2)), frame}); }
-    else if (a[0] == "lineup") lineup(lib, layers, frame);
+    else if (a[0] == "lineup") made = lineup(lib, frame, report);
     else if (a[0] == "main" || a[0] == "ml" || a[0] == "kickoff" || a[0] == "below") made = main_menu(lib, a[0], frame, report);
     else if (a[0].rfind("career", 0) == 0) career_menu(lib, frame, a[0], made.emplace(), report);
     else if (a[0] == "load" || a[0] == "save" || a[0] == "save_again") made = saves(lib, a[0], frame, report);
     else if (a[0] == "results" || a[0] == "fixtures" || a[0] == "table" || a[0] == "table_before") made = round_page(lib, a[0], frame, report);
     else if (a[0].rfind("categories", 0) == 0 || a[0].rfind("competitions", 0) == 0) made = competitions_page(lib, a[0], frame, report);
+    else if (a[0] == "promotion") made = promotion(lib, frame, report);
     else if (a[0] == "mail") made = mail_page(lib, frame, report);
     else if (a[0] == "offer_transfer" || a[0] == "offer_renewal") made = offer(lib, a[0] == "offer_renewal", frame, report);
     else if (a[0].starts_with("plan_")) made = game_plan(lib, a[0], frame, report);
@@ -1208,6 +1258,7 @@ int main(int argc, char** argv) {
     else if (a[0].starts_with("manager_")) made = manager(lib, a[0], frame, report);
     else if (a[0] == "negotiations") made = negotiations(lib, frame, report);
     else if (a[0] == "negotiation_policy" || a[0] == "negotiation_refused" || a[0] == "negotiation_role") made = negotiation_window(lib, a[0], frame, report);
+    else if (a[0].rfind("development", 0) == 0) made = development(lib, a[0], frame, report);
     else if (a[0] == "exchange_list") made = exchange_list(lib, frame, report);
     else if (a[0].rfind("scout_", 0) == 0) made = scouting(lib, a[0], frame, report);
     else if (a[0].starts_with("search_") || a[0].starts_with("request_")) made = searching(lib, a[0], frame, report);
@@ -1218,7 +1269,7 @@ int main(int argc, char** argv) {
     else if (a[0].rfind("negotiation_", 0) == 0) made = negotiation_offer(lib, a[0], frame, report);
     else if (a[0] == "schedule" || a[0] == "schedule_match") made = schedule_page(lib, a[0] == "schedule_match", frame, report);
     else if (a[0] == "calendar") made = calendar_page(lib, frame, report);
-    else if (a[0] == "walk") made = walk(data, a.at(1), a.at(2), frame);
+    else if (a[0] == "walk") made = walk(data, a.at(1), a.at(2), frame, background);
     else throw std::runtime_error("unknown screen " + a[0]);
     if (made && !(texts.empty() && plays.empty() && !boxes)) throw std::runtime_error("this screen takes no --set, --play or --boxes");
     for (const auto& [p, t] : texts) layers.back().scene.part(p).text = t;
@@ -1237,8 +1288,8 @@ int main(int argc, char** argv) {
     std::printf("draws %zu, unresolved %zu, too wide %zu, missing letters %d\n", all.size(), report.unresolved.size(), report.too_wide.size(), report.missing_letters);
     for (const auto& u : report.unresolved) std::printf("  unresolved %s\n", u.c_str());
     for (const auto& u : report.too_wide) std::printf("  too wide %s\n", u.c_str());
-    if (!list.empty()) trial::write_list(list, all);
     if (!png.empty()) { Canvas c(int(1920 * scale + 0.5f), int(1080 * scale + 0.5f)); for (size_t k = 3; k < c.rgba.size(); k += 4) c.rgba[k] = 1; rasterise(all, c, scale); write_png(png, c); }
+    if (!list.empty()) { std::erase_if(all, [](const Draw& d) { return d.softens; }); trial::write_list(list, all); }   // the trials' form has no blur
     return 0;
   } catch (const std::exception& e) { std::fprintf(stderr, "ui_screen: %s\n", e.what()); return 1; }
 }

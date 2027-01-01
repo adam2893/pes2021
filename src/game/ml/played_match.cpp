@@ -77,6 +77,7 @@ void apply_played_match(World& w, const MlTables& t, Match& m, const pes::match:
       const auto e = std::find_if(entries.begin(), entries.end(), [&](const pes::match::ReportPlayer& x) { return x.player == idx; });
       const bool played = e != entries.end() && e->played;
       after_match_morale(w, t, idx, played, on_loan(p) ? -1 : int(rng.below(99)));
+      after_match_loan(w, m, team, idx, played);
       if (!played) continue;
       add_popularity(p, 1);
       if (team.national) detail::add_cap(p);

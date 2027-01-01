@@ -43,6 +43,11 @@ float growth_squad_match_factor(const World& w, const DevelopmentTables& t, uint
 // it has no table row; 0 (the caller then turns the match term off) when the rounds sum to 0.
 int growth_league_rounds(const World& w, uint32_t team);
 
+// The growth of the days to come, on a copy of the player; nothing in the career changes. raw: the training as `kind` says and terms of its own
+// (kind 0x1E then stands for none); else kind 0x1E is the training he does.
+struct GrowthOutlook { int kind = 0x1E; bool raw = false; };
+void growth_outlook(const World& w, const DevelopmentTables& t, uint32_t idx, pes::team::DevSamplePlayer& d, uint32_t days, const GrowthOutlook& how);
+
 // One growth pass over `days` days. The user club's match of today (ML_UserMatch_Prepare's id) supplies the match term through its result
 // record; a match without one is reported and leaves the term off.
 UserGrowthReport user_growth_step(World& w, const DevelopmentTables& t, uint32_t days);

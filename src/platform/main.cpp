@@ -62,7 +62,7 @@ int main(int argc, char** argv) {
             std::fprintf(stderr, "no folder for the saves; name one with --saves <dir>\n");
             return 1;
         }
-        return pes::platform::run_menu({data_dir, own, language ? language : "eng", max_frames, snap_path ? snap_path : ""});
+        return pes::platform::run_menu({data_dir, own, language ? language : "", max_frames, snap_path ? snap_path : ""});
     }
     if (career) {  // a career in the terminal (docs/career-program.md): no window
         if (!data_dir) {

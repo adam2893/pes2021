@@ -90,7 +90,7 @@ int main() {
   // and 60).
   const ml::Team* ut = w.user_team();
   size_t meter_eq = 0, meter_n = 0, left = 0, joined = 0;
-  for (const auto& [i, v] : cr.squad_meter.rows) {
+  for (const auto& [i, v, loan] : cr.squad_meter.rows) {
     if (i >= cr.players.size()) continue;
     const bool stays = ut && std::find(ut->roster.begin(), ut->roster.end(), i) != ut->roster.end();
     const int* got = w.squad_meter.find(i);

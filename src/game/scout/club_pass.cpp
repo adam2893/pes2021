@@ -44,7 +44,7 @@ void add_issue(std::vector<std::string>& issues, const std::string& s) {
 
 // One deal through TransferManager_ExecuteDeal_Mode0 (ml::execute_moves). A deal must not reach here for a full squad (Pass::flush).
 void execute_deal(ml::World& w, const ml::MlTables& t, const PassDeal& d, std::vector<std::string>& issues) {
-  ml::Move m{d.player, d.seller, d.buyer, d.loan, d.loan_end, d.contract_end, d.wage, std::nullopt};
+  ml::Move m{d.player, d.seller, d.buyer, d.loan, d.loan_end, d.contract_end, d.wage, std::nullopt, d.fee};
   if (!d.loan) m.offer_value = d.offer_value;
   ml::execute_moves(w, t.development.rating, {m}, issues);
 }

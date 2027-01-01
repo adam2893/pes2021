@@ -27,9 +27,9 @@ TransferPolicy transfer_policy(const World& w, uint32_t player);
 enum class RenewalPlan : uint8_t { open, on_hold, none };
 RenewalPlan renewal_plan(const World& w, uint32_t player);
 
-// A player of the manager's club in this season, without the matches of regulations 58 and 103.
+// A player in the matches of his club `club` in this season of the club, without those of regulations 58 and 103 (0x140B4EDD0).
 struct SeasonFigures { int matches = 0, goals = 0, assists = 0; double grade = 0; };   // grade: the average, 0 without a graded match
-SeasonFigures season_figures(const World& w, const MlTables& t, uint32_t player);
+SeasonFigures season_figures(const World& w, const MlTables& t, uint32_t club, uint32_t player);
 
 // Clubs that turned to the player lately (0x140F2B8F0): the first of an event's five leaves when the event's days are over.
 std::vector<uint32_t> clubs_in_contact(const World& w, uint32_t player);

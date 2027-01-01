@@ -2,6 +2,7 @@
 // the original's screens (menu_cli) play through it; the order of things at a stop is ml/career.h's. Nothing is printed or shown here.
 #pragma once
 #include <cstdint>
+#include <optional>
 #include <random>
 #include <string>
 #include <vector>
@@ -11,6 +12,7 @@
 #include "ml/player_search.h"
 #include "ml/save_slots.h"
 #include "pc/career_names.h"
+#include "pc/construct_world.h"
 #include "vfs/vfs.h"
 
 namespace pes::platform {
@@ -29,6 +31,7 @@ struct CareerSession {
   pes::ml::Career career;          // his matches are played by the stand-in unless the owner sets another play_match
   std::string manager;             // his name
   pes::ml::view::SearchMemory search;   // of this career, never saved
+  std::optional<uint32_t> compared;     // the player every list of players compares its own with; never saved
   bool open = false, unsaved = false;
   int slot = 1;                    // of the last save or load
 
@@ -41,6 +44,10 @@ struct CareerSession {
   // Reads a slot and opens it. Returns what had to be completed in an older save. Throws std::runtime_error as load_slot; the open career then stands.
   std::vector<std::string> load(int slot, pes::ml::SlotFile which = pes::ml::SlotFile::Current, pes::ml::SaveInfo* info = nullptr);
   void save(int slot);
+  bool save_itself();              // "Auto-save": into the place of the open career, when it does so today; false when not
+  // A new career in place of the open one: "New" of the menus and of the typed commands. Throws std::runtime_error when it cannot be; the open one then
+  // stands. second_seed: of the program's second generator, which otherwise goes on.
+  void begin(uint32_t club, const CareerSettings& settings, std::string manager_name, uint32_t seed, std::optional<uint32_t> second_seed = std::nullopt);
   void opened();                   // the world has just been loaded or built
 };
 

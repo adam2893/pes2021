@@ -29,7 +29,7 @@
 
 using namespace pes::ml;
 
-static int bad = 0;
+static int bad = 0, placed = 0;   // placed: careers in which the manager's league has ended
 static void expect(bool ok, const std::string& what) {
   if (!ok && ++bad < 20) std::printf("FAIL %s\n", what.c_str());
 }
@@ -117,15 +117,20 @@ int main() {
       }
     }
     const int league = *view::manager_view(w).league;
+    if (const auto place = view::manager_view(w).place) {
+      const auto rows = view::table_view(w, league).rows;
+      expect(std::any_of(rows.begin(), rows.end(), [&](const auto& r) { return r.team == w.manager_club && r.place == *place; }), at + "the manager's place in his league");
+      ++placed;
+    }
     // The club's pages: its competitions, and what its players did in them; a match counts once in all and once in the part it belongs to.
     const auto own = view::own_competitions(w);
     expect(std::find(own.begin(), own.end(), view::ListedCompetition{league, false}) != own.end(), at + "the league is among the club's competitions");
     for (const auto& c : own) expect(listed.count({c.competition, c.whole}) == 1, at + "own competition " + std::to_string(c.competition));
-    const auto results = view::player_results(w, t);
+    const auto results = view::player_results(w, t, w.user_team()->handle);
     expect(results.size() >= 3 && !results[0].competition, at + "results by competition");
     for (size_t i = 0; i < results[0].rows.size(); ++i) {
       const auto& all = results[0].rows[i];
-      const auto f = view::season_figures(w, t, all.player);
+      const auto f = view::season_figures(w, t, w.manager_club, all.player);
       expect(all.matches == f.matches && all.goals == f.goals && all.assists == f.assists, at + "all results of player " + std::to_string(all.player));
       int most = 0, sum = 0;
       for (size_t k = 1; k < results.size(); ++k) most = std::max(most, results[k].rows[i].matches), sum += results[k].rows[i].matches;
@@ -162,13 +167,26 @@ int main() {
     // The page of negotiations: what the squad did this season is no more than what the club's matches hold, and one player's grade is a mark of a match.
     int scored = 0, by_club = 0;
     for (const uint32_t p : w.team_of(w.manager_club)->roster) {
-      const auto f = view::season_figures(w, t, p);
+      const auto f = view::season_figures(w, t, w.manager_club, p);
       scored += f.goals;
       expect(f.matches >= 0 && f.grade >= 0 && f.grade <= 10 && (f.matches || (!f.goals && !f.assists && f.grade == 0)), at + "season of player " + std::to_string(p));
     }
     for (const Match& m : w.matches)
       if (m.home == w.manager_club || m.away == w.manager_club) for (const auto& e : m.result[m.home == w.manager_club ? 0 : 1]) by_club += e.goals;
     expect(scored > 0 && scored <= by_club, at + "goals of the squad: " + std::to_string(scored) + " of " + std::to_string(by_club));
+    {   // the same for every other club: the goals of its men come from its own matches
+      int clubs = 0;
+      for (const Team& other : w.teams) {
+        if (other.national || other.handle == w.manager_club || other.roster.empty()) continue;
+        int theirs = 0, held = 0;
+        for (const uint32_t p : other.roster) theirs += view::season_figures(w, t, other.handle, p).goals;
+        for (const Match& m : w.matches) if (m.home == other.handle || m.away == other.handle) for (const auto& e : m.result[m.home == other.handle ? 0 : 1]) held += e.goals;
+        expect(theirs <= held, at + "goals of club " + std::to_string(other.handle));
+        clubs += theirs > 0;
+        if (clubs >= 40) break;
+      }
+      expect(clubs >= 40, at + "clubs whose players have goals: " + std::to_string(clubs));
+    }
 {   // the lists of the negotiations
       using L = view::NegotiationList;
       const auto mine = view::negotiation_players(w, L::my_team);
@@ -192,8 +210,11 @@ int main() {
       if (words == w.reg_words.end()) continue;
       ++rounds;
       const bool super_cup = words->second.period() == 3 || words->second.period() == 31;
-      expect(r.matches.front().match == m.record && (r.title.text != 0 || super_cup || words->second.type == 4 || words->second.kind == 103), at + "round of match " + std::to_string(m.record));
-      for (const view::MatchView& other : r.matches) expect(!other.over || other.day <= r.matches.front().day, at + "a later result in the round of match " + std::to_string(m.record));
+      expect((r.ties.front().teams[0] == m.home || r.ties.front().teams[1] == m.home) && (r.title.text != 0 || super_cup || words->second.type == 4 || words->second.kind == 103), at + "round of match " + std::to_string(m.record));
+      size_t told = 0, over = 0;
+      for (const view::TieView& t : r.ties) told += t.legs.size();
+      for (const Match& x : w.matches) over += x.reg == m.reg && x.round == m.round && (x.played || x.recorded) && day_number(x.date) <= day_number(m.date);
+      expect(told == over, at + "round of match " + std::to_string(m.record) + ": " + std::to_string(told) + " results against " + std::to_string(over));
       if (words->second.type != 1) continue;
       int played = 0, by_then = 0;
       for (const auto& row : r.table.rows) played += row.played;
@@ -440,6 +461,7 @@ int main() {
   expect(legend.basic.size() == 4 && legend.basic[0].strength == 18154278 && legend.basic[1].text == 18154276 && legend.special.size() == 3 &&
              rookie.basic.empty() && rookie.special.size() == 2 && view::role_effects(0).special.empty() && view::role_effects(23).basic.empty(),
          "the effects of a role");
+  std::printf("%d careers with a final place in the league\n", placed);
   std::printf(bad ? "%d failures\n" : "ok\n", bad);
   return bad != 0;
 }

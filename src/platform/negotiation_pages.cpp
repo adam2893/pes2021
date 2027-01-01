@@ -69,10 +69,12 @@ class NegotiationListPage : public Page {
     if (in.confirm) open_player_menu(pages_, s_, contents_, list_, players_[view_.focus()].player.player, {[this](uint32_t then) { fresh(then); }, day_over_}, now);
   }
   ui::DrawList draw(uint32_t now, bool covered) const override {
-    ui::DrawList out = head_.draw(now);
-    for (ui::DrawList d : {view_.draw(now, nullptr, covered), budgets_->draw(now)}) out.insert(out.end(), std::make_move_iterator(d.begin()), std::make_move_iterator(d.end()));
+    ui::DrawList out = view_.draw(now, nullptr, covered), budgets = budgets_->draw(now);
+    out.insert(out.end(), std::make_move_iterator(budgets.begin()), std::make_move_iterator(budgets.end()));
     return out;
   }
+  ui::DrawList head(uint32_t now) const override { return head_.draw(now); }
+  const menu::HelpTopic* help() const override { return list_ == NegotiationList::youth ? &menu::page_help::kYouthTeam : nullptr; }
   std::vector<ui::ButtonHint> hints() const override { return {{ui::kConfirmButton, pages_.text(kConfirm)}, {ui::kReturnButton, pages_.text(kReturn)}, {ui::kXButton, pages_.text(kSort)}}; }
   Behind behind() const override { return Behind::moving; }
 

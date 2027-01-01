@@ -339,16 +339,11 @@ void judge_c_bottom(const ObjectiveContext& c, JudgeResult& out) {
   const int playoff = country_regulation(c.w, s.league, 23);
   fire(out, playoff != 0xFFFF ? playoff : s.league, s.clubs - 3);
 }
-// D_Div2Promo 0x140EDDE00 (83), D_Div2Youth 0x140EDDE80 (84), D_Div2LowerRank 0x140EDDD90 (85). Team_IsParentPairInLeague19or80
-// (0x1415719D0): a reserve side in league 19 or 80 whose parent club plays in one of them too.
-bool reserve_pair(const ObjectiveContext& c) {
-  const Team* t = c.w.team_of(c.club);
-  return t && t->parent != pes::competition::kInvalidTeamHandle && league_regulation_19_or_80(c.w, c.club) && league_regulation_19_or_80(c.w, t->parent);
-}
+// D_Div2Promo 0x140EDDE00 (83), D_Div2Youth 0x140EDDE80 (84), D_Div2LowerRank 0x140EDDD90 (85).
 template <bool reserve>
 void judge_d_upper(const ObjectiveContext& c, JudgeResult& out) {
   const Season s = season_of(c);
-  if (s.rank <= 10 && reserve_pair(c) == reserve) fire(out, s.league, reserve ? 3 : 0);
+  if (s.rank <= 10 && reserve_pair(c.w, c.club) == reserve) fire(out, s.league, reserve ? 3 : 0);
 }
 void judge_d_lower(const ObjectiveContext& c, JudgeResult& out) {
   const Season s = season_of(c);

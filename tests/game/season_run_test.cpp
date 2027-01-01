@@ -16,6 +16,8 @@
 //     season) and 20 July 2021 (inside the summer window). At each split the world and both generators go through save_world / load_world;
 //     the same split run continued in memory is the reference. At each split and at 1 October the two saves are byte-identical (every World
 //     field and both generators, not only the hashed ones). These are session snapshots (world_save.h).
+//  9. The page between two seasons (src/game/ml/season_turn_view.h): asked for every league with a division below it as its season ends, in summer or in December,
+//     the clubs it names change divisions and no other club of the two leagues does; what it says of the manager's league is where that club goes.
 //  8. Scouting on (B3): the splits of 6 and the career restart of 7 with MlOptions::scout_day and probe 92's scout block (idle policy).
 //  7. Career save (restart path): at 15 May 2021 the world goes through save_career / load_world; the host seeds a fresh generator (fixed
 //     seed) and the second generator from the audit's seed, as at a boot. The reference is the in-memory world with the same process-lifetime
@@ -31,7 +33,9 @@
 #include <vector>
 
 #include "ml/scene_automation.h"
+#include "ml/regulation_queries.h"
 #include "ml/season_run.h"
+#include "ml/season_turn_view.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 #include "ml/world_state.h"
@@ -147,7 +151,42 @@ int main() {
     World a = start, b = start;
     Xorshift128 ra = seed, rb = seed;
     reference_run(a, tab, ra, 3, opt, [&](const RunEvent& e, const World& w, const Xorshift128& r) { ref.push_back(record(e, w, r)); });
-    const RunReport rep = run_until(b, tab, rb, make_date(2023, 10, 1), opt, [&](const RunEvent& e, const World& w, const Xorshift128& r) { drv.push_back(record(e, w, r)); });
+    struct Moved { uint32_t team; int league; bool there; };  // what the page says of a club: whether it plays in that league next
+    std::vector<Moved> moved;
+    size_t pages = 0, winter_pages = 0, movers = 0;
+    const RunReport rep = run_until(b, tab, rb, make_date(2023, 10, 1), opt, [&](const RunEvent& e, const World& w, const Xorshift128& r) {
+      drv.push_back(record(e, w, r));
+      const bool winter = date_month(w.date) == 12;
+      if (e.stage == RunStage::SeasonStart || (e.stage == RunStage::AfterStep && date_month(w.date) == 1 && date_month(e.step_from) == 12))
+        for (const Moved& m : moved) {
+          const int now = first_league_regulation(w, m.team);
+          CHECK((now == m.league) == m.there, "team %u plays in league %d, the page said %s %d", m.team, now, m.there ? "in" : "not in", m.league);
+        }
+      if (e.stage != RunStage::SeasonEnd && !(e.stage == RunStage::BeforeStep && winter)) return;
+      moved.clear();   // of the leagues that are over: those of the calendar year change in the winter
+      for (const auto& [id, _] : w.regs) {
+        const int below = reg_of(w, id)->below;
+        const auto table = reg_table(w, id);
+        if (!reg_of(w, below) || !regulation_complete(w, id) || !regulation_complete(w, below) || table.empty() || first_league_regulation(w, table.front().team) != id) continue;
+        const auto page = view::division_exchange(w, tab.competitions, table.front().team);
+        CHECK(page && page->upper == id && page->lower == below, "no page for league %d", id);
+        if (!page) continue;
+        CHECK(!page->up.empty() && page->up.size() == page->down.size(), "league %d: %zu down, %zu up", id, page->down.size(), page->up.size());
+        ++(winter ? winter_pages : pages), movers += page->up.size();
+        for (const auto& row : table) {
+          const bool down = std::count(page->down.begin(), page->down.end(), row.team);
+          const auto turn = view::season_turn(w, tab.competitions, row.team);
+          // The original's words go to the last three only (two in league 20, 0x1415141C0), also where four go down.
+          const bool told = table.data() + table.size() - &row <= (id == 20 ? 2 : 3);
+          CHECK((turn.outlook == view::Outlook::relegated) == told && (!told || (down && turn.league == below)), "league %d team %u: the page and the window disagree", id, row.team);
+          moved.push_back({row.team, down ? below : id, true});
+        }
+        for (const auto& row : reg_table(w, below))
+          moved.push_back({row.team, id, std::count(page->up.begin(), page->up.end(), row.team) != 0});
+      }
+    });
+    std::printf("pages between the seasons: %zu leagues in summer, %zu in December's steps, %zu clubs up\n", pages, winter_pages, movers);
+    CHECK(pages > 0 && winter_pages > 0, "no league with a division below it");
     size_t first_diff = SIZE_MAX;
     for (size_t i = 0; i < std::min(ref.size(), drv.size()); ++i) if (!(ref[i] == drv[i])) { first_diff = i; break; }
     std::printf("equivalence: reference %zu stages, driver %zu stages, %zu steps, %zu switches, %zu window deals; end %08x / %08x\n", ref.size(), drv.size(),

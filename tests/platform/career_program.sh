@@ -286,6 +286,12 @@ awk '/^> squad$/ {f = 1; next} /^> / {f = 0} f' "$W/release.out" > "$W/release.s
 has "$W/release.squad" 'LENO'
 not "$W/release.squad" 'XHAKA'
 
+# The general settings of a career that has begun: two of them change and stay changed; what was fixed at the start is refused.
+printf '%s\n' 'new 101 seed=5 seed2=6' settings 'settings minutes=11 stops=never' settings 'settings currency=euro' 'exit sure=yes' > "$W/settings.txt"
+"$HOST" --data "$DATA" --career --saves "$W/settings" --script "$W/settings.txt" > "$W/settings.out" 2>&1
+[ "$(grep -c ' minutes=11 .* stops=never' "$W/settings.out")" = 2 ] || { echo "the settings of a running career did not change: $W/settings.out"; fails=$((fails + 1)); }
+has "$W/settings.out" '^Refused: settings has no setting "currency"'
+
 # No command of the list is left out of these scripts.
 for c in $(sed -n '/^> help/,/^> status/s/^  \([a-z][a-z]*\) .*/\1/p' "$W/first.out"); do
   grep -qE "^$c( |$)" "$W"/*.txt || { echo "no script types \"$c\""; fails=$((fails + 1)); }

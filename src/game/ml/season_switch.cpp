@@ -5,6 +5,7 @@
 #include "ml/awards.h"
 #include "ml/messages.h"
 #include "ml/ml_day_internal.h"
+#include "ml/rating_course.h"
 #include "ml/squad.h"
 #include "ml/user_offer.h"
 #include "transfer/squad_need.h"
@@ -256,6 +257,7 @@ void reset_record(World& w, const DevelopmentTables& t, Xorshift128& rng, uint32
   p.age_adj = int(int32_t(p.growth << 4) >> 28);
   for (int id : kAbilityIds) w.dev[idx].f[size_t(id)] = g[size_t(id)];
   detail::set_age(w, idx, 16);
+  if (is_youth) start_ratings(w, t, idx);
   p.w13c &= ~(0x30u | 0xFFFu << 6 | 0xFu);
   set_morale(p, is_youth ? 50 : 40);
   if (is_youth) p.w13c |= 3u;
@@ -514,6 +516,7 @@ void run_season_switch_post(World& w, const MlTables& t, Xorshift128& rng, Switc
     p.w13c = (p.w13c & ~((1u << 26) | 0xFu)) | 4u;
     w.dev[idx].state = 4;
   }
+  note_ratings(w, t.development);
   drop_skill_targets(w);
   // 4. Winter retirement flags for the 1 February window, rolled on 30 June (probe 42: 562 of the 6,251 month-1 club
   // players, from 7 % at 27 to 38 % at 36, none under 26). Rolled here when the world does not hold them yet.

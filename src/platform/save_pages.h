@@ -10,6 +10,7 @@ namespace pes::platform {
 
 // `loaded` is called when a slot has been chosen and read, after the page has closed itself.
 void open_load_page(Pages& pages, CareerSession& session, std::function<void(uint32_t now)> loaded, uint32_t now);
-void open_save_page(Pages& pages, CareerSession& session, uint32_t now);
+// It closes itself once the career is saved. `automatic`: with that the career saves itself from now on, into the same place.
+void open_save_page(Pages& pages, CareerSession& session, uint32_t now, bool automatic = false);
 
 }  // namespace pes::platform

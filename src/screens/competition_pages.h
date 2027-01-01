@@ -8,13 +8,14 @@
 #include <string>
 #include <vector>
 
-#include "ui/focus.h"
+#include "screens/long_lists.h"
 #include "ui/scene.h"
+#include "ui/shared_parts.h"
 
 namespace pes::screens {
 
 // The head of such a page: the competition's emblem (its number) and a name, instead of the game's own.
-ui::Scene competition_header(ui::Library& lib, uint32_t competition, std::string name);
+ui::PageHead competition_head(ui::Library& lib, uint32_t competition, std::string name);   // with the background of some competitions
 ui::Scene team_header(ui::Library& lib, uint32_t team, std::string name);
 
 class ResultsView {
@@ -23,10 +24,13 @@ class ResultsView {
     uint32_t home = 0, away = 0;                  // teams by their emblems' numbers
     std::string home_name, away_name;
     using Pair = std::array<std::string, 2>;
-    std::optional<Pair> goals;                    // of a match that is over, extra time included
+    std::optional<Pair> goals;                    // of a match that is over, extra time included; of two legs together
     bool extra_time = false;
     std::optional<Pair> penalties;
     std::array<bool, 2> own{};                    // a team of the manager
+    bool two_legs = false;
+    std::vector<Pair> legs;                       // of two legs those that are over
+    int ahead = -1;                               // the team that goes on by away goals or penalties after two legs
   };
   static constexpr size_t kMost = 8;              // matches on one page
   static constexpr size_t kMostTurned = 4;        // and on one of several that are turned
@@ -38,7 +42,7 @@ class ResultsView {
   ui::Scene scene_;
 };
 
-class RankingView {
+class RankingView : public LongList {
  public:
   struct Row {
     std::string place;
@@ -48,14 +52,16 @@ class RankingView {
     bool own = false;
   };
   RankingView(ui::Library& lib, std::vector<Row> rows, size_t first = 0);
-  bool move(ui::Step step);                       // up and down through a long table; false: nothing moved
+};
+
+// The small table of a group: of two to ten teams.
+class GroupView {
+ public:
+  static constexpr size_t kLeast = 2, kMost = 10;
+  GroupView(ui::Library& lib, std::string title, const std::vector<RankingView::Row>& rows, size_t page = 1, size_t pages = 1);
   ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr) const { return scene_.draw(now, report); }
 
  private:
-  void show();
-  ui::Library& lib_;
-  std::vector<Row> rows_;
-  size_t first_;
   ui::Scene scene_;
 };
 

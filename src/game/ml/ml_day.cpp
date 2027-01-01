@@ -18,6 +18,7 @@
 #include "ml/player_event_career.h"
 #include "ml/user_offer.h"
 #include "ml/user_growth.h"
+#include "ml/rating_course.h"
 #include "ml/user_training.h"
 #include "ml/objectives_cycle.h"
 #include "ml/ml_day_internal.h"
@@ -692,7 +693,11 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
         // shortcut: in roster order (the game's are per engine slot, both sides); the opponent's squad is not touched.
         if (opt.user_match_morale && tm->user)
           block(Block::UserMatchMorale, m.record, [&] {
-            for (uint32_t idx : tm->roster) after_match_morale(w, t, idx, std::find(xi.begin(), xi.end(), idx) != xi.end(), int(rng.below(99)));
+            for (uint32_t idx : tm->roster) {
+              const bool played = std::find(xi.begin(), xi.end(), idx) != xi.end();
+              after_match_morale(w, t, idx, played, int(rng.below(99)));
+              after_match_loan(w, m, *tm, idx, played);
+            }
           });
       }
       continue;
@@ -708,7 +713,9 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       for (const auto& [side, tm, rolls] : {std::tuple{0, h, &out.rolls_home}, std::tuple{1, a, &out.rolls_away}})
         for (size_t k = 0; k < rolls->size(); ++k) {
           const auto& xi = m.lineup[side];
-          after_match_morale(w, t, tm->roster[k], std::find(xi.begin(), xi.end(), tm->roster[k]) != xi.end(), (*rolls)[k]);
+          const bool played = std::find(xi.begin(), xi.end(), tm->roster[k]) != xi.end();
+          after_match_morale(w, t, tm->roster[k], played, (*rolls)[k]);
+          after_match_loan(w, m, *tm, tm->roster[k], played);
         }
       // shortcut: the final XI stands for the entries flagged as played; players substituted off are not tracked.
       for (const auto& side : m.lineup)
@@ -1187,6 +1194,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     }
     // MLSeason_DevelopAll runs after the season events in ML_DayStep_Outer: the builds above read the ratings before it.
     block(Block::WinterDevelopment, 0, [&] { winter_development(w, t.development, rng); });
+    note_ratings(w, t.development);
     drop_skill_targets(w);
     if (opt.agent_transfers) block(Block::WinterSwitch, 2, [&] { dated(new_year_day, [&] { winter_youth_path(w, t, rng, &R.unsupported); }); });
     // probable: after Retirement_YouthPath, as on 1 July (the same listener; no capture logs the draws of a 1 January).

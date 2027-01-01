@@ -90,16 +90,28 @@ init() {
 staged() { $1 diff --cached --name-only --diff-filter=AM -z | tr '\0' '\n'; }
 is_lfs() { [ "$($1 check-attr filter -- "$2" | sed 's/.*: //')" = lfs ]; }
 
-# Any staged file over 10 MB that is not in LFS gets an exact-path LFS rule and is re-staged.
+add_rule() {  # $1 = git function, $2 = attributes file, $3 = file
+  echo "/$(printf '%s' "$3" | sed 's/\([][*?\\]\)/\\\1/g; s/ /[[:space:]]/g') $LFS_ATTR" >> "$2"
+  is_lfs $1 "$3" || die "could not put $3 in LFS"
+  echo "LFS rule added for $3"
+}
+
+# Rules for big files before they are staged (names on stdin, one per line, relative to the work tree root). Staged first
+# and ruled afterwards, each would leave a full plain copy in .git/objects that no commit uses (10 GB on 1 January 2027).
+lfs_ahead() {  # $1 = git function, $2 = attributes file
+  top=$($1 rev-parse --show-toplevel)
+  (cd "$top" && tr '\n' '\0' | xargs -0 stat -f '%z %N' 2>/dev/null || true) | awk -v big="$BIG" '$1 > big { sub(/^[0-9]+ /, ""); print }' |
+  while IFS= read -r f; do is_lfs $1 "$f" || add_rule $1 "$2" "$f"; done
+}
+
+# Any staged file over 10 MB that is still not in LFS gets its rule here and is re-staged.
 # Then fail closed: nothing over 10 MB may be committed as a plain git blob.
 lfs_big() {  # $1 = git function, $2 = attributes file (patterns relative to the work tree root)
   top=$($1 rev-parse --show-toplevel)
   staged $1 | while IFS= read -r f; do
     [ "$(stat -f %z "$top/$f")" -gt "$BIG" ] && ! is_lfs $1 "$f" || continue
-    echo "/$(printf '%s' "$f" | sed 's/\([][*?\\]\)/\\\1/g; s/ /[[:space:]]/g') $LFS_ATTR" >> "$2"
-    is_lfs $1 "$f" || die "could not put $f in LFS"
+    add_rule $1 "$2" "$f"
     $1 rm -q --cached -- "$f"; $1 add -f -- "$f"
-    echo "LFS rule added for $f"
   done
   staged $1 | while IFS= read -r f; do
     [ "$(stat -f %z "$top/$f")" -le "$BIG" ] || is_lfs $1 "$f" || die "$f is over 10 MB and not in LFS"
@@ -122,7 +134,9 @@ commit_push() {  # $1 = git function, $2 = label
 backup() {
   check_all
   # -f: these files are ignored by the parent's .gitignore, which this work tree shares.
-  git -C "$ROOT" ls-files -o -z | tr '\0' '\n' | grep -Ev "$EX_SKIP" | tr '\n' '\0' | ex add -f --pathspec-from-file=- --pathspec-file-nul
+  extras() { git -C "$ROOT" ls-files -o -z | tr '\0' '\n' | grep -Ev "$EX_SKIP"; }
+  extras | lfs_ahead ex "$EX_GITDIR/info/attributes"
+  extras | tr '\n' '\0' | ex add -f --pathspec-from-file=- --pathspec-file-nul
   lfs_big ex "$EX_GITDIR/info/attributes"
   commit_push ex extras
 
@@ -130,6 +144,7 @@ backup() {
   mkdir -p "$PR_DIR/backup-meta/claude-memory"
   cp "$EX_GITDIR/info/attributes" "$PR_DIR/backup-meta/extras.attributes"
   rsync -a "$HOME/$MEMORY/" "$PR_DIR/backup-meta/claude-memory/"
+  pr ls-files -o -m --exclude-standard -z | tr '\0' '\n' | lfs_ahead pr "$PR_DIR/.gitattributes"
   pr add -A
   lfs_big pr "$PR_DIR/.gitattributes"
   pr add .gitattributes

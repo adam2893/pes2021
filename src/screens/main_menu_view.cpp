@@ -5,6 +5,8 @@
 #include <stdexcept>
 #include <string>
 
+#include "ui/shared_parts.h"
+
 namespace pes::screens {
 namespace {
 
@@ -25,6 +27,7 @@ MainMenuView::MainMenuView(ui::Library& lib, menu::MainMenu& menu, Background ba
     : lib_(with_packages(lib)), menu_(menu), notice_(notice), background_(background), menu_scene_(lib, "topModeSelectDMM"), below_(lib, "topModeSelectDMM_belowMenu") {
   show_background(now);
   menu_scene_.part("main/window/dmmFooterSet").visible = false;
+  menu_scene_.part("main/blurBg/blurRound").softens = true;
   for (size_t i = 0; i < 8; ++i) menu_scene_.part(kTop + "/choiceGroup_topMenu/c_topMenu_" + std::to_string(i) + "/topMenuIcon/topMenuIcon").label = "topMenuIcon_" + std::to_string(i);
   below_.part("window/pageGroup_0_4/iconNewAlert").visible = false;
   for (int i = 1; i < 10; ++i) below_.part(std::string("window/pageGroup_") + (i < 5 ? "0_4" : "5_9") + "/p_belowMenu_" + std::to_string(i)).visible = false;
@@ -79,6 +82,14 @@ void MainMenuView::show_title(uint32_t now) {
   play(kWindow + "/textGroup", "text_in", now);
 }
 
+// The layout hides the page that is left at once; the original shows it until its label has faded it out, as weak as what cannot be taken
+// (captures of 1 January 2027 in the middle of both ways).
+void MainMenuView::leave(const std::string& left, const std::string& entered, uint32_t now) {
+  menu_scene_.part(left).alpha = kCannotBeTaken;
+  menu_scene_.play("cursorOver", "cursorOut", now);   // its focus is given up; the entered page gets its own afterwards
+  menu_scene_.part(entered).alpha.reset();
+}
+
 void MainMenuView::open_page(uint32_t now) {
   first_ = menu_.focus() < places() ? 0 : menu_.focus() - places() + 1;
   show_choices(now);
@@ -87,6 +98,7 @@ void MainMenuView::open_page(uint32_t now) {
 
 void MainMenuView::show_choices(uint32_t now) {
   const auto page = menu_.page();
+  if (menu_.in_submenu()) ui::scroll_bar(menu_scene_, kSub + "/scroll", page.size(), places(), first_);
   for (size_t place = 0; place < places(); ++place) {
     const std::string c = choice(place);
     const size_t i = first_ + place;
@@ -171,6 +183,7 @@ const menu::MainChoice* MainMenuView::confirm(uint32_t now) {
   if (from_first) {
     play(kWindow, "menu_sub", now);
     play(kTop, "topMenu_frameOutProceed", now);
+    leave(kTop, kSub, now);
   }
   play(kSub, "subMenu_frameInProceed", now);
   open_page(now);
@@ -185,6 +198,7 @@ bool MainMenuView::back(uint32_t now) {
     play(kWindow, "menu_top", now);
     play(kTop, "topMenu_frameInReturn", now);
     play(kSub, "subMenu_frameOutReturn", now);
+    leave(kSub, kTop, now);
   }
   open_page(now);
   return true;

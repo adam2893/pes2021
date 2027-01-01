@@ -3,6 +3,7 @@
 // One implementation each; the season builds, the creation entrants, the career population and the contract remap use these.
 #pragma once
 #include <cstdint>
+#include <vector>
 
 #include "ml/ml_day.h"
 
@@ -29,6 +30,14 @@ int first_league_regulation(const World& w, uint32_t team);
 // Competition_Regulation_ParentOrSelf (0x141512D00): the regulation's parent (+0x76) when it has one, else the id itself (also when the id has
 // no row).
 int regulation_parent_or_self(const World& w, int reg);
+// Competition_Regulation_GetChildIds (0x141548B00): the regulations whose parent it is, the groups of a group stage, in the order of their numbers.
+std::vector<int> regulation_children(const World& w, int reg);
+// A competition's regulations (Competition_Code_ListRegulations 0x14150B860) by the place of their period in one of two lists (0x1414CE390): its stages,
+// or with `groups` its parts, the groups in place of the group stage.
+std::vector<int> competition_regulations(const World& w, int code, bool groups = false);
+// A part of a whole competition (0x14150AF30): its first regulation of a kind, those with the same parent counted once; -1 when it has none.
+// which: 0 the qualifying ties, 2 the group stage, any other a type (+0x84: 1 and 5 a league, 3 the knockout rounds).
+int competition_stage(const World& w, int code, int which);
 // Competition_Regulation_ListsTeamCompetition (0x141548510): the regulation takes a team competition slot (team +0x2EC): type (+0x84) 1, 5
 // or 6, or id 9, 41, 77 or 104; else not when it has a child regulation (+0x76 parent), nor type 4 with +0x230 == 0. False without a row.
 bool lists_team_competition(const World& w, int reg);
@@ -84,6 +93,8 @@ bool is_promoted(const World& w, const CompetitionTables& t, int league, uint32_
 
 // sub_1415718E0 on Competition_Team_GetLeagueRegulation(team, mode 0): the team's first league regulation is 19 or 80 (false without a team).
 bool league_regulation_19_or_80(const World& w, uint32_t team);
+// Team_IsParentPairInLeague19or80 (0x1415719D0): a reserve side in league 19 or 80 whose parent club plays in one of them too.
+bool reserve_pair(const World& w, uint32_t team);
 // Player_YoungOrRegulatedLeague (sub_1415717F0): age <= 24, or the team slot's league regulation is 19 or 80, or (on loan) the loan club's.
 bool player_young_or_regulated(const World& w, uint32_t player);
 

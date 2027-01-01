@@ -51,6 +51,13 @@ std::vector<int> parts_of(const World& w, int code) {   // a competition's regul
   return out;
 }
 
+// Whether the teams of a regulation are known and its fixtures made: +0x304 bit 8, without which the original files none (0x1413AC1B7). The world
+// keeps that bit as the season's start left it, so a stage that is filled during the season is told by its fixtures.
+bool entered(const World& w, int id) {
+  if (const Words* r = reg_of(w, id); !r || r->may_enter()) return r;
+  return std::any_of(w.matches.begin(), w.matches.end(), [&](const Match& m) { return m.reg == id || regulation_parent_or_self(w, m.reg) == id; });
+}
+
 template <class Test>
 int first_of(const World& w, const std::vector<int>& regs, Test test) {
   for (const int id : regs) if (test(*reg_of(w, id))) return id;
@@ -61,19 +68,33 @@ int first_of_type(const World& w, const std::vector<int>& regs, int type) { retu
 // The part that a whole competition is sorted by (0x1415177E0).
 int leading_part(const World& w, int code) {
   const auto regs = parts_of(w, code);
-  int at = first_of(w, regs, [](const Words& r) { return r.type == 3 && r.w76 < 0 && r.may_enter(); });
-  if (at < 0) at = first_of(w, regs, [](const Words& r) { return r.type == 2 && r.may_enter(); });
+  const auto first_entered = [&](int type, bool whole) {
+    const auto it = std::find_if(regs.begin(), regs.end(), [&](int id) { const Words& r = *reg_of(w, id); return r.type == type && (!whole || r.w76 < 0) && entered(w, id); });
+    return it == regs.end() ? -1 : *it;
+  };
+  int at = first_entered(3, true);
+  if (at < 0) at = first_entered(2, false);
   for (const int type : {5, 6, 1}) if (at < 0) at = first_of_type(w, regs, type);
   return at < 0 ? regs.front() : at;
 }
 
 bool by_parts(int category) { return category > 1 && category < 29 && category != kFriendlies && category != kSpecialMatches; }   // 0x1414CF160
 
-// The regulations of a category that its pages show (0x1415789C0 without its special years; 0x1414CFB20).
+// Whether one of the matches after the season is listed yet (0x1415789C0): the farewell match from the calendar's event 18 on, the one against the World
+// Selection for the club that has won the Club International Cup.
+bool special_match_shown(const World& w, int reg) {
+  constexpr int kFarewell = 103, kWorldSelection = 108, kOfOtherModes = 58, kWorldCup = 1, kPlayersKnown = 18;
+  std::vector<std::string> issues;
+  if (reg == kFarewell) return pes::scout::DayCalendar(w, false, issues).started(kPlayersKnown, w.date);
+  if (reg == kWorldSelection) return w.user_team() && knockout_winner(w, kWorldCup) == w.manager_club;
+  return reg != kOfOtherModes;
+}
+
+// The regulations of a category that its pages show (0x1415789C0, 0x1414CFB20).
 std::vector<int> shown_of(const World& w, int category) {
   std::vector<int> out;
   if (category == kFriendlies) return out;
-  for (const auto& [id, _] : w.regs) if (const Words* r = reg_of(w, id); r && area_of(*r) == category && period_of(*r) != 34) out.push_back(id);
+  for (const auto& [id, _] : w.regs) if (const Words* r = reg_of(w, id); r && area_of(*r) == category && period_of(*r) != 34 && (category != kSpecialMatches || special_match_shown(w, id))) out.push_back(id);
   return out;
 }
 
@@ -93,7 +114,7 @@ bool groups_entered(const World& w, const std::vector<int>& regs) {
     if (r.type != 2) continue;
     const bool follows = std::any_of(w.reg_words.begin(), w.reg_words.end(), [&](const auto& o) { return o.second.next == id; });
     const Words* next = r.next < 0 ? nullptr : reg_of(w, r.next);
-    if (follows || r.next < 0 || (next && next->type == 3)) return r.may_enter();
+    if (follows || r.next < 0 || (next && next->type == 3)) return entered(w, id);
   }
   return false;
 }
@@ -107,14 +128,16 @@ bool knockout_known(const World& w, const std::vector<int>& regs) {
   return first_of(w, regs, [](const Words& r) { return (r.type == 1 && r.w76 < 0) || r.type == 5; }) < 0;
 }
 
-// The part that is being played (0x14150C3C0). shortcut: the original first sorts the split rounds of a league among themselves.
-int current_part(const World& w, const std::vector<int>& regs) {
+// The stage that is being played, the last one when all are over (0x14150C3C0). shortcut: the original first sorts the split rounds of a league among
+// themselves.
+int current_part(const World& w, int code) {
+  const auto regs = competition_regulations(w, code);
   for (const int id : regs) if (!regulation_complete(w, id)) return id;
   return regs.empty() ? -1 : regs.back();
 }
 
 bool fixtures_available(const World& w, const MlTables& t, int code, const std::vector<int>& regs, int part) {
-  if (code != 2 && code != 3) return part >= 0 && reg_of(w, part)->may_enter();
+  if (code != 2 && code != 3) return part >= 0 && entered(w, part);
   std::vector<std::string> issues;
   if (pes::scout::DayCalendar(w, false, issues).started(code == 2 ? 34 : 35, w.date)) return true;   // the draw of the knockout rounds
   return !icc_eligible(w, t.competitions, w.manager_club) && knockout_known(w, regs);
@@ -138,7 +161,7 @@ constexpr uint32_t kWinLoss = 0x1A0009, kGroupStage = 0x3A20011, kFixtures = 0x1
 
 std::vector<int> competition_categories(const World& w) {
   std::vector<int> out;
-  for (const int c : kCategories) if (c != kSpecialMatches && !shown_of(w, c).empty()) out.push_back(c);   // 0x140EAD9F0, 0x140ACCCE0
+  for (const int c : kCategories) if (!shown_of(w, c).empty()) out.push_back(c);   // 0x140EAD9F0, 0x140ACCCE0
   return out;
 }
 
@@ -219,16 +242,65 @@ std::vector<uint32_t> competition_teams(const World& w, const ListedCompetition&
   for (const int id : c.whole ? parts_of(w, code) : std::vector<int>{c.competition}) {
     const auto list = w.reg_teams.find(id);
     if (list == w.reg_teams.end()) continue;
-    const bool entered = reg_of(w, id)->may_enter();
+    const bool known = entered(w, id);
     for (size_t i = 0; i < list->second.size(); ++i) {
       const uint32_t team = list->second[i];
       if (std::find(out.begin(), out.end(), team) != out.end()) continue;
       // Before the clubs of these two are known the original leaves out who only holds a place for them.
       const auto t = std::find_if(w.teams.begin(), w.teams.end(), [&](const Team& x) { return x.handle == team; });
-      if (!entered && ((code == 5 && t != w.teams.end() && t->kind == 0x49) || (code == 7 && i != 0))) continue;
+      if (!known && ((code == 5 && t != w.teams.end() && t->kind == 0x49) || (code == 7 && i != 0))) continue;
       out.push_back(team);
     }
   }
+  return out;
+}
+
+LeagueInfo league_info(const World& w, int league) {   // 0x140C6CCB0
+  constexpr int kInternational = 1, kEveryContinent = 7, kPeriodOfSuperCups = 3;
+  LeagueInfo out;
+  const Words* own = reg_of(w, league);
+  if (!own) return out;
+  std::vector<int> codes;
+  for (const auto& [id, _] : w.regs) {
+    const Words* r = reg_of(w, id);
+    if (!r) continue;
+    const bool there = r->area() == own->area() ? is_cup_period(r->period()) || r->period() == kPeriodOfSuperCups
+                                                : r->area() == kInternational && (r->conf() == kEveryContinent || r->conf() == own->conf());
+    if (!there || codes.size() == kLeagueCups || std::find(codes.begin(), codes.end(), r->kind) != codes.end()) continue;
+    codes.push_back(r->kind);
+    out.cups.push_back(id);
+  }
+  const auto above = std::find_if(w.regs.begin(), w.regs.end(), [&](const auto& x) { const Words* r = reg_of(w, x.first); return r && r->below == league; });
+  if (above != w.regs.end()) out.upper = above->first, out.lower = league;
+  else if (reg_of(w, own->below)) out.upper = league, out.lower = own->below;
+  return out;
+}
+
+std::vector<int> leagues_to_join(const World& w, uint32_t club) {
+  constexpr int kAllParts = -1, kShownFirst = 33;   // a competition's number that goes before the others
+  const Team* c = w.team_of(club);
+  if (!c) return {};
+  int part = kAllParts;
+  switch (c->kind) {   // the clubs without a league by the part of the world
+    case 69: part = 1; break;
+    case 30: case 70: part = 2; break;
+    case 26: case 27: case 73: part = 5; break;
+    case 75: break;
+    default: return {};
+  }
+  std::vector<ListedCompetition> found;
+  std::vector<int> areas;
+  for (const auto& [id, _] : w.regs) {   // 0x141544F50: a country's first league stands for it
+    const Words* r = reg_of(w, id);
+    if (!r || !is_league_type(r->period()) || r->area() == 0 || std::find(areas.begin(), areas.end(), r->area()) != areas.end()) continue;
+    areas.push_back(r->area());
+    const int league = leading_part(w, r->kind);
+    if (part == kAllParts || reg_of(w, league)->conf() == part) found.push_back({league, true});
+  }
+  sort_competitions(w, found);
+  std::stable_partition(found.begin(), found.end(), [&](const ListedCompetition& l) { return reg_of(w, l.competition)->kind == kShownFirst; });
+  std::vector<int> out;
+  for (const ListedCompetition& l : found) out.push_back(l.competition);
   return out;
 }
 
@@ -242,6 +314,18 @@ int ranking_of(const World& w, const ListedCompetition& c) {
   return last == regs.rend() ? -1 : *last;
 }
 
+int scored_in(const World& w, const ListedCompetition& c) {
+  const Words* words = reg_of(w, c.competition);
+  return c.whole && words ? current_part(w, words->kind) : c.competition;
+}
+
+int awarded_in(const World& w, const MlTables& t, const ListedCompetition& c) {   // 0x140B11A10: the first part that gives any
+  const Words* words = reg_of(w, c.competition);
+  if (!words) return -1;
+  for (const int id : c.whole ? parts_of(w, words->kind) : std::vector<int>{c.competition}) if (!no_awards(t, id) && w.awards.count(id)) return id;
+  return -1;
+}
+
 // 0x14151F5F0 for a whole competition, 0x141520040 for one part of it: which entries there are, then which of them can be taken.
 std::vector<CompetitionEntry> competition_entries(const World& w, const MlTables& t, const ListedCompetition& c) {
   std::vector<CompetitionEntry> out;
@@ -249,33 +333,34 @@ std::vector<CompetitionEntry> competition_entries(const World& w, const MlTables
   if (!words) return out;
   const int code = words->kind;
   const auto regs = parts_of(w, code);
-  const auto the_part = [&](auto test) { return c.whole ? first_of(w, regs, test) : test(*words) ? c.competition : -1; };
+  const auto the_part = [&](int stage, auto test) { return c.whole ? competition_stage(w, code, stage) : test(*words) ? c.competition : -1; };
   const auto add = [&](CompetitionPage page, uint32_t text, bool available) { out.push_back({page, text, available}); };
 
-  const int cup = the_part(friendly_cup), first = the_part(preliminary), groups = the_part([](const Words& r) { return r.type == 2 && !preliminary(r); });
-  int knockout = the_part([](const Words& r) { return r.type == 3; });
-  if (knockout < 0 && c.whole) knockout = first_of_type(w, regs, 4);
+  const int cup = c.whole ? first_of(w, regs, friendly_cup) : friendly_cup(*words) ? c.competition : -1;
+  const int first = the_part(0, preliminary), groups = the_part(2, [](const Words& r) { return r.type == 2 && !preliminary(r); });
+  int knockout = the_part(3, [](const Words& r) { return r.type == 3; });
+  if (knockout < 0 && c.whole) knockout = competition_stage(w, code, 4);
 
   const auto win_loss = [&] {
-    if (first >= 0 && reg_of(w, first)->type != 3) add(CompetitionPage::win_loss, title_of(t, first, kWinLoss), reg_of(w, first)->may_enter());
+    if (first >= 0 && reg_of(w, first)->type != 3) add(CompetitionPage::win_loss, title_of(t, first, kWinLoss), entered(w, first));
   };
-  if (cup >= 0) add(CompetitionPage::players, kPlayers, reg_of(w, cup)->may_enter() && all_have_players(w, cup));
+  if (cup >= 0) add(CompetitionPage::players, kPlayers, entered(w, cup) && all_have_players(w, cup));
   if (c.whole) win_loss();
   if (groups >= 0) add(CompetitionPage::group_stage, title_of(t, groups, kGroupStage), groups_entered(w, regs));
   if (knockout >= 0) {
     const bool follows = std::any_of(w.reg_words.begin(), w.reg_words.end(), [&](const auto& o) { return o.second.next == knockout; });
-    const int part = !c.whole ? knockout : knockout_known(w, regs) ? current_part(w, regs) : -1;
+    const int part = !c.whole ? knockout : knockout_known(w, regs) ? current_part(w, code) : -1;
     add(CompetitionPage::fixtures, title_of(t, knockout, follows ? kKnockout : kFixtures), fixtures_available(w, t, code, regs, part));
   }
   if (!c.whole) win_loss();
   const int table = ranking_of(w, c);
-  if (c.whole ? first_of_type(w, regs, 1) >= 0 : words->type == 1 || words->type == 2 || words->type == 5 || words->type == 6)
+  if (c.whole ? competition_stage(w, code, 1) >= 0 : words->type == 1 || words->type == 2 || words->type == 5 || words->type == 6)
     add(CompetitionPage::rankings, kRankings, table >= 0 && !table_view(w, table).rows.empty());
 
   // The tables of single players. shortcut: one kind of competition that the original leaves out here has not been read (register UI-P15).
   const auto without = [](const Words& r) { return preliminary(r) || period_of(r) == 3 || friendly_cup(r); };
   if (c.whole ? regs.size() != 1 || !without(*words) : !without(*words) && period_of(*words) != 23) {
-    const int part = c.whole ? current_part(w, regs) : c.competition;
+    const int part = scored_in(w, c);
     add(CompetitionPage::goals, kGoals, !scorer_table(w, part, false).empty());
     add(CompetitionPage::assists, kAssists, !scorer_table(w, part, true).empty());
   }

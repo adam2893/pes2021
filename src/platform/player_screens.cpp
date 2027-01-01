@@ -6,6 +6,9 @@
 #include <span>
 
 #include "ml/career_texts.h"
+#include "ml/general_settings.h"
+#include "ml/rating_course.h"
+#include "ml/user_growth.h"
 
 namespace pes::platform {
 namespace {
@@ -16,13 +19,13 @@ using screens::PlayerListView;
 using screens::PlayerRows;
 
 // Numbers in the game's text files.
-constexpr uint32_t kRating = 1638909, kSalary = 3342504, kValue = 1900784, kReleaseFee = 1901294, kAffection = 1900782, kContractEnds = 1704607, kUnavailable = 1704381;
-constexpr uint32_t kDays = 1639085, kWeeks = 1704276, kMonths = 42008849, kFinalSeason = 43254219, kMoney = 1639057, kPlus = 1573145, kMinus = 7077986;
+constexpr uint32_t kRating = 1638909, kValue = 1900784, kReleaseFee = 1901294, kAffection = 1900782, kContractEnds = 1704607, kUnavailable = 1704381;
+constexpr uint32_t kDays = 1639085, kWeeks = 1704276, kMonths = 42008849, kFinalSeason = 43254219;
 constexpr uint32_t kInfo = 1704102, kAbilities = 2162696, kSkills = 1901075, kAttack = 36700343, kDefence = 36700344, kRole = 1835188, kSheet = 1638566, kPosition = 2162693;
+constexpr uint32_t kAndPart = 1639034, kPercent = 36831271;
 constexpr uint32_t kPlayerSkills = 23068763, kComStyles = 23068765, kAge = 2293765, kHeight = 2293762, kWeight = 2294115, kLeg = 2293790;
 constexpr uint32_t kCm = 7078153, kKg = 7078154, kRight = 64880724, kLeft = 64880726, kRoleAndLevel = 1639034, kLevel = 36700660;
 constexpr std::array<uint32_t, 3> kRanks{33095869, 33095870, 33095871}, kInspires{3211309, 2359443, 2359442};
-constexpr int64_t kMostYen = 999'999'900'000;
 
 screens::PlayerFacts::Graph graph(const CareerSession& s, const view::PlayerCard& p) {
   const auto corners = view::ability_graph(s.tables.development, p.player);
@@ -140,30 +143,15 @@ std::string out_for(const CareerSession& s, int days) {
   return s.names.text(kMonths, {std::to_string(int(float(days) / 31.0f + 0.5f))});
 }
 
-std::string yen(int64_t hundreds) { return grouped(std::clamp<int64_t>(hundreds * kYenPerUnit, 0, kMostYen)); }
-
-// The game's text has a second place after the number, which no money of it fills.
-std::string amount(const CareerSession& s, int64_t hundreds) {
-  std::string out = s.names.text(kMoney, {yen(hundreds), ""});
-  while (out.ends_with(' ')) out.pop_back();
-  return out;
-}
-
-std::string signed_amount(const CareerSession& s, int64_t hundreds) {
-  std::string out = s.names.text(kMoney, {s.names.text(hundreds < 0 ? kMinus : kPlus) + yen(hundreds < 0 ? -hundreds : hundreds), ""});
-  while (out.ends_with(' ')) out.pop_back();
-  return out;
-}
-
-std::string grouped(int64_t number) {
-  std::string out = std::to_string(number);
-  for (size_t i = out.size(); i > 3; i -= 3) out.insert(i - 3, ",");
-  return out;
-}
+std::string amount(const CareerSession& s, int64_t hundreds) { return s.names.amount(s.career.world, hundreds); }
+std::string signed_amount(const CareerSession& s, int64_t hundreds) { return s.names.signed_amount(s.career.world, hundreds); }
+std::string salary_amount(const CareerSession& s, int32_t salary) { return amount(s, ml::shown_salary(s.career.world, salary)); }
+std::string signed_salary(const CareerSession& s, int32_t salary) { return signed_amount(s, ml::shown_salary(s.career.world, salary)); }
+std::string salary_word(const CareerSession& s) { return s.names.text(ml::salary_text(s.career.world)); }
 
 std::vector<std::string> squad_list_titles(const CareerSession& s) {
   std::vector<std::string> out;
-  for (const uint32_t t : {kRating, kSalary, kValue, kReleaseFee, kAffection, kContractEnds, kUnavailable}) out.push_back(s.names.text(t));
+  for (const uint32_t t : {kRating, 0u, kValue, kReleaseFee, kAffection, kContractEnds, kUnavailable}) out.push_back(t ? s.names.text(t) : salary_word(s));
   return out;
 }
 
@@ -171,13 +159,33 @@ PlayerListView::Row squad_row(const CareerSession& s, const CareerScreens& c, co
   using Kind = PlayerListView::Value::Kind;
   PlayerListView::Row r{s.names.listed_player(s.career.world, p.player.player), int(p.player.position), {}};
   r.values.push_back({Kind::rating, std::to_string(p.player.rating), {}});
-  r.values.push_back(p.draws_salary ? PlayerListView::Value{Kind::right, amount(s, p.player.salary), {}} : PlayerListView::Value{Kind::middle, "-", {}});
+  r.values.push_back(p.draws_salary ? PlayerListView::Value{Kind::right, salary_amount(s, p.player.salary), {}} : PlayerListView::Value{Kind::middle, "-", {}});
   r.values.push_back({Kind::right, amount(s, p.player.value), {}});
   r.values.push_back({Kind::right, p.release_fee ? amount(s, *p.release_fee) : "", {}});
-  r.values.push_back({Kind::blocks, "", p.affection ? std::optional(std::clamp(*p.affection / 10, 0, 10)) : std::nullopt});
+  r.values.push_back({Kind::blocks, "", std::clamp(p.affection / 10, 0, 10)});
   r.values.push_back({Kind::middle, p.final_season ? s.names.text(kFinalSeason) : p.contract_end ? c.date(p.contract_end) : "-", {}});
   r.values.push_back({Kind::absent, out_for(s, p.player.days_injured), {}});
   return r;
+}
+
+screens::Development development(const CareerSession& s, const view::PlayerCard& p, int years, std::string training_words) {
+  const ml::RatingCourse c = ml::rating_course(s.career.world, s.tables.development, p.player.player);
+  screens::Development d;
+  const size_t left_out = 2 * size_t(3 - years);
+  const auto part = [&](const std::vector<int>& of) {
+    std::vector<float> v;
+    for (size_t i = left_out; i < std::min(of.size(), c.kPoints - left_out); ++i) v.push_back(float(of[i]) / 100.0f);
+    return v;
+  };
+  for (size_t i = 0; i < d.ages.size(); ++i) d.ages[i] = c.first_age + (3 - years) + int(i) * years;
+  d.now = c.now;
+  d.within = c.within;
+  d.actual = part(c.actual);
+  d.actual.push_back(float(c.now) / 100.0f);
+  d.expected = part(c.expected);
+  d.training = part(c.training);
+  d.training_words = std::move(training_words);
+  return d;
 }
 
 PlayerPanel player_page(const CareerSession& s, const CareerScreens& c, const view::PlayerCard& p, size_t page, const view::PlayerCard* other) {
@@ -187,7 +195,13 @@ PlayerPanel player_page(const CareerSession& s, const CareerScreens& c, const vi
     case 3: return {s.names.text(kSkills), skills(s, p)};
     case kRolePage: return {s.names.text(kRole), role(s, p)};
     case 8: return {s.names.text(kPosition), positions(s, p)};
-    default: return {s.names.text(page == 4 ? kAttack : page == 5 ? kDefence : kSheet), screens::PlayerPageMissing{page == 7}};
+    case 7: {
+      const int more = int(ml::growth_teammate_factor(s.career.world, s.tables.development, p.player.player) * 100.0f + 0.5f);
+      std::string words = s.names.text(kTrainingEffect);
+      if (more) words = s.names.text(kAndPart, {words, s.names.text(kPercent, {std::to_string(more)})});
+      return {s.names.text(kSheet), development(s, p, 3, std::move(words))};
+    }
+    default: return {s.names.text(page == 4 ? kAttack : kDefence), screens::PlayerPageMissing{}};
   }
 }
 

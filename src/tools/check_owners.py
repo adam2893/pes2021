@@ -43,8 +43,8 @@ OWNERS = {
     "squad_meter": "ml/manager_posts.cpp ml/season_switch.cpp ml/squad_meter.cpp ml/user_commands.cpp ml/user_training.cpp",  # the squad's mood by its own rules (squad_meter.cpp); a new club, the season's switch, a signing and a departure add or remove players
     "reg_teams": "ml/competition_rules.cpp ml/day_competitions.cpp ml/regulation_setup.cpp ml/season_build.cpp ml/season_creation.cpp ml/season_refile.cpp",  # the competitions: who is entered, at creation and at each build of the season
     "league_keys": "ml/regulation_setup.cpp ml/season_creation.cpp",  # the competitions as a career begins
-    "finance": "ml/ml_day.cpp ml/user_finance.cpp",  # user_finance.cpp; the month's settlement is a step of ml_day.cpp
-    "training": "ml/career_growth.cpp ml/manager_posts.cpp ml/user_training.cpp",  # user_training.cpp; a new club empties it, a World from a capture gets its table in career_growth.cpp
+    "finance": "ml/general_settings.cpp ml/ml_day.cpp ml/user_finance.cpp",  # user_finance.cpp; the manager's setting of the budgets; the month's settlement is a step of ml_day.cpp
+    "training": "ml/career_growth.cpp ml/manager_posts.cpp ml/rating_course.cpp ml/user_training.cpp",  # user_training.cpp; the ratings of the half years: rating_course.cpp; a new club empties it, a World from a capture gets its table in career_growth.cpp
     "training_hold_key": "",
     "mailbox": "ml/mailbox.cpp",  # whoever shows the box marks a mail as read
     "history": "ml/manager_history.cpp",
@@ -52,6 +52,10 @@ OWNERS = {
     "explained": "ml/explained.cpp",
     "stored_plans": "ml/game_plan.cpp",
     "simple_plan": "ml/game_plan.cpp",
+    "preferences": "ml/general_settings.cpp",
+    "auto_save": "ml/general_settings.cpp",
+    "season_managers": "ml/awards.cpp",
+    "transfer_news": "ml/transfer_news.cpp",
     "messages": "ml/ml_day.cpp",
     "treble_noted": "ml/messages.cpp ml/ml_day.cpp",  # messages.cpp; the day step forgets it when a post was taken
     "scenes": "ml/scenes.cpp",
@@ -76,7 +80,7 @@ OWNERS = {
     "season_month": "ml/calendar_fill.cpp ml/manager_posts.cpp",  # calendar_fill.cpp at creation; a new club has the season of its league
     "year": "ml/world_calendar.cpp",
     "day": "ml/world_calendar.cpp",
-    "agents": "ml/agent_queue.cpp ml/manager_posts.cpp ml/ml_day.cpp scout/club_pass.cpp scout/club_plan.cpp",  # agent_queue.cpp the queue, club_pass.cpp and club_plan.cpp the search; a new club and a loaded career build it again
+    "agents": "ml/agent_queue.cpp ml/general_settings.cpp ml/manager_posts.cpp ml/ml_day.cpp scout/club_pass.cpp scout/club_plan.cpp",  # agent_queue.cpp the queue, club_pass.cpp and club_plan.cpp the search; a new club and a loaded career build it again
     "scout": "ml/manager_posts.cpp scout/scout_day.cpp",  # scout_day.cpp; a new club starts without one
     "contract_gate": "",
     "season_start": "",
@@ -84,8 +88,8 @@ OWNERS = {
     "deals": "ml/messages.cpp ml/user_answer.cpp ml/user_commands.cpp ml/user_offer.cpp ml/user_renewal.cpp",  # one file per kind of deal; messages.cpp marks what the manager was told
     "deadline_hours": "ml/deadline_day.cpp",
     "deadline_started": "ml/deadline_day.cpp",
-    "renewal_setting": "",
-    "transfer_stops": "",
+    "renewal_setting": "ml/general_settings.cpp",
+    "transfer_stops": "ml/general_settings.cpp",
     "player_events": "",
 }
 WORLD = r"\b(?:w|w_|c\.w|ctx\.w|world)"

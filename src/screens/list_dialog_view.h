@@ -1,5 +1,5 @@
 // The original's menu over a screen (layout cmnDialogListHeader): a title and up to fourteen rows, choices under headings. The veil over the screen below is
-// part of it. Not there yet: how it comes in and goes out, rows with a value on the right.
+// part of it. Rows with a value on the right are only read. Not there yet: how it comes in and goes out.
 // Evidence: FINDINGS 2026-12-30 (the menu of a player in the negotiations).
 #pragma once
 #include <cstddef>
@@ -14,9 +14,9 @@
 namespace pes::screens {
 
 struct ListDialog {
-  struct Row { std::string text; bool heading = false; };
+  struct Row { std::string text; bool heading = false; std::string value = {}; };   // with a value it is no choice
   std::string title;
-  std::vector<Row> rows;   // 1 to 14, at least one of them no heading
+  std::vector<Row> rows;   // 1 to 14, at least one of them no heading; the choices before the values
 };
 
 class ListDialogView {

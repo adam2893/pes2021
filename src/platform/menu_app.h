@@ -11,6 +11,7 @@
 #include "menu_pages.h"
 #include "profile.h"
 #include "screens/main_menu_view.h"
+#include "start_pages.h"
 #include "system_pages.h"
 
 namespace pes::platform {
@@ -20,10 +21,11 @@ class MenuApp {
   struct Options {
     std::string data_dir, saves_dir;       // the game's Data folder; the careers of this program (the typed commands use the same)
     std::string language;                  // folder of the game's texts; empty: the one the user chose in the settings, at first "eng"
-    screens::MainMenuView::Background background;
+    screens::Background background;        // the pictures are those of the theme the user has chosen
     std::optional<uint32_t> chance;        // for tests: what everything left to chance in a career comes from
     std::string mods_dir;                  // the folder of the user's mods (vfs/mods.h); empty or not there: none
     std::function<void(const std::string&)> tell_of_mod_file;   // a sentence about a file of a mod that cannot be used as it is
+    bool title = false;                    // begins with the title, and with the questions of a first start; otherwise with the main menu
   };
   // Throws std::runtime_error when the game's files cannot be used.
   explicit MenuApp(const Options& options);
@@ -41,14 +43,19 @@ class MenuApp {
   class MainPage;
   CareerSession& session();
   std::optional<int> last_saved();   // slot of the newest save that can be loaded
-  void begin(bool settings, uint32_t now);
-  SystemSettings system_settings();
+  enum class From : uint8_t { title, questions, menu, languages };   // languages: of the system settings, over the main menu
+  void begin(From from, uint32_t now);
+  void open_menu(bool settings, uint32_t now);
+  UserSettings user();
+  SettingsMenu settings_menu();
+  Start start();
   void change_language(uint32_t now);
 
   Options o_;
   vfs::Vfs files_;
   vfs::ModSet mods_;
   std::vector<TextLanguage> languages_;       // whose texts are installed
+  menu::SystemSettings settings_;
   std::optional<std::string> to_language_;    // chosen on a page just now
   std::optional<ui::Library> lib_;
   std::optional<Pages> pages_;

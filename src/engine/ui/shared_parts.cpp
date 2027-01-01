@@ -227,6 +227,7 @@ void selector_room(Scene& s, const std::string& part, float width) {
 }
 
 void slider_room(Scene& s, const std::string& part, float width, bool number) {
+  width = std::floor(width);   // as the selector's
   arrows_of(s, part, width);
   for (const char* other : {"slider_mc", "abilityNumber"}) s.part(part + "/main/" + other).visible = false;
   Part& text = s.part(part + "/main/text");
@@ -318,10 +319,10 @@ Place veil_place(Library& lib, bool comes, uint32_t age) {
   throw std::runtime_error(std::string("the dark sheet's movement is missing: ") + label);
 }
 
-Draw veil() {
+Draw veil(uint8_t strength) {
   Draw d;
   d.node = "veil";
-  const auto at = [](float x, float y) { return Vertex{x, y, 0, 0, {0, 0, 0, 102}}; };
+  const auto at = [&](float x, float y) { return Vertex{x, y, 0, 0, {0, 0, 0, strength}}; };
   const Vertex a = at(-10, -10), b = at(1930, -10), c = at(-10, 1090), e = at(1930, 1090);
   d.vertices = {a, b, c, c, b, e};
   return d;

@@ -9,6 +9,7 @@ pes_command_test(ml_days_host DATA TIMEOUT 1200 COMMAND sh -c "[ -n \"$PES_DATA\
 pes_command_test(construct_host DATA COMMAND sh -c "[ -n \"$PES_DATA\" ] && [ -n \"$PES_PRIVATE\" ] && [ -f \"$PES_PRIVATE/probe52/run1_edit52_dd.bin\" ] || exit 77; \"$0\" --data \"$PES_DATA\" --construct \"$PES_PRIVATE/probe52/run1_edit52_dd.bin\" 101 > construct_host.txt || exit 1; grep -q 'HYBRID WORLD' construct_host.txt && grep -q 'construct: valid' construct_host.txt && grep -q 'reconstructed (files + derived)' construct_host.txt" $<TARGET_FILE:pes_host>)
 pes_test(career_players tests/game/career_players_test.cpp DATA)
 pes_test(main_menu_unit tests/game/main_menu_unit_test.cpp)
+pes_test(system_settings_unit tests/game/system_settings_unit_test.cpp)
 pes_test(career_menu_unit tests/game/career_menu_unit_test.cpp)
 pes_test(main_menu_view_golden tests/game/main_menu_view_golden_test.cpp LIBS pes_screens DATA TIMEOUT 600)
 pes_test(calendar_view tests/game/calendar_view_test.cpp LIBS pes_screens DATA)

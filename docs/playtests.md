@@ -11,6 +11,27 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
+## UI-8: start of the game, settings and options (waits for the user)
+
+- **Milestone:** UI-8 (`docs/ui8-plan.md`). About 20 minutes; task 1 first, the others in any order.
+- **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-8/play.sh`. Its own folder `saves` is empty: the program starts as on the first day. Settings are kept in the text file `saves/profile`. Deleting that file brings the first start back. Your careers of the other test folders and the game's own folder are not touched.
+- **What it is:** the program begins like the original, and every row of "System Settings" and "Options" opens its page, takes a value and keeps it. Up, down, left, right: arrow keys; take: Enter; back: Escape; buttons of a controller as before.
+
+| # | Task | Expected |
+|---|---|---|
+| 1 | Start. Wait for the sign and the title, press any key. Answer the questions: language, kind of commands (go back once from there), the list of commands, brightness, the notices | the original's pages in the original's order; no question about a favourite club (the original has none); then the main menu with "Welcome!" |
+| 2 | "Settings", "System Settings", "Theme Settings": choose a club, go back to the main menu | the main menu in the club's colours and with its player; all other pages as before |
+| 3 | "Advanced Camera Settings", open one of its rows and go through the types | eleven types in a ring; the three bars show values but cannot be reached, as in the original |
+| 4 | Change something in "Match Screen", "Audio", "Game Speed", "Brightness", "Video" and "Controller Vibration" | the values move; in "Video", any change turns the first row to "Custom" |
+| 5 | "Options", "Personal Preset": open a user, change the name and some rows, change a command, choose another user as the main one | a command already in use changes places with the new one; a message names the main user |
+| 6 | "Soundtrack": take some ticks away, then "Reset"; "VS COM Record"; "Credits", hold "take" for a while; "Data Version"; "Save System Data" | the record is empty; the credits roll faster while held |
+| 7 | Choose "myClub" or an entry of eFootball | the original's message that the service is not available |
+| 8 | Quit, start again, look at what you changed | no questions this time; all values are kept |
+
+- **Known limits, please ignore:** the film between sign and title is missing, and so is all sound; most values have no effect yet, because they belong to the match, the picture of the match or the sound; no match picture behind the camera page; the brightness page lacks the effect on its two test pictures; the club on the title page is chosen by chance.
+- **Please note:** pages that look or behave other than you know them from the original, with a screenshot.
+- **Verdict:** open.
+
 ## UI-7: mods (waits for the user)
 
 - **Milestone:** UI-7 (`docs/ui7-plan.md`). About 15 minutes; tasks 1 to 4 in this order.

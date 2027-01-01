@@ -106,7 +106,7 @@ DrawList lineup(Library& lib, uint32_t frame, SceneReport& report) {
 // `main`: the first visit with its news; `ml`: the page of Master League with nothing to continue; `kickoff`: the page of Kick Off (no capture).
 DrawList main_menu(Library& lib, const std::string& which, uint32_t glow, SceneReport& report) {
   const bool below = which == "below", sub = which != "main" && !below;
-  pes::menu::MainMenu menu([](const pes::menu::MainChoice& c) { return c.kind != pes::menu::MainChoice::Kind::mode_from || c.from != pes::menu::MainChoice::From::automatic_save; });
+  pes::menu::MainMenu menu([](const pes::menu::MainChoice& c) { return pes::menu::can_be_taken(c, false); });
   if (sub) {
     const auto page = menu.page();
     for (size_t i = 0; i < page.size(); ++i) if (which == "ml" && page[i]->text == 60948637) menu.set_focus(i);   // Master League
@@ -982,7 +982,7 @@ void write_draws(std::ofstream& f, const DrawList& list, size_t layer);
 
 DrawList walk(const char* data, const std::string& saves, const std::string& keys, uint32_t frame, pes::screens::MainMenuView::Background background) {
   const char *mods = std::getenv("PES_MODS"), *language = std::getenv("PES_LANGUAGE");
-  pes::platform::MenuApp app({data, saves, language ? language : "use", background, 1, mods ? mods : ""});
+  pes::platform::MenuApp app({data, saves, language ? language : "use", background, 1, mods ? mods : "", {}, std::getenv("PES_TITLE") != nullptr});
   constexpr uint32_t kKey = 90;   // pictures from key to key: the longest movement of the pages is over by then
   uint32_t now = kKey;
   std::stringstream all(keys);
@@ -993,6 +993,12 @@ DrawList walk(const char* data, const std::string& saves, const std::string& key
       std::ofstream out(k.substr(1, at == k.npos ? at : at - 1));
       write_draws(out, app.draw(now - kKey + (at == k.npos ? frame : uint32_t(std::stoul(k.substr(at + 1))))), 0);
       now -= kKey;
+      continue;
+    }
+    if (k.starts_with("pass:")) {   // "pass:count": so many pictures without a key
+      const uint32_t count = uint32_t(std::stoul(k.substr(5)));
+      for (uint32_t n = 0; n < count; ++n) if (!app.act({}, now - kKey + n)) throw std::runtime_error("the program has ended in between");
+      now += count - kKey;
       continue;
     }
     if (k.starts_with("film:")) {   // "film:prefix:count": so many pictures without a key, the draws of each in prefix_<n>

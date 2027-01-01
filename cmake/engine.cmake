@@ -16,6 +16,7 @@ add_library(pes_engine STATIC
   src/engine/formats/dds/dds.cpp
   src/engine/formats/png/png.cpp
   src/engine/formats/strcode/strcode.cpp
+  src/engine/formats/playlist/playlist.cpp
   src/engine/formats/strtab/strtab.cpp
   src/engine/formats/wfnt/wfnt.cpp
   src/engine/ui/focus.cpp

@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "menu/main_menu.h"
+#include "screens/theme_background.h"
 #include "ui/focus.h"
 #include "ui/scene.h"
 
@@ -19,10 +20,8 @@ class MainMenuView {
  public:
   // The news of the first visit that stands in the place of a choice's own words. Text numbers.
   struct Notice { int8_t choice; uint32_t title, text, hint; };
-  // What the background shows first; the original draws lots for both. Every new choice on the first page brings the next footballer and the
-  // other colours.
-  static constexpr int kFootballers = 4;   // the layout has a fifth, for another background than this one
-  struct Background { int footballer = 0, colours = 1; };   // 0 to 3, 0 or 1
+  // What the background shows first. Every new choice on the first page brings the next footballer and the other colours.
+  using Background = screens::Background;
   // Times are pictures at 60 a second, counted from any moment
   // before `now`. Opens the menu's packages; the shared ones (cmn...) must be open. Throws std::runtime_error if something is missing.
   MainMenuView(ui::Library& lib, menu::MainMenu& menu, Background background, uint32_t now, std::optional<Notice> notice = {});

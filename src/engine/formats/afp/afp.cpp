@@ -46,7 +46,7 @@ std::vector<std::string> read_namp(const std::vector<uint8_t>& b, size_t o, uint
   return names;
 }
 
-struct Rgb { int r, g, b; };
+struct Rgb { int r, g, b, a = 255; };
 // Everything rounds to the nearest: cutting off made nearly every pixel 1 darker than a graphics card shows it, some 2.
 int nearest(int of, int by) { return (of + by / 2) / by; }
 Rgb between(const Rgb& a, const Rgb& b, int part, int parts) {   // `part` of `parts` on the way from a to b
@@ -65,8 +65,8 @@ void bc1_block(const uint8_t* b, bool four_colour, Rgb out[16]) {
     p[2] = between(a, d, 1, 3);
     p[3] = between(a, d, 2, 3);
   } else {
-    p[2] = {(a.r + d.r) / 2, (a.g + d.g) / 2, (a.b + d.b) / 2};   // cut off as before: no picture of the menus has this form
-    p[3] = {0, 0, 0};
+    p[2] = {(a.r + d.r) / 2, (a.g + d.g) / 2, (a.b + d.b) / 2};   // cut off as before: not measured
+    p[3] = {0, 0, 0, 0};
   }
   for (int i = 0; i < 16; ++i) out[i] = p[bits >> (2 * i) & 3];
 }
@@ -91,8 +91,8 @@ std::vector<uint8_t> bc_to_rgba(const uint8_t* data, size_t size, uint32_t w, ui
       for (size_t i = 0; i < bs; ++i) blk[i] = data[((by * bw + bx) * bs + i) ^ 1];
       Rgb c[16];
       uint8_t al[16];
-      if (bc3) { bc4_block(blk, al); bc1_block(blk + 8, true, c); }
-      else { bc1_block(blk, false, c); for (auto& a : al) a = 255; }
+      bc1_block(bc3 ? blk + 8 : blk, bc3, c);
+      if (bc3) bc4_block(blk, al); else for (int i = 0; i < 16; ++i) al[i] = uint8_t(c[i].a);
       for (int i = 0; i < 16; ++i) {
         const size_t x = bx * 4 + i % 4, y = by * 4 + i / 4;
         if (x >= w || y >= h) continue;

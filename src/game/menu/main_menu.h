@@ -27,11 +27,16 @@ constexpr uint8_t kModeMasterLeague = 19;
 constexpr int8_t kFirstPage = -1, kSettings = 30, kSystemSettings = 34, kOptions = 35;   // ids of choices
 
 std::span<const MainChoice> main_choices();   // in the original's order
+// A mode that exists only on the original's servers: the lobbies, all of "eFootball", the three pages of online numbers, the update, the settings of an
+// account and myClub. Their pages come after a sign-in.
+bool needs_server(const MainChoice& c);
+// Whether a choice can be taken at all: not "Continue" without an automatic save, nor "Legal and Privacy", whose texts come from the servers (seen without a
+// connection: dimmed, and the focus passes it by).
+bool can_be_taken(const MainChoice& c, bool automatic_save);
 
 class MainMenu {
  public:
-  // `available`: whether a choice can be taken now; in the original only "Continue" without an automatic save cannot. The focus does not go to
-  // such a choice. A mode that this program does not have is still a choice: the caller says so when it is taken.
+  // `available`: whether a choice can be taken now (can_be_taken). The focus does not go to one that cannot. A mode that this program does not have is still a choice: the caller says so when it is taken.
   using Available = std::function<bool(const MainChoice&)>;
   explicit MainMenu(Available available);
 

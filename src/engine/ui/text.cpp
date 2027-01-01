@@ -177,6 +177,7 @@ TextLayout layout_text(std::string_view s, float x, float y, float width, const 
   for (size_t n = 0; n < lines.size(); ++n)
     for (const Letter& l : lines[n]) if (narrow != 1 && is_picture(l)) kept[n] += float(l.g->advance) * (1 - narrow) * st.scale;
   if (lines.size() > 1) kept[0] = kept[1] = kept[0] + kept[1];
+  const float tall = st.scale * st.high;
   float moved = 0;   // by the pictures before a letter
   for (size_t n = 0; n < lines.size(); ++n) {
     if (n != 1) moved = 0;
@@ -196,9 +197,9 @@ TextLayout layout_text(std::string_view s, float x, float y, float width, const 
     for (const Letter& l : lines[n]) {
       const wfnt::Glyph& g = *l.g;
       if (g.w && g.h) {
-        const int top = baseline - g.bearing_y - st.margin;
-        out.glyphs.push_back({l.g, l.font, fixed + (left + float(pen + g.bearing_x - st.margin) * st.scale - fixed) * narrow + moved - shift, y + round_pixel(float(top) * st.scale),
-                              y + round_pixel(float(top + g.h + 2 * st.margin) * st.scale), float(letter_width(g, st.margin)) * st.scale * (is_picture(l) ? 1 : narrow), l.colour});
+        const int top = baseline - g.bearing_y - st.edge.margin;
+        out.glyphs.push_back({l.g, l.font, fixed + (left + float(pen + g.bearing_x - st.edge.margin) * st.scale - fixed) * narrow + moved - shift, y + round_pixel(float(top) * tall),
+                              y + round_pixel(float(top + letter_height(g, st.edge)) * tall), float(letter_width(g, st.edge)) * st.scale * (is_picture(l) ? 1 : narrow), l.colour});
       }
       if (narrow != 1 && is_picture(l)) moved += float(g.advance) * (1 - narrow) * st.scale;
       pen += g.advance;

@@ -43,6 +43,7 @@ class Page {
   enum class Behind : uint8_t { own, moving, named, page };
   virtual Behind behind() const { return Behind::named; }
   virtual std::shared_ptr<const ui::Scene> backdrop() const { return nullptr; }   // instead of the usual moving background
+  virtual bool european() const { return false; }                                 // ui::PageHead::european
 };
 
 // A page with a head of its own, which may bring its background with it; without one it has the game's name.
@@ -52,6 +53,7 @@ class HeadedPage : public Page {
   Behind behind() const override { return head_ ? Behind::moving : Behind::named; }
   std::shared_ptr<const ui::Scene> backdrop() const override { return head_ ? head_->backdrop : nullptr; }
 
+  bool european() const override { return head_ && head_->european; }
   ui::DrawList head(uint32_t now) const override { return head_ ? head_->scene.draw(now) : ui::DrawList{}; }
 
  private:

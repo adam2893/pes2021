@@ -30,8 +30,8 @@ import tempfile
 root = pathlib.Path(__file__).resolve().parents[2]
 private = pathlib.Path(os.environ.get('PES_PRIVATE', '/nonexistent'))
 study, career, club = private / 'ui-study-20261228/renderdoc/plain', private / 'ui3/cap', private / 'ui4/cap'
-last_stage = private / 'ui6/cap'
-if not os.environ.get('PES_DATA') or not study.is_dir() or not career.is_dir() or not club.is_dir() or not last_stage.is_dir():
+last_stage, newest = private / 'ui6/cap', private / 'ui9/cap'
+if not os.environ.get('PES_DATA') or not study.is_dir() or not career.is_dir() or not club.is_dir() or not last_stage.is_dir() or not newest.is_dir():
     print('ui_screens_golden: skipped (needs PES_DATA and the captures in PES_PRIVATE)')
     sys.exit(77)
 failed = 0
@@ -95,15 +95,18 @@ for screen, capture, frame, quads, dyed, other in (
          ['lect/page/choice_3/plate/cursor/cursor_onoff/cursor_state/cursor_slice_/cursor_slice_4'], []),   # its glow began at another moment than the plates'
         ('club_role_does', club / 'c26381', 78, 303, [], []), ('club_role_bad', club / 'c27679', 80, 516, [], []),
         ('club_performance', club / 'c32242', 37, 602, [], []), ('club_results', club / 'c33207', 20, 411, [], []), ('club_results_cup', club / 'c35995', 20, 425, [], []),
-        ('offer_transfer', club / 'c370206', 25, 870, [], []), ('offer_renewal', club / 'c352959', 35, 551, [], logo)):
+        ('offer_transfer', club / 'c370206', 25, 870, [], []), ('offer_renewal', club / 'c352959', 35, 551, [], logo),
+        ('group_asia', newest / 'c898870', 0, 112, [], []), ('group_euro', newest / 'c900848', 0, 123, [], [])):
     with tempfile.TemporaryDirectory() as tmp:
         ours = os.path.join(tmp, 'ours.jsonl')
-        built = subprocess.run([sys.argv[1], screen, '--frame', str(frame), '--jsonl', ours], capture_output=True, text=True)
+        built = subprocess.run([sys.argv[1], screen, '--frame', str(frame), '--jsonl', ours], capture_output=True, text=True,
+                               env=os.environ | {'PES_LANGUAGE': 'eng' if capture.parent == newest else 'use'})
         made = subprocess.run([sys.executable, '-I', str(root / 'src/tools/ui_compare.py'), ours, str(capture) + '.jsonl',
                                '--all', '--limit', '0.1'], capture_output=True, text=True)
     left_out = {id(hidden): 14, id(logo): 0, id(song): 38, id(masks): 5, id(fewer_masks): 4}.get(id(other), len(other) > 0)
     drawn = quads + 1 if other is logo else quads if other is diary else quads - left_out
     moved = {'c31558': ('/imageMatch/emblem_away', '1.05'), 'c1812462': ('windowRight/plate/plate_slice_/plate_slice_4', '0.39'),
+             'c898870': (('subhead/LR/text_L1', 'subhead/LR/text_R1'), '0.36'),
              'c38439': ('footer/button_2/text', '2.00'), 'c39088': ('footer/button_1/text', '2.00'), 'c41059': ('footer/button_2/text', '2.00')}.get(capture.name)
     scripts = 2 if screen in ('search_leagues', 'search_clubs', 'search_countries', 'request_leagues', 'request_question') else 0
     alone = [line for line in made.stdout.splitlines() if line.startswith('only in')]
@@ -133,7 +136,7 @@ for screen, capture, frame, paired, quads, drawn, may in (
         ('promotion', last_stage / 'c102939', 400, 221, 221, 221, None)):
     with tempfile.TemporaryDirectory() as tmp:
         ours = os.path.join(tmp, 'ours.jsonl')
-        built = subprocess.run([sys.argv[1], screen, '--frame', str(frame), '--jsonl', ours], capture_output=True, text=True)
+        built = subprocess.run([sys.argv[1], screen, '--frame', str(frame), '--jsonl', ours], capture_output=True, text=True, env=os.environ | {'PES_LANGUAGE': 'use'})
         made = subprocess.run([sys.executable, '-I', str(root / 'src/tools/ui_compare.py'), ours, str(club / capture) + '.jsonl',
                                '--all', '--limit', '0.1'], capture_output=True, text=True)
     lines = made.stdout.splitlines() or [made.stderr]

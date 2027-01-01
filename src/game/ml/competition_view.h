@@ -23,6 +23,7 @@ struct ListedCompetition {
   bool operator==(const ListedCompetition&) const = default;
 };
 std::vector<ListedCompetition> competitions_of(const World& w, int category);
+std::vector<ListedCompetition> category_preview(const World& w, int category);   // the same in the order the page of categories shows: that of the game's table
 std::vector<ListedCompetition> own_competitions(const World& w);   // of the manager's club; empty without one
 // Where the figures of a match are counted (0x140B0BE00): with its league, and the league that a split round belongs to; those of a cup with the whole competition.
 std::vector<ListedCompetition> counted_in(const World& w, int regulation);

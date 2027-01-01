@@ -74,8 +74,9 @@ class FixturesPage : public HeadedPage {
 class GroupsPage : public HeadedPage {
  public:
   struct Group { std::string title; std::vector<RankingView::Row> rows; };
-  GroupsPage(Pages& pages, ui::PageHead head, std::vector<Group> groups, size_t first, std::function<void(uint32_t)> done)
-      : HeadedPage(std::move(head)), pages_(pages), groups_(std::move(groups)), page_(first), done_(std::move(done)) { show(); }
+  GroupsPage(Pages& pages, ui::PageHead head, uint32_t competition, std::vector<Group> groups, size_t first, std::function<void(uint32_t)> done)
+      : HeadedPage(GroupView::asian(competition, groups.front().rows.size()) ? without_name(std::move(head)) : std::move(head)), pages_(pages), competition_(competition),
+        groups_(std::move(groups)), page_(first), done_(std::move(done)) { show(); }
 
   void act(const MenuInput& in, uint32_t now) override {
     if (done_ ? in.confirm : in.back) {
@@ -93,9 +94,18 @@ class GroupsPage : public HeadedPage {
   }
 
  private:
-  void show() { view_.emplace(pages_.lib(), groups_[page_].title, groups_[page_].rows, page_ + 1, groups_.size()); }
+  static ui::PageHead without_name(ui::PageHead head) {
+    head.scene.part("main").visible = false;
+    return head;
+  }
+  void show() {
+    const Group& g = groups_[page_];
+    view_.emplace(GroupView::asian(competition_, g.rows.size()) ? GroupView::asian(pages_.lib(), g.title, g.rows, page_ + 1, groups_.size())
+                                                                : GroupView(pages_.lib(), g.title, g.rows, page_ + 1, groups_.size()));
+  }
 
   Pages& pages_;
+  uint32_t competition_;   // its number in the game's pictures
   std::vector<Group> groups_;
   size_t page_;
   std::function<void(uint32_t)> done_;
@@ -119,7 +129,7 @@ bool shown_as_groups(const ml::view::GroupStageView& stage) {
 bool open_groups(Pages& pages, const CareerSession& session, const CareerScreens& contents, int competition, ui::PageHead head) {
   const ml::view::GroupStageView stage = ml::view::group_stage(session.career.world, competition);
   if (!shown_as_groups(stage)) return false;
-  pages.open(std::make_shared<GroupsPage>(pages, std::move(head), groups(session, contents, stage), stage.own, nullptr));
+  pages.open(std::make_shared<GroupsPage>(pages, std::move(head), session.names.competition_picture(competition), groups(session, contents, stage), stage.own, nullptr));
   return true;
 }
 
@@ -167,8 +177,8 @@ void open_round(Pages& pages, const CareerSession& session, const CareerScreens&
   };
   std::function<void(uint32_t)> then = std::move(done);
   if (shown_as_groups(round.groups))
-    then = [&pages, head, shown = groups(session, contents, round.groups), own = round.groups.own, next = std::move(then)](uint32_t) {
-      pages.open(std::make_shared<GroupsPage>(pages, head(pages.lib()), shown, own, next));
+    then = [&pages, head, picture = session.names.competition_picture(round.competition), shown = groups(session, contents, round.groups), own = round.groups.own, next = std::move(then)](uint32_t) {
+      pages.open(std::make_shared<GroupsPage>(pages, head(pages.lib()), picture, shown, own, next));
     };
   else if (round.table.rows.size() > kGroup)
     then = [&pages, head, rows = contents.ranking(round.table), next = std::move(then)](uint32_t) {

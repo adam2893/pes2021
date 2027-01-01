@@ -12,10 +12,11 @@ namespace {
 
 const std::string kPage = "main/window/page";
 constexpr size_t kRows = 16;   // of a table on one page
-constexpr float kWidth = 1710, kMatchEmblem = 75, kRowEmblem = 38, kHeaderEmblem = 88;   // the windows, and the emblems on them
+constexpr float kWidth = 1710, kMatchEmblem = 75, kRowEmblem = 38, kHeaderEmblem = 88, kAsianEmblem = 108;   // the windows, and the emblems on them
+constexpr uint32_t kAsianChampions = 8, kEuropeanNations = 33;
 
-ui::Library& with(ui::Library& lib, const std::string& package) {
-  lib.open("common/menu/general/" + package + ".bin");
+ui::Library& with(ui::Library& lib, const std::string& package, const std::string& folder = "general") {
+  lib.open("common/menu/" + folder + "/" + package + ".bin");
   lib.open(lib.language() + "/menu/system/cmnIcon.bin");
   return lib;
 }
@@ -29,8 +30,8 @@ std::shared_ptr<const ui::Scene> background(ui::Library& lib, uint32_t competiti
     case 2: case 4: return own(ui::moving_background(lib, 1));
     case 3: return own(ui::moving_background(lib, 2));
     case 5: return own(ui::moving_background(lib, 3));
-    case 8: return own(ui::picture_background(lib, "systemBgAclMenu"));
-    case 33: return own(ui::picture_background(lib, "systemBgEuroMenu"));
+    case kAsianChampions: return own(ui::picture_background(lib, "systemBgAclMenu"));
+    case kEuropeanNations: return own(ui::picture_background(lib, "systemBgEuroMenu"));
     case 100: case 101: case 102: return own(ui::picture_background(lib, "systemBgIccMenu"));
     default: return nullptr;
   }
@@ -43,7 +44,7 @@ ui::PageHead competition_head(ui::Library& lib, uint32_t competition, std::strin
   for (const char* p : {"main", "main/info"}) s.part(p).label = "headerSwitch_emblemCompe";
   s.part("main/info/emblemCompe").file = competition_emblem(lib, competition, kHeaderEmblem);
   s.part("main/info/text").text = std::move(name);
-  return {std::move(s), background(lib, competition)};
+  return {std::move(s), background(lib, competition), competition == kEuropeanNations};
 }
 
 ui::Scene team_header(ui::Library& lib, uint32_t team, std::string name) {
@@ -125,6 +126,7 @@ GroupView::GroupView(ui::Library& lib, std::string title, const std::vector<Rank
   const std::string size = "numTeam_" + std::to_string(rows.size());
   scene_.part(kPage).label = size;
   scene_.part(kPage + "/listHeader/title_userName").text = std::string(lib.text(0x260002).value_or(""));
+  ui::choice_plates(scene_, kPage, int(rows.size()), 1);
   for (size_t i = 0; i < rows.size(); ++i) {
     const RankingView::Row& r = rows[i];
     const std::string c = choice(i);
@@ -135,6 +137,28 @@ GroupView::GroupView(ui::Library& lib, std::string title, const std::vector<Rank
     for (size_t k = 0; k < numbers.size(); ++k) scene_.part(c + "/" + numbers[k]).text = r.numbers[k];
     mark_own(scene_, c + "/iconUserHighlight", r.own);
   }
+}
+
+bool GroupView::asian(uint32_t competition, size_t teams) { return competition == kAsianChampions && teams == 4; }
+
+GroupView GroupView::asian(ui::Library& lib, std::string title, const std::vector<RankingView::Row>& rows, size_t page, size_t pages) {
+  static const std::array<const char*, 7> numbers{"p", "win", "draw", "lose", "gs", "gc", "point"};
+  const std::string plate = "main/mainPlate", window = plate + "/window/page";
+  lib.open("common/menu/licence/licenceTextureAcl.bin");
+  ui::Scene s(with(lib, "rankingGroupLeagueAcl", "licence"), "rankingGroupLeagueAcl");
+  for (const char* p : {"/headline/headline_textCenter", "/headline/headline_teamLeft", "/headline/headline_teamRight"}) s.part(plate + p).visible = false;
+  s.part(plate + "/subhead/subhead").text = std::move(title);
+  s.part(plate + "/subhead").label = pages > 1 ? "lr_on" : "lr_off";
+  s.part(plate + "/subhead/LR/text_L1").text = "\xEE\x83\x98";
+  s.part(plate + "/subhead/LR/text_R1").text = "\xEE\x83\x99";
+  s.part(plate + "/subhead/LR/pageDisp").text = std::to_string(page) + "/" + std::to_string(pages);
+  for (size_t i = 0; i < rows.size(); ++i) {
+    const std::string c = window + "/choice_" + std::to_string(i);
+    s.part(c + "/emblem").file = team_emblem(lib, rows[i].team, kAsianEmblem);
+    s.part(c + "/teamName").text = rows[i].name;
+    for (size_t k = 0; k < numbers.size(); ++k) s.part(c + "/" + numbers[k]).text = rows[i].numbers[k];
+  }
+  return GroupView(std::move(s));
 }
 
 }  // namespace pes::screens

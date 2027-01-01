@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "ml/career_view.h"
+#include "ml/competition_view.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 
@@ -86,6 +87,19 @@ void beaten(World w, const MlTables& t) {
   for (const ScheduleDayView& x : view::season_schedule(w, t.competitions)) if (x.expected) (*x.expected == kCup ? cup : other) += 1;
   check(cup == 0 && other == 13, "after a lost tie " + std::to_string(cup) + " rounds of the cup and " + std::to_string(other) + " others");
 }
+
+// The competitions between nations on the page "Select Competition" of the same career: the order of the list, and the order behind the page of the categories.
+void nations(const World& w) {
+  const auto ids = [](const std::vector<view::ListedCompetition>& lines) {
+    std::vector<int> out;
+    for (const auto& l : lines) out.push_back(l.competition);
+    return out;
+  };
+  const std::vector<int> categories = view::competition_categories(w);
+  check(!categories.empty() && categories.back() == 25, "the nations are the last category");
+  check(ids(view::competitions_of(w, 25)) == std::vector<int>{41, 46, 43, 44}, "the list of the nations' competitions");
+  check(ids(view::category_preview(w, 25)) == std::vector<int>{44, 43, 41, 46}, "the nations' competitions behind the category");
+}
 }  // namespace
 
 int main() {
@@ -97,6 +111,7 @@ int main() {
   const MlTables t = pes::platform::read_ml_tables(std::string(data) + "/../PES2021.exe");
   captured(w, t);
   beaten(w, t);
+  nations(w);
   std::printf(fails ? "%d faults\n" : "ok\n", fails);
   return fails ? 1 : 0;
 }

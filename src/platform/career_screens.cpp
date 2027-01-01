@@ -14,7 +14,7 @@ namespace view = pes::ml::view;
 using view::kNoTeam;
 
 // Numbers in the game's text files.
-constexpr uint32_t kJanuary = 1638812, kRank = 1638552;
+constexpr uint32_t kJanuary = 1638812, kMonthOfYear = 1901092, kRank = 1638552;
 constexpr uint32_t kTransferWindow = 1638977;
 constexpr uint32_t kDate = 7078092, kMonthDay = 7078093, kMonthList = 17694856, kTime = 7078117, kHashtag = 3342528;
 
@@ -28,7 +28,7 @@ CareerScreens::CareerScreens(const CareerSession& session) : s_(session) {
   for (size_t i = 0; i + 16 <= b.size(); i += 16) colours_[uint32_t(b[i] | b[i + 1] << 8)] = {b[i + 4], b[i + 5], b[i + 6]};
 }
 
-std::string CareerScreens::month_name(int month, int year) const { return s_.names.text(kJanuary + uint32_t(month) - 1) + " " + std::to_string(year); }   // the order in other languages: UI-P13
+std::string CareerScreens::month_name(int month, int year) const { return s_.names.text(kMonthOfYear, {std::to_string(year), s_.names.text(kJanuary + uint32_t(month) - 1)}); }
 std::string CareerScreens::date(view::Day d) const { return d ? s_.names.text(kDate, {std::to_string(d.year), std::to_string(d.month), std::to_string(d.day)}) : ""; }
 
 std::string CareerScreens::club(uint32_t team) const { return team == kNoTeam ? "" : s_.names.team(team); }

@@ -10,6 +10,7 @@
 // mailbox, 360 letters), and around the right edge for the others (assumed).
 // shortcut: the layouts' WidthOver 2 (the last line that fits ends in "...") is not there; layout_text reports such a text. Upgrade when a screen needs it.
 #pragma once
+#include <compare>
 #include <cstdint>
 #include <functional>
 #include <optional>
@@ -37,7 +38,14 @@ constexpr int kDialogTitle = 33;              // of a dialog's title: black in e
 
 // The box of a letter: its picture and the margin on both sides. With the wide margin the width is even (seen on every
 // such letter of the captures; the code that rounds has not been read).
-inline int letter_width(const wfnt::Glyph& g, int margin) { const int w = g.w + 2 * margin; return margin == 2 ? w + (w & 1) : w; }
+// The empty pixels around a letter; `shadow`: it has a dark copy one pixel below (the layouts' Decoration 1). Decorated letters have an even width.
+struct Edge {
+  int margin = 1;
+  bool shadow = false;
+  auto operator<=>(const Edge&) const = default;
+};
+inline int letter_width(const wfnt::Glyph& g, Edge e) { const int w = g.w + 2 * e.margin; return e.margin == 2 || e.shadow ? w + (w & 1) : w; }
+inline int letter_height(const wfnt::Glyph& g, Edge e) { return g.h + 2 * e.margin + e.shadow; }
 
 struct PlacedGlyph { const wfnt::Glyph* glyph; int font; float x, y0, y1, width; std::optional<Colour> colour; };   // x, y0 = the letter box's corner
 
@@ -48,7 +56,8 @@ struct TextStyle {
   bool wrap = false;
   bool squeeze = false; // a line that is too wide makes the text narrower; always so with wrap
   int pitch = 0;        // units from line to line, 0 = the font's; the layouts' FontPitch 1 = 42
-  int margin = 1;       // empty pixels around a letter's picture: 1, or 2 for the layouts' Decoration 2
+  Edge edge;            // of the letters
+  float high = 1;       // the heights' scale beside `scale`: of a part that is higher or lower than wide
 };
 struct TextLayout {
   std::vector<PlacedGlyph> glyphs;   // also the blank ones the fonts have a picture for, as the original draws them

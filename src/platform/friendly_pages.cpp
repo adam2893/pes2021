@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <map>
 #include <memory>
 #include <optional>
 #include <random>
@@ -49,7 +50,7 @@ constexpr uint16_t kUsualBall = 22;                   // "MOMENTO", when nothing
 struct Friendly {
   Friendly(Pages& p, CareerSession& s, LocalMatch m, bool& a)
       : pages(p), session(s), contents(s), match(std::move(m)), asked(a), sides(match.settings.user.values.preset), memory(read_profile(s.files).matches),
-        grounds(friendly_grounds(s.vfs, match.european)), balls(friendly_balls(s.vfs, match.european)) {}
+        grounds(friendly_grounds(s.vfs, match.european)), balls(friendly_balls(s.vfs, match.european)), strips(team_strips(s.vfs)) {}
 
   Pages& pages;
   CareerSession& session;
@@ -60,6 +61,7 @@ struct Friendly {
   menu::MatchMemory memory;
   std::vector<menu::Ground> grounds;
   std::vector<menu::Ball> balls;
+  std::map<uint32_t, std::vector<menu::Strip>> strips;   // by the team's number in the files
   std::array<uint32_t, 2> teams{};                   // home, away
 
   const ml::World& world() const { return session.career.world; }
@@ -76,7 +78,12 @@ class MatchMenuPage : public Page {
  public:
   MatchMenuPage(Shared f, uint32_t now)
       : f_(std::move(f)), rules_(f_->balls, kUsualBall, f_->memory), place_(f_->grounds, f_->home_ground(), f_->memory), view_(f_->pages.lib(), names(), kick_off, now) {
-    for (size_t k = 0; k < 2; ++k) plans_[k] = *f_->world().team_of(f_->teams[k]);
+    for (size_t k = 0; k < 2; ++k) {
+      plans_[k] = *f_->world().team_of(f_->teams[k]);
+      const auto strips = f_->strips.find(view::team_id(f_->teams[k]));
+      strips_.lists[k] = strips == f_->strips.end() || strips->second.empty() ? menu::usual_strips() : strips->second;
+    }
+    strips_.chosen = menu::strips_apart(strips_.lists[0], strips_.lists[1], f_->teams[0] == f_->teams[1]);
     show();
   }
 
@@ -90,13 +97,14 @@ class MatchMenuPage : public Page {
     if (!in.confirm) return;
     const size_t own = f_->main_side();
     switch (Entry(view_.focus())) {
+      case strip: open_match_strips(pages, strips_, now); break;
       case stadium: place_.opens(); open_match_place(pages, place_, now); break;
       case kick_off: play(now); break;
       case game_plan: open_match_plan(pages, f_->session, f_->contents, f_->teams[own], f_->teams[1 - own], own == 0, now); break;
       case general: open_match_rules(pages, rules_, now); break;
       case camera: open_setting_page(pages, f_->settings(), menu::SettingPage::cameras, now); break;
       case system_settings: open_system_settings(pages, f_->match.settings, now); break;
-      default: pages.missing(pages.text(kEntryTexts[view_.focus()])); break;
+      case kEntries: break;
     }
   }
   void again(uint32_t) override { show(); }
@@ -185,6 +193,7 @@ class MatchMenuPage : public Page {
   Shared f_;
   menu::MatchRules rules_;
   menu::MatchPlace place_;
+  menu::MatchStrips strips_;                         // without effect until there are figures
   std::array<ml::Team, 2> plans_;                    // as the teams came
   MatchMenuView view_;
 };

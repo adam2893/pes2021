@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "menu/match_settings.h"
+#include "menu/strips.h"
 #include "ml/career_budgets.h"
 #include "ml/creation_job.h"
 #include "ml/career_players.h"
@@ -73,6 +74,7 @@ std::optional<std::set<uint16_t>> stadium_list(const pes::vfs::Vfs& vfs);
 // `european`: in a match of the European championship.
 std::vector<pes::menu::Ground> friendly_grounds(const pes::vfs::Vfs& vfs, bool european = false);
 std::vector<pes::menu::Ball> friendly_balls(const pes::vfs::Vfs& vfs, bool european = false);
+std::map<uint32_t, std::vector<pes::menu::Strip>> team_strips(const pes::vfs::Vfs& vfs);
 
 // Team.bin id -> the tactics blocks of its coach (ml::load_tactics over Tactics.bin, TacticsFormation.bin and the exe's options). Empty when a table is absent.
 std::map<uint32_t, pes::team::TacticBlocks> career_tactics(const pes::vfs::Vfs& vfs, const std::string& exe);

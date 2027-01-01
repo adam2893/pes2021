@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "screens/match_settings_view.h"
+#include "screens/strip_view.h"
 
 namespace pes::platform {
 namespace {
@@ -15,7 +16,7 @@ using menu::MatchPlace;
 using menu::MatchRules;
 using screens::MatchSettingsView;
 
-constexpr uint32_t kReturn = 0x6C0029, kRulesTitle = 1638491, kPlaceTitle = 19661332;   // texts of the game
+constexpr uint32_t kReturn = 0x6C0029, kRulesTitle = 1638491, kPlaceTitle = 19661332, kStripTitle = 19661331, kSides[] = {6946829, 6946830};   // texts of the game
 
 // Rows with a word each that left and right change; `Settings` says what they are.
 template <typename Settings>
@@ -79,6 +80,36 @@ void SettingsPage<MatchPlace>::over_rows() {
   view_.signs(looks);
 }
 
+// 0x140AAAFD0. Left and right go round the strips of a side.
+class StripPage : public Page {
+ public:
+  StripPage(Pages& pages, menu::MatchStrips& strips, uint32_t now)
+      : pages_(pages), strips_(strips), view_(pages.lib(), pages.text(kStripTitle), {pages.text(kSides[0]), pages.text(kSides[1])}, sides(), now) {}
+
+  void act(const MenuInput& in, uint32_t now) override {
+    if (in.back) { pages_.close(now); return; }
+    if (!in.step || view_.move(*in.step, now)) return;
+    const size_t k = view_.focus(), n = strips_.lists[k].size();
+    const size_t by = in.step->direction == ui::Direction::right ? 1 : in.step->direction == ui::Direction::left ? n - 1 : 0;
+    strips_.chosen[k] = (strips_.chosen[k] + by) % n;
+    view_.sides(sides(), now);
+  }
+  ui::DrawList draw(uint32_t now, bool) const override { return view_.draw(now); }
+  std::vector<ui::ButtonHint> hints() const override { return {{ui::kReturnButton, pages_.text(kReturn)}}; }
+  Behind behind() const override { return Behind::moving; }
+
+ private:
+  screens::StripView::Sides sides() const {
+    screens::StripView::Sides out;
+    for (size_t k = 0; k < out.size(); ++k) out[k] = {strips_.lists[k][strips_.chosen[k]].first, strips_.chosen[k] + 1, strips_.lists[k].size()};
+    return out;
+  }
+
+  Pages& pages_;
+  menu::MatchStrips& strips_;
+  screens::StripView view_;
+};
+
 }  // namespace
 
 void open_match_rules(Pages& pages, MatchRules& rules, uint32_t now) {
@@ -89,5 +120,7 @@ void open_match_place(Pages& pages, MatchPlace& place, uint32_t now) {
   place.opens();
   pages.open(std::make_shared<SettingsPage<MatchPlace>>(pages, place, MatchSettingsView::Kind::place, kPlaceTitle, now));
 }
+
+void open_match_strips(Pages& pages, menu::MatchStrips& strips, uint32_t now) { pages.open(std::make_shared<StripPage>(pages, strips, now)); }
 
 }  // namespace pes::platform

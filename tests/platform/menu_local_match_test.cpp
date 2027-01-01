@@ -101,7 +101,9 @@ int main(int argc, char** argv) try {
 
   p.press("b" "b");                           // leave? "return" is "No"
   CHECK(p.app.depth() == 4);
-  p.press("l" "a" "dr" "b");                  // Stadium: by day
+  p.press("ll" "a" "rdlur" "b" "r");           // Strip: both sides put on others
+  CHECK(p.app.depth() == 4);
+  p.press("a" "dr" "b");                      // Stadium: by day
   p.press("rrr" "a" "r" "dr" "b");            // General Settings: a higher level, a longer match
   p.press("r" "ab" "r" "a");                  // Camera Settings; System Settings
   CHECK(p.app.depth() > 4);

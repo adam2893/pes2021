@@ -350,6 +350,13 @@ std::vector<pes::menu::Ball> friendly_balls(const pes::vfs::Vfs& vfs, bool europ
   return pes::menu::friendly_balls(rows_of(vfs, "Ball"), rows_of(vfs, "BallCondition"), european ? pes::menu::kEuropeanBall : pes::menu::kNoCompetition);
 }
 
+std::map<uint32_t, std::vector<pes::menu::Strip>> team_strips(const pes::vfs::Vfs& vfs) {
+  constexpr const char* kFile = "common/character0/model/character/uniform/team/UniColor.bin";
+  if (!vfs.exists(kFile)) return {};
+  const auto b = vfs.read(kFile);
+  return pes::menu::team_strips(pesdb::unwrap(b.data(), b.size()));
+}
+
 std::vector<pes::ml::TeamSearchFields> career_team_pass_fields(const pes::vfs::Vfs& vfs, const pes::ml::World& w, bool original_lineup) {
   std::vector<pes::ml::TeamSearchFields> out(w.teams.size());
   const auto tb = vfs.read("common/etc/pesdb/Team.bin");

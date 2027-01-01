@@ -24,6 +24,10 @@ int main() {
     for (const auto& g : grounds) CHECK(!g.name.empty() && !(g.roofed && g.snow));
   }
   if (balls.size() == 41) CHECK(balls[23].id == 22 && balls[23].name.find("MOMENTO") != std::string::npos);
+  const auto strips = platform::team_strips(v);
+  CHECK(strips.size() == 740);
+  if (const auto t = strips.find(174); t != strips.end()) CHECK(t->second.size() == 2 && (t->second[0].first == menu::Strip::Rgb{0x35, 0x2D, 0x61}));   // Anderlecht
+  else CHECK(!"Anderlecht's strips");
   // Those of the European championship, in the order of its page.
   const auto european = platform::friendly_grounds(v, true);
   const char* const names[] = {"Fußball Arena München", "Wembley Stadium", "Stadio Olimpico", "Saint Petersburg stadium", "Johan Cruijff ArenA", "eFootball Stadium"};

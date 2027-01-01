@@ -102,7 +102,7 @@ int main() {
     const scene::Rig rig(assets);
     Scene match;
     match.camera.eye = {4, 1.5f, 3}, match.camera.target = {0, 1, 0};
-    match.instances = {scene::pitch(files, assets, "st048"), {scene::player(assets, rig, {}), rig.bend({}, {}, 0)}};
+    match.instances = {scene::pitch(files, assets, "st048"), {scene::player(assets, rig, {}), rig.bend(anim::Pose{}, {}, 0)}};
     platform::SceneRenderer renderer(device, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
     for (const auto& [w, h] : {std::pair{1280u, 720u}, {2560u, 1440u}}) {
       const auto one = [&] { return platform::gpu::picture_of(device, w, h, [&, w = w, h = h](SDL_GPUCommandBuffer* c, SDL_GPUTexture* t) { renderer.draw(c, match, t, w, h); }); };

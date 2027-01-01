@@ -21,8 +21,10 @@ class Rig {
   const anim::Skeleton& joints() const { return joints_; }
   int bone_of_joint(size_t joint) const { return bone_of_joint_[joint]; }  // -1 for the root, which no model has
 
-  // One matrix for each bone of the body: from the space of the model to the pitch. `facing` in degrees, from z towards x.
-  std::vector<Affine> bend(const anim::Pose& pose, const Point& at, float facing) const;
+  // One matrix for each bone of the body: from the space of the model to the pitch. `facing` in degrees, from z towards x; `size` against a body of 180 cm.
+  using Joints = std::array<anim::Joint, anim::kBones>;
+  std::vector<Affine> bend(const Joints& joints, const Point& at, float facing, float size = 1) const;
+  std::vector<Affine> bend(const anim::Pose& pose, const Point& at, float facing) const { return bend(anim::joints_of(pose, joints_), at, facing); }
 
  private:
   struct Helper { int bone = -1; size_t on = 0, next = 0; float share = 0; };  // goes with joint `on`, and by `share` with `next`, around the place of `next`
@@ -33,9 +35,12 @@ class Rig {
   std::vector<Helper> helpers_;
 };
 
+// The colour of a player's skin, 1 to 6, from the original's table of appearances; 3 for somebody who is not in it.
+int skin_of(Assets& assets, uint32_t player);
+
 struct Look {
   std::string kit = "u0101p1";  // name of its texture
-  int skin = 3;                 // 1 to 6
+  int skin = 1;                 // 1 to 6; as skin_of says for this face
   int face = 7511;              // folder of a player's own face
   std::string boots = "k1071";
   std::string socks = "long";   // long, middle or short: his legs come in the same lengths, so that no skin lies under the socks

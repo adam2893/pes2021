@@ -103,6 +103,7 @@ class Practice {
   void restore(const MatchState& state) { *state_ = state; }
   bool plays(int player) const { return present_[static_cast<size_t>(player)]; }
   const Ground& ground() const { return ground_; }
+  Performer performer(int player) const { return traits_.at(static_cast<size_t>(player)).performer(animation_, kRate); }   // his build, for whoever draws him
   const anim::AnimationData& animation() const { return animation_; }
 
  private:

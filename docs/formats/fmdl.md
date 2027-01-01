@@ -17,8 +17,8 @@ Differences from the source of the layout, seen in PES 2021:
 | Case | Files | What the reader does |
 |---|---|---|
 | Texture origin with two full floats (format 2) | the pitch | read as it is |
-| Attributes in four full floats (format 0), a second and third colour, a binormal, six texture origins | 8 goal nets | position, normal, tangent, first colour and four origins are kept, the rest is passed over |
-| Indices that count up to three per triangle, past the vertices that are there | the same 8 nets | `Mesh::simulated`: the cloth simulation of the game makes the vertices (`goalnet2L.cloth` beside the model). Not to be drawn as it is |
+| Attributes in four full floats (format 0), a second and third colour, a binormal, six texture origins | 8 goal nets | Each row is a whole triangle: origins 0 to 2 are its corners, 3 to 5 their normals, the three colours their places in the texture, normal, tangent and binormal (usages 2, 14, 15) their tangents. The reader gives three vertices for each row (`Mesh::net`) |
+| Indices that count up to three per row, past the rows that are there | the same 8 nets | they number the corners. The net is as it hangs at rest; the game moves it by a cloth simulation (`goalnet2L.cloth` beside the model, not read) |
 | Bone numbers and weights, but no bones and no bone list | flags and trees whose names hold `va_`, `vat` | not skinned. The shader moves them with a texture; probable, the shader was not read |
 | Helper bones (`dsk_*`) all at (0, 1.096, 0), some limbs in other places than in the skeleton | models of the players | the pose a model was built in is the one of the skeleton, not that of the model's own bone table |
 

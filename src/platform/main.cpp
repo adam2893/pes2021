@@ -31,7 +31,7 @@ int main(int argc, char** argv) {
     const char *data_dir = nullptr, *show = nullptr, *snap_path = nullptr, *season = nullptr, *keys = nullptr, *groups = nullptr, *records = nullptr, *knockouts = nullptr, *continental = nullptr, *kick = nullptr, *control = nullptr, *start = nullptr, *record = nullptr, *saves = nullptr, *script = nullptr, *language = nullptr;
     const char *mods = nullptr, *clip = nullptr;
     int camera = 0;
-    bool career = false, practice = false, menu = false, check_mods = false, player = false;
+    bool career = false, practice = false, menu = false, check_mods = false, player = false, original = false;
     for (int i = 1; i + 1 < argc; ++i) {
         if (std::strcmp(argv[i], "--frames") == 0) max_frames = std::strtol(argv[i + 1], nullptr, 10);
         if (std::strcmp(argv[i], "--data") == 0) data_dir = argv[i + 1];
@@ -57,6 +57,7 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         career = career || std::strcmp(argv[i], "--career") == 0;
         practice = practice || std::strcmp(argv[i], "--practice") == 0;
+        original = original || std::strcmp(argv[i], "--3d") == 0;
         player = player || std::strcmp(argv[i], "--player") == 0;
         menu = menu || std::strcmp(argv[i], "--menu") == 0;
         check_mods = check_mods || std::strcmp(argv[i], "--check-mods") == 0;
@@ -129,12 +130,12 @@ int main(int argc, char** argv) {
         }
         return pes::platform::run_season(data_dir, season, keys ? keys : "");
     }
-    if (practice) {  // --data <dir> --practice [--start <control file>] [--record <control file>]; with --frames <n> no window, optional --snapshot <bmp>
+    if (practice) {  // --data <dir> --practice [--start <control file>] [--record <control file>] [--3d [--mods <folder>]]; with --frames <n> no window, optional --snapshot <bmp>
         if (!data_dir) {
             std::fprintf(stderr, "--practice needs --data <dir>\n");
             return 2;
         }
-        return pes::platform::run_practice(data_dir, {start ? start : "", record ? record : "", snap_path ? snap_path : "", max_frames});
+        return pes::platform::run_practice(data_dir, {start ? start : "", record ? record : "", snap_path ? snap_path : "", original, mods ? mods : "", max_frames});
     }
     if (player) {  // an original player on an original pitch: --data <dir> --player [--clip <name>] [--camera <0 to 3>] [--mods <dir>]; with --frames <n> no window, optional --snapshot <bmp>
         if (!data_dir) {

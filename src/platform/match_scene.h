@@ -1,0 +1,43 @@
+// The match as a scene (engine/scene/scene.h): the bodies, clothes, ball, goals and pitch of the original where the match engine has them. It reads the state of
+// the match and never changes it. Not the original's: who plays and wears what, the cameras, and nets and flags that hang still (PH-G4 to PH-G6).
+#pragma once
+#include <array>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "practice.h"
+#include "scene/player.h"
+
+namespace pes::platform {
+
+class MatchScene {
+ public:
+  // `mods_dir`: folder of the user's mods, or empty. Throws std::runtime_error when a file of the game is missing.
+  explicit MatchScene(const std::string& data_dir, const std::string& mods_dir = {});
+  MatchScene(const MatchScene&) = delete;
+  MatchScene& operator=(const MatchScene&) = delete;
+
+  // The match as it stands. `near`: from the side of the ball instead of from the stand.
+  const scene::Scene& of(const Practice& practice, bool near);
+  const scene::Scene& scene() const { return scene_; }
+  const scene::Rig& rig() const { return *rig_; }
+  // Where the bones of a player are in the last scene; nullptr for one who does not play.
+  const std::vector<scene::Affine>* bones_of(int player) const;
+  const scene::Point& head_of(int player) const { return heads_.at(size_t(player)); }
+
+ private:
+  void look_at(const Vec3& ball, const PitchMeasures& pitch, bool near);
+
+  vfs::Vfs files_;
+  scene::Assets assets_;
+  std::unique_ptr<const scene::Rig> rig_;
+  std::array<std::shared_ptr<const scene::Model>, kPlayers> players_;
+  scene::Scene scene_;
+  size_t ball_ = 0, first_player_ = 0;   // instances
+  std::array<size_t, kPlayers> instance_{};  // of each player in the last scene; 0: none
+  std::array<scene::Point, kPlayers> heads_{};
+  bool was_near_ = false;
+};
+
+}  // namespace pes::platform

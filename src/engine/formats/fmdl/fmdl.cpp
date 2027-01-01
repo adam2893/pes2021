@@ -112,7 +112,7 @@ void read_element(Vertex& v, uint8_t usage, uint8_t format, const uint8_t* p) {
   if (usage == kColour && format == kHalf4) for (size_t k = 0; k < 4; ++k) b[k] = uint8_t(std::lround(std::clamp(f[k], 0.0f, 1.0f) * 255));
   const Float3 three{f[0], f[1], f[2]};
   switch (usage) {
-    case kColour1: case kColour2: case kBinormal: case kUv3 + 1: case kUv5: break;  // of the goal nets alone; not kept
+    case kColour1: case kColour2: case kBinormal: case kUv3 + 1: case kUv5: break;  // of the goal nets alone, see read_triangle
     case kPosition: v.at = three; break;
     case kNormal: v.normal = three; break;
     case kTangent: v.tangent = f; break;
@@ -121,6 +121,18 @@ void read_element(Vertex& v, uint8_t usage, uint8_t format, const uint8_t* p) {
     case kBoneIndices: v.bones = {b[0], b[1], b[2], b[3]}; break;
     default: v.uv[usage - kUv0] = {f[0], f[1]};
   }
+}
+// A goal net has a whole triangle in each row: the texture origins are its three corners and their normals, the three colours its places in the texture, and each
+// corner has a tangent.
+void read_triangle(Vertex* corners, uint8_t usage, uint8_t format, const uint8_t* p) {
+  if (usage == kPosition) return;  // the first corner again
+  Vertex v;
+  read_element(v, kTangent, format, p);
+  const Float4& f = v.tangent;
+  if (usage >= kUv3 && usage <= kUv5) corners[usage - kUv3].normal = {f[0], f[1], f[2]};
+  else if (usage >= kUv0 && usage < kUv3) corners[usage - kUv0].at = {f[0], f[1], f[2]};
+  else if (usage >= kColour && usage <= kColour2) corners[usage - kColour].uv[0] = {f[0], f[1]};
+  else if (usage == kNormal || usage == kTangent || usage == kBinormal) corners[usage == kNormal ? 0 : usage - kTangent + 1].tangent = f;
 }
 size_t size_of(uint8_t usage, uint8_t format) {  // 0 when a usage does not come in that format
   const bool bytes = usage == kColour || usage == kWeights, place = usage == kPosition, direction = usage == kNormal || usage == kTangent, uv = usage >= kUv0 && usage <= kUv5;
@@ -143,7 +155,10 @@ Mesh mesh(const File& f, size_t i, size_t level_count) {
   m.uv_sets = layout[3];
   if (m.material >= f.rows[kMaterials]) throw Error("fmdl: no such material");
   m.vertices.resize(u16(r, 10));
-  size_t element = u16(layout, 6);
+  size_t element = u16(layout, 6), elements = 0;
+  for (size_t s = 0; s < layout[0]; ++s) elements += f.row(kStreams, u16(layout, 4) + s)[1];
+  for (size_t e = 0; e < elements; ++e) m.net |= f.row(kElements, element + e)[0] == kBinormal;
+  std::vector<Vertex> corners(m.net ? 3 * m.vertices.size() : 0);
   for (size_t s = 0; s < layout[0]; ++s) {
     const Bytes stream = f.row(kStreams, u16(layout, 4) + s);
     const size_t stride = stream[2];
@@ -156,9 +171,12 @@ Mesh mesh(const File& f, size_t i, size_t level_count) {
       if (at + size > stride) throw Error("fmdl: vertex element behind the end of its vertex");
       m.skinned |= usage == kBoneIndices;
       m.coloured |= usage == kColour;
-      for (size_t v = 0; v < m.vertices.size(); ++v) read_element(m.vertices[v], usage, format, &data[v * stride + at]);
+      for (size_t v = 0; v < m.vertices.size(); ++v)
+        if (m.net) read_triangle(&corners[3 * v], usage, format, &data[v * stride + at]);
+        else read_element(m.vertices[v], usage, format, &data[v * stride + at]);
     }
   }
+  if (m.net) m.vertices = std::move(corners);
   m.skinned = m.skinned && f.rows[kBoneGroups];  // a flag without bones is moved by its shader, which has its own use for the same bytes
   if (m.skinned) {
     const Bytes bones = f.row(kBoneGroups, u16(r, 6));
@@ -184,9 +202,7 @@ Mesh mesh(const File& f, size_t i, size_t level_count) {
     if (!data.empty()) std::memcpy(m.indices.data(), data.data(), data.size());
   }
   if (m.indices.size() != indices) throw Error("fmdl: no indices");
-  if (std::all_of(m.indices.begin(), m.indices.end(), [&](uint16_t v) { return v < m.vertices.size(); })) return m;
-  for (size_t k = 0; k < m.indices.size(); ++k) if (m.indices[k] != k) throw Error("fmdl: triangle with a vertex that is not there");
-  m.simulated = true;
+  if (!std::all_of(m.indices.begin(), m.indices.end(), [&](uint16_t v) { return v < m.vertices.size(); })) throw Error("fmdl: triangle with a vertex that is not there");
   return m;
 }
 

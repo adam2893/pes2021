@@ -97,15 +97,11 @@ Rig::Rig(Assets& assets) {
   }
 }
 
-std::vector<Affine> Rig::bend(const anim::Pose& pose, const Point& at, float facing) const {
-  const float half = facing * 0.00872664626f;
-  const Affine stands = affine({0, std::sin(half), 0, std::cos(half)}, at);
-  const auto joints = anim::joints_of(pose, joints_);
-  std::array<Affine, anim::kBones> by_joint;
-  by_joint[root] = stands;
+std::vector<Affine> Rig::bend(const Joints& joints, const Point& at, float facing, float size) const {
+  std::array<Affine, anim::kBones> by_joint{};  // first as he stands in the middle, then all to his place
   std::vector<Affine> out(body_.bones.size());
   for (size_t j = 1; j < anim::kBones; ++j) {
-    by_joint[j] = after(stands, after(affine(joints[j].turned, joints[j].at), to_joint_[j]));
+    by_joint[j] = after(affine(joints[j].turned, joints[j].at), to_joint_[j]);
     out[size_t(bone_of_joint_[j])] = by_joint[j];
   }
   for (const Helper& h : helpers_) {
@@ -119,7 +115,24 @@ std::vector<Affine> Rig::bend(const anim::Pose& pose, const Point& at, float fac
     const Point turned = moved(to, pivot);
     to[0][3] = there.x - turned.x, to[1][3] = there.y - turned.y, to[2][3] = there.z - turned.z;
   }
+  const float half = facing * 0.00872664626f;
+  Affine stands = affine({0, std::sin(half), 0, std::cos(half)}, at);
+  for (auto& row : stands) for (size_t k = 0; k < 3; ++k) row[k] *= size;
+  for (Affine& a : out) a = after(stands, a);
   return out;
+}
+
+int skin_of(Assets& assets, uint32_t player) {
+  // 60 bytes for each player, in the order of their numbers; the number first. That byte 37 is the skin: docs/gfx/plan.md.
+  constexpr size_t kRow = 60, kSkinAt = 37;
+  const auto rows = fpk::plain(assets.files().read("common/character0/model/character/appearance/PlayerAppearance.bin"));
+  for (size_t at = 0; at + kRow <= rows.size(); at += kRow) {
+    uint32_t number;
+    std::memcpy(&number, &rows[at], sizeof number);
+    const int skin = rows[at + kSkinAt] & 7;
+    if (number == player && skin >= 1 && skin <= 6) return skin;
+  }
+  return 3;
 }
 
 std::shared_ptr<const Model> player(Assets& assets, const Rig& rig, const Look& look) {

@@ -67,7 +67,7 @@ struct Mesh {
   uint32_t material = 0;
   uint8_t uv_sets = 0;
   bool skinned = false, coloured = false;
-  bool simulated = false;   // a goal net: the cloth simulation makes three vertices for each triangle from the points that are here; not to be drawn as it is
+  bool net = false;         // of a goal, as it hangs at rest; in the game its cloth simulation moves it
   std::vector<Vertex> vertices;
   std::vector<uint16_t> indices;  // triangles of all levels
   std::vector<Slice> levels;

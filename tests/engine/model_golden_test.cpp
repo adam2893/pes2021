@@ -23,7 +23,7 @@ void check_model(std::span<const uint8_t> bytes, const std::string& name, Count&
     const pes::fmdl::Model m = pes::fmdl::parse(bytes);
     ++n.models;
     n.meshes += m.meshes.size();
-    for (const auto& mesh : m.meshes) n.nets += mesh.simulated;
+    for (const auto& mesh : m.meshes) n.nets += mesh.net;
     for (const auto& mesh : m.meshes) n.triangles += mesh.levels.empty() ? 0 : mesh.levels[0].count / 3;
   } catch (const std::exception& e) {
     if (++n.failures <= 200) std::printf("FAIL %s: %s\n", name.c_str(), e.what());

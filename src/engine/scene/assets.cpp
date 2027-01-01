@@ -41,7 +41,7 @@ std::shared_ptr<const fpk::Package> Assets::package(const std::string& path) {
 
 void Assets::add(Model& to, const fmdl::Model& from, const std::vector<uint16_t>& bone, const Change& change) {
   for (const fmdl::Mesh& mesh : from.meshes) {
-    if (mesh.simulated || mesh.indices.empty()) continue;
+    if (mesh.indices.empty()) continue;
     const fmdl::Material& m = from.materials[mesh.material];
     const auto picture_of = [&](const char* role) {
       const fmdl::Texture* t = m.texture(role);
@@ -58,7 +58,7 @@ void Assets::add(Model& to, const fmdl::Model& from, const std::vector<uint16_t>
     if (s.kind == Kind::turf) s.repeat = {number("URepeat_UV"), number("VRepeat_UV")};  // hair has these too, but not for this picture
     s.two_sided = mesh.two_sided();
     s.cut_out = mesh.cut_out() && s.kind != Kind::turf;  // the opacity of the turf's picture is not one
-    s.blended = m.technique.find("3DDC") != std::string::npos;  // laid over what is there
+    s.blended = mesh.net || m.technique.find("3DDC") != std::string::npos;  // laid over what is there
     if (change && !change(from, mesh, s)) continue;
 
     const auto first_vertex = uint32_t(to.vertices.size());

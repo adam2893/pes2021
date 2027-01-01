@@ -1,6 +1,7 @@
 // Draws a scene (engine/scene/scene.h) with the graphics card, through SDL's GPU interface. No other part of the program sees a type of this file but the
 // windows that own a device. Order: shadows, the scene in linear light with four samples a pixel, then exposure and the screen's curve.
 #pragma once
+#include <array>
 #include <SDL3/SDL_gpu.h>
 
 #include <map>
@@ -52,6 +53,9 @@ class SceneRenderer {
   uint32_t bone_room_ = 0;  // bytes
   size_t bytes_ = 0;
 };
+
+// Where the camera sees a place: parts of the picture's width and height from the upper left corner, and how far in front of the camera (below 0: behind it).
+std::array<float, 3> on_screen(const scene::Camera& camera, float shape, const scene::Point& place);
 
 // The same picture without a window, as rows of RGBA.
 std::vector<uint8_t> scene_picture(SDL_GPUDevice* device, const scene::Scene& scene, uint32_t width, uint32_t height);

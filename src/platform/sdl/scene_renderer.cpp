@@ -392,6 +392,13 @@ void SceneRenderer::draw(SDL_GPUCommandBuffer* commands, const scene::Scene& sce
   SDL_EndGPURenderPass(pass);
 }
 
+std::array<float, 3> on_screen(const scene::Camera& camera, float shape, const scene::Point& place) {
+  const Matrix m = seen_by(camera, shape);
+  const auto along = [&](size_t n) { return dot({m[n][0], m[n][1], m[n][2]}, place) + m[n][3]; };
+  const float far = along(3);
+  return {0.5f + along(0) / far / 2, 0.5f - along(1) / far / 2, far};
+}
+
 std::vector<uint8_t> scene_picture(SDL_GPUDevice* device, const scene::Scene& scene, uint32_t width, uint32_t height) {
   SceneRenderer renderer(device, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
   return gpu::picture_of(device, width, height, [&](SDL_GPUCommandBuffer* commands, SDL_GPUTexture* target) { renderer.draw(commands, scene, target, width, height); });

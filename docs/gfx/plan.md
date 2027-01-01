@@ -8,8 +8,8 @@ Rules: SDL3 GPU behind plain scene data; original files through the layered file
 | Stage | Delivers | Accepted when | State |
 |---|---|---|---|
 | G0 | Readers of models, packages and skeletons; archives inside archives; scene data without SDL types | every model of the game parses or is listed; `check_layers.py` passes | done 2027-01-01: 17,402 models, 0 failures (`model_golden`, `model_stadiums_golden`); layers 0 faults |
-| G1, demonstration A | One player in an original kit, running original clips on an original pitch (`st048`) | joints of the drawn body within 1 mm of the engine's pose; 60 pictures a second; the user's test of 15 minutes | built 2027-01-02: 0.0012 mm over 4,389 clips (`scene_golden`), 8.5 ms a picture at 2560 x 1440 (`scene_renderer`); the user's test is open |
-| G2, demonstration B | The test view of 22 players with original bodies, kits, ball and goals | places and poses equal the match state; the match runs the same with the view on or off | open |
+| G1, demonstration A | One player in an original kit, running original clips on an original pitch (`st048`) | joints of the drawn body within 1 mm of the engine's pose; 60 pictures a second; the user's test of 15 minutes | built 2027-01-01: 0.0012 mm over 4,389 clips (`scene_golden`), 8.5 ms a picture at 2560 x 1440 (`scene_renderer`); the user's test is open |
+| G2, demonstration B | The test view of 22 players with original bodies, kits, ball and goals | places and poses equal the match state; the match runs the same with the view on or off | built 2027-01-01: 264,000 places in 1,200 frames at most 0.0043 mm off, same state drawn or not (`match_scene_golden`); about 3.3 ms a picture at 1280 x 860; the user's test is open |
 
 Time: begun 2027-01-01 22:31 (Melbourne).
 
@@ -20,6 +20,13 @@ listed in the terminal. For checks without a window: `--frames <n> --snapshot <b
 
 What is the original's: models, textures, skeleton, clips, pitch and lines, all read at run time. What is not: PH-G1 to PH-G4.
 
+## Trying demonstration B
+
+`pes_host --data "<Data folder of the game>" --practice --3d --start docs/gfx/demo-b-teams.txt` opens the match engine's own test window, drawn with the original's models. V changes to the plain
+picture and back, Tab or Back the camera; everything else is as before. `--mods <dir>` takes the user's mods. Without a window: `--frames <n> --snapshot <bmp>`. Task list: `docs/gfx/demo-b.md`.
+
+The view of a career's match (`view`) keeps the plain picture: there only one player has a body, the others are marks.
+
 ## Parts of a player, as read from the files (probable unless a test is named)
 
 - The clips turn 19 joints; `body_render_skel.ask` says how the model's bones are turned at the clips' pose at rest, `body.skl` how the model was made (`scene_golden`).
@@ -28,7 +35,14 @@ What is the original's: models, textures, skeleton, clips, pitch and lines, all 
 - Triangles are clockwise seen from the front.
 - `URepeat_UV` and `VRepeat_UV` are for the turf's picture; hair has them too, but its base picture is not repeated.
 
+- The skin colour (1 to 6) is in `PlayerAppearance.bin`, rows of 60 bytes, byte 37, lowest three bits. Probable: the field takes exactly these six values and follows the brightness of 695 real
+  faces with a correlation of 0.90, the next best field with 0.59. The fields of boots and gloves are not found yet (G4).
+- Goal nets list whole triangles, not corners: one row holds three places, three normals and three places in the picture (`docs/formats/fmdl.md`). Posts and ball have the measures of the engine.
+
 ## For the integration
 
 `src/platform/sdl/gpu.h` holds helpers that `menu_renderer.cpp` has as its own; the interface session's file is left alone until the branches meet. `shaders/build.py` now takes the names of the
 shaders; `menu_shaders.h` comes out byte for byte the same.
+
+Outside the graphics files G2 touches the match session's `practice.h` (one getter, `Practice::performer`) and `practice_view.{h,cpp}` (the option, the key V, and the old drawing moved into
+`Picture::plain` unchanged).

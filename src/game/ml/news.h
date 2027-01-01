@@ -41,6 +41,8 @@ struct NewsPass {
   // One of the team's `best` men for this match, by chance (0x141273EC0); none for a team without a coach.
   // With `over`, a match: one of those who played 70 minutes of it. not_he: anybody else.
   std::optional<uint32_t> speaker(uint32_t team, uint32_t best, const Match* over = nullptr, std::optional<uint32_t> not_he = {});
+  // The one at this place among those who can play, 1 = the best; by chance one of them when they are fewer.
+  std::optional<uint32_t> speaker_at(uint32_t team, uint32_t place);
 };
 
 // The outcomes of the team's matches this season, the latest first (0x141273400): 0 won, 1 lost, 2 drawn. reg -1: of every competition.

@@ -14,6 +14,7 @@
 #include "ml/calendar.h"
 #include "ml/messages.h"
 #include "ml/news.h"
+#include "ml/regulation_queries.h"
 #include "ml/date.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
@@ -213,6 +214,83 @@ void general(const World& start, const MlTables& t) {
   CHECK(told(w, 320, date_from_day_number(day_number(w.date) + 1)).empty());
 }
 
+// What is told before a knockout match, by the competition, the round and the leg; and of the men to watch before one of his league.
+void before_match(const World& start, const MlTables& t) {
+  constexpr int kLeague = 17;
+  World w = start;
+  const Team& own = *w.user_team();
+  const uint32_t other = std::ranges::find_if(w.teams, [&](const Team& x) { return !x.national && x.kind != 0 && x.coach != kNoCoach && x.roster.size() > 20 && x.handle != own.handle; })->handle;
+  for (Match& m : w.matches) if (m.date == w.date && (m.home == own.handle || m.away == own.handle || m.home == w.national_job || m.away == w.national_job)) m.date = kDateInvalid;
+  Match first;
+  first.home = other;
+  first.away = own.handle;
+  first.played = true;
+  Match today = first;
+  std::swap(today.home, today.away);
+  today.played = false;
+  today.date = w.date;
+  w.matches.push_back(first);
+  w.matches.push_back(today);
+  Match &before = w.matches[w.matches.size() - 2], &now = w.matches.back();
+  const auto told = [&](int from, int to) {
+    std::set<std::pair<int, int>> out;
+    for (uint32_t seed = 1; seed < 60; ++seed) {
+      pes::competition::Xorshift128 rng{{seed, 2, 3, 4}};
+      detail::NewsPass n{w, t, rng, kDateInvalid, {}};
+      detail::news_before_match(n);
+      for (const NewsItem& i : n.found) if (i.story >= from && i.story <= to) { out.insert({i.story, i.variant}); CHECK(i.title.text != 0 && i.body.text != 0 && !i.body.values.empty()); }
+    }
+    return out;
+  };
+  const auto knockout = [&](int reg, int round, int leg, int ours = 0, int theirs = 0) {
+    before.reg = now.reg = reg;
+    before.round = now.round = round;
+    before.rules.leg = 0;
+    now.rules.leg = leg;
+    before.goals.away = ours;
+    before.goals.home = theirs;
+    std::set<int> out;
+    for (const auto& [s, v] : told(17, 30)) out.insert(s);
+    return out;
+  };
+  const auto find = [&](auto&& wanted) { for (const auto& [id, r] : w.reg_words) if (r.type == 3 && r.w76 == -1 && r.w230 == 0 && wanted(id, r)) return id; return -1; };
+  const int cup = find([&](int id, const World::RegWords&) { return is_cup(w, id); }), super = find([&](int id, const World::RegWords&) { return is_super_cup(w, id); });
+  CHECK(cup >= 0 && super >= 0);
+  if (cup < 0 || super < 0) return;
+  using Set = std::set<int>;
+  CHECK(knockout(cup, 51, 2).empty());
+  CHECK(knockout(cup, 52, 2) == Set{17} && knockout(cup, 52, 1) == Set{18} && knockout(cup, 53, 2) == Set{19} && knockout(cup, 53, 1) == Set{20});
+  CHECK(knockout(super, 53, 2).empty());
+  CHECK(knockout(super, 53, 1, 0, 1) == Set{27} && knockout(super, 53, 1, 2, 1) == Set{28} && knockout(super, 53, 1, 1, 1) == Set{29});
+  w.reg_words[cup].w308 &= ~(0x3Fu << 23);   // as if it were the knockout rounds of a continental cup
+  w.reg_words[cup].w304 &= ~(3u << 30);
+  w.reg_words[cup].kind = 5;
+  CHECK(knockout(cup, 51, 0) == Set{21} && knockout(cup, 51, 1) == Set{22} && knockout(cup, 52, 0) == Set{23} && knockout(cup, 52, 1) == Set{24});
+  CHECK(knockout(cup, 53, 2) == Set{25} && knockout(cup, 53, 1) == Set{26} && knockout(cup, 50, 1).empty());
+
+  // His league: who came this season and has not played yet, and who leads the scorers once half the rounds are over.
+  now.reg = kLeague;
+  now.round = 0;
+  now.rules.leg = 2;
+  before.reg = -1;
+  const uint32_t man = own.roster[own.slots[3]];
+  for (const uint32_t p : own.roster) w.players[p].joined = make_date(2015, 7, 1);
+  CHECK(told(161, 162).empty());
+  w.players[man].joined = date_from_day_number(day_number(w.season_start) + 3);
+  w.squad_use.clear();
+  CHECK(!told(161, 161).empty());
+  w.squad_use = {{man, {1, 0}, {0, 0}}};
+  CHECK(told(161, 162).empty());
+  Match scored = now;
+  scored.played = scored.has_result = true;
+  scored.date = date_from_day_number(day_number(w.date) - 1);
+  scored.result[0][0] = {detail::record_ref(w, man), 90, 60, true, 2, 0, 0};
+  w.matches.push_back(scored);
+  CHECK(told(162, 162).empty());
+  w.matches[w.matches.size() - 2].round = 30;
+  CHECK(!told(162, 162).empty());
+}
+
 // There the original tells of S. AGUERO, glad to be called up, and of a club with an eye on A. LAPORTE. Whom it picks is chance: both must be among those
 // who can be told of. The list of the clubs' plans for his players is not in a capture, so Laporte's is put in.
 void career(const std::string& priv, const MlTables& t) {
@@ -224,6 +302,7 @@ void career(const std::string& priv, const MlTables& t) {
   World w = pes::platform::load_ml_world(e);
   after_match(w, t);
   general(w, t);
+  before_match(w, t);
   const uint32_t other = std::ranges::find_if(w.teams, [&](const Team& x) { return !x.national && x.handle != w.manager_club; })->handle;
   PendingEvent plan;
   plan.player = kLaporte;

@@ -58,10 +58,14 @@ int NewsPass::place_in_squad(const Team& team, uint32_t player) const {
   return place;
 }
 
-std::optional<uint32_t> NewsPass::speaker(uint32_t team, uint32_t best, const Match* over, std::optional<uint32_t> not_he) {
+namespace {
+
+// The men of a team with a coach who can speak, the best first. over: a match they must have played 70 minutes of.
+std::vector<uint32_t> speakers(const NewsPass& n, uint32_t team, const Match* over) {
   constexpr int kLongEnough = 70;
+  const World& w = n.w;
   const auto tm = std::find_if(w.teams.begin(), w.teams.end(), [&](const Team& x) { return x.handle == team; });
-  if (tm == w.teams.end() || tm->coach == kNoCoach) return std::nullopt;
+  if (tm == w.teams.end() || tm->coach == kNoCoach) return {};
   // shortcut: the original also leaves out who was sent off or has two yellow cards; a result's entries hold no cards yet (the match engine brings them).
   const auto can_speak = [&](uint32_t p) {
     if (!over) return w.players[p].days_out == 0;
@@ -69,12 +73,26 @@ std::optional<uint32_t> NewsPass::speaker(uint32_t team, uint32_t best, const Ma
     return false;
   };
   std::vector<std::pair<int, uint32_t>> men;
-  for (const uint32_t p : tm->roster) if (p < w.players.size() && can_speak(p)) men.emplace_back(rating_of(w, p, t.development), p);
+  for (const uint32_t p : tm->roster) if (p < w.players.size() && can_speak(p)) men.emplace_back(rating_of(w, p, n.t.development), p);
   std::stable_sort(men.begin(), men.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+  std::vector<uint32_t> out;
+  for (const auto& m : men) out.push_back(m.second);
+  return out;
+}
+
+}  // namespace
+
+std::optional<uint32_t> NewsPass::speaker(uint32_t team, uint32_t best, const Match* over, std::optional<uint32_t> not_he) {
+  std::vector<uint32_t> men = speakers(*this, team, over);
   men.resize(std::min(men.size(), size_t(best)));
-  std::erase_if(men, [&](const auto& m) { return m.second == not_he; });
+  std::erase_if(men, [&](uint32_t p) { return p == not_he; });
   if (men.empty()) return std::nullopt;
-  return men[rng.below(uint32_t(men.size()))].second;
+  return men[rng.below(uint32_t(men.size()))];
+}
+
+std::optional<uint32_t> NewsPass::speaker_at(uint32_t team, uint32_t place) {
+  const std::vector<uint32_t> men = speakers(*this, team, nullptr);
+  return men.size() >= place ? std::optional(men[place - 1]) : speaker(team, place);
 }
 
 std::vector<int> results_of(const World& w, int reg, uint32_t team) {

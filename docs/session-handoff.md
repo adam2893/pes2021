@@ -114,7 +114,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 8. Last clean verification (sessions 148, 149 and the match-engine session)
 
-- **UI-9b (UI-9 with the news report), chain s166a on bf3c534b (branch `ui-9b`, 2027-01-02, session 149):** ctest 268/268, 0 skipped; all ten careers SAME, every reload equal, inputs unchanged. Later commits change documents only.
+- **UI-9b (UI-9 with the news report), chain s166a on bf3c534b (branch `ui-9b`, 2027-01-02, session 149, after session 148):** ctest 268/268, 0 skipped; all ten careers SAME, every reload equal, inputs unchanged. Later commits change documents only.
 - Before it: UI-9 without the news report s165a on 7d04b800 (267/267, all SAME).
 - Before it: UI-8 s164b on c3bcaa39, UI-7 s163a on 40a320b1 (`docs/verification-log.tsv`).
 - Whole pass: `same_inputs.py record <gate125> <remediation>/<tag>.before.json`, then `full_pass.sh <tag> <ag> <fd> <ia2ag> <mp>` in `private-reference/remediation` (about 30 minutes alone; copy `db/functions.sqlite` into `gate125` first).

@@ -1,15 +1,15 @@
-# Audit of the original's offline interface against ours (1 January 2027)
+# The original's offline interface against ours: audit and coverage register (begun 1 January 2027)
 
-Asked for by the user before UI-7. Program: master `91a7d6b2` (UI-6 merged). Every page one by one: `docs/interface-audit.tsv` (667 rows).
-**The roadmap in section 7 is a proposal; nothing of it beyond UI-7 is approved.**
+Asked for by the user before UI-7. Program: master `91a7d6b2` (UI-6 merged). Every page one by one: `docs/interface-audit.tsv` (667 rows), **kept up by hand as work goes on**: a stage changes the rows it closes and the numbers here in the same commit; `src/tools/interface_coverage.py --check` (part of the light checks) refuses lost pages, pages without a stage, register rows that do not exist and numbers that do not agree. The column `original` says whether the page was seen in the running original (`seen`), compared in its own stage (`in its stage`), or is known from files only.
+**Roadmap approved on 1 January 2027** with conditions (section 7, `docs/user-decisions.md`).
 
 ## 1. Result
 
 The interface is far from complete. Nearly all that works belongs to one mode, the Master League.
 
-- The original's files name **667 offline pages**. **95** of them never come up in this version or need Konami's servers (section 6). **572 belong to the goal.**
-- Of these 572, **103 work fully, 23 partly, 446 are missing.**
-- Of the 446: **242 can be built now**; 98 depend on the match engine; 106 on graphics, animation or sound. Of those last two groups **43 can begin now**: the page and its stored value, not yet the effect.
+- The original's files name **667 offline pages**. **94** of them never come up in this version or need Konami's servers (section 6). **573 belong to the goal.**
+- Of these 573, **103 work fully, 23 partly, 447 are missing.**
+- Of the 447: **243 can be built now**; 98 depend on the match engine; 106 on graphics, animation or sound. Of those last two groups **43 can begin now**: the page and its stored value, not yet the effect.
 - Whole modes that are missing: Local Match, Random Selection Match, Co-op, Versus, League, Cup, Training, Become a Legend, Edit. In the register they stood in half a sentence of PH-6 ("outside the present roadmap"). They have rows of their own now (UI-A1 to UI-A17).
 
 **Correction of an earlier number.** The count of UI-6 ("100 of 185 pages full") covered the Master League only and was too good there as well: four pages counted as full and two as partly done are never created by the program. Counted as here, its 207 pages are: 96 full, 18 partly, 33 missing that can be read or built now, 20 waiting for the match, 8 for graphics or sound, 32 excluded.
@@ -32,7 +32,7 @@ The interface is far from complete. Nearly all that works belongs to one mode, t
 | Edit | 194 | | | 107 | | 86 | 1 |
 | During and after a match, training | 66 | | | | 52 | 3 | 11 |
 | System Settings, Options | 38 | 1 | 1 | 4 | 15 | 7 | 10 |
-| Become a Legend | 33 | | | 24 | | 3 | 6 |
+| Become a Legend | 33 | | | 25 | | 3 | 5 |
 | Local Match, match menu | 31 | | | 19 | 6 | 1 | 5 |
 | Main menu, title, first start | 25 | | 3 | 8 | 2 | 2 | 10 |
 | Cup | 21 | | | 15 | 3 | | 3 |
@@ -41,7 +41,7 @@ The interface is far from complete. Nearly all that works belongs to one mode, t
 | Random Selection Match | 9 | | | 7 | | 1 | 1 |
 | Test pages of the makers | 8 | | | | | | 8 |
 | Versus | 7 | | | | 7 | | |
-| **Together** | **667** | **103** | **23** | **242** | **98** | **106** | **95** |
+| **Together** | **667** | **103** | **23** | **243** | **98** | **106** | **94** |
 
 ## 3. Every menu entry
 
@@ -53,14 +53,14 @@ The interface is far from complete. Nearly all that works belongs to one mode, t
 |---|---|---|---|---|---|---|
 | Kick Off > Local Match | not implemented | P and F: sides, teams, question about the live update, match menu, hand-over | UI-A1 | match: stand-in PH-1 | UI-10 | 7 to 11 |
 | Kick Off > Local Match (UEFA EURO 2020) | not implemented | P and F: as above, its teams and colours | UI-A1 | as above | UI-10 | 0.5 to 1 |
-| Kick Off > Co-op | not implemented | P: sides for several people. F: playing together | UI-A3 | match engine | UI-10 → ME | 0.5 to 1 |
+| Kick Off > Co-op | not implemented | P: sides for several people. F: playing together | UI-A3 | match engine | UI-10 → UI-14 | 0.5 to 1 |
 | Kick Off > Random Selection Match | not implemented | P and F: categories, draw, trade rounds | UI-A2 | match: PH-1 | UI-10 | 3 to 4 |
-| Kick Off > Versus | match engine | P and F: records between two users | UI-A3 | played matches | ME | 1 to 2 |
+| Kick Off > Versus | match engine | P and F: records between two users | UI-A3 | played matches | UI-14 | 1 to 2 |
 | Kick Off > League > Continue, New, Load | not implemented | section 3.4 | UI-A4 | match: PH-1 | UI-11 | 7 to 10 |
 | Kick Off > Cup > Continue, New, Load | not implemented | section 3.4 | UI-A5 | match: PH-1 | UI-11 | 5 to 8 |
-| Kick Off > Training > Skills Training, Free Training | match engine | P and F: tasks, menu, pause | UI-A14 | ME slices D, E | ME | 4 to 6 |
+| Kick Off > Training > Skills Training, Free Training | match engine | P and F: tasks, menu, pause | UI-A14 | ME slices D, E | UI-14 | 4 to 6 |
 | Kick Off > Friendly Match Lobby, Team Play Lobby; the whole of eFootball; myClub; Featured Players; Statistics > Online Information, Online Stats, Live Updates | excluded | only the original's offline answer (a message or a grey entry) is missing | UI-A15 | none | UI-8 | 0.5 |
-| Statistics > Replay Gallery | match engine | P and F: stored replays | UI-A17 | replay | ME | not estimated |
+| Statistics > Replay Gallery | match engine | P and F: stored replays | UI-A17 | ME: E3 and F4; graphics | UI-15 | not estimated |
 | Statistics > Legal and Privacy | excluded | cannot be chosen offline | UI-A15 | none | UI-8 | in the above |
 | Settings > Edit | not implemented | section 3.6 | UI-A7 to A9 | partly graphics | UI-12 | 23 to 34 |
 | Settings > Apply Latest Live Update, Online Settings | excluded | the offline message is missing | UI-A15 | none | UI-8 | in the above |
@@ -75,16 +75,16 @@ The interface is far from complete. Nearly all that works belongs to one mode, t
 | Path | Class | Missing | Register | Depends on | Stage |
 |---|---|---|---|---|---|
 | The menu page itself | partly | P and F: texts of diary and news, marks of something new, 3D pictures | UI-P11, S1D-8 | pictures: graphics | UI-9 |
-| Advance Time > To Next Match; Proceed to Match in Coach Mode; Participant Settings | not implemented (the match itself comes from the stand-in) | P: match menu, sides. F: coach mode, several people | UI-A1, UI-A3 | effect: ME | UI-10 → ME |
+| Advance Time > To Next Match; Proceed to Match in Coach Mode; Participant Settings | not implemented (the match itself comes from the stand-in) | P: match menu, sides. F: coach mode, several people | UI-A1, UI-A3 | effect: ME | UI-10 → UI-14 |
 | Advance Time > Next, Skip Match, Skip One Hour, Proceed To Next Season | partly | P: films before a first matchday, pictures of story scenes, parts of the calendar; the question of a call-up day | UI-P12, P23, P30, PH-7 | graphics, AU | UI-9; rest graphics |
-| Team Management > Game Plan | partly | F: team spirit, heat map, marking an opponent | UI-P26, P28, P29 | S1b-M4; ME | next migration; ME |
+| Team Management > Game Plan | partly | F: team spirit, heat map, marking an opponent | UI-P26, P28, P29 | S1b-M4; ME | next migration; UI-14 |
 | Team Management > Negotiations | partly | P: comments of the director, share of a resale | UI-P24 | | UI-9 |
 | Team Management > Training, Skill Training, Youth Team Training, Edit Player Number | full | | | | |
 | Team Management > National Teams, Club Team | not implemented | P and F: 23 pages and the rule for choosing a national squad | S1E-9 | | UI-9 |
 | My Team Info > Schedule | partly | F: cup rounds still open, some events | UI-P13 | | UI-9 |
-| My Team Info > Squad List, Player Status | partly | P and F: tactic pages, 3D player, bans | UI-P16 | S1b-M4; graphics; ME | next migration; ME |
+| My Team Info > Squad List, Player Status | partly | P and F: tactic pages, 3D player, bans | UI-P16 | S1b-M4; graphics; ME | next migration; UI-14 |
 | My Team Info > Team Role List | full | | | | |
-| My Team Info > Info on Entered Competitions, Club Performance | full, except the statistics of club and players | F: grey in ours; in the original grey until a played match gives figures | UI-P16 | ME | ME |
+| My Team Info > Info on Entered Competitions, Club Performance | full, except the statistics of club and players | F: grey in ours; in the original grey until a played match gives figures | UI-P16 | ME | UI-14 |
 | Manager's Office > accounts, budgets, Management Career, Favorite Players | full | | | | |
 | Manager's Office > Messages | partly | F: ten kinds of mail | UI-P14, S1D-10 | | UI-9 |
 | Database > Competition Info | partly | P: split rounds, groups of the Asian cup, some categories | UI-P15 | | UI-9 |
@@ -100,7 +100,7 @@ The interface is far from complete. Nearly all that works belongs to one mode, t
 | Kick Off, Game Plan, General Settings (level, time, overtime, penalties, substitutions, condition, injuries, ball) | not implemented | P; the values go to the match interface. F: most act only in the match | UI-10 |
 | Stadium (ground, time, season and weather, grass) | not implemented | P; preview pictures are in the files. F: the effect needs the match | UI-10 |
 | Uniform | graphics | the choice and the rule of colours can be built; the picture is a 3D figure | UI-10 → graphics |
-| Camera Settings, System Settings | match engine | page and stored value | UI-10 → ME |
+| Camera Settings, System Settings | match engine | page and stored value | UI-10 → UI-14 |
 
 Register UI-A1. The two captains at the sides of the page are 3D figures.
 
@@ -124,8 +124,8 @@ The rules of leagues, cups, groups and draws exist from the career. Twelve share
 | Main menu, Advance Time | not implemented | P: the Master League's page with another menu. F: the calendar exists; what one player's career adds is not read | UI-13 |
 | Player Menu > Messages, My Data, Training, Preferred Position, Preferred Number, Career Records | not implemented | P and F | UI-13 |
 | Negotiations > List of Offers, Transfer Request | not implemented | P and F | UI-13 |
-| My Team Info, Database, System | not implemented | P: pages of the Master League | UI-13 |
-| His own match, his mark and the points for training from it | match engine | F | ME |
+| My Team Info, Database, System | not implemented | P: pages of the Master League; F: "Save Player Data" (a file with the own player) | UI-13 |
+| His own match, his mark and the points for training from it | match engine | F | UI-14 |
 | Opening scenes, closing film | graphics | P | graphics, AU |
 
 Register UI-A6. This is the largest gap of function: the rules of this mode have not been read at all.
@@ -147,13 +147,13 @@ Register UI-A6. This is the largest gap of function: the rules of this mode have
 | Path | Class | Missing | Register | Stage |
 |---|---|---|---|---|
 | System Settings > Theme Settings | not implemented | P and F: club picture and colours of the main menu | UI-A10 | UI-8 |
-| > Advanced Camera, Match Screen, Game Speed, Controller Vibration, PES 2021 Official Competition | match engine | page and stored value now, effect with the match | UI-A10 | UI-8 → ME |
-| > Audio | sound | as above | UI-A10, UI-P9 | UI-8 → AU |
+| > Advanced Camera, Match Screen, Game Speed, Controller Vibration, PES 2021 Official Competition | match engine | page and stored value now, effect with the match | UI-A10 | UI-8 → UI-14 |
+| > Audio | sound | as above | UI-A10, UI-P9 | UI-8 → UI-15 |
 | > Brightness, Video | graphics | as above | UI-A10 | graphics |
 | > In-Game Text | full | | UI-P14 | |
-| Options > Personal Preset Settings | match engine | 32 users with keys, aids and camera: pages and storing now | UI-A10, UI-P6 | UI-8 → ME |
-| > Soundtrack | sound | list and ticks now | UI-A11 | UI-8 → AU |
-| > VS COM Record | match engine | page now, figures from played matches | UI-A11 | UI-8 → ME |
+| Options > Personal Preset Settings | match engine | 32 users with keys, aids and camera: pages and storing now | UI-A10, UI-P6 | UI-8 → UI-14 |
+| > Soundtrack | sound | list and ticks now | UI-A11 | UI-8 → UI-15 |
+| > VS COM Record | match engine | page now, figures from played matches | UI-A11 | UI-8 → UI-14 |
 | > Credits, Data Version | not implemented | P | UI-A11 | UI-8 |
 | > Save System Data | not implemented | P and F: saves the settings by hand | UI-A11 | UI-8 |
 | > Help | full: it only leads back to the main menu, in the original on the PC, too | | | |
@@ -175,7 +175,7 @@ Pause (replay, camera, plan, sides, commands, settings), half time, penalties, r
 
 ## 5. What can be done now, without match engine and graphics
 
-259 pages fully or to a named rest, and the page with its stored value for 43 more:
+260 pages fully or to a named rest, and the page with its stored value for 43 more:
 
 - everything in System Settings and Options except what a value changes in match, picture and sound; theme, credits, versions, title, first start;
 - the national squad and the small rests of the Master League;
@@ -188,11 +188,11 @@ Pause (replay, camera, plan, sides, commands, settings), half time, penalties, r
 
 ## 6. Excluded, with the reason
 
-95 pages; nothing else is left out on purpose.
+94 pages; nothing else is left out on purpose.
 
 | Group | Pages | Reason |
 |---|---|---|
-| Pages no code of this version creates | 60, 8 of them test pages | names of the files searched in the program: 57 do not occur, 3 occur elsewhere (probable) |
+| Pages no code of this version creates | 59, 8 of them test pages | names searched in the program in any case of letters: none is made by it (probable) |
 | Pages of the Master League without any way to them | 13 | no entry, row or step opens them, or a condition always skips them (read in UI-6; probable) |
 | Konami's servers: account, lists of players to sign, friends, ratings | 16 | the service is not ours and cannot be reproduced; its offline answer is a task (UI-A15) |
 | Network ports of online play | 3 | online only |
@@ -201,6 +201,13 @@ Pause (replay, camera, plan, sides, commands, settings), half time, penalties, r
 | Live update permit in Edit | 1 | server data |
 
 If a page turns out to appear after all, it returns to the count.
+
+### Review of the exclusions (1 January 2027, asked for by the user)
+
+- **The 1,243 files of the folder `Online`** were all read and every exit from the other 915 files followed. 28 lead there: 7 through the sign-in or the pages "Online Settings", which come only after it; 12 from the match menu, the choice of sides and the end of a match back to the online mode the match belongs to; 2 to lists of online users and rooms; 2 steps of the language page without a picture, whose effect ours has; 5 to myClub (2), the avatar, the live news and a test step. The main menu sends every online entry through the sign-in, which offline ends in the message "The online service is currently unavailable" (seen). **No page of that folder belongs to an offline mode (probable).** Steps, not pages, may still be used by both.
+- **Pages without code:** the names were searched again without regard to capital letters. One was wrongly excluded and is back in the count: **"Save Player Data"** of Become a Legend. Its tab "System" lists the entry, and the menu opens the window in its own code without using the flow file.
+- **Entries against lists:** the program's lists of what each tab of the Master League and of Become a Legend shows were read. "Team Status", "Season Salary Budget" and "League Ranking (Europe)" stand in the table of names but in no list; "Team Results" is in no list of Become a Legend. They stay excluded.
+- **Limit of the method:** windows that a page opens in its own code have no flow file and are not counted here. Each stage therefore reads the code of its pages for such windows, and adds a row to the register if one is missing.
 
 ## 7. Proposed roadmap
 
@@ -214,21 +221,18 @@ If a page turns out to appear after all, it returns to the count.
 | **UI-10 Matches outside the career** | Local Match, EURO 2020, Random Selection Match, sides, match menu, Save Team Data, loading pages | stand-in | each way leads to kick-off and back with a result; the draw's rule is read, not invented | 14 to 21 |
 | **UI-11 League and Cup** | both modes from choice to the end, their saves | UI-10 | a league season and a cup to the final by buttons; tables and draws by the rules already verified | 14 to 21 |
 | **UI-12 Edit, data** | own edit data, players, teams, transfers, competitions, import and export | UI-7 | a change is seen in every mode; the installation is not touched; an edit file of the original is read | 23 to 34 |
-| **UI-13 Become a Legend** | the mode without his own played match | UI-9, UI-10 | a season of one player by buttons; every rule read from the program | 24 to 38 |
-| **Together without UI-7** | | | | **95 to 143** |
+| **UI-13 Become a Legend** | **approved for study and planning only:** rules, fidelity criteria, measured estimate; then a separate decision. Its menus alone do not count as the mode | UI-9, UI-10 | the study names every rule of the mode, where it stands in the program, and what needs the played match | study 4 to 8; building to be estimated by it (24 to 38 was a guess) |
+| **UI-14 The interface of a match** (new, for what waits for the match engine) | pause, half time, penalties, result, statistics, displays; **Versus**, **Co-op** and Coach Mode with several people; **Skills Training and Free Training**; effect of keys, camera, speed and match screen | match engine E3; Free Training can begin after D3 | every entry of Kick Off plays to its end; 67 pages full | 22 to 35 |
+| **UI-15 The interface with picture and sound** (new) | looks, kits, signs, stadiums and banners in Edit, brightness, video, 3D figures on pages, films, volumes, soundtrack; **Replay Gallery** | graphics milestone and AU; the gallery also E3 and replay from commands (F4) | 106 pages full; a stored match is shown again | Edit 25 to 40 once a figure can be shown; the rest with those milestones |
+| **UI-8 to UI-12 together** | | | | **71 to 105** |
 
-**Joined to milestones that exist already, not new stages:**
+**Conditions of the approval (user, 1 January 2027):** UI-7 to UI-12 may begin without another word; each needs a green full pass, the user's play test and the user's word before it is merged and closed. While one waits, the next goes on in a branch of its own. UI-14 and UI-15 are assignments of work to milestones, not yet approved for building. Shared functions are built once and used by every mode where the original does so. **Before UI-12** the order of the original's data, mods, edit data and career saves is written down and approved (`docs/ui7-plan.md` begins it). Pages known from files only are seen in the running original before their fidelity is claimed. Until 4 January: UI-7, UI-8, UI-9, then UI-10; the match-engine session goes first for heavy runs.
 
-| Milestone | Interface work that joins it | Hours for the interface part |
-|---|---|---|
-| Next migration of the reference careers | tactic pages of a player, team spirit, heat map (S1b-M4) | 2 to 3 |
-| Match engine D and E | pause, half time, result, displays, training, Versus, coach mode, effect of camera, keys, speed and match screen | 22 to 35 |
-| Graphics | 3D figures on pages, kits, looks and the rest of Edit (86 pages), brightness, video, scenes, films | Edit 25 to 40 once a figure can be shown; the rest is part of that milestone, not estimated |
-| AU | volumes, soundtrack, commentary, all sounds | with the study of AU |
+The tactic pages of a player, team spirit and the heat map come with the next migration of the reference careers (S1b-M4), 2 to 3 hours.
 
-**Recommended order:** as numbered. UI-7 first, because it decides how every later page finds its files, and Edit builds on it. Then UI-8 and UI-9: short, and they remove most of the "not available" answers met in a career. UI-10 before UI-11 and UI-13, which use its match menu. If the match engine reaches slice E3 earlier, its interface part goes before UI-12. Each stage has its own branch, criteria before the work, a play test, a full pass and its own approval for merging.
+**Recommended order:** as numbered. UI-7 first, because it decides how every later page finds its files, and Edit builds on it. Then UI-8 and UI-9: short, and they remove most of the "not available" answers met in a career. UI-10 before UI-11 and UI-13, which use its match menu. If the match engine reaches slice E3 earlier, UI-14 goes before UI-12. Each stage has its own branch, criteria before the work, a play test, a full pass and its own approval for merging.
 
-**The interface counts as complete** when all 572 pages are full, or the user has accepted a named rest. UI-6 and the stages above do not declare that.
+**The interface counts as complete** when all 573 pages are full, or the user has accepted a named rest. UI-6 and the stages above do not declare that.
 
 ## 8. Open and uncertain
 

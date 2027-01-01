@@ -2,6 +2,14 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 149, **roadmap of the whole interface approved, UI-7 to UI-12** (2027-01-01, user; two pasted texts, "I approve merging the interface audit into master" and "I approve all three additions"):
+  - The audit is merged and published; its table stays as a living register of coverage (`docs/interface-audit.tsv`), with full, partly, missing and blocked kept apart.
+  - **UI-7 to UI-12 may begin without another approval.** Merging and closing a stage still need a green full pass, the user's play test where one applies, and the user's explicit word. While a stage waits, the next goes on in a branch of its own, without doubled work.
+  - **UI-13 (Become a Legend) is approved for study and planning only.** It is a system of its own with its own criteria and a measured estimate; building its menus does not reproduce the mode.
+  - Co-op, Versus, Training and Replay Gallery get fixed milestones (UI-14, UI-15). Shared functions of interface and competitions are built once.
+  - **Before UI-12** the order and interplay of original data, mods, edit data and career saves are established.
+  - The exclusions are reviewed, also the 1,243 online files. What is known from files only is seen running before fidelity is claimed.
+  - Until 4 January: UI-7, UI-8, UI-9 in this order, then UI-10. The match-engine session goes first for heavy runs. The Mac stays on day and night; work goes on without routine questions.
 - Session 149, **an audit of the whole interface before UI-7** (2027-01-01, user; a pasted text beginning "Although all 11 UI-6 playtest tasks passed"):
   - Before UI-7 begins, every offline menu entry and screen of the original is classified: fully, partly, not implemented, dependent on the match engine, dependent on graphics, animation or sound, or intentionally excluded with a reason; each with its menu path, what is missing, register row, dependencies and effort.
   - Missing presentation and missing function are kept apart, and what can be done now without the match engine or graphics is named. A roadmap is proposed, without doubling planned work, without invented function and without silent waivers.

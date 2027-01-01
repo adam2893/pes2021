@@ -78,6 +78,7 @@ OWNERS = {
     "entry_keys": "",
     "next_entrants": "ml/day_competitions.cpp ml/season_build.cpp",  # the competitions: places for the next season
     "club_rank_byte": "ml/club_rank_day.cpp",
+    "user_club_old_rank": "ml/club_rank_day.cpp",
     "renew_thr": "ml/renewal.cpp",
     "renew_thr_set": "ml/renewal.cpp",
     "date": "ml/ml_day.cpp ml/world_calendar.cpp",  # world_calendar.cpp (set_date); the day step moves the date before it moves the day

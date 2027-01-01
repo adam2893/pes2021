@@ -645,6 +645,7 @@ struct World {
   // apart from the live lists and copies them over on the 31 December build (FillEntrantLists).
   std::map<int, std::vector<uint32_t>> next_entrants;
   std::map<uint32_t, int> club_rank_byte;          // club-ranking table: team handle -> byte +0xE
+  int32_t user_club_old_rank = 0;                  // EditData +0x181C108: his club's place before the last update; read by the news only, not in the reference fingerprint
   // The renewal threshold table (0x1436FCCE0) is filled by the first ComAgent_RenewContracts call of a session and never again, from the
   // calendar as it stood then (renewal.h); a captured world cannot know that call's calendar, so a caller may seed it.
   std::array<int32_t, 24> renew_thr{};

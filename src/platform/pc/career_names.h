@@ -45,6 +45,7 @@ class CareerNames {
   // The name of the whole competition that a phase ("Regular Season") belongs to: that of its first regulation.
   std::string whole_competition(int reg) const;
   // A text of the game by its number with its places filled; "" for a number it does not have.
+  std::string days_out(int days) const;   // 0x14150F630, how long a player is out: days, whole weeks, or months of 31 days, rounded; nothing for 0
   std::string text(uint32_t number, const std::vector<std::string>& values = {}) const;
   // An amount of the game (units of 100) as its pages and letters write it, in the career's currency: "¥ 184,075,000"; with a sign what comes in or goes out:
   // "¥ +925,000", "¥ +0".

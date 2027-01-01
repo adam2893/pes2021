@@ -54,7 +54,9 @@ void news_before_match(NewsPass& n) {
   };
 
   if (is_favourite(w, n.t, own, opponent)) {
-    about(n.tell(9, 0, {them}, {them, coach}), {});
+    NewsItem& i = n.tell(9, 0, {them}, {them, coach});
+    i.quote.values = {them};
+    about(i, {});
     if (const auto man = n.speaker(own, 8)) {
       const int variant = int(n.rng.below(4));
       about(n.tell(10, variant, {}, {them, name(*man)}), man);
@@ -81,7 +83,11 @@ void news_before_match(NewsPass& n) {
     }
     if (rivalry) {
       if (const auto variant = n.draw_variant(15)) {
-        if (*variant == 1) about(n.tell(15, 1, {them}, {coach, them}), {});
+        if (*variant == 1) {
+          NewsItem& i = n.tell(15, 1, {them}, {coach, them});
+          i.quote.values = {them};
+          about(i, {});
+        }
         else both(n.tell(15, *variant, {}, {us, them}));
       }
       if (man) if (const auto variant = n.draw_variant(16)) both(n.tell(16, *variant, {}, {us, name(*man), them}));

@@ -10,6 +10,9 @@
 #include <string>
 #include <vector>
 
+#include "ml/awards.h"
+#include "ml/calendar.h"
+#include "ml/messages.h"
 #include "ml/news.h"
 #include "ml/date.h"
 #include "pc/editdata.h"
@@ -124,6 +127,92 @@ void after_match(const World& start, const MlTables& t) {
   CHECK(without_rivals(stories({{1, 0}, {2, 2}})) == Set{52});
 }
 
+// What is told of the manager's club, for each thing that can happen in it. The career stands on a day without any of them.
+void general(const World& start, const MlTables& t) {
+  using Kind = TextValue::Kind;
+  const auto told = [&](const World& w, int story, uint32_t last_stop = kDateInvalid) {
+    std::vector<NewsItem> out;
+    for (uint32_t seed = 1; seed < 40; ++seed) {
+      pes::competition::Xorshift128 rng{{seed, 2, 3, 4}};
+      detail::NewsPass n{w, t, rng, last_stop, {}};
+      detail::news_general(n);
+      for (const NewsItem& i : n.found) if (i.story == story) out.push_back(i);
+    }
+    return out;
+  };
+  const Team& own = *start.user_team();
+  World w = start;
+  w.messages.clear();
+  // The club ranking, by the place before and the one now.
+  for (const int s : {82, 83, 84, 85, 172, 86}) CHECK(told(w, s).empty());
+  w.messages.push_back(new_message(msg::kClubRanking));
+  const auto ranked = [&](size_t now, int before) {
+    w.club_ranking = {1, 2, 3, 4};
+    w.club_ranking[now - 1] = own.handle;
+    w.user_club_old_rank = before;
+    for (const int s : {82, 83, 84, 85, 172}) if (!told(w, s).empty()) return s;
+    return 0;
+  };
+  CHECK(ranked(1, 1) == 85 && ranked(1, 3) == 84 && ranked(2, 2) == 172 && ranked(2, 3) == 82 && ranked(3, 2) == 83);
+  ranked(3, 4);
+  CHECK(told(w, 82).front().body.values == (std::vector<TextValue>{{Kind::Team, own.handle}, {Kind::Number, 3}}));
+  // Injuries: of the first man, or of a star; none of one who is well again, and nobody is back who is hurt again.
+  w = start;
+  w.messages.clear();
+  const auto hurt = [&](uint32_t id, uint32_t p, uint16_t type) {
+    World::Message m = player_message(w, id, p);
+    m.team = own.handle;
+    m.w28 = type;
+    w.messages.push_back(m);
+    w.players[p].days_out = 15;
+  };
+  std::vector<uint32_t> common, stars;
+  for (const uint32_t p : own.roster) (player_class(w, p) >= 6 ? stars : common).push_back(p);
+  CHECK(common.size() >= 2 && !stars.empty());
+  if (common.size() < 2 || stars.empty()) return;
+  hurt(msg::kInjuryUser, common[0], 7);
+  hurt(msg::kInjuryUser, common[1], 7);
+  CHECK(told(w, 99).front().player == common[0]);
+  CHECK(told(w, 99).front().body.values[2] == (TextValue{Kind::DaysOut, 15}));
+  hurt(msg::kInjuryUser, stars[0], 7);
+  CHECK(told(w, 99).front().player == stars[0]);
+  w.messages.push_back(player_message(w, msg::kInjuryHealed, stars[0]));
+  CHECK(told(w, 99).empty() && told(w, 100).empty());
+  w.messages = {player_message(w, msg::kInjuryHealed, common[0])};
+  CHECK(told(w, 100).size() == 39 && told(w, 100).front().player == common[0]);
+  // His three best speak, both times the same one.
+  w = start;
+  std::set<uint32_t> men;
+  const auto club = told(w, 125), press = told(w, 126);
+  CHECK(club.size() == 39 && press.size() == 39);
+  for (size_t i = 0; i < std::min(club.size(), press.size()); ++i) { CHECK(club[i].player == press[i].player); men.insert(club[i].player); }
+  CHECK(men.size() == 3);
+  w.players[*men.begin()].days_out = 3;
+  for (const NewsItem& i : told(w, 125)) CHECK(i.player != *men.begin());
+  // The player of the year speaks on the day the award is given.
+  const auto given = calendar_event_date(w, 27);
+  CHECK(given.has_value());
+  if (!given) return;
+  w.players_of_year[0].published[0].player = stars[0];
+  CHECK(told(w, 94).empty());
+  w.date = *given;
+  CHECK(told(w, 94).size() == 39 && told(w, 94).front().player == stars[0]);
+  // Nominees: five of one club, or else the best three of all.
+  const auto named = calendar_event_date(w, 41);
+  CHECK(named.has_value());
+  if (!named) return;
+  const uint32_t before = date_from_day_number(day_number(*named) - 2);
+  w.date = date_from_day_number(day_number(*named) + 1);
+  auto& noted = w.players_of_year[0].noted;
+  noted.clear();
+  for (size_t i = 0; i < 4; ++i) noted.push_back({own.roster[i], 0, 0xFFFF});
+  CHECK(!told(w, 321, before).empty() && told(w, 320, before).empty());
+  noted.push_back({own.roster[4], 0, 0xFFFF});
+  CHECK(told(w, 321, before).empty() && !told(w, 320, before).empty());
+  if (const auto n = told(w, 320, before); !n.empty()) CHECK(n[0].body.values.size() == 4 && n[0].body.values[3].value == 5 && n[0].team == own.handle);
+  CHECK(told(w, 320, date_from_day_number(day_number(w.date) + 1)).empty());
+}
+
 // There the original tells of S. AGUERO, glad to be called up, and of a club with an eye on A. LAPORTE. Whom it picks is chance: both must be among those
 // who can be told of. The list of the clubs' plans for his players is not in a capture, so Laporte's is put in.
 void career(const std::string& priv, const MlTables& t) {
@@ -134,6 +223,7 @@ void career(const std::string& priv, const MlTables& t) {
   if (e.empty()) return;
   World w = pes::platform::load_ml_world(e);
   after_match(w, t);
+  general(w, t);
   const uint32_t other = std::ranges::find_if(w.teams, [&](const Team& x) { return !x.national && x.handle != w.manager_club; })->handle;
   PendingEvent plan;
   plan.player = kLaporte;
@@ -148,8 +238,8 @@ void career(const std::string& priv, const MlTables& t) {
       detail::news_general(n);
       detail::news_transfers(n);
       for (const NewsItem& i : n.found) {
-        out.insert({i.story, i.player});
         CHECK(i.title.text != 0 && i.body.text != 0);
+        if (i.story != 125 && i.story != 126) out.insert({i.story, i.player});   // the interviews of every day: general()
         if (i.story == 103) CHECK(i.other_team == other && i.body.values.size() == (i.variant ? 3u : 2u));
       }
     }

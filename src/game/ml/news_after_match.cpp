@@ -59,7 +59,9 @@ void derby(const Over& o) {
     const auto man = o.n.speaker(o.own, kBest, &o.m);
     if (!variant || !man) return;
     const auto second = o.n.speaker(o.own, kBest, &o.m, *man);
-    o.about(o.n.tell(story, *variant, {title}, {o.us, o.name(*man)}), man, second);
+    NewsItem& i = o.n.tell(story, *variant, {title}, {o.us, o.name(*man)});
+    if (story == 43 && *variant == 4) i.quote.values = {o.us};
+    o.about(i, man, second);
   };
   for (const bool of_derby : {true, false}) {
     if (!(of_derby ? derby : rivalry)) continue;

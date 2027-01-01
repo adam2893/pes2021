@@ -235,6 +235,14 @@ std::string CareerNames::amount(const pes::ml::World& w, int64_t hundreds) const
 std::string CareerNames::signed_amount(const pes::ml::World& w, int64_t hundreds) const { return money_of(*this, w, hundreds, true); }
 std::string CareerNames::money_sign(const pes::ml::World& w) const { return amount(w, 0).substr(0, amount(w, 0).find(' ')); }
 
+std::string CareerNames::days_out(int days) const {
+  constexpr uint32_t kDays = 1639085, kWeeks = 1704276, kMonths = 42008849;
+  if (days <= 0) return "";
+  if (days < 7) return text(kDays, {std::to_string(days)});
+  if (days < 31) return text(kWeeks, {std::to_string(days / 7)});
+  return text(kMonths, {std::to_string(int(float(days) / 31.0f + 0.5f))});
+}
+
 std::string CareerNames::value(const pes::ml::World& w, const TextValue& v, const std::string& manager, const std::vector<uint64_t>& players) const {
   constexpr uint32_t kJanuary = 1638812, kDate = 7078092;
   switch (v.kind) {
@@ -259,6 +267,7 @@ std::string CareerNames::value(const pes::ml::World& w, const TextValue& v, cons
     }
     case TextValue::Kind::Text: return line(w, {uint32_t(v.value), {{TextValue::Kind::Number, uint64_t(int64_t(v.value) >> 32)}}}, manager);
     case TextValue::Kind::Names: return line(w, {uint32_t(v.value), {{TextValue::Kind::Text, v.value >> 32}}}, manager);
+    case TextValue::Kind::DaysOut: return days_out(int(v.value));
     case TextValue::Kind::None: break;
   }
   return {};

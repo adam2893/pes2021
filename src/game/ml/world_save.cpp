@@ -346,6 +346,7 @@ template <class A> void f(A& a, World& w) {
   since<50>(a, w.squad_use);
   since<51>(a, w.news);
   since<51>(a, w.news_told);
+  since<51>(a, w.user_club_old_rank);
   if (a.session) fields(a, w.objective_latch, w.renew_thr, w.renew_thr_set, w.agents.index, w.agents.plans);
 }
 template <class A> void f(A& a, WorldSave& s) {

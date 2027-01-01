@@ -20,7 +20,7 @@ using screens::PlayerRows;
 
 // Numbers in the game's text files.
 constexpr uint32_t kRating = 1638909, kValue = 1900784, kReleaseFee = 1901294, kAffection = 1900782, kContractEnds = 1704607, kUnavailable = 1704381;
-constexpr uint32_t kDays = 1639085, kWeeks = 1704276, kMonths = 42008849, kFinalSeason = 43254219;
+constexpr uint32_t kFinalSeason = 43254219;
 constexpr uint32_t kInfo = 1704102, kAbilities = 2162696, kSkills = 1901075, kAttack = 36700343, kDefence = 36700344, kRole = 1835188, kSheet = 1638566, kPosition = 2162693;
 constexpr uint32_t kAndPart = 1639034, kPercent = 36831271;
 constexpr uint32_t kPlayerSkills = 23068763, kComStyles = 23068765, kAge = 2293765, kHeight = 2293762, kWeight = 2294115, kLeg = 2293790;
@@ -135,13 +135,7 @@ screens::PlayerPositions positions(const CareerSession& s, const view::PlayerCar
 
 }  // namespace
 
-// 0x14150F630, how long a player is out: days, whole weeks, or months of 31 days, rounded.
-std::string out_for(const CareerSession& s, int days) {
-  if (days <= 0) return "";
-  if (days < 7) return s.names.text(kDays, {std::to_string(days)});
-  if (days < 31) return s.names.text(kWeeks, {std::to_string(days / 7)});
-  return s.names.text(kMonths, {std::to_string(int(float(days) / 31.0f + 0.5f))});
-}
+std::string out_for(const CareerSession& s, int days) { return s.names.days_out(days); }
 
 std::string amount(const CareerSession& s, int64_t hundreds) { return s.names.amount(s.career.world, hundreds); }
 std::string signed_amount(const CareerSession& s, int64_t hundreds) { return s.names.signed_amount(s.career.world, hundreds); }

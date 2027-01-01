@@ -554,6 +554,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
   w.manager_offers.club_unseen = e[0x1795DC0 + 52] != 0;
   w.manager_offers.nation_unseen = e[0x1795DC0 + 104] != 0;
   w.user_wake_date = u32(e, 0x1674D94);
+  w.user_club_old_rank = int32_t(u32(e, 0x181C108));
   w.club_job = u32(e, 0x1798AB0);
   w.national_job = u32(e, 0x1798AB4);
   w.job.country = u16(e, 0x1789464);

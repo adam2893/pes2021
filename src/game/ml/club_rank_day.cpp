@@ -202,6 +202,7 @@ void rebuild_club_ranking(World& w) {
   const auto user_at = u ? std::find_if(table.begin(), table.end(), [&](const Entry& e) { return e.handle == u->handle; }) : table.end();
   const int old_rank = user_at == table.end() ? -1 : int(user_at - table.begin()) + 1;
 
+  if (u) w.user_club_old_rank = old_rank;
   // 0x141322FB0
   for (Entry& e : table) {
     e.points.bonus = 0;

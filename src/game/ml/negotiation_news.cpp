@@ -29,32 +29,6 @@ enum Sentence : uint8_t {
   kBidOther = 57, kDecline = 59, kThink = 60, kSell = 61, kLend = 62, kLetGo = 63, kReleaseFeePaid = 64,
 };
 
-struct Talks {
-  size_t list = 0;
-  const TrackerSlot& slot;
-  const Contract *club = nullptr, *club_before = nullptr, *own = nullptr, *own_before = nullptr;  // the club's and the player's contract of the last two rounds
-  uint32_t player = kNoTeam, buyer = kNoTeam, seller = kNoTeam;
-  TalksState state = TalksState::none;
-  bool loan() const { return club && !is_invalid_date(club->loan_date); }
-};
-
-// 0x140F23080
-std::optional<Talks> talks_of(const World& w, size_t list, const TrackerSlot& slot) {
-  const ContractStation& s = w.deals.station;
-  Talks k{list, slot};
-  k.club = slot_round_contract(s, slot, kContractTeam, 0);
-  k.club_before = slot_round_contract(s, slot, kContractTeam, 1);
-  k.own = slot_round_contract(s, slot, kContractPlayer, 0);
-  k.own_before = slot_round_contract(s, slot, kContractPlayer, 1);
-  const Contract* const c = k.club ? k.club : k.own;
-  if (!c || contract_player(*c) >= w.players.size()) return std::nullopt;
-  k.player = contract_player(*c);
-  k.buyer = c->buyer;
-  k.seller = k.club ? uint32_t(c->subject) : w.players[k.player].team0;
-  k.state = talks_state(w, list, k.player);
-  return k;
-}
-
 // A renewal (rules 0 to 2).
 bool renewal(const ChanceContext& c, const Talks& k, Mail& m) {
   if (!k.own) return true;
@@ -180,6 +154,23 @@ bool sale(const ChanceContext& c, const Talks& k, Mail& m) {
 }
 
 }  // namespace
+
+// 0x140F23080
+std::optional<Talks> talks_of(const World& w, size_t list, const TrackerSlot& slot) {
+  const ContractStation& s = w.deals.station;
+  Talks k{list, slot};
+  k.club = slot_round_contract(s, slot, kContractTeam, 0);
+  k.club_before = slot_round_contract(s, slot, kContractTeam, 1);
+  k.own = slot_round_contract(s, slot, kContractPlayer, 0);
+  k.own_before = slot_round_contract(s, slot, kContractPlayer, 1);
+  const Contract* const c = k.club ? k.club : k.own;
+  if (!c || contract_player(*c) >= w.players.size()) return std::nullopt;
+  k.player = contract_player(*c);
+  k.buyer = c->buyer;
+  k.seller = k.club ? uint32_t(c->subject) : w.players[k.player].team0;
+  k.state = talks_state(w, list, k.player);
+  return k;
+}
 
 void negotiation_news_day(World& w, const MlTables& t, uint32_t today, pes::competition::Xorshift128 rng, std::vector<std::string>& issues) {
   auto changed = std::exchange(w.deals.changed, {});

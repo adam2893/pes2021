@@ -68,6 +68,7 @@ OWNERS = {
     "job": "ml/manager_posts.cpp",
     "manager_offers": "ml/manager_offers.cpp",
     "last_scene": "ml/scenes.cpp",
+    "squad_use": "ml/played_match.cpp",
     "objectives": "",
     "objective_latch": "ml/objectives_cycle.cpp",
     "scene_active": "ml/ml_day.cpp",

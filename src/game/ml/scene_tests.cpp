@@ -831,33 +831,12 @@ bool derby_again_day(const Context& c, int id, SceneOutcome& o) {
 
 // ---- 71: another club has shown interest in one of the manager's players ----
 
-// 0x140EE8420: a type of event whose club the player would leave for, and an offer worth more than the manager may ask.
-std::optional<bool> tempted(const Context& c, const PendingEvent& e) {
-  static constexpr int kTypes[] = {7, 9, 11, 12, 14, 15, 17};
-  if (std::find(std::begin(kTypes), std::end(kTypes), e.type) == std::end(kTypes)) return false;
-  const auto rank = [&](uint32_t team) {  // the club-ranking entry's +4, -1 without one, compared unsigned
-    const auto& all = c.w.club_ranking;
-    const auto it = std::find(all.begin(), all.end(), team);
-    return it == all.end() ? kNone : uint32_t(it - all.begin()) + 1;
-  };
-  if (rank(e.club0()) >= 10 && rank(e.club0()) >= rank(c.club)) return false;
-  std::vector<std::string> issues;
-  const scout::DayCalendar calendar(c.w, false, issues);
-  PickManagerLists lists;
-  const std::vector<std::array<uint32_t, kPickRecordClubs>> none;
-  pes::competition::Xorshift128 no_draws;
-  PickContext pick{c.w, c.t, calendar, no_draws, lists, none, issues, nullptr, c.today};
-  PickRecord r;
-  r.player = e.player, r.type = e.type, r.clubs = e.clubs, r.value = e.value;
-  return event_draw_gate(pick, r);
-}
-
 bool robbery(const Context& c, int, SceneOutcome& o) {
   std::vector<std::string> issues;
   if (c.w.player_events.pending.empty() || !scout::DayCalendar(c.w, false, issues).started(6, c.today)) return false;
   for (const PendingEvent& e : c.w.player_events.pending) {
     if (e.matured) continue;
-    const std::optional<bool> yes = tempted(c, e);
+    const std::optional<bool> yes = club_tempts(c.w, c.t, c.today, e);
     o.unsupported |= !yes;
     if (!yes || !*yes || tracker_holds_player(c.w, e.player, 0)) continue;
     o.record.team = o.record.teams[0] = e.club0();

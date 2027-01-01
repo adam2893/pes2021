@@ -49,7 +49,10 @@ class OfferPage : public Page {
       const bool left = in.step->direction == ui::Direction::left;
       if (!left && in.step->direction != ui::Direction::right) { view_.move(*in.step, now); return; }
       const OfferRow* row = item ? sheet_.row(*item) : nullptr;
-      if (row && row->kind != OfferRow::Kind::box && ml::set_row(sheet_, *item, row->at + (left ? -1 : 1))) show(now);
+      if (!row || row->kind == OfferRow::Kind::box) return;
+      int at = row->at + (left ? -1 : 1);
+      if (row->kind == OfferRow::Kind::choice) at = (at + row->last + 1) % (row->last + 1);   // the lengths go round, the bars do not
+      if (ml::set_row(sheet_, *item, at)) show(now);
       return;
     }
     if (in.x && item && changed(*item)) { ml::undo_row(sheet_, *item); show(now); return; }
@@ -113,12 +116,16 @@ class OfferPage : public Page {
       items_.push_back(r.item);
     }
     const ml::OfferTerms terms = ml::offer_terms(world(), s_.tables, sheet_);
-    if (sheet_.draft.club) c.panels.push_back(club_panel(terms));
-    if (sheet_.draft.player) c.panels.push_back(player_panel(terms));
+    const auto add = [&](screens::OfferPanel panel, bool own) {
+      std::vector<std::string> issues;
+      panel.comment = written(s_, ml::offer_comments(world(), s_.tables, sheet_, own, s_.career.rng, issues), ml::kOfferComments);
+      c.panels.push_back(std::move(panel));
+    };
+    if (sheet_.draft.club) add(club_panel(terms), false);
+    if (sheet_.draft.player) add(player_panel(terms), true);
     c.can_send = can_send();
     view_.content(std::move(c), now);
   }
-  // The sports director's comments of the original are not there (docs/s1b-obligations.md, UI-P24).
   screens::OfferPanel club_panel(const ml::OfferTerms& terms) const {
     const ml::Contract& club = *sheet_.draft.club;
     const uint32_t other = sheet_.mode == Mode::sell ? club.buyer : uint32_t(club.subject);

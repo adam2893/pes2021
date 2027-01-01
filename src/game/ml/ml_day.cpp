@@ -1277,6 +1277,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     manager_streaks_day_driver(w);  // ML_DayDriver: after Event19 (0x141305448) in the same pass
   }
   if (!august_step) title_races_after_match(w);  // 0x14134EDC0, after the club's match
+  if (!august_step) squad_use_after_match(w);
 
   // The user club's per-match income, owner reward and stage prizes (ML_Finance_DailyUpdate runs with the date the step
   // starts from: the 27 June owner reward of probe 40 appears in the 26 -> 27 June step, event 0x20 on day 176).

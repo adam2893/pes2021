@@ -316,6 +316,7 @@ add_library(pes_game STATIC
   src/game/ml/user_renewal.cpp
   src/game/ml/user_tracker.cpp
   src/game/ml/negotiation_news.cpp
+  src/game/ml/director_comments.cpp
   src/game/ml/user_training.cpp
   src/game/ml/venue_table.cpp
   src/game/ml/winter_switch.cpp

@@ -37,6 +37,14 @@ struct ChanceContext {
 std::optional<int> player_accept_base(const ChanceContext& c, uint32_t player, uint32_t buyer);
 // ComAgent_PlanFlagWeightTerm (0x140F7CB50): 3 x (weights of the buyer's plan flags - of the club's).
 int plan_flag_weight_term(const World& w, const MlTables& t, uint32_t player, uint32_t buyer, uint32_t club);
+// ComAgent_ClubPlanByteTerm (0x140F7D4D0): (ranking byte of a - of b) x (half ? 10 : 20); an invalid side counts 0.
+int club_standing_term(const World& w, uint32_t a, uint32_t b, bool half);
+// ComAgent_LeagueSlotTerm (0x140F7C100): b's team id among a's three league-handle slots (+0x678), then among a's +0x658 trio.
+int club_ties_term(const World& w, uint32_t a, uint32_t b, bool half);
+// 0x140F7CC70: the weight of the plans his club has for a player. The club's chance subtracts it.
+std::optional<int> plan_weight(const ChanceContext& c, uint32_t player, uint32_t club);
+// Player_ContractYearsLong (0x140EE77D0), kind 0.
+int longest_contract(int age);
 // ComAgent_PlayerWageBonusTerm (0x140F7C450): single-precision ((bonus weights + offered wage) / reference wage - 1) x 100.
 std::optional<int> wage_bonus_term(const ChanceContext& c, const Contract& pc);
 // sub_140F7DAF0: the buyer's place in its league sorted by club rank (0 top three, 1 places 4..7, 3 the last three, else 2; 0 outside).

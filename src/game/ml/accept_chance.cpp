@@ -59,29 +59,13 @@ const TeamSearchFields* fields_of(const World& w, uint32_t team) {
   const Team* tm = w.team_of(team);
   return tm ? &tm->search : nullptr;
 }
-// ComAgent_ClubPlanByteTerm (0x140F7D4D0): (ranking byte of a - of b) x (half ? 10 : 20); an invalid side counts 0.
-int plan_byte_term(const World& w, uint32_t a, uint32_t b, bool half) {
-  const int ra = valid(a) ? pes::scout::ranking_byte(w, a) : 0;
-  const int rb = valid(b) ? pes::scout::ranking_byte(w, b) : 0;
-  return (ra - rb) * (half ? 10 : 20);
-}
-// ComAgent_LeagueSlotTerm (0x140F7C100): b's team id among a's three league-handle slots (+0x678), then among a's +0x658 trio.
-int league_slot_term(const World& w, uint32_t a, uint32_t b, bool half) {
-  const TeamSearchFields* f = valid(a) && valid(b) ? fields_of(w, a) : nullptr;
-  if (!f) return 0;
-  int s = 0;
-  if (std::any_of(f->league_slot.begin(), f->league_slot.end(), [&](uint32_t h) { return same_id(h, b); })) s += half ? 10 : 20;
-  if (std::any_of(f->link_a.begin(), f->link_a.end(), [&](uint32_t h) { return same_id(h, b); })) s += half ? 10 : 20;
-  return s;
-}
 // ComAgent_RelatedClubTerm (0x140F7C310): b among a's three related clubs (+0x684).
 int related_club_term(const World& w, uint32_t a, uint32_t b, bool half) {
   const TeamSearchFields* f = valid(a) && valid(b) ? fields_of(w, a) : nullptr;
   if (!f) return 0;
   return std::any_of(f->related.begin(), f->related.end(), [&](uint32_t h) { return same_id(h, b); }) ? (half ? -50 : -30) : 0;
 }
-// Player_ContractYearsLong / Short (0x140EE77D0 / 0x140EE7870), kind 0.
-int years_long(int age) { return age <= 23 ? 3 : age <= 29 ? 5 : 2; }
+// Player_ContractYearsShort (0x140EE7870), kind 0.
 int years_short(int age) { return age <= 23 ? 1 : age <= 29 ? 2 : 1; }
 
 // MLSquadMeter_Value for the manager's club.
@@ -115,6 +99,26 @@ int scouted_floor(int rating13, int v) {
   return std::max(v, floor);
 }
 
+int club_standing_term(const World& w, uint32_t a, uint32_t b, bool half) {
+  const int ra = valid(a) ? pes::scout::ranking_byte(w, a) : 0;
+  const int rb = valid(b) ? pes::scout::ranking_byte(w, b) : 0;
+  return (ra - rb) * (half ? 10 : 20);
+}
+int club_ties_term(const World& w, uint32_t a, uint32_t b, bool half) {
+  const TeamSearchFields* f = valid(a) && valid(b) ? fields_of(w, a) : nullptr;
+  if (!f) return 0;
+  int s = 0;
+  if (std::any_of(f->league_slot.begin(), f->league_slot.end(), [&](uint32_t h) { return same_id(h, b); })) s += half ? 10 : 20;
+  if (std::any_of(f->link_a.begin(), f->link_a.end(), [&](uint32_t h) { return same_id(h, b); })) s += half ? 10 : 20;
+  return s;
+}
+int longest_contract(int age) { return age <= 23 ? 3 : age <= 29 ? 5 : 2; }
+std::optional<int> plan_weight(const ChanceContext& c, uint32_t player, uint32_t club) {
+  if (!valid(club)) return pes::scout::plan_flag_weight((c.w.players[player].w13c & 0xF) == 1 ? 8u : 128u);  // without a club; state 1: free
+  const auto plan = plan_of(c.w, c.t, club);
+  if (!plan) { c.issues.push_back("acceptance terms: the plan of the player's club is not computable"); return std::nullopt; }
+  return pes::scout::plan_flag_weight(pes::scout::plan_flags_of(c.w, c.t, *plan, player));
+}
 int plan_flag_weight_term(const World& w, const MlTables& t, uint32_t player, uint32_t buyer, uint32_t club) {
   const uint32_t fb = valid(buyer) ? plan_flags(w, t, player, buyer) : 0;
   const uint32_t fc = valid(club) ? plan_flags(w, t, player, club) : ((w.players[player].w13c & 0xF) == 1 ? 8u : 128u);
@@ -126,7 +130,7 @@ std::optional<int> player_accept_base(const ChanceContext& c, uint32_t player, u
   const Player& pl = w.players[player];
   const uint32_t club = club_of(pl);
   if (w.renewal_setting >= kClubBaseBySetting.size()) { c.issues.push_back("player base: renewal setting outside the table"); return std::nullopt; }
-  int v = kClubBaseBySetting[w.renewal_setting] + plan_byte_term(w, buyer, club, false) + plan_flag_weight_term(w, c.t, player, buyer, club);
+  int v = kClubBaseBySetting[w.renewal_setting] + club_standing_term(w, buyer, club, false) + plan_flag_weight_term(w, c.t, player, buyer, club);
   const int phase = w.dev[player].phase;
   v += phase == 19 ? -20 : phase == 18 ? -30 : phase == 1 ? -10 : 0;
   const std::optional<uint32_t> window_end = next_contract_window_end(w, c.today);
@@ -141,7 +145,7 @@ std::optional<int> player_accept_base(const ChanceContext& c, uint32_t player, u
   // sub_140F80920: the PlayerSearch sale object holds the player (sub_140F56450 = the fee-waived test; the object assumed present, see
   // user_answer.h sale_object_present).
   if (pes::scout::transfer_fee_waived(w, c.cal, player, c.today, c.issues) && (pl.w13c & 0xF) != 1) v += 10;
-  v += league_slot_term(w, buyer, club, false) + related_club_term(w, buyer, club, false);
+  v += club_ties_term(w, buyer, club, false) + related_club_term(w, buyer, club, false);
   v = std::clamp(v, 0, 100);
   if (offer_scouted(w, player)) v = scouted_floor(offer_rating13(w, c.t.development, player), v);
   return v;
@@ -193,7 +197,7 @@ std::optional<int> wage_bonus_term(const ChanceContext& c, const Contract& pc) {
 int contract_years_term(const World& w, uint32_t player, uint32_t end, uint32_t today) {
   const int age = age_of(w, player);
   const int y = int(uint32_t(days_between(end, today)) / 365u);  // sub_14156CD90(end, Date_Invalid = today)
-  if (y > years_long(age) || y < years_short(age)) return kRefusalTerm;
+  if (y > longest_contract(age) || y < years_short(age)) return kRefusalTerm;
   const float factor = age <= 23 ? -1.0f : age <= 28 ? 1.0f : 1.5f;  // Player_AgeClass3 (0x141512F90)
   const int preferred = offer_term_years(age, int(w.players[player].w13c & 0xF));  // Player_PreferredContractYears(player, 0)
   return int(float(int(wrap_mul(y - preferred, field48_capped(w, player)))) * factor);
@@ -323,13 +327,9 @@ std::optional<int> club_accept_base(const ChanceContext& c, uint32_t player, uin
   if (buyer != w.manager_club) return 100;  // EditData_FindTeamByKind(kind 3)
   const uint32_t club = club_of(pl);
   if (w.renewal_setting >= kClubBaseBySetting.size()) { c.issues.push_back("club base: renewal setting outside the table"); return std::nullopt; }
-  uint32_t flags = nib == 1 ? 8u : 128u;  // a player without a club, whose offer is answered in the same way (0x140F7CC70)
-  if (valid(club)) {
-    const auto seller_plan = plan_of(w, c.t, club);
-    if (!seller_plan) { c.issues.push_back("club base: the seller's plan is not computable"); return std::nullopt; }
-    flags = pes::scout::plan_flags_of(w, c.t, *seller_plan, player);
-  }
-  int v = kClubBaseBySetting[w.renewal_setting] + plan_byte_term(w, buyer, club, true) - pes::scout::plan_flag_weight(flags);
+  const std::optional<int> plans = plan_weight(c, player, club);  // a player without a club is answered in the same way
+  if (!plans) return std::nullopt;
+  int v = kClubBaseBySetting[w.renewal_setting] + club_standing_term(w, buyer, club, true) - *plans;
   const int phase = w.dev[player].phase;
   v += phase == 19 ? -20 : phase == 18 ? -30 : phase == 1 ? -10 : 0;
   switch (phase_category(c.t.development.dev, phase)) {  // PlayerDev_PhaseCategory (0x14153AF40)
@@ -347,7 +347,7 @@ std::optional<int> club_accept_base(const ChanceContext& c, uint32_t player, uin
   if (age >= 30) v += 5;
   if (age >= 35) v += 5;
   if (pl.f14a & 2) v += 10;  // record +0x148 bit 17 = +0x14A bit 1 (transfer listed)
-  v += league_slot_term(w, buyer, club, true) + related_club_term(w, buyer, club, true);
+  v += club_ties_term(w, buyer, club, true) + related_club_term(w, buyer, club, true);
   if (const Team* s = w.team_of(club)) {
     const uint32_t k = s->search.w63c >> 25 & 3;  // seller team +0x63C bits 25..26
     if (k == 2 && loan && age <= 24) v += 20;
@@ -466,15 +466,15 @@ std::optional<Refusal> club_refusal(const ChanceContext& c, const Contract& tc) 
   const World& w = c.w;
   const uint32_t player = tc.player, seller = uint32_t(tc.subject);
   if (player >= w.players.size()) { c.issues.push_back("club refusal: the contract's player is not held"); return std::nullopt; }
-  const std::optional<pes::scout::ClubPlan> plan = valid(seller) ? plan_of(w, c.t, seller) : std::nullopt;
-  if (valid(seller) && !plan) { c.issues.push_back("club refusal: the seller's plan is not computable"); return std::nullopt; }
+  const std::optional<int> plans = plan_weight(c, player, seller);
+  if (!plans) return std::nullopt;
   const int phase = w.dev[player].phase, category = phase_category(c.t.development.dev, phase);
   const std::optional<int> fee = fee_term(c, tc);
   if (!fee) return std::nullopt;
   WorstTerm worst;
-  worst.add(Refusal::standing, plan_byte_term(w, tc.buyer, seller, true));
+  worst.add(Refusal::standing, club_standing_term(w, tc.buyer, seller, true));
   // As the original has it: the weights themselves, which the chance subtracts. So this reason is given for a player the club has no plans with.
-  worst.add(Refusal::plans, pes::scout::plan_flag_weight(plan ? pes::scout::plan_flags_of(w, c.t, *plan, player) : (w.players[player].w13c & 0xF) == 1 ? 8u : 128u));
+  worst.add(Refusal::plans, *plans);
   worst.add(phase == 19 ? Refusal::phase_19 : Refusal::phase_18, phase_term(phase));
   worst.add(Refusal::role, category == 1 ? -5 : category == 3 ? -10 : category == 5 ? -15 : 0);
   worst.add(Refusal::rivals, related_club_term(w, tc.buyer, seller, true));
@@ -491,7 +491,7 @@ std::optional<Refusal> player_refusal(const ChanceContext& c, const Contract& pc
   const auto& highest = c.t.transfers.search.tier_field_max;
   if (rank < 0 || size_t(rank) >= highest.size()) { c.issues.push_back("player refusal: ranking byte outside PlayerSearch_TierFieldMax"); return std::nullopt; }
   WorstTerm worst;
-  worst.add(Refusal::standing, plan_byte_term(w, pc.buyer, club, false));
+  worst.add(Refusal::standing, club_standing_term(w, pc.buyer, club, false));
   worst.add(Refusal::plans, plan_flag_weight_term(w, c.t, player, pc.buyer, club));
   worst.add(phase == 19 ? Refusal::phase_19 : Refusal::phase_18, phase_term(phase));
   worst.add(Refusal::level, highest[size_t(rank)] < field48_capped(w, player) ? -30 : 0);

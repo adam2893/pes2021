@@ -250,12 +250,13 @@ std::string CareerNames::value(const pes::ml::World& w, const TextValue& v, cons
     case TextValue::Kind::Competition: return competition(int(v.value));
     case TextValue::Kind::Number: return std::to_string(int64_t(v.value));
     case TextValue::Kind::Money: return amount(w, int64_t(v.value));
+    case TextValue::Kind::Salary: return amount(w, pes::ml::shown_salary(w, int32_t(v.value)));
     case TextValue::Kind::Month: return text(kJanuary + uint32_t(std::clamp(pes::ml::date_month(uint32_t(v.value)), 1, 12) - 1));
     case TextValue::Kind::Date: {
       const pes::ml::view::Day d = pes::ml::view::day_of(uint32_t(v.value));
       return d ? text(kDate, {std::to_string(d.year), std::to_string(d.month), std::to_string(d.day)}) : date_text(d);
     }
-    case TextValue::Kind::Text: return line(w, {uint32_t(v.value), {{TextValue::Kind::Number, v.value >> 32}}}, manager);
+    case TextValue::Kind::Text: return line(w, {uint32_t(v.value), {{TextValue::Kind::Number, uint64_t(int64_t(v.value) >> 32)}}}, manager);
     case TextValue::Kind::Names: return line(w, {uint32_t(v.value), {{TextValue::Kind::Text, v.value >> 32}}}, manager);
     case TextValue::Kind::None: break;
   }

@@ -20,8 +20,11 @@ Roadmap: `docs/interface-audit.md` section 7. Begun on 1 January 2027, branch `u
 |---|---|---|
 | National squad, numbers, plan, schedule, submenus, question on the call-up day | built, save version 50 | rules read; not seen on screen with a national post: pages compared by their layout files only |
 | Schedule: open cup rounds, events 40, 54, 55, call-ups by confederation, ball for friendlies, month and year | built | 284 days of one captured career |
-| Mails 10, 13, 14, 16, 24, 27, 86 to 89, 91 | built | 10, 14, 16, 24, 27 and 91 with captures; the others read only |
+| Mails 10, 13, 14, 16, 24, 27, 86, 87, 91 | built; 21, 83, 88 and 89 stay open (S1D-10) | 10, 14, 16, 24, 27 and 91 with captures; the others read only |
 | Competitions between nations, order of the categories, split leagues, two looks of the group page | built | order and entries on screen; two pages part by part; the split leagues read only |
-| Comments of the sports director, share of a resale | open | |
-| Diary, news, marks of something new | open | |
-| Background for a meeting of rivals, picture of a draw | open | |
+| Comments of the sports director | built | 37 remarks on the list pages, 35 on renewals, a sale, 42 of 44 on offers being written and six warnings, against the running original |
+| Share of a resale on the page and in the question | built | read only |
+| Diary | built | read only; each sentence checked for the values it takes |
+| Marks of something new | built, kept in the save | rules read; the marks of captured careers |
+| News | moved to UI-9b: 342 stories with 671 variants, each with its own condition | |
+| Background for a meeting of rivals, picture of a draw | built | read only, a part of it in the PlayStation 4 program |

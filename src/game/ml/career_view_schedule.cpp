@@ -9,6 +9,7 @@
 #include "ml/calendar.h"
 #include "ml/career_view.h"
 #include "ml/date.h"
+#include "ml/ml_day_internal.h"
 #include "ml/regulation_queries.h"
 #include "ml/season_build.h"
 #include "ml/season_detail.h"
@@ -165,6 +166,10 @@ TextLine event_line(int event) {
   if (const uint32_t what = announced(event)) return {kAnnouncement, {{TextValue::Kind::Text, what}}};
   if (event == kAsianDraw) return {kTwoTexts, {{TextValue::Kind::Text, kAsianCup}, {TextValue::Kind::Names, uint64_t(kQuarterFinals) << 32 | kDraw}}};
   return {event_text(event), {}};
+}
+
+bool rivals(const World& w, const CompetitionTables& t, uint32_t a, uint32_t b) {
+  return pes::competition::get_relation(t.derbies, a, b).has_value() || detail::is_rival(w, a, b);
 }
 
 std::vector<ScheduleDayView> season_schedule(const World& w, const CompetitionTables& t) {

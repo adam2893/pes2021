@@ -25,8 +25,9 @@ struct TextValue {
     Team,          // a team handle
     Competition,   // a regulation
     Number, Money, Month, Date,
+    Salary,        // a yearly one, shown as the career's settings have it
     Country,       // its number in the files
-    Text,          // the number of another text; in the upper half the number that text names, if it has a place for one
+    Text,          // the number of another text; in the upper half the number that text names, if it has a place for one; it may be below 0
     Names,         // the number of a text whose place another text takes, that one's number in the upper half
   };
   Kind kind = Kind::None;

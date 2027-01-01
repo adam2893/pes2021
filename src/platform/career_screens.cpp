@@ -224,8 +224,17 @@ pes::screens::CalendarContent CareerScreens::calendar(uint32_t from, uint32_t to
     Picture p{Picture::Kind::none, 0, d.text, 0, d.teams, d.names};
     if (v.match) {
       p.kind = Picture::Kind::match;
-      p.ground = 5;   // 6 for a meeting of rivals (UI-P23)
       p.competition = d.competition;
+      // A meeting of rivals has its own (0x140B01A90), but not in these competitions: read in the program of the PlayStation 4 (0xDAEC80), the PC's
+      // copy is not read.
+      static constexpr std::array<uint32_t, 8> kSame{2, 3, 5, 6, 7, 8, 48, 91};
+      const bool same = std::find(kSame.begin(), kSame.end(), p.competition) != kSame.end();
+      p.ground = !same && view::rivals(world(), s_.tables.competitions, v.match->home, v.match->away) ? 6 : 5;
+    } else if (v.event >= 33 && v.event <= 40) {   // the draws of the two European cups and of the Asian one (0x140CAE7F0)
+      static constexpr std::array<uint8_t, 8> kDrawOf{2, 2, 3, 2, 3, 2, 3, 8};
+      p.kind = Picture::Kind::draw;
+      p.ground = 5;
+      p.competition = kDrawOf[size_t(v.event) - 33];
     } else if (v.event) {
       p.kind = Picture::Kind::event;
       switch (v.event) {

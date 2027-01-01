@@ -159,6 +159,7 @@ struct ScheduleDayView {
   bool until_reached = false;     // the page of the passing days shows this event only once the day has come (0x140B00E20)
 };
 std::vector<ScheduleDayView> season_schedule(const World& w, const CompetitionTables& t);   // 365 days from the first of the month in which the career's year begins
+bool rivals(const World& w, const CompetitionTables& t, uint32_t a, uint32_t b);   // clubs with a derby of any kind, or one is among the other's rivals
 TextLine event_line(int event);  // the words of a calendar event; text 0 when it has none
 
 // The matches of his national team from today on (0x141511410): of its competitions' fixtures at most one a day, and after them the days on which the next

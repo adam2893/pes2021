@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "button_player.h"
+#include "career_screens.h"
 #include "file_storage.h"
 #include "ml/career_view.h"
 #include "ml/competition_view.h"
@@ -322,6 +323,20 @@ bool as_captured(const pes::platform::CareerSession& s) {
   const auto on = [&](int year, int month, int day) { for (const auto& x : season) if (x.day == view::Day{year, month, day}) return x; return view::ScheduleDayView{}; };
   size_t matches = 0;
   for (const auto& x : season) matches += x.match.has_value();
+  // The picture of a match while time goes on: meetings of rivals have their own, both matches against the same club alike.
+  const pes::platform::CareerScreens screens(s);
+  std::set<uint32_t> rivals, others;
+  for (const auto& x : season) {
+    if (!x.match) continue;
+    const int ground = screens.calendar(w.date, make_date(x.day.year, x.day.month, x.day.day)).last.ground;
+    if (ground != 5 && ground != 6) return false;
+    (ground == 6 ? rivals : others).insert(x.match->home == w.manager_club ? x.match->away : x.match->home);
+  }
+  for (const uint32_t r : rivals) if (others.contains(r)) return false;
+  std::printf("%zu rivals:", rivals.size());
+  for (const uint32_t r : rivals) std::printf(" %s", s.names.team(r).c_str());
+  std::puts("");
+  if (rivals.empty() || others.empty()) return false;
   const view::StrengthView gent = view::strength_view(w, s.tables.development, view::team_with_id(w, 1196));
   return season.size() == 365 && matches == view::manager_matches(w, false).size() && on(2020, 8, 22).match && on(2020, 8, 29).match && on(2020, 7, 26).event == 47 &&
          on(2020, 8, 21).event == 22 && on(2020, 8, 27).event == 28 && on(2020, 8, 31).event == 5 && !on(2020, 8, 20).event && !on(2020, 8, 30).event && gent.forwards == 73 &&

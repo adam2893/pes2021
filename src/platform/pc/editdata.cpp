@@ -439,9 +439,14 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     f.player = u64(e, 0x1798B98), f.team = u32(e, 0x1798BA0), f.point_factor = e[0x1798BA4];
   }
   if (constexpr size_t kTitles = 0x1876C38, kEntry = 0x98; e.size() >= kTitles + 7 * kEntry)
-    for (size_t o = kTitles; o < kTitles + 7 * kEntry; o += kEntry)
-      if (u16(e, o) != 0xFFFF && u32(e, o + 0x10) != 4)  // 4: no title at stake (a cup's group)
-        w.title_races.push_back({u16(e, o), u32(e, o + 4), uint8_t(u32(e, o + 0x10)), uint8_t(u32(e, o + 0x14))});
+    for (size_t o = kTitles; o < kTitles + 7 * kEntry; o += kEntry) {
+      constexpr uint32_t kNotAtStake = 4;
+      constexpr size_t kTitle = 0xC, kGroup = 0xC + 4 * 20;   // of seven outcomes the first and the fifth
+      const auto race = [&](size_t outcome) { return pes::ml::TitleRace{u16(e, o), u32(e, o + 4), uint8_t(u32(e, o + outcome + 4)), uint8_t(u32(e, o + outcome + 8))}; };
+      if (u16(e, o) == 0xFFFF) continue;
+      if (u32(e, o + kTitle + 4) != kNotAtStake) w.title_races.push_back(race(kTitle));
+      if (u32(e, o + kGroup + 4) != kNotAtStake) w.group_races.push_back(race(kGroup));
+    }
   if (constexpr size_t kHistory = 0x17B59E0, kEntry = 2020; e.size() >= kHistory + 200 * kEntry)  // the entries up to the first without a start date
     for (size_t i = 0; i < 200 && u32(e, kHistory + i * kEntry + 4) != pes::ml::kDateInvalid; ++i)
       w.job.previous_club = std::exchange(w.job.season_club, u32(e, kHistory + i * kEntry + 0xC));

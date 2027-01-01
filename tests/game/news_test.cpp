@@ -128,6 +128,100 @@ void after_match(const World& start, const MlTables& t) {
   CHECK(without_rivals(stories({{1, 0}, {2, 2}})) == Set{52});
 }
 
+// The end of his competitions: the league from first to last place, and a cup's late rounds.
+void titles(const World& start, const MlTables& t) {
+  using Set = std::set<int>;
+  constexpr int kLeague = 17, kSemiFinal = 52, kFinal = 53;
+  World w = start;
+  const Team& own = *w.user_team();
+  const auto told = [&] {
+    Set out;
+    for (uint32_t seed = 1; seed < 20; ++seed) {
+      pes::competition::Xorshift128 rng{{seed, 2, 3, 4}};
+      detail::NewsPass n{w, t, rng, kDateInvalid, {}};
+      detail::news_titles(n);
+      for (const NewsItem& i : n.found) {
+        CHECK(i.title.text != 0 && i.body.text != 0 && i.team == own.handle);
+        if (i.story == 54 && i.variant == 2) CHECK(i.quote.values.size() == 1);
+        out.insert(i.story);
+      }
+    }
+    return out;
+  };
+  const auto plays = [&](Match& m, int home, int away) {
+    m.played = true, m.recorded = false;
+    m.goals = {};
+    m.goals.home = m.home_goals = home, m.goals.away = m.away_goals = away;
+    for (const int side : {0, 1})
+      if (const Team* x = w.team_of(side == 0 ? m.home : m.away))
+        for (size_t k = 0; k < std::min<size_t>(11, x->roster.size()); ++k) m.result[size_t(side)][k] = {detail::record_ref(w, x->roster[k]), 90, 60, true, 0, 0, 0};
+  };
+  // Every match goes to the better placed club, his place is the one asked for.
+  const auto season = [&](size_t place) {
+    std::vector<uint32_t> order = w.reg_teams.at(kLeague);
+    std::erase(order, own.handle);
+    order.insert(order.begin() + ptrdiff_t(place - 1), own.handle);
+    const auto rank = [&](uint32_t h) { return std::ranges::find(order, h) - order.begin(); };
+    const Match* last = nullptr;
+    for (Match& m : w.matches) {
+      if (m.reg != kLeague) { m.played = m.recorded = false; continue; }
+      const bool home = rank(m.home) < rank(m.away);
+      plays(m, home, !home);
+      if ((m.home == own.handle || m.away == own.handle) && (!last || m.round > last->round)) last = &m;
+    }
+    // The table is kept with the clubs.
+    for (const uint32_t h : order)
+      for (auto& slot : w.team_of(h)->competitions)
+        if (slot.reg == kLeague) slot.points = uint8_t(3 * (order.size() - size_t(rank(h))));
+    w.job.last_match = uint16_t(last->record);
+    w.date = last->date;
+    return told();
+  };
+  w.title_races.clear();
+  CHECK(season(1) == Set{53});
+  CHECK(season(4) == Set{54});
+  CHECK(season(5) == Set{55});
+  CHECK(season(12) == Set{57});
+  CHECK(season(20) == Set{56});
+  w.title_races = {{kLeague, own.handle, TitleRace::Won, TitleRace::Open}};
+  CHECK(season(1) == (Set{53, 241}));
+  w.title_races[0].previous = TitleRace::Won;
+  CHECK(season(1) == Set{53});
+  // The last round is still to be played.
+  const auto early = [&](size_t place, uint8_t state) {
+    w.title_races = {{kLeague, own.handle, state, TitleRace::Open}};
+    season(place);
+    const Match* latest = nullptr;
+    for (Match& m : w.matches) if (m.reg == kLeague) {
+      if (m.round == 37) m.played = false;
+      else if ((m.home == own.handle || m.away == own.handle) && m.round == 36) latest = &m;
+    }
+    w.job.last_match = uint16_t(latest->record);
+    return told();
+  };
+  CHECK(early(1, TitleRace::Won) == Set{155});
+  CHECK(early(2, TitleRace::Lost) == Set{158});
+  CHECK(early(2, TitleRace::Open).empty());
+
+  // A cup match of his, in the place of a league match.
+  const int cup = national_cup(w, kLeague);
+  const auto knockout = [&](int reg, int round, bool won) {
+    Match& m = *std::ranges::find_if(w.matches, [&](const Match& x) { return x.record == w.job.last_match; });
+    const Match before = m;
+    m.reg = reg, m.round = round, m.rules = {};
+    m.rules.leg = 2;
+    plays(m, (m.home == own.handle) == won, (m.home == own.handle) != won);
+    const Set out = told();
+    m = before;
+    return out;
+  };
+  CHECK(cup >= 0);
+  CHECK(knockout(cup, kFinal, true) == Set{62});
+  CHECK(knockout(cup, kFinal, false) == Set{63});
+  CHECK(knockout(cup, kSemiFinal, true).empty());
+  CHECK(knockout(cup, 48, false) == Set{64});
+}
+
 // What is told of the manager's club, for each thing that can happen in it. The career stands on a day without any of them.
 void general(const World& start, const MlTables& t) {
   using Kind = TextValue::Kind;
@@ -303,6 +397,7 @@ void career(const std::string& priv, const MlTables& t) {
   after_match(w, t);
   general(w, t);
   before_match(w, t);
+  titles(w, t);
   const uint32_t other = std::ranges::find_if(w.teams, [&](const Team& x) { return !x.national && x.handle != w.manager_club; })->handle;
   PendingEvent plan;
   plan.player = kLaporte;

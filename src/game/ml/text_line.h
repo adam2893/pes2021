@@ -18,6 +18,7 @@ struct TextValue {
     Round,         // a competition and after it a text, in the upper half: the name of its round
     DaysOut,       // how long a player is out, in days
     Names,         // the number of a text whose place another text takes, that one's number in the upper half
+    Group,         // a group of a competition, its regulation
   };
   Kind kind = Kind::None;
   uint64_t value = 0;

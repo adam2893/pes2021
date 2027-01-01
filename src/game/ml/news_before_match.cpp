@@ -37,26 +37,6 @@ int wins_in_a_row(const World& w, int reg, uint32_t team) {
   return int(std::find_if(r.begin(), r.end(), [](int o) { return o != 0; }) - r.begin());
 }
 
-// What kind of competition a story speaks of (0x1412738D0); only the kinds asked for here have names.
-enum CompetitionClass { kCup = 9, kSuperCup = 10, kContinentalCup = 12, kContinentalSuperCup = 13, kNationsCup = 17, kNationsFriendly = 19, kOtherClass = 99 };
-int class_of(const World& w, int reg) {
-  const World::RegWords* r = reg_of(w, reg);
-  if (!r) return kOtherClass;
-  if (r->w230 != 0) {
-    if (r->w230 != 1) return kOtherClass;
-    if (r->kind == 27 || (r->kind >= 33 && r->kind <= 36)) return kNationsCup;
-    return r->kind == 45 ? kNationsFriendly : kOtherClass;
-  }
-  const int period = period_of(*r);
-  if ((period >= 7 && period <= 10) || (period >= 12 && period <= 14) || r->division() == 2 || period == 1) return kOtherClass;
-  if (is_cup(w, reg)) return kCup;
-  if (is_super_cup(w, reg)) return kSuperCup;
-  constexpr int kPromotion = 4;
-  if (period == kPromotion) return kOtherClass;
-  for (const int k : {1, 2, 3, 5, 6, 8, 44, 92}) if (r->kind == k) return kContinentalCup;
-  return r->kind == 4 || r->kind == 7 ? kContinentalSuperCup : kOtherClass;
-}
-
 struct Ahead {
   NewsPass& n;
   const Match& m;
@@ -73,7 +53,7 @@ void knockout(const Ahead& a) {
   NewsPass& n = a.n;
   const World& w = n.w;
   const World::RegWords* r = reg_of(w, a.m.reg);
-  const int whole = regulation_parent_or_self(w, a.m.reg), round = a.m.round, kind = class_of(w, a.m.reg);
+  const int whole = regulation_parent_or_self(w, a.m.reg), round = a.m.round;
   if (whole == 2 || whole == 8 || !r || (r->type != 3 && a.m.reg != 56)) return;
   const bool second = a.m.rules.leg == kSecondLeg;
   // place 0: one of the `best`; else the man at that place of each side.
@@ -107,12 +87,12 @@ void knockout(const Ahead& a) {
     if (other) i.other_player = *other;
     if (i.picture == kWithCoach && a.m.home != a.own) std::swap(i.team, i.other_team), std::swap(i.player, i.other_player);
   };
-  switch (kind) {
-    case kCup:
+  switch (competition_class(w, a.m.reg)) {
+    case CompetitionClass::cup:
       if (round == kSemi) { if (second) tell(18, n.draw_variant(18), 8); else tell(17, 0, 8); }
       if (round == kFinal) { const int s = second ? 20 : 19; tell(s, n.draw_variant(s), 3); }
       break;
-    case kSuperCup: case kContinentalSuperCup: {
+    case CompetitionClass::super_cup: case CompetitionClass::continental_super_cup: {
       if (!second) break;
       const auto first = std::find_if(w.matches.begin(), w.matches.end(), [&](const Match& x) { return legs_of_one_tie(x, a.m); });
       if (first == w.matches.end()) break;
@@ -121,7 +101,7 @@ void knockout(const Ahead& a) {
       tell(s, n.draw_variant(s), 3);
       break;
     }
-    case kContinentalCup: case kNationsCup:
+    case CompetitionClass::continental_cup: case CompetitionClass::nations_cup:
       if (round == kQuarter) { if (second) tell(22, n.draw_variant(22), 8); else tell(21, 0, 8); }
       if (round == kSemi || (a.m.reg == kClubWorldCup && round == kClubWorldCupSemi)) {
         if (second) tell(24, n.draw_variant(24), 0, 3);
@@ -132,7 +112,8 @@ void knockout(const Ahead& a) {
         else tell(25, n.draw_variant(25), 0, 1);
       }
       break;
-    case kNationsFriendly: tell(30, n.draw_variant(30), 3); break;
+    case CompetitionClass::nations_friendly: tell(30, n.draw_variant(30), 3); break;
+    default: break;
   }
 }
 
@@ -141,8 +122,8 @@ void men_to_watch(const Ahead& a) {
   constexpr size_t kStarters = 11;
   NewsPass& n = a.n;
   const World& w = n.w;
-  const int kind = class_of(w, a.m.reg);
-  if (kind != kOtherClass) return;
+  using enum CompetitionClass;
+  for (const CompetitionClass with_rounds : {cup, super_cup, continental_cup, continental_super_cup, nations_cup, nations_friendly}) if (competition_class(w, a.m.reg) == with_rounds) return;
   const Team* own = w.team_of(a.own);
   if (!own) return;
   std::vector<uint32_t> start;

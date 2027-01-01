@@ -31,7 +31,7 @@ static_assert(sizeof(PassDeal) == 44, "PassDeal changed: save the new field and 
 static_assert(sizeof(CalendarSlot) == 8, "CalendarSlot changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(PendingEvent) == 44, "PendingEvent changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(ManagerLineupSlot) == 16, "ManagerLineupSlot changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World) == 15432, "World changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World) == 15456, "World changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Coach) == 544, "Coach changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachMove) == 16, "CoachMove changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachOfYear) == 40, "CoachOfYear changed: save the new field and raise kWorldSaveVersion");
@@ -347,6 +347,7 @@ template <class A> void f(A& a, World& w) {
   since<51>(a, w.news);
   since<51>(a, w.news_told);
   since<51>(a, w.user_club_old_rank);
+  since<51>(a, w.group_races);
   if (a.session) fields(a, w.objective_latch, w.renew_thr, w.renew_thr_set, w.agents.index, w.agents.plans);
 }
 template <class A> void f(A& a, WorldSave& s) {

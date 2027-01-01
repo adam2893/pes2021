@@ -41,6 +41,15 @@ int regulation_parent_or_self(const World& w, int reg) {
   return r && r->w76 != -1 ? r->w76 : reg;
 }
 
+int previous_stage(const World& w, int reg) {
+  const int top = regulation_parent_or_self(w, reg);
+  for (const auto& [id, r] : w.regs) {
+    const World::RegWords* rw = reg_of(w, id);
+    if (rw && rw->w76 < 0 && rw->next == top) return id;
+  }
+  return -1;
+}
+
 std::vector<std::vector<const Match*>> matches_by_day(const World& w) {
   std::unordered_map<int, const Match*> of;
   for (const Match& m : w.matches) of.emplace(int(m.record), &m);
@@ -148,6 +157,23 @@ bool is_promoted(const World& w, const CompetitionTables& t, int league, uint32_
     ++up;
   }
   return false;
+}
+
+int last_place_into(const World& w, const CompetitionTables& t, int league, int kind) {
+  constexpr int kLeagueHead = 12, kLast = 28;   // a slot's place: 12 and the place in the table
+  const World::RegWords* r = reg_of(w, league);
+  int last = 0;
+  if (!r || r->division() != 1 || !is_league_type(period_of(*r))) return last;
+  for (const auto& s : t.qual_slots)
+    if (s.reg == league && s.kind == kind && s.pos > kLeagueHead && s.pos <= kLeagueHead + kLast) last = std::max(last, int(s.pos) - kLeagueHead);
+  return last;
+}
+
+int second_stage(const World& w, int league) {
+  constexpr int kOpening = 7, kClosing = 8, kOpeningTitle = 9, kClosingTitle = 10;
+  const World::RegWords* r = reg_of(w, league);
+  const int period = r ? period_of(*r) : 0;
+  return period == kOpening ? country_regulation(w, league, kOpeningTitle) : period == kClosing ? country_regulation(w, league, kClosingTitle) : 0xFFFF;
 }
 
 bool is_super_cup(const World& w, int reg) {

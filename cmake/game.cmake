@@ -233,6 +233,8 @@ add_library(pes_game STATIC
   src/game/ml/news.cpp
   src/game/ml/news_after_match.cpp
   src/game/ml/news_before_match.cpp
+  src/game/ml/news_competitions.cpp
+  src/game/ml/news_titles.cpp
   src/game/ml/news_general.cpp
   src/game/ml/news_transfers.cpp
   src/game/ml/game_plan.cpp

@@ -175,14 +175,11 @@ int objective_key(const Context& c) {
   return 0;
 }
 
-// 0x141541160: the last table place of a top league that leads to a continental cup: slot kind 1, 4 or 7 by the club's confederation.
+// The last table place of a top league that leads to a continental cup: slot kind 1, 4 or 7 by the club's confederation.
 uint32_t continental_place(const Context& c) {
   const int conf = detail::confederation(c), kind = conf == 0 ? 1 : conf == 1 ? 4 : conf == 2 ? 7 : -1;
-  uint32_t best = kNone;
-  if (kind < 0 || division(c) != 1 || !is_league_type(period_of(*c.league_words))) return best;
-  for (const auto& s : c.t.competitions.qual_slots)
-    if (s.reg == c.league && s.kind == kind && s.pos >= 13 && s.pos <= 40 && (best == kNone || best < uint32_t(s.pos - 12))) best = uint32_t(s.pos - 12);
-  return best;
+  const int last = last_place_into(c.w, c.t.competitions, c.league, kind);
+  return last == 0 ? kNone : uint32_t(last);
 }
 
 // ---- Matches ----

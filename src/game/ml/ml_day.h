@@ -585,6 +585,7 @@ struct World {
   std::vector<SquadUse> squad_use;
   SceneWait scene_wait;                // not saved: a career with an open scene cannot be saved
   std::vector<TitleRace> title_races;  // the titles his club plays for (ml/title_race.h)
+  std::vector<TitleRace> group_races;  // the cups' groups his club wants to go on from; read by the news only, not in the reference fingerprint
   // The followers of the manager's club (EditData +0x1798B8C..+0x1798BA4; +0x1798B80, the base, is Finance::fans).
   struct Followers {
     uint32_t total = 0;                // +0x1798B8C

@@ -535,6 +535,7 @@ ConstructedWorld construct_world(const pes::vfs::Vfs& vfs, const std::string& ex
   pes::ml::followers_setup(w, tables);
   pes::ml::scenes_reset_season(w, tables.scenes);
   w.title_races.clear();
+  w.group_races.clear();
   w.job = {};
   w.job.clubs[0].team = user_handle;
   w.job.clubs[0].from = w.season_start;

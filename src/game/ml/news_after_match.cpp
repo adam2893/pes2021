@@ -183,14 +183,11 @@ void result(const Over& o) {
 void news_after_match(NewsPass& n) {
   constexpr int kFriendly = 103, kPractice = 58;
   const World& w = n.w;
-  const auto m = std::find_if(w.matches.begin(), w.matches.end(), [&](const Match& x) { return x.record == w.job.last_match && (x.played || x.recorded); });
-  if (w.job.last_match == 0xFFFF || m == w.matches.end()) return;
-  const auto his = [&](uint32_t team) { return team == w.manager_club || team == w.national_job; };
-  if (!his(m->home) && !his(m->away)) return;
-  const int side = his(m->home) ? 0 : 1;
-  const uint32_t own = side == 0 ? m->home : m->away, opponent = side == 0 ? m->away : m->home;
-  const Over o{n, w, *m, side, own, opponent, {Kind::Team, own}, {Kind::Team, opponent}, {Kind::Competition, uint64_t(m->reg)}};
-  const bool counts = m->reg != kFriendly && m->reg != kPractice;
+  const auto last = his_last_match(w);
+  if (!last) return;
+  const auto& [m, side, own, opponent] = *last;
+  const Over o{n, w, m, side, own, opponent, {Kind::Team, own}, {Kind::Team, opponent}, {Kind::Competition, uint64_t(m.reg)}};
+  const bool counts = m.reg != kFriendly && m.reg != kPractice;
   if (counts) derby(o), runs(o);
   knockout(o);
   if (counts) result(o);

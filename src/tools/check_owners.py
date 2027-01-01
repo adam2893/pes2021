@@ -66,6 +66,7 @@ OWNERS = {
     "scenes_day": "ml/scenes.cpp",
     "scene_wait": "ml/scene_automation.cpp ml/scenes.cpp",  # scenes.cpp, and the automatic answers for careers without a person
     "title_races": "ml/title_race.cpp",
+    "group_races": "ml/title_race.cpp",
     "followers": "ml/scenes.cpp",
     "job": "ml/manager_posts.cpp",
     "manager_offers": "ml/manager_offers.cpp",

@@ -43,13 +43,36 @@ struct NewsPass {
   std::optional<uint32_t> speaker(uint32_t team, uint32_t best, const Match* over = nullptr, std::optional<uint32_t> not_he = {});
   // The one at this place among those who can play, 1 = the best; by chance one of them when they are fewer.
   std::optional<uint32_t> speaker_at(uint32_t team, uint32_t place);
+  // The team's best man, also when he cannot play.
+  std::optional<uint32_t> best_man(uint32_t team, std::optional<uint32_t> not_he = {}) const;
+  // One of the team's three best of this match (without one: of those who can play), and the best of the others. When they are not there and `anybody`,
+  // men who did not play it. None when either is missing.
+  struct Men { uint32_t speaks, other; };
+  std::optional<Men> two_men(uint32_t team, const Match* over, bool anybody = true);
 };
+
+// The match of the step to this stop, for his club or his nation, once it has a result (World::Job::last_match).
+struct HisMatch {
+  const Match& m;
+  int side;   // his: 0 home, 1 away
+  uint32_t own, opponent;
+};
+std::optional<HisMatch> his_last_match(const World& w);
 
 // The outcomes of the team's matches this season, the latest first (0x141273400): 0 won, 1 lost, 2 drawn. reg -1: of every competition.
 std::vector<int> results_of(const World& w, int reg, uint32_t team);
 
+// What kind of competition a story speaks of (0x1412738D0). opening and closing: the halves of a season; the two after them: the title's round of each half.
+enum class CompetitionClass {
+  league, second_division, opening, closing, opening_title, closing_title, before_split, championship_group, lower_group, cup, super_cup, promotion, continental_cup, continental_super_cup,
+  champions_cup, world_selection, other, nations_cup, nations_qualifiers, nations_friendly, other_nations
+};
+CompetitionClass competition_class(const World& w, int reg);
+
 void news_after_match(NewsPass& n);    // process::InfoNewsAfterMatch
 void news_before_match(NewsPass& n);   // process::InfoNewsBeforeMatch 0x1412997B0
+void news_competitions(NewsPass& n);   // process::InfoNewsCompe 0x1412AFE50
+void news_titles(NewsPass& n);         // its second half: what his club has won and lost
 void news_general(NewsPass& n);        // process::InfoNewsGeneral 0x1412B8AB0
 void news_transfers(NewsPass& n);      // process::InfoNewsTransfer 0x1412D9A60
 

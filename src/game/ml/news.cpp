@@ -4,6 +4,7 @@
 #include <utility>
 
 #include "ml/ml_day_internal.h"
+#include "ml/regulation_queries.h"
 
 namespace pes::ml {
 namespace detail {
@@ -60,15 +61,15 @@ int NewsPass::place_in_squad(const Team& team, uint32_t player) const {
 
 namespace {
 
-// The men of a team with a coach who can speak, the best first. over: a match they must have played 70 minutes of.
-std::vector<uint32_t> speakers(const NewsPass& n, uint32_t team, const Match* over) {
+// The men of a team with a coach who can speak, the best first. over: a match they must have played 70 minutes of. all: also who cannot play.
+std::vector<uint32_t> speakers(const NewsPass& n, uint32_t team, const Match* over, bool all = false) {
   constexpr int kLongEnough = 70;
   const World& w = n.w;
   const auto tm = std::find_if(w.teams.begin(), w.teams.end(), [&](const Team& x) { return x.handle == team; });
   if (tm == w.teams.end() || tm->coach == kNoCoach) return {};
   // shortcut: the original also leaves out who was sent off or has two yellow cards; a result's entries hold no cards yet (the match engine brings them).
   const auto can_speak = [&](uint32_t p) {
-    if (!over) return w.players[p].days_out == 0;
+    if (!over) return all || w.players[p].days_out == 0;
     for (const auto& side : over->result) for (const auto& e : side) if (e.ref == record_ref(w, p)) return e.played && e.minutes >= kLongEnough;
     return false;
   };
@@ -93,6 +94,57 @@ std::optional<uint32_t> NewsPass::speaker(uint32_t team, uint32_t best, const Ma
 std::optional<uint32_t> NewsPass::speaker_at(uint32_t team, uint32_t place) {
   const std::vector<uint32_t> men = speakers(*this, team, nullptr);
   return men.size() >= place ? std::optional(men[place - 1]) : speaker(team, place);
+}
+
+std::optional<uint32_t> NewsPass::best_man(uint32_t team, std::optional<uint32_t> not_he) const {
+  for (const uint32_t p : speakers(*this, team, nullptr, true)) if (p != not_he) return p;
+  return std::nullopt;
+}
+
+std::optional<NewsPass::Men> NewsPass::two_men(uint32_t team, const Match* over, bool anybody) {
+  constexpr size_t kBest = 3;
+  const std::vector<uint32_t> men = speakers(*this, team, over);
+  const std::vector<uint32_t> all = speakers(*this, team, nullptr, true);
+  const std::vector<uint32_t>& who = men.empty() && anybody ? all : men;
+  if (who.empty()) return std::nullopt;
+  const uint32_t speaks = who[rng.below(uint32_t(std::min(who.size(), kBest)))];
+  for (const auto* list : {&men, &all}) for (const uint32_t p : *list) if (p != speaks) return Men{speaks, p};
+  return std::nullopt;
+}
+
+std::optional<HisMatch> his_last_match(const World& w) {
+  const auto m = std::find_if(w.matches.begin(), w.matches.end(), [&](const Match& x) { return x.record == w.job.last_match && (x.played || x.recorded); });
+  if (w.job.last_match == 0xFFFF || m == w.matches.end()) return std::nullopt;
+  const auto his = [&](uint32_t team) { return team == w.manager_club || team == w.national_job; };
+  if (!his(m->home) && !his(m->away)) return std::nullopt;
+  const int side = his(m->home) ? 0 : 1;
+  return HisMatch{*m, side, side == 0 ? m->home : m->away, side == 0 ? m->away : m->home};
+}
+
+CompetitionClass competition_class(const World& w, int reg) {
+  using enum CompetitionClass;
+  constexpr int kPromotion = 4, kWorldSelection = 103;
+  const World::RegWords* r = reg_of(w, reg);
+  if (!r) return other;
+  const int kind = r->kind;
+  if (r->w230 == 1) {
+    if (kind == 27 || (kind >= 33 && kind <= 36)) return nations_cup;
+    if (kind >= 28 && kind <= 32) return nations_qualifiers;
+    return kind == 45 ? nations_friendly : other_nations;
+  }
+  if (r->w230 != 0) return kind == kWorldSelection ? world_selection : other;
+  const int period = period_of(*r);
+  if (period >= 7 && period <= 10) return CompetitionClass(int(opening) + period - 7);
+  if (period >= 12 && period <= 14) return CompetitionClass(int(before_split) + period - 12);
+  if (r->division() == 2) return second_division;
+  if (period == 1) return league;
+  if (is_cup(w, reg)) return cup;
+  if (is_super_cup(w, reg)) return super_cup;
+  if (period == kPromotion) return promotion;
+  for (const int k : {1, 2, 3, 5, 6, 8, 44, 92}) if (kind == k) return continental_cup;
+  if (kind == 4 || kind == 7) return continental_super_cup;
+  if (kind >= 100 && kind <= 102) return champions_cup;
+  return kind == kWorldSelection ? world_selection : other;
 }
 
 std::vector<int> results_of(const World& w, int reg, uint32_t team) {
@@ -147,6 +199,8 @@ void write_news(World& w, const MlTables& t, uint32_t last_stop) {
   detail::NewsPass n{w, t, rng, last_stop, {}};
   detail::news_after_match(n);
   detail::news_before_match(n);
+  detail::news_competitions(n);
+  detail::news_titles(n);
   detail::news_general(n);
   detail::news_transfers(n);
   w.news = detail::select_news(t.news, std::move(n.found), w.news_told, rng);

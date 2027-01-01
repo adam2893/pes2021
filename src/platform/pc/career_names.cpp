@@ -268,6 +268,14 @@ std::string CareerNames::value(const pes::ml::World& w, const TextValue& v, cons
     case TextValue::Kind::Text: return line(w, {uint32_t(v.value), {{TextValue::Kind::Number, uint64_t(int64_t(v.value) >> 32)}}}, manager);
     case TextValue::Kind::Names: return line(w, {uint32_t(v.value), {{TextValue::Kind::Text, v.value >> 32}}}, manager);
     case TextValue::Kind::DaysOut: return days_out(int(v.value));
+    case TextValue::Kind::Group: {
+      constexpr uint32_t kLetter = 60948499, kNumber = 5111821;
+      const auto reg = w.reg_words.find(int(v.value));
+      if (reg == w.reg_words.end()) return {};
+      const int naming = int(reg->second.w300 >> 16 & 7), place = int(reg->second.w30c >> 13 & 0xF);
+      if (naming == 1) return text(kLetter, {std::string(1, char('A' + place))});
+      return naming == 0 ? text(kNumber, {std::to_string(place + 1)}) : "";
+    }
     case TextValue::Kind::None: break;
   }
   return {};

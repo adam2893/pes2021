@@ -167,7 +167,6 @@ std::vector<pes::screens::ScheduleDay> CareerScreens::schedule(const std::vector
   // captured pages of the PC.
   static constexpr std::array<uint8_t, 55> kIcons{2, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0, 6, 5, 2, 2, 2, 2, 2, 2, 2, 9, 9, 2, 0, 2, 5, 4, 4, 4, 4, 0, 2,
                                                   1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 2, 4, 0, 0, 0, 0, 0, 9, 9};
-  constexpr int kFriendlies = 4;   // a type of competition
   std::vector<Day> out;
   for (const view::ScheduleDayView& x : season) {
     Day& d = out.emplace_back();
@@ -176,7 +175,7 @@ std::vector<pes::screens::ScheduleDay> CareerScreens::schedule(const std::vector
     if (x.match) {
       d.kind = Day::Kind::match;
       d.icon = Day::Icon::competition;
-      if (const auto* r = pes::ml::reg_of(world(), x.match->competition); r && r->type == kFriendlies) d.icon = r->w230 == 1 ? Day::Icon::match_nation : Day::Icon::match_club;   // 0x140CB1460
+      if (x.ball != view::ScheduleDayView::Ball::none) d.icon = x.ball == view::ScheduleDayView::Ball::nations ? Day::Icon::match_nation : Day::Icon::match_club;
       d.competition = s_.names.competition_picture(x.match->competition);
       d.teams = {number_of(x.match->home), number_of(x.match->away)};
       d.names = {club(x.match->home), club(x.match->away)};

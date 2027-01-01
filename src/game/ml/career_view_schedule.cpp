@@ -191,6 +191,7 @@ std::vector<ScheduleDayView> season_schedule(const World& w, const CompetitionTa
     if (!his || m.home == kNoTeam || m.away == kNoTeam || !season.has(m.date) || !drawn(w, m)) continue;
     ScheduleDayView& v = out[size_t((calendar_row(m.date) - first + int(kCalendarRows)) % int(kCalendarRows))];
     v.match = match_view(m);
+    if (const auto* r = reg_of(w, m.reg); r && r->type == 4) v.ball = r->w230 == 1 ? ScheduleDayView::Ball::nations : ScheduleDayView::Ball::clubs;
     v.until_reached = false;
     v.round = round_text(w, m);
   }

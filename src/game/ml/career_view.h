@@ -147,8 +147,10 @@ CalendarView calendar_view(const World& w);
 
 // A season day by day as the original's schedule shows it: at most one thing a day, the manager's match before any event.
 struct ScheduleDayView {
+  enum class Ball { none, clubs, nations };
   Day day;
   std::optional<MatchView> match;
+  Ball ball = Ball::none;         // a friendly match has the picture of a ball instead of its competition's (0x140CB1460)
   TextLine round;                 // of the match or of the round that can still come (round_text)
   std::optional<int> expected;    // a day to come without match and event on which this competition can have a round of his
   int event = 0;                  // the number of the calendar's event; 0: none

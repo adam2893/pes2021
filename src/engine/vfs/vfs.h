@@ -28,6 +28,11 @@ class Vfs {
   // Mounts one already-open archive; later mounts override earlier ones on equal paths.
   void mount(std::string label, cpk::Archive archive);
 
+  // Mounts an archive that is a file of this system, such as a stadium (Asset/model/bg/st048.cpk): its files stand beside all others, with the rank of the
+  // source the archive comes from. So a mod's file of such a path stays above the game's archive, and a mod's archive takes the place of the game's whole one.
+  // A second call does nothing. Throws cpk::Error when it is not there or damaged.
+  void mount_inside(const std::string& path);
+
   // From here on mods are mounted: what comes now replaces a file whatever its capital letters, files are found the same way, and read_game still gives the
   // version of before.
   void begin_mods();
@@ -58,10 +63,12 @@ class Vfs {
     std::unique_ptr<cpk::Archive> archive;
     std::string folder;
     std::vector<std::string> files;
+    uint32_t rank = 0;                     // the higher one serves a path: its own number, or that of the source it lies in
     size_t size() const { return archive ? archive->entries().size() : files.size(); }
     std::string path(size_t i) const { return archive ? archive->entries()[i].path() : files[i]; }
   };
-  void add(std::string label, Source source);
+  void add(std::string label, Source source);   // with its rank set
+  bool of_mod(const Slot& slot) const { return mods_ && sources_[slot.source].rank >= first_mod_; }
   bool mount_file(const std::string& path);   // one archive of the disk; false and in failed() when it cannot be used
   const Slot* find(const std::string& path) const;
   std::vector<uint8_t> read(const Slot& slot) const;

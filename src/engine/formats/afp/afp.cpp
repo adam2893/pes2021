@@ -5,6 +5,8 @@
 #include <cstring>
 #include <utility>
 
+#include "formats/afp/byte_order.h"
+
 namespace pes::afp {
 namespace {
 
@@ -104,7 +106,7 @@ std::vector<uint8_t> bc_to_rgba(const uint8_t* data, size_t size, uint32_t w, ui
 }  // namespace
 
 std::vector<uint8_t> unwrap(const uint8_t* d, size_t n) {
-  if (n < 16 || d[1] != 0x10 || std::memcmp(d + 3, "WESYS", 5) != 0) fail("not a WESYS wrapper");
+  if (n < 16 || std::memcmp(d + 3, "WESYS", 5) != 0) fail("not a WESYS wrapper");
   const uint32_t cs = le32(d + 8), us = le32(d + 12);
   if (cs > n - 16) fail("wrapper compressed length exceeds file");  // equals n-16 except font/edit_fnt (10 spare bytes)
   std::vector<uint8_t> out(us);
@@ -205,7 +207,11 @@ Package::Package(std::vector<uint8_t> t) : bytes_(std::move(t)) {
   }
   for (uint32_t i = 0; i < cnt[4]; ++i) {
     Movie m; rec(4, i, m.name, m.size, m.offset);
-    if (m.size < 0x38) fail("movie header short");
+    if (m.size < 0x40) fail("movie header short");
+    if (be32(&bytes_[m.offset]) == kSmallFirst) {
+      exchange_movie({bytes_.data() + m.offset, m.size});
+      m.scripts_small_first = true;
+    }
     const uint8_t* h = &bytes_[m.offset];
     m.magic = be32(h); m.width = be32(h + 0x10); m.height = be32(h + 0x14);
     m.tag_begin = be32(h + 0x24); m.tag_end = be32(h + 0x30); m.blob_size = be32(h + 0x34);

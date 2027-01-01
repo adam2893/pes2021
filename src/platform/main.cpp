@@ -19,6 +19,7 @@
 #include "match_cli.h"
 #include "menu_cli.h"
 #include "ml_cli.h"
+#include "mods_report.h"
 #include "practice_view.h"
 #include "season_cli.h"
 #include "vfs/vfs.h"
@@ -27,7 +28,8 @@
 int main(int argc, char** argv) {
     long max_frames = -1;
     const char *data_dir = nullptr, *show = nullptr, *snap_path = nullptr, *season = nullptr, *keys = nullptr, *groups = nullptr, *records = nullptr, *knockouts = nullptr, *continental = nullptr, *kick = nullptr, *control = nullptr, *start = nullptr, *record = nullptr, *saves = nullptr, *script = nullptr, *language = nullptr;
-    bool career = false, practice = false, menu = false;
+    const char* mods = nullptr;
+    bool career = false, practice = false, menu = false, check_mods = false;
     for (int i = 1; i + 1 < argc; ++i) {
         if (std::strcmp(argv[i], "--frames") == 0) max_frames = std::strtol(argv[i + 1], nullptr, 10);
         if (std::strcmp(argv[i], "--data") == 0) data_dir = argv[i + 1];
@@ -46,11 +48,22 @@ int main(int argc, char** argv) {
         if (std::strcmp(argv[i], "--saves") == 0) saves = argv[i + 1];
         if (std::strcmp(argv[i], "--script") == 0) script = argv[i + 1];
         if (std::strcmp(argv[i], "--language") == 0) language = argv[i + 1];
+        if (std::strcmp(argv[i], "--mods") == 0) mods = argv[i + 1];
     }
     for (int i = 1; i < argc; ++i) {
         career = career || std::strcmp(argv[i], "--career") == 0;
         practice = practice || std::strcmp(argv[i], "--practice") == 0;
         menu = menu || std::strcmp(argv[i], "--menu") == 0;
+        check_mods = check_mods || std::strcmp(argv[i], "--check-mods") == 0;
+    }
+    // The user's mods lie in the folder "mods" beside the careers, or where --mods says (docs/modding.md). The checks against captures never see them.
+    const auto mods_folder = [&](const std::string& own) { return mods ? std::string(mods) : own.empty() ? std::string() : own + "/mods"; };
+    if (check_mods) {  // no window: --data <dir> --check-mods [--mods <dir> | --saves <dir>] [--language <folder>]
+        if (!data_dir) {
+            std::fprintf(stderr, "--check-mods needs --data <dir>, the Data folder of the installed game\n");
+            return 2;
+        }
+        return pes::platform::check_mods(data_dir, mods_folder(saves ? saves : mods ? "" : pes::platform::own_folder("career")), language ? language : "eng");
     }
     if (menu) {  // the original's main menu in a window: --data <dir> --menu [--saves <dir>] [--language <folder>]; for checks --frames <n> and --snapshot <bmp>
         if (!data_dir) {
@@ -62,14 +75,17 @@ int main(int argc, char** argv) {
             std::fprintf(stderr, "no folder for the saves; name one with --saves <dir>\n");
             return 1;
         }
-        return pes::platform::run_menu({data_dir, own, language ? language : "", max_frames, snap_path ? snap_path : ""});
+        return pes::platform::run_menu({data_dir, own, language ? language : "", max_frames, snap_path ? snap_path : "", mods_folder(own)});
     }
     if (career) {  // a career in the terminal (docs/career-program.md): no window
         if (!data_dir) {
             std::fprintf(stderr, "--career needs --data <dir>, the Data folder of the installed game\n");
             return 2;
         }
-        pes::platform::CareerProgram p{data_dir, saves ? saves : "", script ? script : ""};
+        pes::platform::CareerProgram p;
+        p.data_dir = data_dir;
+        if (saves) p.saves_dir = saves;
+        if (script) p.script = script;
         if (language) p.language = language;
         for (int i = 1; i < argc; ++i) {
             if (std::strcmp(argv[i], "--plain") == 0) p.editing = false;
@@ -82,6 +98,7 @@ int main(int argc, char** argv) {
                 return 1;
             }
         }
+        p.mods_dir = mods_folder(p.saves_dir);
         return pes::platform::run_career(p);
     }
     for (int i = 1; i + 2 < argc; ++i)

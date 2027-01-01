@@ -1,6 +1,7 @@
 // The original's menus as a program without a window: the main menu, and behind it the career. Buttons and the time go in, pictures come out, so that
 // a test can operate it as a person does.
 #pragma once
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -21,6 +22,8 @@ class MenuApp {
     std::string language;                  // folder of the game's texts; empty: the one the user chose in the settings, at first "eng"
     screens::MainMenuView::Background background;
     std::optional<uint32_t> chance;        // for tests: what everything left to chance in a career comes from
+    std::string mods_dir;                  // the folder of the user's mods (vfs/mods.h); empty or not there: none
+    std::function<void(const std::string&)> tell_of_mod_file;   // a sentence about a file of a mod that cannot be used as it is
   };
   // Throws std::runtime_error when the game's files cannot be used.
   explicit MenuApp(const Options& options);
@@ -31,6 +34,7 @@ class MenuApp {
   bool types() const { return pages_->types(); }
   std::string title() const;
   size_t depth() const { return pages_->depth(); }           // pages that lie on each other; 1: the main menu alone
+  const vfs::ModSet& mods() const { return mods_; }
   CareerSession* career() const { return career_.get(); }   // null until one has been asked for
 
  private:
@@ -43,6 +47,7 @@ class MenuApp {
 
   Options o_;
   vfs::Vfs files_;
+  vfs::ModSet mods_;
   std::vector<TextLanguage> languages_;       // whose texts are installed
   std::optional<std::string> to_language_;    // chosen on a page just now
   std::optional<ui::Library> lib_;

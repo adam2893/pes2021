@@ -1,5 +1,6 @@
-// The pictures of players in the menus: DDS files of one BC7 picture (block compression 7, 16 bytes for 4 x 4 pixels), decoded to RGBA.
-// Written from the public description of the format (Khronos Data Format Specification, BPTC). Other DDS files are refused.
+// The pictures of players in the menus: DDS files of one picture, decoded to RGBA. The game's own are BC7 (block compression 7, 16 bytes for 4 x 4
+// pixels; written from the public description of the format, Khronos Data Format Specification, BPTC). Pictures of mods are also BC3 ("DXT5"), BC1
+// ("DXT1") or 32 bits a pixel. Other DDS files are refused; of several sizes in one file the largest is taken.
 #pragma once
 #include <cstdint>
 #include <span>

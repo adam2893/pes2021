@@ -13,19 +13,22 @@
 #include "ml/save_slots.h"
 #include "pc/career_names.h"
 #include "pc/construct_world.h"
+#include "vfs/mods.h"
 #include "vfs/vfs.h"
 
 namespace pes::platform {
 
 struct CareerSession {
   // data_dir: the game's Data folder, with PES2021.exe beside it. language: folder of the game's texts. Throws std::runtime_error when they cannot be used.
-  CareerSession(const std::string& data_dir, const std::string& saves_dir, const std::string& language);
+  // mods_dir: the folder of the user's mods (vfs/mods.h); empty or not there: none.
+  CareerSession(const std::string& data_dir, const std::string& saves_dir, const std::string& language, const std::string& mods_dir = "");
   CareerSession(const CareerSession&) = delete;
   CareerSession& operator=(const CareerSession&) = delete;
 
   std::string data, exe;           // the Data folder, the program file
   FileStorage files;
   pes::vfs::Vfs vfs;
+  pes::vfs::ModSet mods;           // laid over the game's files in vfs
   pes::ml::MlTables tables;
   CareerNames names;
   pes::ml::Career career;          // his matches are played by the stand-in unless the owner sets another play_match

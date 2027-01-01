@@ -32,6 +32,7 @@ class CareerNames {
   std::string player_by_id(uint32_t id) const;  // Player.bin id; a manager is one too
   std::string listed_player(const pes::ml::World& w, uint32_t index) const;  // as the original's menus and lists write him: "M. VLAP"
   std::string listed_player_by_id(uint32_t id) const;
+  bool knows_player(uint32_t id) const { return players_.count(id) != 0; }
   std::string team(uint32_t handle) const;
   std::string competition(int reg) const;
   std::string country(int id) const;

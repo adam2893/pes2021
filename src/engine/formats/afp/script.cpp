@@ -8,22 +8,27 @@
 namespace pes::afp {
 namespace {
 
-// Big-endian reader over the movie's bytes; every access is bounds checked.
+// Reader over the movie's bytes; every access is bounds checked. The largest byte comes first, in the scripts of some movies the smallest (byte_order.h).
 struct Bytes {
   std::span<const uint8_t> b;
+  size_t small_first_from = size_t(-1);
   const uint8_t* at(size_t o, size_t n) const {
-    if (o > b.size() || n > b.size() - o) throw Error("afp script: read out of range");
+    if (o > b.size() || n > b.size() - o) throw Error("afp script: read out of range at " + std::to_string(o));
     return b.data() + o;
   }
   uint8_t u8(size_t o) const { return *at(o, 1); }
-  uint16_t u16(size_t o) const { auto p = at(o, 2); return uint16_t(p[0] << 8 | p[1]); }
-  uint32_t u32(size_t o) const { return uint32_t(u16(o)) << 16 | u16(o + 2); }
+  bool small(size_t o) const { return o >= small_first_from; }
+  uint16_t u16(size_t o) const { auto p = at(o, 2); return small(o) ? uint16_t(p[1] << 8 | p[0]) : uint16_t(p[0] << 8 | p[1]); }
+  uint32_t u32(size_t o) const { return small(o) ? uint32_t(u16(o + 2)) << 16 | u16(o) : uint32_t(u16(o)) << 16 | u16(o + 2); }
+  uint64_t u64(size_t o) const { return small(o) ? uint64_t(u32(o + 4)) << 32 | u32(o) : uint64_t(u32(o)) << 32 | u32(o + 4); }
 };
 
 class Block {
  public:
   Block(const Package& pkg, const Movie& m)
-      : d_{pkg.span(m.offset, m.size)}, names_(pkg.name_blob(m)), base_(size_t(d_.u32(0x3c)) + 8), pool_(base_ + 0x30) {}
+      : d_{pkg.span(m.offset, m.size)}, names_(pkg.name_blob(m)), base_(size_t(d_.u32(0x3c)) + 8), pool_(base_ + 0x30) {
+    if (m.scripts_small_first) d_.small_first_from = base_ - 8;
+  }
 
   Script read() {
     Script out;
@@ -39,7 +44,7 @@ class Block {
     }
     for (size_t i = 0; i < instance_count; ++i) {
       const size_t q = instances + 2 * size_t(instance_count) + d_.u16(instances + 2 * i);
-      const uint16_t traits = d_.u16(q + 2);
+      const uint8_t traits = d_.u8(q + 3);   // four single bytes stand here: a movie with the smallest byte first has them in the same order
       const std::string name = multiname(d_.u16(q + 4));
       for (size_t t = 0; t < traits; ++t) {
         const size_t r = q + 12 + 8 * t;
@@ -170,7 +175,7 @@ class Block {
         case 0x24: push(double(int16_t(u30()))); break;
         case 0x25: push(string(u30())); break;
         case 0x26: push(double(int32_t(d_.u32(table(0) + 4 * size_t(u30()))))); break;
-        case 0x27: { const size_t q = table(3) + 8 * size_t(u30()); push(std::bit_cast<double>(uint64_t(d_.u32(q)) << 32 | d_.u32(q + 4))); break; }
+        case 0x27: { const size_t q = table(3) + 8 * size_t(u30()); push(std::bit_cast<double>(d_.u64(q))); break; }
         case 0x89: push(0.0); break;
         case 0x1f: push(true); break;
         case 0x20: push(false); break;

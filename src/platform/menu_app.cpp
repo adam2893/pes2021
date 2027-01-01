@@ -86,15 +86,17 @@ vfs::Vfs mounted(const std::string& data) {
   return v;
 }
 
-ui::Library with_shared_parts(const vfs::Vfs& files, const std::string& language) {
-  ui::Library lib([&files](const std::string& path) { return files.read(path); }, language);
+ui::Library with_shared_parts(const vfs::Vfs& files, const std::string& language, const std::function<void(const std::string&)>& tell) {
+  ui::Library lib([&files](const std::string& path) { return files.read(path); }, language,
+                  ui::Library::Mods{[&files](const std::string& path) { return files.from_mod(path); }, [&files](const std::string& path) { return files.read_game(path); },
+                                    [tell](const std::string& sentence) { if (tell) tell(sentence); }});
   for (const char* shared : {"cmnTexture", "cmnTexturePes", "cmnPlate", "cmnPartsPrimitive", "cmnPartsComposite"}) lib.open("common/menu/system/" + std::string(shared) + ".bin");
   return lib;
 }
 
 }  // namespace
 
-MenuApp::MenuApp(const Options& options) : o_(options), files_(mounted(o_.data_dir)), languages_(installed_languages(o_.data_dir)) {
+MenuApp::MenuApp(const Options& options) : o_(options), files_(mounted(o_.data_dir)), mods_(vfs::mount_mods(files_, o_.mods_dir)), languages_(installed_languages(o_.data_dir)) {
   if (o_.language.empty()) {
     FileStorage own(o_.saves_dir);
     const std::string chosen = read_profile(own).language;
@@ -108,7 +110,7 @@ MenuApp::MenuApp(const Options& options) : o_(options), files_(mounted(o_.data_d
 void MenuApp::begin(bool settings, uint32_t now) {
   pages_.reset();
   career_.reset();
-  lib_.emplace(with_shared_parts(files_, o_.language));
+  lib_.emplace(with_shared_parts(files_, o_.language, o_.tell_of_mod_file));
   pages_.emplace(*lib_);
   pages_->open(std::make_shared<MainPage>(*this, settings, now));
 }
@@ -132,7 +134,7 @@ MenuApp::~MenuApp() = default;
 
 CareerSession& MenuApp::session() {
   if (!career_) {
-    career_ = std::make_unique<CareerSession>(o_.data_dir, o_.saves_dir, o_.language);
+    career_ = std::make_unique<CareerSession>(o_.data_dir, o_.saves_dir, o_.language, o_.mods_dir);
     if (o_.chance) career_->chance(*o_.chance);
   }
   return *career_;

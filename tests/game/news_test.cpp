@@ -17,6 +17,7 @@
 #include "ml/news.h"
 #include "ml/regulation_queries.h"
 #include "ml/date.h"
+#include "ml/scenes.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
 
@@ -25,6 +26,8 @@ static int fails = 0;
 #define CHECK(c) do { if (!(c)) { std::printf("FAIL line %d: %s\n", __LINE__, #c); ++fails; } } while (0)
 
 namespace {
+
+uint32_t day_before(uint32_t date) { return date_from_day_number(day_number(date) - 1); }
 
 NewsItem story(int number, int picture) {
   NewsItem n;
@@ -461,6 +464,291 @@ void transfers(const World& start, const MlTables& t) {
 }
 
 // What is told before a knockout match, by the competition, the round and the leg; and of the men to watch before one of his league.
+void growth(const World& start, const MlTables& t) {
+  using Kind = TextValue::Kind;
+  const Team& own = *start.user_team();
+  const auto stories = [&](const World& w) {
+    std::map<int, NewsItem> out;
+    for (uint32_t seed = 1; seed < 40; ++seed) {
+      pes::competition::Xorshift128 rng{{seed, 2, 3, 4}};
+      detail::NewsPass n{w, t, rng, kDateInvalid, {}};
+      detail::news_growth(n);
+      for (const NewsItem& i : n.found) {
+        out.insert_or_assign(i.story, i);
+        CHECK(n.row(i.story, i.variant) != nullptr);
+      }
+    }
+    return out;
+  };
+  World quiet = start;
+  quiet.messages.clear();
+  for (const uint32_t p : own.roster) { quiet.dev[p].phase = 0; quiet.players[p].days_out = 0; }
+  CHECK(stories(quiet).empty());
+
+  // A new role: every one from 1 to 22 has its story; of two men the one with the higher role.
+  const auto with = [&](uint32_t p, int role) {
+    World w = quiet;
+    w.dev[p].phase = role;
+    w.dev[p].bucket = 0;
+    w.messages.push_back(player_message(w, msg::kRoleChanged, p));
+    return w;
+  };
+  const uint32_t a = own.roster[3], b = own.roster[5];
+  std::vector<int> told;
+  for (int role = 1; role <= 22; ++role)
+    for (const auto& [story, item] : stories(with(a, role)))
+      if (story >= 132 && story <= 153) { told.push_back(story); CHECK(item.player == a && item.title.values.size() == 1 && item.title.values[0].kind == Kind::Text); }
+  std::sort(told.begin(), told.end());
+  CHECK(told.size() == 22 && told.front() == 132 && told.back() == 153 && std::adjacent_find(told.begin(), told.end()) == told.end());
+  World w = with(a, 2);
+  CHECK(stories(w)[150].body.values.size() == 4);
+  w.dev[b].phase = 9;
+  w.dev[b].bucket = 0;
+  w.messages.push_back(player_message(w, msg::kRoleChanged, b));
+  CHECK(stories(w).count(140) == 1 && stories(w).count(150) == 0);
+  w.dev[b].bucket = 2;   // he has outgrown it already
+  CHECK(stories(w).count(140) == 0 && stories(w).count(150) == 1);
+
+  // A young man speaks of a team-mate with a role who plays near him.
+  World x = quiet;
+  for (const uint32_t p : own.roster) { x.players[p].age = 30; x.dev[p].f[0] = 5; }
+  x.dev[a].phase = 13;
+  CHECK(stories(x).empty());
+  x.players[b].age = 25;
+  CHECK(stories(x).size() == 1 && stories(x)[171].player == a && stories(x)[171].other_player == b && stories(x)[171].quote.text != 0);
+  x.dev[b].f[0] = 12;
+  CHECK(stories(x).empty());
+
+  // A skill.
+  const auto learned = [&](int skill) {
+    World y = quiet;
+    World::Message m = player_message(y, msg::kSkillLearned, a);
+    m.w28 = uint16_t(skill);
+    y.messages.push_back(m);
+    return stories(y);
+  };
+  CHECK(learned(73)[168].variant == 0 && learned(94)[168].variant == 15 && learned(83).empty());
+}
+
+void scenes(const World& start, const MlTables& t) {
+  const auto stories = [&](const World& w, uint32_t last_stop = kDateInvalid, bool simulated = false) {
+    pes::competition::Xorshift128 rng{{1, 2, 3, 4}};
+    detail::NewsPass n{w, t, rng, last_stop, {}, simulated};
+    detail::news_scenes(n);
+    std::vector<int> out;
+    for (const NewsItem& i : n.found) { out.push_back(i.story); CHECK(n.row(i.story, i.variant) != nullptr && i.team == w.manager_club); }
+    return out;
+  };
+  using Told = std::vector<int>;
+  World quiet = start;
+  quiet.messages.clear();
+  scenes_reset_season(quiet, t.scenes);
+  CHECK(stories(quiet).empty());
+  const auto news_of = [](World& w, int scene) {
+    World::Message m = new_message(msg::kSceneNews);
+    m.w28 = uint16_t(scene);
+    w.messages.push_back(m);
+  };
+
+  // The first press conference: the second question decides, in scene 6 the only one.
+  const auto said = [&](int scene, int first, int second) {
+    World w = quiet;
+    SceneRecord& r = w.scenes[size_t(scene)];
+    r.state = SceneRecord::Shown;
+    r.date = w.date;
+    r.answer = uint32_t(first);
+    r.second_answer = uint32_t(second);
+    news_of(w, scene);
+    return w;
+  };
+  const int clean = stories(said(2, 0, 0)).at(0);
+  CHECK((clean == 248 || clean == 249) && stories(said(2, 0, 1)) == Told{250} && stories(said(2, 1, 2)) == Told{251} && stories(said(6, 1, 3)) == Told{250});
+  CHECK(stories(said(2, 0, 3)).empty());   // nobody has asked him
+  World w = said(2, 0, 1);
+  w.messages.clear();
+  CHECK(stories(w).empty());
+
+  // His first match after he has asked for hard work.
+  const auto first = [&](int own, int theirs) {
+    World x = said(2, 0, 2);
+    x.messages.clear();
+    Match m;
+    m.record = 0x7FF0;
+    m.date = day_before(x.date);
+    m.home = x.manager_club + 1;
+    m.away = x.manager_club;
+    m.home_goals = uint8_t(theirs);
+    m.away_goals = uint8_t(own);
+    m.played = true;
+    x.matches.push_back(m);
+    x.job.last_match = m.record;
+    x.job.clubs = {};
+    x.job.clubs[0].team = x.manager_club;
+    x.job.clubs[0].played = 1;
+    return x;
+  };
+  const uint32_t yesterday = day_before(start.date);
+  CHECK(stories(first(0, 2), yesterday) == Told{254} && stories(first(3, 1), yesterday) == Told{340} && stories(first(1, 0), yesterday).empty());
+  CHECK(stories(first(0, 2), yesterday, true).empty() && stories(first(0, 2), day_before(yesterday)).empty());
+  w = first(0, 2);
+  w.job.clubs[0].played = 2;
+  CHECK(stories(w, yesterday).empty());
+
+  // The man of the summer tournament.
+  const uint32_t man = start.user_team()->roster[4];
+  const auto seen = [&](World x, int scene, uint32_t date) {
+    SceneRecord& r = x.scenes[size_t(scene)];
+    r.state = SceneRecord::Shown;
+    r.date = date;
+    r.player = detail::record_ref(x, man);
+    r.reg = 17;
+    return x;
+  };
+  w = seen(quiet, 34, yesterday);
+  CHECK(stories(w, yesterday).empty());
+  w = seen(first(1, 0), 34, yesterday);
+  w.scenes[2] = {};
+  w.matches.back().result[1][0].ref = detail::record_ref(w, man);
+  CHECK(stories(w, yesterday).empty());
+  w.matches.back().result[1][0].goals = 1;
+  CHECK(stories(w, yesterday) == Told{255} && stories(w, day_before(yesterday)).empty());
+  CHECK(stories(seen(quiet, 37, start.date)) == Told{261} && stories(seen(quiet, 38, start.date)) == Told{262} && stories(seen(quiet, 38, yesterday)).empty());
+
+  // The league's first rounds, and a young man before a cup match.
+  for (const auto& [scene, story] : {std::pair{52, 292}, {53, 293}, {57, 294}, {58, 304}}) {
+    World x = seen(quiet, scene, start.date);
+    CHECK(stories(x).empty());
+    news_of(x, scene);
+    CHECK(stories(x) == Told{story});
+  }
+}
+
+// The pre-season tournament and the preview of the league season.
+void preseason(const World& start, const MlTables& t) {
+  constexpr int kTournament = 105, kEngland = 17, kSpain = 19, kGerman = 21;
+  World w = start;
+  w.matches.clear();
+  w.messages.clear();
+  w.date = make_date(2020, 8, 10);
+  const uint32_t yesterday = day_before(w.date), last_stop = make_date(2020, 8, 5), own = w.manager_club;
+  std::vector<uint32_t> others;
+  for (const uint32_t h : w.reg_teams.at(kEngland)) if (const Team* x = w.team_of(h); x && h != own) others.push_back(h);
+  const auto team = [&](uint32_t h) { return *w.team_of(h); };
+  const auto with = [&](World& x, int round, uint32_t date, uint32_t home, uint32_t away) -> Match& {
+    Match m;
+    m.record = uint32_t(x.matches.size());
+    m.reg = kTournament;
+    m.round = round;
+    m.date = date;
+    m.home = home;
+    m.away = away;
+    m.played = m.has_result = true;
+    for (size_t side = 0; side < 2; ++side) {
+      const Team club = team(side == 0 ? home : away);
+      for (size_t i = 0; i < 11 && i < club.roster.size(); ++i) {
+        auto& e = m.result[side][i];
+        e.ref = detail::record_ref(x, club.roster[i]);
+        e.minutes = 90;
+        e.rating = 60;
+        e.played = true;
+      }
+    }
+    x.matches.push_back(m);
+    return x.matches.back();
+  };
+  const auto found = [&](const World& x, uint32_t since) {
+    pes::competition::Xorshift128 rng{{1, 2, 3, 4}};
+    detail::NewsPass n{x, t, rng, since, {}};
+    detail::news_preseason(n);
+    return n.found;
+  };
+  CHECK(found(w, last_stop).empty());
+
+  // After the first round: the teenager who has scored, told to his opponent.
+  World first = w;
+  {
+    Match& m = with(first, 0, yesterday, others[0], others[1]);
+    CHECK(found(first, last_stop).empty());
+    const uint32_t boy = team(others[0]).roster[3], man = team(others[1]).roster[4];
+    first.players[boy].age = 19;
+    first.players[man].age = 20;
+    m.result[0][3].goals = 1;
+    m.result[1][4].goals = 2;
+    const auto i = found(first, last_stop);
+    CHECK(i.size() == 1 && i[0].story == 256 && i[0].player == boy && i[0].team == others[0] && i[0].reg == kTournament);
+    CHECK(i.size() == 1 && i[0].body.values.size() == 2 && uint32_t(i[0].body.values[0].value) == others[1]);
+    CHECK(found(first, w.date).empty());                                  // told at the last stop
+    World league = first;
+    league.matches[0].reg = kEngland;
+    CHECK(found(league, last_stop).empty());
+  }
+
+  // After the second: who has scored in both, and the best mark of the others who were there twice.
+  {
+    World x = w;
+    with(x, 0, last_stop, others[0], others[1]).result[0][3].goals = 1;
+    Match& m = with(x, 1, yesterday, others[0], others[2]);
+    m.result[0][3].goals = 1;
+    m.result[0][5].rating = 80;
+    m.result[1][2].rating = 100;   // he was not there before
+    const auto i = found(x, last_stop);
+    const Team club = team(others[0]);
+    CHECK(i.size() == 2 && i[0].story == 257 && i[0].player == club.roster[3] && i[1].story == 258 && i[1].player == club.roster[5]);
+    x.matches[1].round = 2;        // the third round of the others is not told of
+    CHECK(found(x, last_stop).empty());
+  }
+
+  // After his third: no points, and a man of his with poor marks.
+  {
+    World x = w;
+    for (int round = 0; round < 3; ++round) {
+      Match& m = with(x, round, make_date(2020, 8, 3 + 3 * round), own, others[size_t(round)]);
+      for (auto& e : m.result[0]) if (e.played) e.rating = 50;
+    }
+    x.job.last_match = 2;
+    const auto i = found(x, last_stop);
+    for (const NewsItem& n : i) CHECK((n.story == 259 || n.story == 260) && n.team == own && n.reg == kTournament);
+    World best = x;                // the whole squad has played: one of the five weakest is told of
+    for (const uint32_t p : team(own).roster) {
+      Match::ResultEntry e;
+      e.ref = detail::record_ref(x, p);
+      e.rating = 54;
+      if (p != team(own).roster[0]) { Match& m = with(best, 0, last_stop, own, others[3]); m.result = {}; m.result[0][0] = e; }
+    }
+    const auto j = found(best, last_stop);
+    CHECK(j.size() >= 1 && j[0].story == 259 && best.dev[j[0].player].f[0] != 0);
+  }
+
+  // The preview, by the league he is in.
+  const auto preview = [&](World& x) {
+    pes::competition::Xorshift128 rng{{1, 2, 3, 4}};
+    detail::NewsPass n{x, t, rng, last_stop, {}};
+    detail::news_preview(n);
+    CHECK(n.found.size() <= 1);
+    return n.found.empty() ? 0 : n.found[0].story;
+  };
+  World x = w;
+  CHECK(preview(x) == 0);
+  for (const int reg : {105, 106}) with(x, 2, yesterday, others[0], others[1]).reg = reg;
+  const int england = preview(x);
+  CHECK(england >= 263 && england <= 265);
+  const auto as = [&](int league, size_t place) {
+    World y = x;
+    y.manager_club = y.reg_teams.at(league).at(place);
+    return preview(y);
+  };
+  const auto within = [&](int league, int from, int to) {
+    for (size_t i = 0; i < 4; ++i) { const int s = as(league, i); if (s != 0 && (s < from || s > to)) std::printf("league %d: %d\n", league, s); CHECK(s == 0 || (s >= from && s <= to)); }
+  };
+  within(kEngland, 263, 266);
+  within(kSpain, 267, 269);
+  within(kGerman, 270, 275);
+  World later = x;
+  later.date = make_date(2021, 8, 10);
+  CHECK(preview(later) == 0);
+  std::printf("preview: %d, %d %d %d\n", england, as(kSpain, 0), as(kGerman, 0), as(kGerman, 5));
+}
+
 void before_match(const World& start, const MlTables& t) {
   constexpr int kLeague = 17;
   World w = start;
@@ -549,6 +837,9 @@ void career(const std::string& priv, const MlTables& t) {
   after_match(w, t);
   general(w, t);
   transfers(w, t);
+  growth(w, t);
+  scenes(w, t);
+  preseason(w, t);
   before_match(w, t);
   titles(w, t);
   const uint32_t other = std::ranges::find_if(w.teams, [&](const Team& x) { return !x.national && x.handle != w.manager_club; })->handle;
@@ -564,9 +855,12 @@ void career(const std::string& priv, const MlTables& t) {
       detail::NewsPass n{w, t, rng, kYesterday, {}};
       detail::news_general(n);
       detail::news_transfers(n);
+      detail::news_growth(n);
+      detail::news_scenes(n);
       for (const NewsItem& i : n.found) {
         CHECK(i.title.text != 0 && i.body.text != 0);
-        if (i.story != 125 && i.story != 126) out.insert({i.story, i.player});   // the interviews of every day: general()
+        // The interviews of every day, general() and growth(), come into a report only when nothing of more weight is there.
+        if (i.story != 125 && i.story != 126 && i.story != 127 && i.story != 128 && i.story != 170) out.insert({i.story, i.player});
         if (i.story == 103) CHECK(i.other_team == other && i.body.values.size() == (i.variant ? 3u : 2u));
       }
     }
@@ -574,11 +868,46 @@ void career(const std::string& priv, const MlTables& t) {
   };
   const auto all = told();
   CHECK(all.size() == 4 && all.contains({88, kAguero}) && all.contains({103, kLaporte}));   // three of his best were called up; no competition begins
+  // The whole report of that day, all passes and the selection: the two stories of the running original, whatever the chances.
+  for (const uint32_t again : {0u, 88u}) {
+    World report = w;
+    if (again) report.news_told = {int(again)};
+    write_news(report, t, kYesterday);
+    CHECK(report.news.size() == 2 && report.news[0].story == 88 && report.news[1].story == 103);
+    if (report.news.size() != 2) for (const NewsItem& i : report.news) std::printf("told %d.%d\n", i.story, i.variant);
+  }
   w.player_events.pending[0].date = kYesterday;    // told at the last stop
   CHECK(!told().contains({103, kLaporte}));
   w.player_events.pending[0].date = w.date;
   w.player_events.pending[0].matured = true;
   CHECK(!told().contains({103, kLaporte}));
+}
+
+// What a story brings his club, against eight reports of the running original that told one story about it: each rise is one of the ten a story of this worth
+// can bring there. Three clubs in two leagues.
+void followers(const std::string& priv, const MlTables& t) {
+  struct Seen { const char* file; int worth; int64_t gained; };
+  constexpr Seen kSeen[] = {{"s1e/cap/r3_20221103.bin", 40, 1976}, {"s1e/cap/r3_20230124.bin", 10, 497}, {"s1e/cap/r1_20230117.bin", 20, 573}, {"s1e/cap/r1_20220923.bin", 20, 611},
+                            {"probe43/edit43_38.bin", 40, 1778}, {"probe45/edit45_8.bin", 40, 1893}, {"vm_probe6_backup_2026-11-26/probe6/edit39_3.bin", 10, 377},
+                            {"vm_probe6_backup_2026-11-26/probe6/edit38_4.bin", 30, 1076}};
+  for (const Seen& s : kSeen) {
+    std::ifstream f(priv + "/" + s.file, std::ios::binary);
+    const std::vector<uint8_t> e{std::istreambuf_iterator<char>(f), {}};
+    CHECK(!e.empty());
+    if (e.empty()) continue;
+    World w = pes::platform::load_ml_world(e);
+    CHECK(int64_t(w.followers.total) - int64_t(w.followers.previous) == s.gained);
+    std::set<int32_t> could;
+    for (uint32_t seed = 1; seed < 100; ++seed) {
+      pes::competition::Xorshift128 rng{{seed, 2, 3, 4}};
+      could.insert(detail::story_followers(w, t, s.worth, rng));
+    }
+    CHECK(could.size() <= 10 && could.contains(int32_t(s.gained)));
+    w.followers.total = 75000000;
+    CHECK(followers_damped(w, 1000) == 500 && followers_damped(w, -5) == 0);
+    w.followers.total = 200000000;
+    CHECK(followers_damped(w, 1000) == 1);
+  }
 }
 
 }  // namespace
@@ -592,7 +921,7 @@ int main() {
   size_t rows = 0;
   for (const auto& s : t.news.stories) rows += s.size();
   CHECK(rows == 671);
-  if (const char* priv = std::getenv("PES_PRIVATE")) career(priv, t);
+  if (const char* priv = std::getenv("PES_PRIVATE")) { career(priv, t); followers(priv, t); }
   std::printf(fails ? "%d failed\n" : "ok\n", fails);
   return fails != 0;
 }

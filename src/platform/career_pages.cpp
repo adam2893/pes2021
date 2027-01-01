@@ -131,14 +131,31 @@ class CareerPage : public Page {
     screens::Question q;
     q.text = said({14, 15, 0});
     const bool asks = ml::scene_asks(s_.tables.scenes, id);
-    std::vector<std::string> replies;
+    std::vector<std::string> replies, more_replies;
     if (asks) for (int a = 0; a < 3; ++a) { q.answers.push_back({said({2 + 2 * a})}); replies.push_back(said({3 + 2 * a})); }
     else q.answers.push_back({pages_.text(kConfirm)});
-    pages_.ask(std::move(q), [this, asks, replies](size_t answer, uint32_t then) {
-      ml::close_scene(s_.career.world, s_.tables, asks ? std::optional<int>(int(answer)) : std::nullopt, s_.career.rng);
+    screens::Question more;
+    if (ml::scene_asks_again(id)) {
+      more.text = said({1});
+      for (int a = 0; a < 3; ++a) { more.answers.push_back({said({8 + 2 * a})}); more_replies.push_back(said({9 + 2 * a})); }
+    }
+    const auto close = [this](std::optional<int> answer, std::optional<int> second) {
+      ml::close_scene(s_.career.world, s_.tables, answer, s_.career.rng, second);
       s_.unsaved = true;
-      if (asks && !replies[answer].empty()) pages_.ask({"", replies[answer], {{pages_.text(kConfirm)}}}, [this](size_t, uint32_t after) { scenes(after); }, 0, then);
-      else scenes(then);
+    };
+    const auto reply = [this](const std::string& words, uint32_t then, auto next) {
+      if (words.empty()) next(then);
+      else pages_.ask({"", words, {{pages_.text(kConfirm)}}}, [next](size_t, uint32_t after) { next(after); }, 0, then);
+    };
+    pages_.ask(std::move(q), [=, this](size_t answer, uint32_t then) {
+      if (!asks) { close({}, {}); return scenes(then); }
+      if (more.answers.empty()) { close(int(answer), {}); return reply(replies[answer], then, [this](uint32_t after) { scenes(after); }); }
+      reply(replies[answer], then, [=, this](uint32_t after) {
+        pages_.ask(more, [=, this](size_t second, uint32_t last) {
+          close(int(answer), int(second));
+          reply(more_replies[second], last, [this](uint32_t end) { scenes(end); });
+        }, std::nullopt, after);
+      });
     }, asks ? std::nullopt : std::optional<size_t>(0), now);
   }
 

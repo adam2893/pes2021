@@ -22,6 +22,7 @@ constexpr uint32_t kListThere = 11;        // pictures in which the list comes
 
 ui::Library& with_packages(ui::Library& lib) {
   for (const char* p : {"general/modeMainMenuFl", "parts/cmnIconNew"}) lib.open("common/menu/" + std::string(p) + ".bin");
+  for (const char* p : {"compe_acl", "compe_pes", "compe_icc"}) lib.open("common/menu/general/modeMainMenuFl_tex/mainMenu_" + std::string(p) + ".bin");
   return lib;
 }
 
@@ -82,11 +83,11 @@ void CareerMenuView::fill_page() {
   const auto diary = lines(remark, c.diary);
   for (size_t i = 0; i < std::min<size_t>(5, diary.size()); ++i) put(at(remark, i), diary[i]);
   info_.part("main/window/p_news").label = "news_stop";
-  // Placeholder (docs/s1b-obligations.md, UI-P11): nearly every story of the original has a scene with a player beside it, which it builds in 3D; ours have none.
   for (const char* p : {"d_news_current", "d_news_previous"}) info_.part(kNews + p).visible = false;
   info_.part(kNews + "newsNumberGroup0").visible = !c.news.empty();
   for (const auto& n : c.news) news_lines_.push_back(lines(kNews + "newsText/news_text_", n.text));
   show_news();
+  show_picture("d_news_current", story_);
 
   // The ranking.
   put("main/window/p_leagueRank/leagueRank_listHeader", text(kRankings));
@@ -156,16 +157,36 @@ void CareerMenuView::show_news() {
   }
 }
 
+// 0x140CD6220.
+void CareerMenuView::show_picture(const std::string& place, size_t story) {
+  const std::string p = kNews + place;
+  info_.part(p).visible = story < content_.news.size();
+  if (story >= content_.news.size()) return;
+  const auto& n = content_.news[story];
+  const auto boxes = info_.boxes(0);
+  const auto width = [&](const std::string& part) { const auto b = boxes.find(part); return b == boxes.end() ? 200.0f : b->second.x1 - b->second.x0; };
+  info_.part(p).label = n.competition ? "newsImage_textureEmblemCompe" : n.team ? "newsImage_textureEmblemTeam" : "newsImage_texture";
+  info_.part(p + "/loaderTex").picture = n.picture;
+  if (n.competition) info_.part(p + "/emblemCompe").file = competition_emblem(lib_, *n.competition, width(p + "/emblemCompe"));
+  if (n.team) info_.part(p + "/emblem").file = team_emblem(lib_, *n.team, width(p + "/emblem"));
+}
+
 bool CareerMenuView::more_news() const { return content_.news.size() > 1 || (!news_lines_.empty() && news_lines_[story_].size() > kNewsLines); }
 
 bool CareerMenuView::turn_news(bool back, uint32_t now) {
   if (!more_news()) return false;
-  const size_t n = content_.news.size();
+  const size_t n = content_.news.size(), before = story_;
   if (back && sheet_ > 0) --sheet_;
   else if (!back && (sheet_ + 1) * kNewsLines < news_lines_[story_].size()) ++sheet_;
   else story_ = back ? (story_ + n - 1) % n : (story_ + 1) % n, sheet_ = 0;
   news_since_ = now;
   show_news();
+  if (story_ != before) {
+    show_picture("d_news_previous", before);
+    show_picture("d_news_current", story_);
+    info_.part("main/window/p_news").label = "news_change";
+    info_.part("main/window/p_news").since = now;
+  }
   return true;
 }
 

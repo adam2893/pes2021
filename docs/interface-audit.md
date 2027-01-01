@@ -74,7 +74,7 @@ The interface is far from complete. Nearly all that works belongs to one mode, t
 
 | Path | Class | Missing | Register | Depends on | Stage |
 |---|---|---|---|---|---|
-| The menu page itself | partly | P: texts of the news, 3D pictures | UI-P11, S1D-8 | pictures: graphics | UI-9 |
+| The menu page itself | partly | P: 3D pictures of the news and the diary; stories that need the match engine | UI-P11, UI-P31 | pictures: graphics; ME | UI-9 |
 | Advance Time > To Next Match; Proceed to Match in Coach Mode; Participant Settings | not implemented (the match itself comes from the stand-in) | P: match menu, sides. F: coach mode, several people | UI-A1, UI-A3 | effect: ME | UI-10 → UI-14 |
 | Advance Time > Next, Skip Match, Skip One Hour, Proceed To Next Season | partly | P: films before a first matchday, pictures of story scenes, two sounds of the calendar | UI-P12, P23, P30, PH-7 | graphics, AU | graphics |
 | Team Management > Game Plan | partly | F: team spirit, heat map, marking an opponent | UI-P26, P28, P29 | S1b-M4; ME | next migration; UI-14 |

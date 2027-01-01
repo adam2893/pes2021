@@ -3,10 +3,15 @@
 #include <algorithm>
 #include <utility>
 
+#include "competition/club_ranking.h"
+#include "ml/calendar.h"
 #include "ml/career_view.h"
 #include "ml/messages.h"
 #include "ml/ml_day_internal.h"
 #include "ml/regulation_queries.h"
+#include "ml/scenes.h"
+#include "ml/season_build.h"
+#include "scout/club_plan.h"
 
 namespace pes::ml {
 namespace detail {
@@ -199,18 +204,66 @@ std::vector<NewsItem> select_news(const NewsTables& t, std::vector<NewsItem> fou
   return out;
 }
 
+namespace {
+
+// 0x141589700: how many of the world's first leagues are weaker than this one, by the clubs' average rating; 0 when it is not one of them.
+int league_standing(const World& w, const MlTables& t, int league) {
+  constexpr uint32_t kFirstLeagues = 0x842;   // the kinds 1, 6 and 11
+  std::vector<std::pair<int, uint8_t>> leagues;
+  for (const auto& [id, row] : w.regs) {
+    const World::RegWords* r = reg_of(w, id);
+    if (!r || r->period() >= 12 || !(kFirstLeagues >> r->period() & 1)) continue;
+    int sum = 0;
+    const auto clubs = w.reg_teams.find(id);
+    if (clubs != w.reg_teams.end())
+      for (size_t i = 0; i < clubs->second.size() && i < r->live_teams(); ++i)
+        if (const Team* x = w.team_of(clubs->second[i])) sum += team_rating_value(w, t.development, *x);
+    leagues.push_back({id, uint8_t(r->live_teams() ? sum / int(r->live_teams()) : 0)});
+  }
+  pes::competition::msvc_sort(leagues, [](const auto& a, const auto& b) { return a.second < b.second; });
+  const auto i = std::find_if(leagues.begin(), leagues.end(), [&](const auto& x) { return x.first == league; });
+  return i == leagues.end() ? 0 : int(i - leagues.begin());
+}
+
+}  // namespace
+
+int32_t story_followers(const World& w, const MlTables& t, int worth, pes::competition::Xorshift128& rng) {
+  const int rank = pes::scout::ranking_byte(w, w.manager_club);
+  const float chance = float(rng.below(10) + 90) * 0.01f + float(w.followers.point_factor) * 0.01f;
+  const int league = league_standing(w, t, first_league_regulation(w, w.manager_club));
+  const float gained = float(league + (worth <= 0 ? rank : 10 - rank)) * float(worth) * chance;
+  return int32_t(gained >= 0.0f ? gained + 0.5f : gained - 0.5f);
+}
+
+// What the report's stories about his club bring it (0x141275C80, its end, and 0x1421847A0). A story that would cost followers costs none, as in the original.
+void add_story_followers(World& w, const MlTables& t, pes::competition::Xorshift128& rng) {
+  std::vector<int32_t> gained;
+  for (const NewsItem& i : w.news) {
+    if (i.team != w.manager_club && i.other_team != w.manager_club) continue;
+    const auto& rows = t.news.stories[size_t(i.story)];
+    const auto r = std::find_if(rows.begin(), rows.end(), [&](const NewsTables::Row& x) { return x.variant == i.variant; });
+    gained.push_back(story_followers(w, t, r == rows.end() ? 0 : r->followers, rng));
+  }
+  for (const int32_t g : gained) followers_add(w, followers_damped(w, g), 0xFFFF, 0xFFFFFFFFu);
+}
+
 }  // namespace detail
 
-void write_news(World& w, const MlTables& t, uint32_t last_stop) {
+void write_news(World& w, const MlTables& t, uint32_t last_stop, bool simulated) {
   w.news.clear();
   if (!t.news.complete() || w.user_team() == nullptr) return;
   pes::competition::Xorshift128 rng{{w.date, 362436069, 521288629, 88675123}};
-  detail::NewsPass n{w, t, rng, last_stop, {}};
+  if (calendar_has_event(w, 3, w.date) || calendar_has_event(w, 6, w.date)) w.news_moves.clear();   // a transfer window opens
+  detail::NewsPass n{w, t, rng, last_stop, {}, simulated};
   if (!w.job.dismissed) {
     detail::news_after_match(n);
+    detail::news_preseason(n);
+    detail::news_preview(n);
     detail::news_before_match(n);
     detail::news_competitions(n);
     detail::news_titles(n);
+    detail::news_growth(n);
+    detail::news_scenes(n);
     detail::news_general(n);
   }
   detail::news_transfers(n);
@@ -220,6 +273,7 @@ void write_news(World& w, const MlTables& t, uint32_t last_stop) {
   w.news = detail::select_news(t.news, std::move(n.found), w.news_told, rng);
   for (const NewsItem& i : w.news)
     if (std::find(w.news_told.begin(), w.news_told.end(), i.story) == w.news_told.end()) w.news_told.push_back(i.story);
+  detail::add_story_followers(w, t, rng);
   // These have been read now (0x1412EE300, its end).
   constexpr std::array<uint32_t, 7> kRead{msg::kTransferListed, msg::kPurchaseAccepted, msg::kSaleAccepted, msg::kRenewalAccepted, msg::kTalksEndedByUser, msg::kSkillLearned, 0x35};
   messages_drop(w, kRead);

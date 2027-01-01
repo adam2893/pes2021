@@ -63,6 +63,7 @@ std::vector<std::string> CareerSession::load(int number, pes::ml::SlotFile which
   pes::ml::WorldSave s = pes::ml::load_slot(files, number, which, &read);
   if (open) pes::ml::keep_process_state(career.world, s.world);
   career.world = std::move(s.world);
+  career.reports.reset();
   if (s.rng) career.rng.s = s.rng->s;  // a session snapshot brings its own
   if (s.alt) career.alt = *s.alt;
   std::vector<std::string> notes;

@@ -272,7 +272,7 @@ std::string CareerNames::value(const pes::ml::World& w, const TextValue& v, cons
       constexpr uint32_t kLetter = 60948499, kNumber = 5111821;
       const auto reg = w.reg_words.find(int(v.value));
       if (reg == w.reg_words.end()) return {};
-      const int naming = int(reg->second.w300 >> 16 & 7), place = int(reg->second.w30c >> 13 & 0xF);
+      const int naming = reg->second.group_naming(), place = reg->second.group_index();
       if (naming == 1) return text(kLetter, {std::string(1, char('A' + place))});
       return naming == 0 ? text(kNumber, {std::to_string(place + 1)}) : "";
     }

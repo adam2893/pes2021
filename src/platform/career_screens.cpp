@@ -82,7 +82,20 @@ pes::screens::CareerMenuContent CareerScreens::menu() const {
   for (const auto& n : w.news) {
     std::string text = s_.names.line(w, n.body, s_.manager);
     if (n.quote.text != 0) text += " " + s_.names.line(w, n.quote, s_.manager);
-    c.news.push_back({s_.names.line(w, n.title, s_.manager), std::move(text)});
+    pes::screens::CareerMenuContent::News shown{s_.names.line(w, n.title, s_.manager), std::move(text), "", {}, {}};
+    using Picture = pes::ml::NewsPicture;
+    if (n.picture == Picture::kCompetition) {   // 0x140CD4E40
+      const auto reg = w.reg_words.find(n.reg);
+      const int kind = reg == w.reg_words.end() ? 0 : reg->second.kind;
+      shown.picture = kind == 8 ? "mainMenu-compe-acl" : kind >= 100 && kind <= 102 ? "mainMenu-compe-icc" : "mainMenu-compe-pes";
+      if (shown.picture == "mainMenu-compe-pes") shown.competition = uint32_t(n.reg);
+    } else {
+      // Placeholder PH-N1 (docs/s1b-obligations.md, section 10) for every picture but kTeam: the original builds a scene with the player in 3D there. A club's
+      // badge is what it shows for these stories itself in "Become a Legend" (0x141275C80).
+      shown.picture = "mainMenu-compe-pes";
+      shown.team = number_of(n.team != kNoTeam ? n.team : own);
+    }
+    c.news.push_back(std::move(shown));
   }
   if (m.league) {
     const auto rows = view::table_view(w, *m.league).rows;

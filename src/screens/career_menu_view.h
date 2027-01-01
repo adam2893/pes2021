@@ -26,7 +26,12 @@ struct CareerMenuContent {
   std::string hashtag, followers;          // "" = none of the two
   bool national = false;                   // decides the partners' logos
   std::string diary;
-  struct News { std::string title, text; };
+  struct News {
+    std::string title, text;
+    std::string picture;                   // one of the layout's, by name
+    std::optional<uint32_t> competition, team;   // the badge over it
+    bool operator==(const News&) const = default;
+  };
   std::vector<News> news;                  // the stories of the report, at most eight; shown one after the other
   struct Rank { std::string place; uint32_t team = 0; std::string name, points; };
   std::vector<Rank> ranking;               // at most ten; see ranking_window
@@ -68,6 +73,7 @@ class CareerMenuView {
   std::string text(uint32_t number) const;
   void fill_page();
   void show_news();
+  void show_picture(const std::string& place, size_t story);
   bool more_news() const;
   void show_focus(uint32_t now);
   void show_list(uint32_t now, bool open);

@@ -158,7 +158,7 @@ GroupStageView group_stage(const World& w, int competition) {
   if (stage < 0) return out;
   const int whole = regulation_parent_or_self(w, stage);
   for (const int group : regulation_children(w, whole)) out.groups.push_back(table_view(w, group));
-  out.letters = (reg_of(w, whole)->w300 >> 16 & 7) == 1;
+  out.letters = reg_of(w, whole)->group_naming() == 1;
   const ManagerView m = manager_view(w);
   const auto own = std::find_if(out.groups.begin(), out.groups.end(), [&](const TableView& g) {
     return std::any_of(g.rows.begin(), g.rows.end(), [&](const auto& r) { return r.team == m.club || r.team == m.nation; });

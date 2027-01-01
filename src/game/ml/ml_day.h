@@ -338,6 +338,8 @@ struct World {
     uint32_t live_teams() const { return w308 >> 16 & 0x7F; }    // teams entered this season
     int area() const { return int(w30c >> 7 & 0x3F); }           // country
     uint32_t places() const { return w30c & 0x7F; }              // teams the competition is made for
+    int group_naming() const { return int(w300 >> 16 & 7); }     // how a group is called: 0 by a number, 1 by a letter
+    int group_index() const { return int(w30c >> 13 & 0xF); }    // which of its competition's groups it is, from 0
   };
   std::map<int, RegWords> reg_words;               // by regulation id
   pes::competition::VenueData venue;               // stadium ids (EditData +0x18378A0, 200 bytes each, id at +4) and the stadium / regulation-kind / weight table (+0x183B0F8)

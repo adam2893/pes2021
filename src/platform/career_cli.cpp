@@ -631,6 +631,7 @@ class Program {
 
   // Shows the scenes of this stop up to the first that asks for an answer; those that only tell something are closed as they are read.
   void scenes() {
+    first_answer_.reset();
     while ((scene_ = career_scene(career_, tables_)) >= 0) {
       const SceneRecord& r = world().scenes[size_t(scene_)];
       const auto lines = scene_lines(world(), tables_, scene_, r);
@@ -644,6 +645,7 @@ class Program {
       for (int a = 0; a < 3; ++a) say(2 + 2 * a, ("  answer " + std::to_string(a + 1) + ": ").c_str());
       return;
     }
+    show_new_mail(std::exchange(career_.new_mails, 0));
   }
 
   // What waits for the manager at this stop.
@@ -726,7 +728,6 @@ class Program {
         std::printf("  %s\n", match_line(m).c_str());
         for (const PlayedHere& p : played_) if (p.setup.match.record == m.match && view::day_of(p.setup.match.date) == m.day) show_report(p);
       }
-    show_new_mail(r.mails);
     if (world().manager_club != post) std::printf("  You now manage %s.\n", names_->team(world().manager_club).c_str());
     scenes();
     waits();
@@ -974,12 +975,24 @@ class Program {
     if (n < 1 || n > 3) throw Refused("answer 1, 2 or 3");
     const int id = scene_;
     const auto lines = scene_lines(world(), tables_, id, world().scenes[size_t(id)]);
-    std::vector<std::string> reply;
-    for (const SceneLine& s : lines) if (s.line == int(1 + 2 * n)) reply.push_back(text(s.text));
-    for (const SceneLine& s : lines)  // the first press conference goes on; whether that answer changes anything in the original is not read
-      if (s.line == 1) reply.push_back("(The game asks him next: \"" + text(s.text) + "\" That question is not built.)");
-    if (!close_scene(world(), tables_, int(n - 1), career_.rng)) throw Refused("this scene does not take that answer");
-    for (const std::string& s : reply) std::printf("%s\n", s.c_str());
+    const auto said = [&](int line) {
+      std::vector<std::string> out;
+      for (const SceneLine& s : lines) if (s.line == line) out.push_back(text(s.text));
+      return out;
+    };
+    const auto print = [](const std::vector<std::string>& texts, const char* before = "") { for (const std::string& s : texts) std::printf("%s%s\n", before, s.c_str()); };
+    if (scene_asks_again(id) && !first_answer_) {
+      first_answer_ = int(n - 1);
+      print(said(int(1 + 2 * n)));
+      print(said(1));
+      for (int a = 0; a < 3; ++a) print(said(8 + 2 * a), ("  answer " + std::to_string(a + 1) + ": ").c_str());
+      return;
+    }
+    const auto first = std::exchange(first_answer_, std::nullopt);
+    const std::vector<std::string> reply = said(int((first ? 7 : 1) + 2 * n));
+    if (!(first ? close_scene(world(), tables_, first, career_.rng, int(n - 1)) : close_scene(world(), tables_, int(n - 1), career_.rng)))
+      throw Refused("this scene does not take that answer");
+    print(reply);
     unsaved_ = true;
     scenes();
     waits();
@@ -1242,7 +1255,6 @@ class Program {
     for (const auto& c : f.competitions)
       std::printf("  %-32s prize %s, bonuses %s, gate %s\n", names_->competition(c.competition).c_str(), money_text(c.prize).c_str(), money_text(c.bonuses).c_str(), money_text(c.gate).c_str());
     for (const auto& t : f.transfers) std::printf("  transfer: %s %s\n", player(t.player).c_str(), money_text(t.amount).c_str());
-    std::printf("  Not built yet: followers won or lost by results (only scenes change their number).\n");  // S1D-8 in docs/s1b-obligations.md
   }
 
   // What the owner asks for, in our own words (the original's line for each goal is not read), by the class that judges it (ml/objectives_cycle.h).
@@ -1645,6 +1657,7 @@ class Program {
   const int& slot_ = session_.slot;
   bool done_ = false, scripted_ = false;
   int scene_ = -1, failed_checks_ = 0;
+  std::optional<int> first_answer_;   // to a scene that asks again
   std::set<uint64_t> seen_;                                      // the offers and answers shown at the last look (TalkView::Terms::mark)
   std::map<std::pair<view::TalkKind, uint32_t>, TalksBefore> talks_;  // the talks open then, by kind and player
   TalkNumbers numbers_;

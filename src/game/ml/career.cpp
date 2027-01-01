@@ -1,5 +1,7 @@
 #include "ml/career.h"
 
+#include <utility>
+
 #include "ml/date.h"
 #include "ml/deadline_day.h"
 #include "ml/mailbox.h"
@@ -20,7 +22,7 @@ MlOptions played_options(Career& c) {
 
 RunReport career_next(Career& c, const MlTables& t, uint32_t until, const RunObserver& observe) {
   RunReport r;
-  if ((r.waiting_scene = next_scene(c.world, t, r.scenes)) >= 0) return r;
+  if ((r.waiting_scene = career_scene(c, t)) >= 0) return r;
   std::optional<Career> before;
   if (c.play_match && match_of_today(c.world)) before = c;
   const std::vector<World::Message> known = c.world.messages;
@@ -41,21 +43,26 @@ RunReport career_next(Career& c, const MlTables& t, uint32_t until, const RunObs
   }
   if (r.steps == 0) return r;
   begin_deadline_day(c.world);
-  write_news(c.world, t, from);
-  r.mails = send_mails(c.world, t, known, from);  // mails and scenes come on a day of status 2 only (0x1412EE300, 0x1412ED930)
-  r.waiting_scene = next_scene(c.world, t, r.scenes);
+  c.reports = Career::Reports{known, from, !c.play_match};
+  c.new_mails = 0;
+  r.waiting_scene = career_scene(c, t);
   return r;
 }
 
 void career_begins(Career& c, const MlTables& t) {
   if (first_stop_is_later(c.world)) return;
-  write_news(c.world, t, kDateInvalid);
-  send_mails(c.world, t, {}, kDateInvalid);
+  c.reports = Career::Reports{{}, kDateInvalid, false};
+  career_scene(c, t);
 }
 
 int career_scene(Career& c, const MlTables& t) {
   SceneReport unused;
-  return next_scene(c.world, t, unused);
+  const int id = next_scene(c.world, t, unused);
+  if (id >= 0 || !c.reports) return id;
+  const Career::Reports r = *std::exchange(c.reports, std::nullopt);
+  write_news(c.world, t, r.last_stop, r.simulated);
+  c.new_mails = send_mails(c.world, t, r.known, r.last_stop);
+  return id;
 }
 
 std::optional<uint32_t> career_command_ran(Career& c, const MlTables& t, int command, DayReport* pass) {

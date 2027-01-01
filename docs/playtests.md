@@ -11,6 +11,22 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
+## UI-9b: the news report (in work; build and folder follow after its full pass)
+
+- **Milestone:** UI-9, second part (`docs/ui9-plan.md`). About 15 minutes.
+- **What it is:** the news at the top of the career's menu: up to eight stories at a stop, with the original's texts, quotes and order.
+
+| # | Task | Expected |
+|---|---|---|
+| 1 | Begin a career, answer the first press conference | it asks twice: your words on the post, then the style of football you want |
+| 2 | Go on to the stop after it, look at the news for a minute | the stories change by themselves every eight seconds, with as many dots as stories |
+| 3 | With the focus on the news, turn the stories by hand | the next and the one before; a long story has more than one page of text |
+| 4 | Play a few match days, a transfer window and a cup draw, and read the news at each stop | stories about your last match, the next one, injuries, offers, competitions; names, clubs and results are right |
+| 5 | "My Team Info": compare the followers before and after a stop with news about your club | the number has grown |
+
+- **Known limits, please ignore:** most stories have a club's badge as their picture, because the original shows your players in 3D there; stories about the course of a match, cards and possession are missing until the match engine plays your matches.
+- **Please note:** a story with a wrong name, club, number or day, or one that does not fit what happened.
+
 ## UI-9: the rest of the Master League (ready, waits for the user)
 
 - **Milestone:** UI-9 (`docs/ui9-plan.md`). About 25 minutes; the three careers can be tried in any order.

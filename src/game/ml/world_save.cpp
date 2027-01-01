@@ -206,6 +206,7 @@ template <class A> void f(A& a, CoachOfYear& y) { fields(a, y.published, y.decid
 template <class A> void f(A& a, World::MonthlyEleven& e) { fields(a, e.reg, e.date, e.entries); }
 template <class A> void f(A& a, SceneRecord& r) {
   fields(a, r.state, r.answer, r.player, r.team, r.reg, r.date, r.last_outcome, r.objective_changed, r.places, r.players, r.teams, r.regs, r.values, r.dates);
+  since<51>(a, r.second_answer);
 }
 template <class A> void f(A& a, TitleRace& r) { fields(a, r.reg, r.club, r.state, r.previous); }
 template <class A> void f(A& a, World::Followers& x) { fields(a, x.total, x.previous, x.date, x.player, x.team, x.point_factor); }

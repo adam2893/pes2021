@@ -143,6 +143,7 @@ buy fabio silva
 next
 answer 2
 answer 1
+answer 1
 next
 buy fábio silva
 loan 3246 option=yes
@@ -301,7 +302,7 @@ done
 # The log of a typed session, here through a pipe: the career begins by chance, a second session carries on, and both logs typed in again give the same.
 T="$W/typed"; mkdir -p "$T"
 typed() { "$HOST" --data "$DATA" --career --saves "$T" > "$1" 2>&1; }
-printf '%s\n' 'chance 7' 'new 101 name="A. Person"' '# a note of the player' 'next 3' 'answer 1' 'answer 1' 'view frames=5' "list $MAN transfer" 'accept b1' 'nonsense' 'next 2' 'save 2' 'next' | typed "$W/typed1.out" || { echo "typed session 1 failed"; fails=$((fails + 1)); }
+printf '%s\n' 'chance 7' 'new 101 name="A. Person"' '# a note of the player' 'next 3' 'answer 1' 'answer 1' 'answer 1' 'view frames=5' "list $MAN transfer" 'accept b1' 'nonsense' 'next 2' 'save 2' 'next' | typed "$W/typed1.out" || { echo "typed session 1 failed"; fails=$((fails + 1)); }
 printf '%s\n' 'load 2' 'next 2' 'save' 'quit' | typed "$W/typed2.out" || { echo "typed session 2 failed"; fails=$((fails + 1)); }
 set -- "$T"/log_*.txt
 [ $# = 2 ] || { echo "$# logs instead of 2"; fails=$((fails + 1)); }

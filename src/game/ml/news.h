@@ -16,8 +16,8 @@
 namespace pes::ml {
 
 // Writes World::news for the day the career stands at. Nothing where the tables are missing. Only for careers a person plays.
-// last_stop: the date he went on from; kDateInvalid on a career's first day.
-void write_news(World& w, const MlTables& t, uint32_t last_stop);
+// last_stop: the date he went on from; kDateInvalid on a career's first day. simulated: he has not played his last match (EditData +0x17893FC).
+void write_news(World& w, const MlTables& t, uint32_t last_stop, bool simulated = false);
 
 namespace detail {
 
@@ -31,6 +31,7 @@ struct NewsPass {
   pes::competition::Xorshift128& rng;
   uint32_t last_stop = kDateInvalid;
   std::vector<NewsItem> found;
+  bool simulated = false;
 
   const NewsTables::Row* row(int story, int variant) const;
   // One of the story's variants this mode tells, by chance (0x141337080); none when it has no such.
@@ -78,15 +79,22 @@ inline constexpr int kTopMove = 298;              // the story of the league's t
 inline constexpr size_t kMostTopMoves = 90;
 
 void news_after_match(NewsPass& n);    // process::InfoNewsAfterMatch
+void news_preseason(NewsPass& n);      // one of its passes: the pre-season tournament
+void news_preview(NewsPass& n);        // its last pass: the league season ahead
 void news_before_match(NewsPass& n);   // process::InfoNewsBeforeMatch 0x1412997B0
 void news_competitions(NewsPass& n);   // process::InfoNewsCompe 0x1412AFE50
 void news_titles(NewsPass& n);         // its second half: what his club has won and lost
+void news_growth(NewsPass& n);         // process::InfoNewsGrowth 0x1412BCF70
+void news_scenes(NewsPass& n);         // process::InfoNewsScenario 0x1412C0EC0
 void news_general(NewsPass& n);        // process::InfoNewsGeneral 0x1412B8AB0
 void news_transfers(NewsPass& n);      // process::InfoNewsTransfer 0x1412D9A60
 void news_market(NewsPass& n);         // the rest of it: other clubs' moves and his own post
 
 // 0x141275C80 for a career: what the report keeps of the stories found. told: the stories told before, which then come later.
 std::vector<NewsItem> select_news(const NewsTables& t, std::vector<NewsItem> found, const std::vector<int>& told, pes::competition::Xorshift128& rng);
+
+// 0x1415895E0: the followers a story brings his club, by what it is worth (NewsTables::Row::followers), his league and his place in the ranking of clubs.
+int32_t story_followers(const World& w, const MlTables& t, int worth, pes::competition::Xorshift128& rng);
 
 }  // namespace detail
 }  // namespace pes::ml

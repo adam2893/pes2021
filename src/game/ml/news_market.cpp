@@ -127,7 +127,7 @@ struct Market {
     if (!from) return;
     const int league = first_league_regulation(w, w.manager_club);
     const auto there = [&](uint32_t team) { return valid(team) && lists_team(w, league, team); };
-    const auto told = [&](uint32_t p) { return w.date != *from && std::find(w.news_moves.begin(), w.news_moves.end(), p) != w.news_moves.end(); };
+    const auto told = [&](uint32_t p) { return std::find(w.news_moves.begin(), w.news_moves.end(), p) != w.news_moves.end(); };
     std::vector<const Move*> v;
     for (const Move& m : w.transfer_news)
       if (!m.loan && !date_before(m.date, *from) && valid(m.from) && (there(m.from) || there(m.to)) && m.fee != 0 && !told(m.player) && w.players[m.player].team0 == m.to) v.push_back(&m);

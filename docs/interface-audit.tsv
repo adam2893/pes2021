@@ -451,7 +451,7 @@ ML_MLIntelligenceInventry	excluded	-	-	(in the flow files only)	no code of this 
 ML_MLIntelligenceSelect	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 ML_MLJournalList	excluded	-	-	(no entry of the Master League opens it)	exists in the files; no row, button or step leads there	-	-	-	-
 ML_MLMailBox	partly	function	now	Master League > Mailbox	mails 21, 83, 88 and 89	UI-P14, S1D-10	-	UI-9	in its stage
-ML_MLMainManu	partly	both	now	Master League	news without texts, 3D pictures	UI-P11, S1D-8	pictures: graphics	UI-9	in its stage
+ML_MLMainManu	partly	both	now	Master League	3D pictures, stories that need the match engine	UI-P11, UI-P31	pictures: graphics	UI-9	in its stage
 ML_MLMemberTypeSelect	full	nothing	done	Master League > (start) > team, league, line-up, settings		-	-	-	in its stage
 ML_MLMyNationMemberList	excluded	-	-	(no entry of the Master League opens it)	exists in the files; no row, button or step leads there	-	-	-	-
 ML_MLMyNationalMemberChangeDialog	excluded	-	-	(no entry of the Master League opens it)	exists in the files; no row, button or step leads there	-	-	-	-

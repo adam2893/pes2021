@@ -26,5 +26,5 @@ Roadmap: `docs/interface-audit.md` section 7. Begun on 1 January 2027, branch `u
 | Share of a resale on the page and in the question | built | read only |
 | Diary | built | read only; each sentence checked for the values it takes |
 | Marks of something new | built, kept in the save | rules read; the marks of captured careers |
-| News | moved to UI-9b: 342 stories with 671 variants, each with its own condition | |
+| News (UI-9b, branch `ui-9b`) | built: more than 250 of the 342 stories, the choice of eight, the followers they bring, the second question of the first press conference; save version 51. Not told: register UI-P31 | one report of the running original equal; followers of 11 captured reports equal; the other conditions read only |
 | Background for a meeting of rivals, picture of a draw | built | read only, a part of it in the PlayStation 4 program |

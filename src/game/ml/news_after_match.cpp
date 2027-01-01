@@ -1,7 +1,8 @@
 // The stories of his match just over, for the club or the nation (process::InfoNewsAfterMatch). Told: derbies and rivals 34, 35, 42, 43, 48, 49 (0x141284580),
 // runs in a league 36, 37, 44, 45, 50, 164 (0x141288240), knockout rounds 38 to 40, 46, 51, 193, 194 (0x141281830), the result 47 and 52 (0x1412838D0).
-// Not told yet: 41 (the match's own course, 0x14128FF00), 287 to 290 and 315 to 319: they read a summary only the match engine writes (EditData +0x181C570);
-// 222 to 236 and 256 to 262.
+// Not told yet, since they start from the record only the match engine writes of a match (EditData +0x181C570, its first word the match): 41 (the match's own
+// course, 0x14128FF00), 280 to 286 (the first round of a league, 0x141285730), 287 to 290 (the second, 0x1412874E0), 315 to 319 (0x141282AA0), and 218 to 236
+// (the men the match engine names after a match, 0x14127E600).
 #include <algorithm>
 #include <array>
 

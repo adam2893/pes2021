@@ -172,7 +172,7 @@ class MatchMenuPage : public Page {
   // 5, "Random": every player has one drawn for him, as is read; how is not (UI-M10). Here it is the draw of a career's match days.
   void conditions(match::SetupSide& side, uint8_t chosen) {
     std::vector<team::ConditionInput> squad;
-    for (const match::SetupPlayer& p : side.squad) squad.push_back({p.fitness, ml::view::player_view(f_->world(), p.player).field(ml::view::Field::Conditioning)});
+    for (const match::SetupPlayer& p : side.squad) squad.push_back({p.fitness, ml::view::player_view(f_->world(), f_->session.tables.development, p.player).field(ml::view::Field::Conditioning)});
     competition::Xorshift128 chance;
     for (uint32_t& word : chance.s) word = uint32_t(f_->session.lots()) | 1;
     const std::vector<int> drawn = team::update_team_condition(squad, chance);

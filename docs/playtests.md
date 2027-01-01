@@ -11,7 +11,7 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
-## UI-8: start of the game, settings and options (waits for the user)
+## UI-8: start of the game, settings and options (done by the user 1 January 2027; all eight tasks completed, one observation)
 
 - **Milestone:** UI-8 (`docs/ui8-plan.md`). About 20 minutes; task 1 first, the others in any order.
 - **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-8/play.sh`. Its own folder `saves` is empty: the program starts as on the first day. Settings are kept in the text file `saves/profile`. Deleting that file brings the first start back. Your careers of the other test folders and the game's own folder are not touched.
@@ -30,9 +30,15 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 
 - **Known limits, please ignore:** the film between sign and title is missing, and so is all sound; most values have no effect yet, because they belong to the match, the picture of the match or the sound; no match picture behind the camera page; the brightness page lacks the effect on its two test pictures; the club on the title page is chosen by chance.
 - **Please note:** pages that look or behave other than you know them from the original, with a screenshot.
-- **Verdict:** open.
+- **Verdict (user, 1 January 2027): all eight tasks completed successfully.** One observation:
 
-## UI-7: mods (waits for the user)
+| Task | Finding | Class | What follows |
+|---|---|---|---|
+| 1 and 4 | the bars for brightness and contrast, in the first start and in "System Settings", do not visibly change the preview picture | known limit of the stage, not finished | register row UI-A18: the effect on the preview and the effect on what is drawn, both with UI-15. The bars exist and keep their values; **the function is not counted as implemented** |
+
+- **Approval (user, the same day):** merge into master, push, dashboard, closing within the stage's defined scope.
+
+## UI-7: mods (done by the user 1 January 2027; all seven tasks passed)
 
 - **Milestone:** UI-7 (`docs/ui7-plan.md`). About 15 minutes; tasks 1 to 4 in this order.
 - **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-7/play.sh`. Its own folder `saves` holds in place 1 a new career with Anderlecht, begun without mods. The mods lie in `~/Documents/pes2021/private-reference/playtest/ui-7/saves/mods`; which of them are on stands in the text file `mods.txt` there. A line with `#` in front is off. Change the file with TextEdit, save it, start the program again. Your other careers and the game's own folder are not touched.
@@ -50,7 +56,19 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 
 - **Known limits, please ignore:** no page for choosing mods (the original has none); modules (`.lua`, `.dll`) are not run, so the handball mod changes nothing you can see, and the faces of "regen faces" belong to players that only its module would create; kits, stadiums, models and sounds are counted but nothing shows them yet; the match view uses the game's own files only; "Football Life 2027" has English texts only.
 - **Please note:** anything that looks wrong with a mod on, with the report and a screenshot.
-- **Verdict:** open.
+- **Verdict (user, 1 January 2027): all seven tasks passed without unexpected behaviour.**
+
+| # | Result | What was tried |
+|---|---|---|
+| 1 | passed | start of the unmodified game |
+| 2 | passed | replaced database and files of Football Life |
+| 3 | passed | a career begun, continued and saved with the mod |
+| 4 | passed | order of mods and two mods with the same file |
+| 5 | passed | a career with the mod loaded after Football Life was switched off |
+| 6 | passed | the damaged file gave way to the game's own; the mod with a missing requirement was left out |
+| 7 | passed | a mod of the user's own for Sider: **"Winning Eleven & Japan Menu Mod" by Eduardo Lleite**. It worked perfectly and without any change to its files |
+
+- **Approval (user, the same day):** merge into master, push, dashboard, closing. The obligations for Lua modules, libraries, graphics and sound of mods stay registered (UI-M1 to UI-M5).
 
 ## UI-6: a whole career by buttons, languages, movements (done by the user 1 January 2027; all eleven tasks passed)
 

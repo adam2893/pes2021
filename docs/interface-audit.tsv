@@ -377,8 +377,8 @@ Exhibition_ExhibiPDSettingsMenu	match	both	now-page	side choice > Edit Personal 
 Exhibition_ExhibiSideSetting	missing	both	now	Kick Off > Local Match, Local Match (UEFA EURO 2020)	choice of sides and teams, random team; the match itself is the stand-in (PH-1)	UI-A1	match: PH-1	UI-10	seen
 Exhibition_ExhibiTeamSel	missing	both	now	Kick Off > Local Match, Local Match (UEFA EURO 2020)	choice of sides and teams, random team; the match itself is the stand-in (PH-1)	UI-A1	match: PH-1	UI-10	seen
 FirstFlow_MenuAfterTeamSelect	full	nothing	done	first start > end of the questions		-	-	-	seen
-FirstFlow_MenuBrightnessSetting	graphics	function	later	first start > brightness	the page is built and its values are stored; the two test pictures go through a shader of their own, and the value that the picture of a match uses belongs to the graphics	UI-A10	graphics	UI-15	seen
-FirstFlow_MenuHdrBrightnessSetting	graphics	both	later	first start > brightness	test pictures and the value the picture uses	UI-A10	graphics	UI-15	files only
+FirstFlow_MenuBrightnessSetting	graphics	function	later	first start > brightness	the page is built and its values are stored; the two test pictures go through a shader of their own, and the value that the picture of a match uses belongs to the graphics	UI-A10, UI-A18	graphics	UI-15	seen
+FirstFlow_MenuHdrBrightnessSetting	graphics	both	later	first start > brightness	test pictures and the value the picture uses	UI-A10, UI-A18	graphics	UI-15	files only
 FirstFlow_MenuLanguage	full	nothing	done	first start > language		UI-P14	-	-	seen
 FirstFlow_PlayerData_MenuKeyConfig	match	function	later	first start > keys of the match	the page is built and its values are stored; the effect needs the match	UI-A10	C to E (keys act in a match)	UI-14	seen
 FirstFlow_PlayerData_MenuKeyConfigTypeSelect	match	function	later	first start > keys of the match	the page is built and its values are stored; the effect needs the match	UI-A10	C to E (keys act in a match)	UI-14	seen
@@ -537,7 +537,7 @@ MatchMenuSub_MatchMenuSubSysyemMenu	missing	both	now	match menu > Stadium, Gener
 MatchMenuSub_MatchMenuSubUniformSelect	graphics	both	now-page	match menu > Uniform	choice and rule of colours possible; the picture is a 3D figure	UI-A1	graphics	UI-10, then UI-15	seen
 MatchMenuSub_MatchMenuSubUserList	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 Match_MatchAddFriend	excluded	-	-	during and after online matches	friends, cards and ratings of online users	-	-	-	-
-Match_MatchBrightnessSetting	graphics	both	later	match > pause > System Settings	as in System Settings	UI-A10	graphics, AU	UI-15	files only
+Match_MatchBrightnessSetting	graphics	both	later	match > pause > System Settings	as in System Settings	UI-A10, UI-A18	graphics, AU	UI-15	files only
 Match_MatchCamera	match	both	later	match > pause, half time, result	pause, plan, change of players, statistics, replay, penalties, result	UI-A13	D, E	UI-14	files only
 Match_MatchCommandList	match	both	later	match > pause, half time, result	pause, plan, change of players, statistics, replay, penalties, result	UI-A13	D, E	UI-14	files only
 Match_MatchControllerVibration	match	both	later	match > pause, half time, result	pause, plan, change of players, statistics, replay, penalties, result	UI-A13	D, E	UI-14	files only
@@ -547,7 +547,7 @@ Match_MatchDiscontinueRequestNotice	excluded	-	-	during and after online matches
 Match_MatchGamersCard	excluded	-	-	during and after online matches	friends, cards and ratings of online users	-	-	-	-
 Match_MatchHalfPlan	match	both	later	match > pause, half time, result	pause, plan, change of players, statistics, replay, penalties, result	UI-A13	D, E	UI-14	files only
 Match_MatchHalfTime	match	both	later	match > pause, half time, result	pause, plan, change of players, statistics, replay, penalties, result	UI-A13	D, E	UI-14	files only
-Match_MatchHdrBrightnessSetting	graphics	both	later	match > pause > System Settings	as in System Settings	UI-A10	graphics, AU	UI-15	files only
+Match_MatchHdrBrightnessSetting	graphics	both	later	match > pause > System Settings	as in System Settings	UI-A10, UI-A18	graphics, AU	UI-15	files only
 Match_MatchKeyConfig	match	both	later	match > pause, half time, result	pause, plan, change of players, statistics, replay, penalties, result	UI-A13	D, E	UI-14	files only
 Match_MatchKeyConfigTypeSelect	match	both	later	match > pause, half time, result	pause, plan, change of players, statistics, replay, penalties, result	UI-A13	D, E	UI-14	files only
 Match_MatchPDKeyConfig	match	both	later	match > pause, half time, result	pause, plan, change of players, statistics, replay, penalties, result	UI-A13	D, E	UI-14	files only
@@ -611,12 +611,12 @@ Option_SysSettings_Lang_MenuSoundDirect	graphics	both	later	System Settings > co
 Option_SysSettings_Lang_MenuTextDirect	excluded	-	-	System Settings > In-Game Text	second form of the page we have; not shown on our installation, which opens the other one	UI-P14	-	-	-
 Option_SysSettings_Menu	full	nothing	done	Settings > System Settings		-	-	-	seen
 Option_SysSettings_MenuBgSet	full	nothing	done	main menu > System Settings (a step without a picture)		-	-	-	seen
-Option_SysSettings_MenuBrightness	graphics	function	later	System Settings > Brightness, Video	the page is built and its values are stored; the two test pictures go through a shader of their own, and the value that the picture of a match uses belongs to the graphics	UI-A10	graphics	UI-15	seen
+Option_SysSettings_MenuBrightness	graphics	function	later	System Settings > Brightness, Video	the page is built and its values are stored; the two test pictures go through a shader of their own, and the value that the picture of a match uses belongs to the graphics	UI-A10, UI-A18	graphics	UI-15	seen
 Option_SysSettings_MenuCamera	match	function	later	System Settings > Advanced Camera	the pages are built and their values are stored; the camera and its preview need the match and its picture	UI-A10	E, graphics	UI-14	seen
 Option_SysSettings_MenuCameraEach	match	function	later	System Settings > Advanced Camera	the pages are built and their values are stored; the camera and its preview need the match and its picture	UI-A10	E, graphics	UI-14	seen
 Option_SysSettings_MenuControllerVibration	match	function	later	System Settings > Match Screen, Game Speed, PES 2021 Official Competition, Controller Vibration	the page is built and its value is stored; the effect needs the match	UI-A10	E	UI-14	seen
 Option_SysSettings_MenuGameSpeed	match	function	later	System Settings > Match Screen, Game Speed, PES 2021 Official Competition, Controller Vibration	the page is built and its value is stored; the effect needs the match	UI-A10	E	UI-14	seen
-Option_SysSettings_MenuHdrBrightness	graphics	both	now-page	System Settings > Brightness, Video	rows and stored values can be shown; what they change is the renderer	UI-A10	graphics	UI-15	files only
+Option_SysSettings_MenuHdrBrightness	graphics	both	now-page	System Settings > Brightness, Video	rows and stored values can be shown; what they change is the renderer	UI-A10, UI-A18	graphics	UI-15	files only
 Option_SysSettings_MenuMatchScreen	match	function	later	System Settings > Match Screen, Game Speed, PES 2021 Official Competition, Controller Vibration	the page is built and its value is stored; the effect needs the match	UI-A10	E	UI-14	seen
 Option_SysSettings_MenuReplaySkip	match	function	later	System Settings > Match Screen, Game Speed, PES 2021 Official Competition, Controller Vibration	the page is built and its value is stored; the effect needs the match	UI-A10	E	UI-14	seen
 Option_SysSettings_MenuSound	graphics	function	later	System Settings > Audio	the page is built and its values are stored; there is no sound	UI-A10, UI-P9	AU	UI-15	seen

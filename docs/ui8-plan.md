@@ -27,3 +27,7 @@ Roadmap: `docs/interface-audit.md` section 7, rows UI-A10, UI-A11, UI-A12 (start
 | Video Settings | sixteen rows (values of the lab machine) |
 | Controller Vibration, Official Competition | On; Off |
 | Options | Personal Presets (32 users, 14 rows), Soundtrack (two lists of 24 titles), VS COM Record (28 rows), Credits (rolling), Data Version, Save System Data |
+
+## 3. Closing (1 January 2027)
+
+The user's play test was completed (eight tasks, `docs/playtests.md`), pass s164b on `c3bcaa39` is green, and the user approved the merge within the stage's defined scope: pages, first values, limits, stored values, the order of the start. **Not accepted as implemented: every setting without effect** (UI-A10), and by the user's own observation **brightness and contrast**, whose bars change neither the preview nor the picture (UI-A18).

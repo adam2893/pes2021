@@ -149,7 +149,7 @@ Register UI-A6. This is the largest gap of function: the rules of this mode have
 | System Settings > Theme Settings | full | | | |
 | > Advanced Camera, Match Screen, Game Speed, Controller Vibration, PES 2021 Official Competition | match engine | the effect with the match (page and stored value exist) | UI-A10 | UI-14 |
 | > Audio | sound | the effect with the sound | UI-A10, UI-P9 | UI-15 |
-| > Brightness, Video | graphics | the effect with the picture of the match; the test pictures of the brightness page | UI-A10 | UI-15 |
+| > Brightness, Video | graphics | the effect on the picture of the match; the test pictures of the brightness page, which do not change with the bars | UI-A10, UI-A18 | UI-15 |
 | > In-Game Text | full | | UI-P14 | |
 | Options > Personal Preset Settings | match engine | the effect with the match (32 users with keys and aids are stored) | UI-A10, UI-P6 | UI-14 |
 | > Soundtrack | sound | playing (list and ticks exist) | UI-A11 | UI-15 |
@@ -214,8 +214,8 @@ If a page turns out to appear after all, it returns to the count.
 
 | Stage | Delivers | Needs | Accepted when | Hours |
 |---|---|---|---|---|
-| **UI-7 Mods** (approved) | as approved on 28 December | | as approved | 4 to 6 |
-| **UI-8 Settings and start** | System Settings, Options, Personal Preset, theme, title and first start, offline answers of online entries | | every row opens; values survive a restart and equal the original's defaults and limits; rows without effect say so | 10 to 14 |
+| **UI-7 Mods** (closed and merged 1 January 2027) | as approved on 28 December | | as approved | 4 to 6 |
+| **UI-8 Settings and start** (closed and merged 1 January 2027) | System Settings, Options, Personal Preset, theme, title and first start, offline answers of online entries | | every row opens; values survive a restart and equal the original's defaults and limits; rows without effect say so | 10 to 14 |
 | **UI-9 Master League, the rest** | national squad (S1E-9), schedule, mails, competitions, comments, diary and news | | a national post is played by buttons; careers without a person stay identical to the references | 10 to 15 |
 | **UI-10 Matches outside the career** | Local Match, EURO 2020, Random Selection Match, sides, match menu, Save Team Data, loading pages | stand-in | each way leads to kick-off and back with a result; the draw's rule is read, not invented | 14 to 21 |
 | **UI-11 League and Cup** | both modes from choice to the end, their saves | UI-10 | a league season and a cup to the final by buttons; tables and draws by the rules already verified | 14 to 21 |

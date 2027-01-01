@@ -69,6 +69,7 @@
 #include "ui/scene.h"
 #include "ui/shared_parts.h"
 #include "ui/text.h"
+#include "vfs/mods.h"
 #include "vfs/vfs.h"
 #include "ui_trial/list_file.h"
 
@@ -980,7 +981,8 @@ DrawList competitions_page(Library& lib, const std::string& what, uint32_t frame
 void write_draws(std::ofstream& f, const DrawList& list, size_t layer);
 
 DrawList walk(const char* data, const std::string& saves, const std::string& keys, uint32_t frame, pes::screens::MainMenuView::Background background) {
-  pes::platform::MenuApp app({data, saves, "use", background, 1});
+  const char *mods = std::getenv("PES_MODS"), *language = std::getenv("PES_LANGUAGE");
+  pes::platform::MenuApp app({data, saves, language ? language : "use", background, 1, mods ? mods : ""});
   constexpr uint32_t kKey = 90;   // pictures from key to key: the longest movement of the pages is over by then
   uint32_t now = kKey;
   std::stringstream all(keys);
@@ -1210,6 +1212,7 @@ int main(int argc, char** argv) {
     if (a.empty() || !data) { std::fprintf(stderr, "usage: ui_screen <screen> | movie <package> <movie> ...; needs PES_DATA\n"); return 2; }
     pes::vfs::Vfs files;
     files.mount_game(data);
+    if (const char* mods = std::getenv("PES_MODS")) std::printf("%s", pes::vfs::report(pes::vfs::mount_mods(files, mods), 5).c_str());
     Library lib([&](const std::string& p) { return files.read(p); }, "use");   // the captures' language: American English
     for (const char* p : {"cmnTexture", "cmnTexturePes", "cmnPlate", "cmnPartsPrimitive", "cmnPartsComposite"})
       lib.open("common/menu/system/" + std::string(p) + ".bin");

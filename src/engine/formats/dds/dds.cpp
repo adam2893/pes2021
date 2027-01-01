@@ -2,9 +2,13 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cstring>
 #include <stdexcept>
 #include <string>
+#include <vector>
+
+#include "formats/afp/afp.h"
 
 namespace pes::dds {
 namespace {
@@ -95,22 +99,76 @@ void decode_bc7(const uint8_t block[16], uint8_t rgba[64]) {
   }
 }
 
-Picture parse(std::span<const uint8_t> d) {
-  constexpr size_t kHeader = 148;   // with the part that names the form
-  constexpr uint32_t kMagic = 0x20534444, kExtended = 0x30315844, kBc7 = 98, kBc7Srgb = 99, kLargest = 16384;
-  if (d.size() < kHeader || word(d, 0) != kMagic || word(d, 84) != kExtended || (word(d, 128) != kBc7 && word(d, 128) != kBc7Srgb)) throw std::runtime_error("not a DDS file with a BC7 picture");
-  const uint32_t height = word(d, 12), width = word(d, 16);
-  if (!width || !height || width > kLargest || height > kLargest) throw std::runtime_error("DDS picture of an impossible size");
+namespace {
+
+std::vector<uint8_t> of_bc7(std::span<const uint8_t> d, uint32_t width, uint32_t height) {
+  std::vector<uint8_t> rgba(size_t(width) * height * 4);
   const size_t across = (width + 3) / 4, down = (height + 3) / 4;
-  if (d.size() - kHeader < across * down * 16) throw std::runtime_error("DDS picture is cut short");
-  Picture p{int(width), int(height), std::vector<uint8_t>(size_t(width) * height * 4)};
   for (size_t by = 0; by < down; ++by)
     for (size_t bx = 0; bx < across; ++bx) {
       uint8_t pixels[64];
-      decode_bc7(&d[kHeader + 16 * (by * across + bx)], pixels);
+      decode_bc7(&d[16 * (by * across + bx)], pixels);
       const size_t w = std::min<size_t>(4, width - 4 * bx);
-      for (size_t y = 0; y < std::min<size_t>(4, height - 4 * by); ++y) std::memcpy(&p.rgba[4 * ((4 * by + y) * width + 4 * bx)], pixels + 16 * y, 4 * w);
+      for (size_t y = 0; y < std::min<size_t>(4, height - 4 * by); ++y) std::memcpy(&rgba[4 * ((4 * by + y) * width + 4 * bx)], pixels + 16 * y, 4 * w);
     }
+  return rgba;
+}
+
+// The layouts' decoder takes the bytes of every 16-bit word exchanged, as the layout packages have them. Of BC1 it knows no transparent pixels, because the
+// layouts have none; a graphics card shows the fourth colour of a block with three colours as nothing at all.
+std::vector<uint8_t> of_bc(std::span<const uint8_t> d, uint32_t width, uint32_t height, bool bc3) {
+  std::vector<uint8_t> exchanged(d.begin(), d.end());
+  afp::exchange_bytes(exchanged);
+  if (bc3) return afp::bc3_to_rgba(exchanged.data(), exchanged.size(), width, height);
+  std::vector<uint8_t> rgba = afp::bc1_to_rgba(exchanged.data(), exchanged.size(), width, height);
+  for (uint32_t y = 0; y < height; ++y)
+    for (uint32_t x = 0; x < width; ++x) {
+      const size_t at = 8 * (size_t(y / 4) * ((width + 3) / 4) + x / 4);
+      const uint32_t ends = word(d, at);
+      if ((ends & 0xFFFF) <= ends >> 16 && (word(d, at + 4) >> 2 * (4 * (y % 4) + x % 4) & 3) == 3) std::memset(&rgba[4 * (size_t(y) * width + x)], 0, 4);
+    }
+  return rgba;
+}
+
+// Four bytes for each pixel, in the order the masks of red, green, blue and alpha say; without alpha the picture is opaque.
+std::vector<uint8_t> of_plain(std::span<const uint8_t> d, uint32_t width, uint32_t height, const uint32_t (&masks)[4]) {
+  std::vector<uint8_t> rgba(size_t(width) * height * 4, 255);
+  for (int c = 0; c < 4; ++c) {
+    if (c == 3 && masks[c] == 0) continue;
+    const int shift = std::countr_zero(masks[c]);
+    if (shift % 8 != 0 || shift > 24 || masks[c] != 0xFFu << shift) throw std::runtime_error("DDS picture with an unknown order of its colours");
+    for (size_t i = 0; i < rgba.size(); i += 4) rgba[i + size_t(c)] = d[i + size_t(shift / 8)];
+  }
+  return rgba;
+}
+
+}  // namespace
+
+Picture parse(std::span<const uint8_t> d) {
+  constexpr size_t kPlainHeader = 128, kLongHeader = 148;   // the long one has a part that names the form by number
+  constexpr uint32_t kMagic = 0x20534444, kExtended = 0x30315844, kDxt1 = 0x31545844, kDxt5 = 0x35545844, kLargest = 16384, kHasCode = 4, kHasColours = 0x40;
+  enum class Form { bc1, bc3, bc7, plain };
+  if (d.size() < kPlainHeader || word(d, 0) != kMagic) throw std::runtime_error("not a DDS file");
+  const uint32_t code = word(d, 84), flags = word(d, 80);
+  const bool extended = (flags & kHasCode) && code == kExtended;
+  if (extended && d.size() < kLongHeader) throw std::runtime_error("DDS picture is cut short");
+  const uint32_t number = extended ? word(d, 128) : 0;   // DXGI_FORMAT
+  const Form form = number == 98 || number == 99 ? Form::bc7 : number == 77 || number == 78 || (flags & kHasCode && code == kDxt5) ? Form::bc3
+                    : number == 71 || number == 72 || (flags & kHasCode && code == kDxt1) ? Form::bc1
+                    : !(flags & kHasCode) && flags & kHasColours && word(d, 88) == 32 ? Form::plain
+                    : throw std::runtime_error("DDS picture of a kind that is not read: BC1, BC3, BC7 and 32 bits a pixel are");
+  const uint32_t height = word(d, 12), width = word(d, 16);
+  if (!width || !height || width > kLargest || height > kLargest) throw std::runtime_error("DDS picture of an impossible size");
+  const size_t size = form == Form::plain ? size_t(width) * height * 4 : size_t((width + 3) / 4) * ((height + 3) / 4) * (form == Form::bc1 ? 8 : 16);
+  const auto body = d.subspan(extended ? kLongHeader : kPlainHeader);
+  if (body.size() < size) throw std::runtime_error("DDS picture is cut short");
+  Picture p{int(width), int(height), {}};
+  switch (form) {
+    case Form::bc1: p.rgba = of_bc(body.first(size), width, height, false); break;
+    case Form::bc3: p.rgba = of_bc(body.first(size), width, height, true); break;
+    case Form::bc7: p.rgba = of_bc7(body, width, height); break;
+    case Form::plain: p.rgba = of_plain(body, width, height, {word(d, 92), word(d, 96), word(d, 100), flags & 1 ? word(d, 104) : 0}); break;
+  }
   return p;
 }
 

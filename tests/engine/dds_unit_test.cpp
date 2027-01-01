@@ -55,9 +55,31 @@ int main() {
   CHECK(refused(f));                    // cut off
   CHECK(refused({}));
   CHECK(refused(file(4, 4, 98)));       // no block
-  f = file(4, 4, 71);                   // another compression
+  f = file(4, 4, 80);                   // another compression
   f.resize(f.size() + 16);
   CHECK(refused(f));
+
+  // The forms of mods. Blocks with known colours: red to blue; alpha 255 and 0.
+  const auto of_code = [](uint32_t w, uint32_t h, uint32_t flags, uint32_t code, std::vector<uint8_t> body) {
+    std::vector<uint8_t> g = file(w, h, 0);
+    g.resize(128);
+    const uint32_t form[7] = {flags, code, 32, 0xFF0000, 0xFF00, 0xFF, 0xFF000000};
+    std::memcpy(&g[80], form, sizeof form);
+    g.insert(g.end(), body.begin(), body.end());
+    return g;
+  };
+  const auto pixel = [](const pes::dds::Picture& p, int x, int y) { const uint8_t* c = &p.rgba[size_t(4 * (y * p.width + x))]; return uint32_t(c[0]) << 24 | uint32_t(c[1]) << 16 | uint32_t(c[2]) << 8 | c[3]; };
+  // BC1, 5 x 4: a block with four colours (pixels 0 to 3: red, blue, and the two between), one with three (pixel 0: the transparent one)
+  const auto bc1 = pes::dds::parse(of_code(5, 4, 4, 0x31545844, {0x00, 0xF8, 0x1F, 0x00, 0xE4, 0, 0, 0, 0x1F, 0x00, 0x00, 0xF8, 0x03, 0, 0, 0}));
+  CHECK(pixel(bc1, 0, 0) == 0xFF0000FF && pixel(bc1, 1, 0) == 0x0000FFFF && pixel(bc1, 2, 0) == 0xAA0055FF && pixel(bc1, 3, 0) == 0x5500AAFF);
+  CHECK(pixel(bc1, 4, 0) == 0 && pixel(bc1, 4, 1) == 0x0000FFFF);
+  // BC3: alpha 255 and 0 by the first two indices, red
+  const auto bc3 = pes::dds::parse(of_code(4, 4, 4, 0x35545844, {255, 0, 0x08, 0, 0, 0, 0, 0, 0x00, 0xF8, 0x00, 0x00, 0, 0, 0, 0}));
+  CHECK(pixel(bc3, 0, 0) == 0xFF0000FF && pixel(bc3, 1, 0) == 0xFF000000);
+  const auto plain = pes::dds::parse(of_code(1, 2, 0x41, 0, {3, 2, 1, 4, 7, 6, 5, 8}));
+  CHECK(pixel(plain, 0, 0) == 0x01020304 && pixel(plain, 0, 1) == 0x05060708);
+  CHECK(pixel(pes::dds::parse(of_code(1, 1, 0x40, 0, {3, 2, 1, 4})), 0, 0) == 0x010203FF);
+  CHECK(refused(of_code(4, 4, 4, 0x35545844, {1, 2, 3})) && refused(of_code(4, 4, 4, 0x33545844, std::vector<uint8_t>(16))) && refused(of_code(2, 1, 0x41, 0, {1, 2, 3, 4})));
   if (!failures) std::printf("dds unit tests pass\n");
   return failures != 0;
 }

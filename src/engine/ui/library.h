@@ -31,7 +31,10 @@ struct PlateImage { std::shared_ptr<const Image> image; float width, height, u0,
 class Library {
  public:
   using Read = std::function<std::vector<uint8_t>(const std::string& path)>;   // throws if the file is not there
-  Library(Read read, std::string language);   // the language's folder in the game's files, "eng"
+  // What to do about the files of mods. `game` gives the game's own version of a file and throws when a file is not from a mod; it takes the place of a
+  // mod's file that cannot be read, and of what such a file lacks and the pages need. `tell` gets a sentence about it, once for each file.
+  struct Mods { std::function<bool(const std::string& path)> is_from; Read game; std::function<void(const std::string&)> tell; };
+  Library(Read read, std::string language, std::optional<Mods> mods = std::nullopt);   // the language's folder in the game's files, "eng"
 
   void open(const std::string& path);                 // a layout package; opening it again does nothing
   const Layout* layout(const std::string& movie);     // nullptr if no opened package has it
@@ -49,12 +52,18 @@ class Library {
     std::map<std::string, size_t> plates;
     std::map<size_t, std::shared_ptr<const Image>> images;
   };
+  using Packs = std::vector<std::unique_ptr<Pack>>;
+  using Layouts = std::map<std::string, std::unique_ptr<Layout>>;
+  static std::pair<Packs, Layouts> read_package(const std::vector<uint8_t>& raw);
+  template <class Use> auto with_file(const std::string& path, Use use) -> decltype(use(std::vector<uint8_t>{}));   // the mod's file, or the game's own
+  bool is_from_mod(const std::string& path) const { return mods_ && mods_->is_from(path); }
   std::shared_ptr<const Image> image(Pack& p, size_t record);
 
   Read read_;
   std::string language_;
-  std::map<std::string, std::vector<std::unique_ptr<Pack>>> packs_;   // by path
-  std::map<std::string, std::unique_ptr<Layout>> layouts_;
+  std::optional<Mods> mods_;
+  std::map<std::string, Packs> packs_;   // by path
+  Layouts layouts_;
   std::map<int, std::unique_ptr<wfnt::Font>> fonts_;
   std::map<std::pair<const wfnt::Glyph*, int>, std::shared_ptr<const Image>> glyphs_;
   std::map<std::string, std::shared_ptr<const Image>> files_;

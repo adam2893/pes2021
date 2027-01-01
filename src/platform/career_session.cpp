@@ -20,16 +20,33 @@ pes::vfs::Vfs mounted(const std::string& data) {
   return v;
 }
 
+// The career's tables from the game's files. A mod whose database cannot be read is named: nobody finds it from the reader's words alone.
+template <class Read>
+auto of_database(const pes::vfs::Vfs& files, const pes::vfs::ModSet& mods, Read read) -> decltype(read()) {
+  try {
+    return read();
+  } catch (const std::exception& e) {
+    std::string from;
+    for (const std::string& path : files.paths("common/etc/pesdb/"))
+      if (const pes::vfs::Mod* m = mods.owner(files, path); m && from.find(m->folder) == std::string::npos) from += (from.empty() ? "" : ", ") + m->folder;
+    if (from.empty()) throw;
+    throw std::runtime_error(std::string(e.what()) + "; the database comes from the mods: " + from);
+  }
+}
+
 }  // namespace
 
-CareerSession::CareerSession(const std::string& data_dir, const std::string& saves_dir, const std::string& language)
-    : data(data_dir), exe(data_dir + "/../PES2021.exe"), files(saves_dir), vfs(mounted(data)), tables(read_ml_tables(exe)), names(vfs, language) {
+CareerSession::CareerSession(const std::string& data_dir, const std::string& saves_dir, const std::string& language, const std::string& mods_dir)
+    : data(data_dir), exe(data_dir + "/../PES2021.exe"), files(saves_dir), vfs(mounted(data)), mods(pes::vfs::mount_mods(vfs, mods_dir)),
+      tables(read_ml_tables(exe)), names(of_database(vfs, mods, [&] { return CareerNames(vfs, language); })) {
   if (!tables.complete()) throw std::runtime_error("PES2021.exe beside the Data folder is missing or not version 1.01.00");
-  tables.competitions.derbies = read_derbies(data);
-  tables.competitions.grounds = read_grounds(data);
-  tables.competitions.card_rules = read_card_rules(vfs);
-  read_scout_countries(vfs, tables.transfers.scout);
-  read_fixed_fields(vfs, tables.development);
+  of_database(vfs, mods, [&] {
+    tables.competitions.derbies = read_derbies(vfs);
+    tables.competitions.grounds = read_grounds(vfs);
+    tables.competitions.card_rules = read_card_rules(vfs);
+    read_scout_countries(vfs, tables.transfers.scout);
+    read_fixed_fields(vfs, tables.development);
+  });
   career.play_match = [this](const pes::match::Setup& s) { return pes::match::stand_in_match(s, tables.development.rating); };
   chance(std::random_device{}());
 }
@@ -51,6 +68,10 @@ std::vector<std::string> CareerSession::load(int number, pes::ml::SlotFile which
   std::vector<std::string> notes;
   if (read.world_version < 40) notes = pes::ml::complete_tactics(career.world, career_tactics(vfs, exe), teams_of_coaches(vfs), tables.development.rating);
   if (read.world_version < 45) pes::ml::complete_shirts(career.world);
+  // Players and teams are kept by their numbers, so a career goes with the database it was begun with (docs/ui7-plan.md section 4).
+  size_t strangers = 0;
+  for (const auto& p : career.world.players) strangers += p.id30 != 0 && !names.knows_player(p.id30);
+  if (strangers) notes.push_back(std::to_string(strangers) + " players of this career are not in the database of today: it was begun with other mods, and they have no names");
   slot = number;
   manager = read.title;
   if (info) *info = std::move(read);
@@ -71,7 +92,7 @@ bool CareerSession::save_itself() {
 }
 
 void CareerSession::begin(uint32_t club, const CareerSettings& settings, std::string manager_name, uint32_t seed, std::optional<uint32_t> second_seed) {
-  auto c = construct_world(vfs, exe, club, seed, pes::ml::World{}, settings);
+  auto c = of_database(vfs, mods, [&] { return construct_world(vfs, exe, club, seed, pes::ml::World{}, settings); });
   if (!c.ok() || !c.s0) throw std::runtime_error("the career cannot be created: " + (c.issues.empty() ? std::string("unknown reason") : c.issues.front()));
   career.world = std::move(c.world);
   career.rng.s = c.rng.s;

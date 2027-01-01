@@ -49,6 +49,7 @@
 #include "ml/user_offer.h"
 #include "ml/user_precheck.h"
 #include "ml/user_training.h"
+#include "mods_report.h"
 #include "pc/career_files.h"
 #include "pc/career_names.h"
 #include "pc/construct_world.h"
@@ -141,7 +142,8 @@ Line parse(const std::string& raw) {
 
 class Program {
  public:
-  explicit Program(const CareerProgram& p) : session_(p.data_dir, p.saves_dir, p.language) {
+  explicit Program(const CareerProgram& p) : session_(p.data_dir, p.saves_dir, p.language, p.mods_dir) {
+    tell_mods(session_.mods, p.mods_dir);
     career_.play_match = [this](const pes::match::Setup& s) { return play(s); };
   }
 
@@ -901,7 +903,7 @@ class Program {
     const int slot = slot_arg(l, slot_);
     const bool previous = l.words.size() > 1 && lower(l.words[1]) == "previous";
     SaveInfo info;
-    for (const std::string& note : session_.load(slot, previous ? SlotFile::Previous : SlotFile::Current, &info)) std::printf("From an older save: %s.\n", note.c_str());
+    for (const std::string& note : session_.load(slot, previous ? SlotFile::Previous : SlotFile::Current, &info)) std::printf("Note: %s.\n", note.c_str());
     log_.event("load", {{"slot", slot}, {"previous", previous}, {"date", date_text(info.date)}, {"version", info.world_version}});
     opened();
   }

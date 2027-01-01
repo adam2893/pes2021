@@ -49,6 +49,7 @@ TextValue value(const MlTables& tables, const Mail& m, int kind) {
     }
     case 21: return m.number == 0 ? TextValue{Kind::Team, m.team} : text_of(t.statuses, m.number);
     case 22: return {Kind::Money, uint64_t(int64_t(m.money))};
+    case TextTables::kSum: return {Kind::Money, uint64_t(int64_t(m.number))};
     case 23: return {Kind::Country, uint64_t(m.number)};
     case 24: return {Kind::Text, uint32_t(m.number) > t.places.size() ? kPosition : m.number == 0 ? kDash : t.places[size_t(m.number) - 1]};
     default: return {};
@@ -217,6 +218,12 @@ TextLine mail_line(const MlTables& t, const Mail& m, const TextTables::Line& l) 
 }
 TextLine mail_title(const MlTables& t, const Mail& m) { return mail_line(t, m, t.texts.mails.at(size_t(m.mail)).title); }
 TextLine mail_body(const MlTables& t, const Mail& m) { return mail_line(t, m, t.texts.mails.at(size_t(m.mail)).body.at(size_t(m.variant))); }
+
+std::vector<TextLine> talks_text(const MlTables& t, const Mail& m) {
+  std::vector<TextLine> out;
+  for (const uint8_t row : m.talks) if (row < t.texts.talks.size()) out.push_back(mail_line(t, m, t.texts.talks[row]));
+  return out;
+}
 
 std::vector<TextLine> training_report_text(const std::vector<TrainingNews>& report) {
   constexpr uint32_t kUp = 14812117, kUpBy = 14812118, kDown = 14812112, kDownBy = 14812119, kSkillSoon = 14812113;

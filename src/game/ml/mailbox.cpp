@@ -261,6 +261,7 @@ size_t send_mails(World& w, const MlTables& t, const std::vector<World::Message>
     }
   }
   w.training_news.clear();
+  for (const Mail& m : std::exchange(w.talks_news, {})) send(m, w.date);
   if (!report.empty()) send(mail(91), w.date).report = std::move(report);
   if (calendar_has_event(w, 12, w.date) && date_year(w.date) > kFirstYear) send(mail(30), w.date);
   if (own && calendar_has_event(w, 18, w.date) && testimonial(w, t.competitions, *own)) send(mail(42, own->handle), w.date);

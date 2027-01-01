@@ -22,6 +22,8 @@ struct Mail {
   uint16_t reg = 0xFFFF;                                            // +0x46
   uint32_t date = kDateInvalid;                                     // +0x48 a date the text names
   uint32_t coach = 0;                                               // +0x20 a manager by his number in the files; 0 = the career's own
+  static constexpr uint8_t kNoSentence = 65;
+  std::array<uint8_t, 3> talks{kNoSentence, kNoSentence, kNoSentence};  // +0x4C mail 27: its sentences, rows of TextTables::talks
   bool operator==(const Mail&) const = default;
 };
 

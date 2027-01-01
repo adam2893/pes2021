@@ -9,6 +9,7 @@
 #include "ml/user_commands.h"
 #include "scout/day_calendar.h"
 #include "ml/messages.h"
+#include "ml/negotiation_news.h"
 #include "ml/user_dev_pass.h"
 #include "ml/user_answer.h"
 #include "ml/user_renewal.h"
@@ -138,9 +139,11 @@ using detail::set_morale;
 using detail::tie_winner;
 std::optional<uint32_t> detail::station_window_end(const void* w, uint32_t date) { return next_contract_window_end(*static_cast<const World*>(w), date); }
 
-void detail::due_deals(World& w, const MlTables& t, uint32_t date, pes::competition::Xorshift128& rng, DealsReport& r, std::vector<std::string>& issues) {
+void detail::due_deals(World& w, const MlTables& t, uint32_t date, pes::competition::Xorshift128& rng, DealsReport& r, std::vector<std::string>& issues, bool person) {
   const auto shown = std::tuple(w.date, w.day, w.year);
   std::tie(w.date, w.day, w.year) = std::tuple(date, day_of_year(date), int(date & 0xFFFF));
+  if (person) negotiation_news_day(w, t, date, rng, issues);  // the day's components end before the transfers
+  w.deals.changed.clear();
   run_due_user_deals(w, t, date, &r, &issues, &rng);
   std::tie(w.date, w.day, w.year) = shown;
 }
@@ -1128,7 +1131,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // passed dates (next_stop_day).
   const auto in_january_window = [](uint32_t d) { return date_month(d) == 1 && date_day(d) >= 2; };
   const auto in_summer_window = [&](uint32_t d) { return opt.summer_days_follow && (date_month(d) == 7 || date_month(d) == 8); };
-  const auto due_deals = [&](uint32_t d) { detail::due_deals(w, t, d, rng, R.deals, R.unsupported); };
+  const auto due_deals = [&](uint32_t d) { detail::due_deals(w, t, d, rng, R.deals, R.unsupported, opt.person_plays); };
   const auto new_club_calendar = [&](uint32_t d) {  // ML_DayStep_Outer, after the daily components
     if (!w.job.took_over || w.august_start) return;
     w.treble_noted = false;
@@ -1140,6 +1143,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       dated(dd, [&] {
         user_block(dd);
         send_due_negotiations(w, t, dd, rng, &R.deals, &R.unsupported);
+        if (opt.person_plays) negotiation_news_day(w, t, dd, rng, R.unsupported);  // in a window due_deals comes after the clubs' days
       });
       if (!in_january_window(dd) && !in_summer_window(dd)) due_deals(dd);
     }

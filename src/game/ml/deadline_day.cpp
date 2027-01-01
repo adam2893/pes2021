@@ -6,6 +6,7 @@
 #include "ml/agent_queue.h"
 #include "ml/calendar.h"
 #include "ml/messages.h"
+#include "ml/negotiation_news.h"
 #include "ml/ml_day_internal.h"
 #include "ml/user_answer.h"
 #include "ml/user_commands.h"
@@ -104,6 +105,8 @@ bool run_deadline_pass(World& w, const MlTables& t, pes::competition::Xorshift12
     R.offers_posted += f.posted_incoming;
     for (const std::string& s : f.issues) R.unsupported.push_back("agent queue: " + s);
   }
+  if (opt.person_plays) negotiation_news_day(w, t, today, rng, R.unsupported);
+  w.deals.changed.clear();
   if (!w.deals.queued.empty() || !w.deals.queued_b.empty()) run_due_user_deals(w, t, today, &R.deals, &R.unsupported, &rng);
   if (!w.deals.empty()) station_daily_step(w.deals, today, detail::station_window_end, &w, &R.deals);
   return true;

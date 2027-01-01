@@ -23,6 +23,7 @@ void post_incoming_offer(World& w, const MlTables& t, const Contract& tc, std::v
   if (!cap) issues.push_back("incoming offer: the fee cap is not decidable; message 0x52 not posted");
   else if (*cap) post(amount_message(msg::kFeeCapOffer, tc.fee_first));
   if (leaves_for_nothing(w, &tc)) post(amount_message(msg::kFreeAgreement, tc.fee_first));
+  else w.deals.changed.emplace_back(1, w.deals.lists[1].size() - 1);
 }
 
 }  // namespace

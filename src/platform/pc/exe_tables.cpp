@@ -605,6 +605,13 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
       t.texts.mails.push_back({line(rows, i * 88 + 4), {line(rows, i * 88 + 24), line(rows, i * 88 + 44), line(rows, i * 88 + 64)}, int(pe_u32(from, i * 12 + 8))});
   if (const std::string rows = pe_read(exe, 0x1427E5660, 9 * 24); rows.size() == 9 * 24)
     for (size_t i = 0; i < 9; ++i) t.texts.senders.push_back(line(rows, i * 24 + 4));
+  if (const std::string rows = pe_read(exe, 0x1427E5740, 65 * 24); rows.size() == 65 * 24)
+    for (size_t i = 0; i < 65; ++i) {
+      constexpr int kKinds[] = {0, 3, 15, pes::ml::TextTables::kSum, 22, pes::ml::TextTables::kNoValue};  // its own numbers: club, player, role, the sum, by how much it is more, none
+      pes::ml::TextTables::Line l = line(rows, i * 24 + 4);
+      for (int& k : l.values) k = k >= 0 && k < 6 ? kKinds[k] : pes::ml::TextTables::kNoValue;
+      t.texts.talks.push_back(l);
+    }
   for (auto [va, n, dst] : {std::tuple<uint64_t, size_t, std::vector<pes::ml::TextTables::Name>*>{0x1427D3770, 7, &t.texts.injuries}, {0x1427D37A8, 4, &t.texts.statuses}})
     if (const std::string raw = pe_read(exe, va, n * 8); raw.size() == n * 8)
       for (size_t i = 0; i < n; ++i) dst->push_back({int(pe_u32(raw, i * 8)), pe_u32(raw, i * 8 + 4)});

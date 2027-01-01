@@ -86,4 +86,14 @@ std::optional<int> club_accept_chance(const ChanceContext& c, const Contract& tc
 // ComAgent_ScoutedFloor (0x140F7E7A0): r = 160 - PositionRating(13, 2); r > 100 -> 100, else max(r, min(v + 20, 100)); the larger of v and that.
 int scouted_floor(int rating13, int v);
 
+// ---- why an offer was refused (UI-9; the coach's mail 27, ml/negotiation_news.h) ----
+// The term of the chance that speaks against the offer most, by the numbers of the original's lists. fidelity: static, probable (decompile and assembly).
+enum class Refusal : uint8_t {
+  none = 0, standing = 1, plans = 2, phase_19 = 3, phase_18 = 4, role = 5, rivals = 6, fee = 7, wage = 8, level = 9, years = 10, options = 11, offer_value = 12,
+  renewal_wage = 14, morale = 15, loyalty = 16,
+};
+std::optional<Refusal> club_refusal(const ChanceContext& c, const Contract& tc);                                       // 0x140F801F0
+std::optional<Refusal> player_refusal(const ChanceContext& c, const Contract& pc, const Contract* prev, bool loan);  // 0x140F7F300; on loan without the terms
+std::optional<Refusal> renewal_refusal(const ChanceContext& c, const Contract& pc);                                    // 0x140F7FB90
+
 }  // namespace pes::ml

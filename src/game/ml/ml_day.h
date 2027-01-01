@@ -521,6 +521,7 @@ struct World {
   // reference fingerprint (world_state.h).
   std::vector<MailboxItem> mailbox;
   std::vector<TrainingNews> training_news;  // since the last stop; no rule reads it, and no save holds it: a career is saved at a stop
+  std::vector<Mail> talks_news;             // the same for mail 27 (ml/negotiation_news.h)
   ManagerHistory history;          // his seasons, titles and favourite players (ml/manager_history.h)
   // "Data Management" of the game plan: three places for a whole plan (EditData's object +0x50, 780 bytes each). His men by player id, everything else that
   // names a player by the slot he had. Read only when he loads one (ml/game_plan.h).

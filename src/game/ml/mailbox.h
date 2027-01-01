@@ -5,7 +5,7 @@
 // Sent: the mails of messages (mail_of) and, of those that tell a state, 0 to 4 (a career's first day), 5, 10 (entry to a
 // continental cup), 13 and 14 (World Selection), 16 (manager of the
 // year), 22 to 24, 28 to 30, 42, 44, 86, 87 and 91 (what training has brought), 92 and 93.
-// Not sent (S1D-10): 21 (suspension), 27 (a negotiation has moved), 83, 88 (a skill learned in a match), 89 (a nickname).
+// Not sent (S1D-10): 21 (suspension), 83, 88 (a skill learned in a match), 89 (a nickname).
 #pragma once
 #include <cstddef>
 #include <vector>

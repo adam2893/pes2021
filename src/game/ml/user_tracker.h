@@ -178,6 +178,9 @@ struct UserDeals {
   };
   std::vector<Posted> agent_posted;
   UnsupportedBoundary first_unsupported;
+  // UI-9: the slots {list, index} a negotiation was put into since the day's news were made (ml/negotiation_news.h). Not saved: only the other side's rounds make
+  // news, and they come within the day's step.
+  std::vector<std::pair<size_t, size_t>> changed;
   // A7 I2a-0 (session 122; docs/a7-path-i-criteria-2026-12-12.md 7.1a): the tracker's held-contract object (tracker +0x428): +0x68 the
   // entries (PlayerContracts, UserClub_Tracker_FindEntry's), +0x80 the loaned-in and +0x98 the loaned-out TeamContracts. Weak references
   // to registered contracts, in vector order; a dead one is skipped by every reader (the game erases it lazily in place, which keeps the

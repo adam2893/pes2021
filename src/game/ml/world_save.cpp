@@ -29,7 +29,7 @@ static_assert(sizeof(PassDeal) == 44, "PassDeal changed: save the new field and 
 static_assert(sizeof(CalendarSlot) == 8, "CalendarSlot changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(PendingEvent) == 44, "PendingEvent changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(ManagerLineupSlot) == 16, "ManagerLineupSlot changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World) == 15288, "World changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World) == 15336, "World changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Coach) == 544, "Coach changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachMove) == 16, "CoachMove changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachOfYear) == 40, "CoachOfYear changed: save the new field and raise kWorldSaveVersion");
@@ -307,7 +307,7 @@ template <class A, class T> void f(A& a, std::optional<T>& o) {
   if constexpr (A::reading) { if (has) o.emplace(); else o.reset(); }
   if (has) f(a, *o);
 }
-template <class A> void f(A& a, Mail& m) { fields(a, m.mail, m.variant, m.team, m.players, m.number, m.money, m.code, m.reg, m.date); since<50>(a, m.coach); }
+template <class A> void f(A& a, Mail& m) { fields(a, m.mail, m.variant, m.team, m.players, m.number, m.money, m.code, m.reg, m.date); since<50>(a, m.coach); since<50>(a, m.talks); }
 template <class A> void f(A& a, MonthEntry& e) { fields(a, e.kind, e.date, e.match, e.reg, e.round, e.leg, e.opponent, e.event); }
 template <class A> void f(A& a, ManagerHistory::Result& r) { fields(a, r.competition, r.wins, r.place); }
 template <class A> void f(A& a, ManagerHistory::Member& m) { fields(a, m.player, m.fate, m.prize, m.best_player, m.top_scorer, m.top_assists, m.best_eleven); }

@@ -84,6 +84,28 @@ int related_club_term(const World& w, uint32_t a, uint32_t b, bool half) {
 int years_long(int age) { return age <= 23 ? 3 : age <= 29 ? 5 : 2; }
 int years_short(int age) { return age <= 23 ? 1 : age <= 29 ? 2 : 1; }
 
+// MLSquadMeter_Value for the manager's club.
+std::optional<int> meter_of(const ChanceContext& c, uint32_t player) {
+  const World& w = c.w;
+  const Team* user = detail::manager_team(w);  // EditData_ManagerTeam(index 0)
+  if (!user) { c.issues.push_back("acceptance terms: no user club for MLSquadMeter_Value"); return std::nullopt; }
+  std::vector<bool> icon(w.players.size());
+  for (size_t i = 0; i < icon.size() && i < w.dev.size(); ++i) icon[i] = w.dev[i].phase == 0x12;
+  return meter_value(w, c.t, icon, player, *user, user->tactics.positions());
+}
+
+int phase_term(int phase) { return phase == 19 ? -20 : phase == 18 ? -30 : 0; }
+
+// The term that speaks against the offer most: the first of the lowest below 0.
+class WorstTerm {
+ public:
+  void add(Refusal reason, int score) { if (score < lowest_) { lowest_ = score; reason_ = reason; } }
+  Refusal reason() const { return reason_; }
+ private:
+  int lowest_ = 0;
+  Refusal reason_ = Refusal::none;
+};
+
 }  // namespace
 
 int scouted_floor(int rating13, int v) {
@@ -249,12 +271,9 @@ std::optional<int> offer_value_term(const ChanceContext& c, int base, const Cont
   if (a == 0 && (age_of(w, player) <= 24 || league_regulation_19_or_80(w, pc.buyer))) return kRefusalTerm;
   const std::optional<int32_t> cap = offer_fee_cap(w, c.t, player, pc.buyer);
   if (!cap) { c.issues.push_back("offer-value term: the fee cap needs an asking price (not held)"); return std::nullopt; }
-  const Team* user = detail::manager_team(w);  // EditData_ManagerTeam(index 0)
-  if (!user) { c.issues.push_back("offer-value term: no user club for MLSquadMeter_Value"); return std::nullopt; }
-  std::vector<bool> icon(w.players.size());
-  for (size_t i = 0; i < icon.size() && i < w.dev.size(); ++i) icon[i] = w.dev[i].phase == 0x12;
-  const int m = meter_value(w, c.t, icon, player, *user, user->tactics.positions());
-  return offer_value_body(base, a, *cap, m, offer_value(w, c.t, player, pc.buyer));
+  const std::optional<int> m = meter_of(c, player);
+  if (!m) return std::nullopt;
+  return offer_value_body(base, a, *cap, *m, offer_value(w, c.t, player, pc.buyer));
 }
 
 std::optional<int> squad_trait12_term(const World& w, const DevelopmentTables& t, uint32_t player) {
@@ -441,6 +460,70 @@ std::optional<int> club_accept_chance(const ChanceContext& c, const Contract& tc
   const std::optional<int> bo = buy_out_term(c, tc);
   if (!bo) return std::nullopt;
   return std::clamp(*t1 + *t2 + *bo + resell_term(*t1, tc), 0, 100);
+}
+
+std::optional<Refusal> club_refusal(const ChanceContext& c, const Contract& tc) {
+  const World& w = c.w;
+  const uint32_t player = tc.player, seller = uint32_t(tc.subject);
+  if (player >= w.players.size()) { c.issues.push_back("club refusal: the contract's player is not held"); return std::nullopt; }
+  const std::optional<pes::scout::ClubPlan> plan = valid(seller) ? plan_of(w, c.t, seller) : std::nullopt;
+  if (valid(seller) && !plan) { c.issues.push_back("club refusal: the seller's plan is not computable"); return std::nullopt; }
+  const int phase = w.dev[player].phase, category = phase_category(c.t.development.dev, phase);
+  const std::optional<int> fee = fee_term(c, tc);
+  if (!fee) return std::nullopt;
+  WorstTerm worst;
+  worst.add(Refusal::standing, plan_byte_term(w, tc.buyer, seller, true));
+  // As the original has it: the weights themselves, which the chance subtracts. So this reason is given for a player the club has no plans with.
+  worst.add(Refusal::plans, pes::scout::plan_flag_weight(plan ? pes::scout::plan_flags_of(w, c.t, *plan, player) : (w.players[player].w13c & 0xF) == 1 ? 8u : 128u));
+  worst.add(phase == 19 ? Refusal::phase_19 : Refusal::phase_18, phase_term(phase));
+  worst.add(Refusal::role, category == 1 ? -5 : category == 3 ? -10 : category == 5 ? -15 : 0);
+  worst.add(Refusal::rivals, related_club_term(w, tc.buyer, seller, true));
+  worst.add(Refusal::fee, *fee);
+  return worst.reason();
+}
+
+std::optional<Refusal> player_refusal(const ChanceContext& c, const Contract& pc, const Contract* prev, bool loan) {
+  const World& w = c.w;
+  const uint32_t player = uint32_t(pc.subject);
+  if (player >= w.players.size()) { c.issues.push_back("player refusal: the contract's player is not held"); return std::nullopt; }
+  const uint32_t club = club_of(w.players[player]);
+  const int rank = pes::scout::ranking_byte(w, pc.buyer), phase = w.dev[player].phase;
+  const auto& highest = c.t.transfers.search.tier_field_max;
+  if (rank < 0 || size_t(rank) >= highest.size()) { c.issues.push_back("player refusal: ranking byte outside PlayerSearch_TierFieldMax"); return std::nullopt; }
+  WorstTerm worst;
+  worst.add(Refusal::standing, plan_byte_term(w, pc.buyer, club, false));
+  worst.add(Refusal::plans, plan_flag_weight_term(w, c.t, player, pc.buyer, club));
+  worst.add(phase == 19 ? Refusal::phase_19 : Refusal::phase_18, phase_term(phase));
+  worst.add(Refusal::level, highest[size_t(rank)] < field48_capped(w, player) ? -30 : 0);
+  worst.add(Refusal::rivals, related_club_term(w, pc.buyer, club, false));
+  if (loan) return worst.reason();
+  const std::optional<int> base = is_user_renewal(w, pc) ? renewal_accept_base(c, pc, prev) : player_accept_base(c, player, pc.buyer);
+  const std::optional<int> wage = base ? wage_bonus_term(c, pc) : std::nullopt, value = base ? offer_value_term(c, *base, pc) : std::nullopt;
+  if (!wage || !value) return std::nullopt;
+  worst.add(Refusal::wage, *wage);
+  worst.add(Refusal::years, contract_years_term(w, player, pc.end, c.today));
+  int32_t options = 0;
+  for (int k = 0; k < 4; ++k) options = wrap_add(options, option_term(w, *base, pc, k, prev));
+  worst.add(Refusal::options, options);
+  worst.add(Refusal::offer_value, *value);
+  return worst.reason();
+}
+
+std::optional<Refusal> renewal_refusal(const ChanceContext& c, const Contract& pc) {
+  const World& w = c.w;
+  const uint32_t player = uint32_t(pc.subject);
+  if (player >= w.players.size()) { c.issues.push_back("renewal refusal: the contract's player is not held"); return std::nullopt; }
+  const int* row = w.squad_meter.find(player);
+  const std::optional<int> meter = row ? std::optional<int>(*row) : meter_of(c, player), wage = renewal_wage_term(c, pc);
+  if (!meter || !wage) return std::nullopt;
+  WorstTerm worst;
+  worst.add(Refusal::years, renewal_years_term(w, player, pc.end, c.today));
+  worst.add(Refusal::morale, int(w.players[player].w13c >> 18 & 0x7F) - *meter);
+  worst.add(Refusal::renewal_wage, *wage);
+  worst.add(Refusal::plans, plan_flag_weight_term(w, c.t, player, pc.buyer, kNoTeam));
+  worst.add(Refusal::loyalty, 2 * int(uint8_t(w.dev[player].f[45])) - 50);
+  worst.add(Refusal::standing, 10 * (pes::scout::ranking_byte(w, pc.buyer) - renewal_player_class_term(w, c.t.development, player)));
+  return worst.reason();
 }
 
 }  // namespace pes::ml

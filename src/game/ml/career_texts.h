@@ -43,6 +43,8 @@ std::optional<Mail> mail_of(const World& w, const CompetitionTables& t, const Wo
 TextLine mail_line(const MlTables& t, const Mail& m, const TextTables::Line& l);  // a row's text with this mail's values
 TextLine mail_title(const MlTables& t, const Mail& m);
 TextLine mail_body(const MlTables& t, const Mail& m);
+// Mail 27's sentences, a blank line between them, instead of its body (0x140ED51B0).
+std::vector<TextLine> talks_text(const MlTables& t, const Mail& m);
 std::vector<TextLine> training_report_text(const std::vector<TrainingNews>& report);  // mail 91, one under the other, instead of its body (0x140ED5C90)
 
 // The names of the training kinds 0 to 0x16 and of the focused training's seven areas (the training menu's tables 0x14269C960 and 0x14269C928).

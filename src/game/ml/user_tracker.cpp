@@ -556,9 +556,13 @@ AddResult add_negotiation(UserDeals& d, size_t list, Negotiation n, DealsReport*
   // The same subject anywhere: the given list first, then the others.
   const size_t order[3] = {list, list == 0 ? size_t(1) : 0, 2};
   for (size_t l : order)
-    for (TrackerSlot& s : d.lists[l])
-      for (Negotiation& e : s.negotiations)
-        if (const Contract* c = identity(d.station, e); c && same_subject(*c, subject)) { e = std::move(n); return AddResult::Replaced; }
+    for (size_t i = 0; i < d.lists[l].size(); ++i)
+      for (Negotiation& e : d.lists[l][i].negotiations)
+        if (const Contract* c = identity(d.station, e); c && same_subject(*c, subject)) {
+          e = std::move(n);
+          d.changed.emplace_back(l, i);
+          return AddResult::Replaced;
+        }
   if (list == 1) {  // 0x140F093E0's list-1 branch: a TeamContract only (Negotiation_LastRound's contract), message 46
     const Contract* last = find_contract(d.station, n.rounds.back().contract);
     if (!last || last->kind != kContractTeam) return AddResult::NoSlot;

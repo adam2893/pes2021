@@ -262,6 +262,8 @@ pes::screens::MailBody CareerScreens::mail(size_t position) const {
     for (const pes::ml::TextLine& l : training_report_text(i.report)) b.text += (b.text.empty() ? "" : "\n") + s_.names.line(world(), l, s_.manager);
     return b;
   }
+  for (const pes::ml::TextLine& l : talks_text(s_.tables, i.mail)) b.text += (b.text.empty() ? "" : "\n\n") + s_.names.line(world(), l, s_.manager);
+  if (!b.text.empty()) return b;
   if (i.month.empty()) {
     b.text = s_.names.line(world(), mail_body(s_.tables, i.mail), s_.manager, mail_players(i.mail));
     return b;

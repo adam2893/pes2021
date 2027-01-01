@@ -1208,7 +1208,9 @@ class Program {
       i.unread = false;
       std::printf("%s  %s\n", date_text(i.sent).c_str(), title(i).c_str());
       for (const TextLine& t : training_report_text(i.report)) std::printf("%s\n", text(t).c_str());
-      if (i.month.empty() && i.report.empty()) std::printf("%s\n", text(mail_body(tables_, i.mail), mail_players(i.mail)).c_str());
+      const std::vector<TextLine> talks = talks_text(tables_, i.mail);
+      for (const TextLine& t : talks) std::printf("%s%s\n", &t == talks.data() ? "" : "\n", text(t).c_str());
+      if (i.month.empty() && i.report.empty() && talks.empty()) std::printf("%s\n", text(mail_body(tables_, i.mail), mail_players(i.mail)).c_str());
       for (const MonthEntry& e : i.month) {
         std::string words;
         for (const TextLine& t : month_entry_text(world(), e)) words += (words.empty() ? "" : " ") + text(t);

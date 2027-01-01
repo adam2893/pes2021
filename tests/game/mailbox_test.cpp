@@ -16,9 +16,14 @@
 #include "ml/date.h"
 #include "ml/mailbox.h"
 #include "ml/messages.h"
+#include "ml/negotiation_news.h"
+#include "ml/user_offer.h"
+#include "ml/user_renewal.h"
 #include "ml/user_training.h"
 #include "pc/editdata.h"
 #include "pc/exe_tables.h"
+#include "scout/club_plan.h"
+#include "scout/day_calendar.h"
 
 namespace {
 using namespace pes::ml;
@@ -71,6 +76,86 @@ const std::pair<const char*, const char*> kMonths[] = {
     {"s1e/cap/r3_20230726.bin", "s1e/cap/r3_20230804.bin"}, {"s1e/cap/r3_20230131.bin", "s1e/cap/r3_20230201.bin"},
 };
 
+// Captures taken on a day with news about negotiations, every such mail of the 508 once.
+constexpr const char* kTalks[] = {
+    "probe114/out/edit114_20240103.bin",
+    "s1e/cap/r1_20230101.bin",
+    "probe47/edit47_15.bin",
+    "probe47/edit47_4.bin",
+    "probe45/edit45_1.bin",
+    "s1e/cap/r3_20230221.bin",
+    "probe110/out/edit110_3.bin",
+    "probe112/out/edit112_4.bin",
+    "probe43/edit43_36.bin",
+    "probe49/edit49_11.bin",
+    "probe51/edit51_2.bin",
+    "probe66c/out/edit66c_3.bin",
+    "s1e/cap/r1_20221205.bin",
+    "s1e/cap/r3_20220915.bin",
+    "s1e/cap/r3_20220929.bin",
+    "s1e/cap/r3_20221107.bin",
+    "s1e/cap/r3_20230121.bin",
+    "s1e/cap/r3_20230214.bin",
+    "s1e/cap/r3_20230224.bin",
+    "s1e/cap/r3_20230606.bin",
+    "s1e/cap/r3_20230609.bin",
+    "probe101/out/edit101_a1.bin",
+    "probe111/out/edit111_3.bin",
+    "probe114/out/edit114_20230407.bin",
+    "probe114/out/edit114_20231103.bin",
+    "probe114/out/edit114_20231202.bin",
+    "probe114/out/edit114_20231229.bin",
+    "probe115/out/edit115_t2n2w1s31_20200821.bin",
+    "probe38/edit38_4.bin",
+    "probe40/edit40_1.bin",
+    "probe45/edit45_10.bin",
+    "probe45/edit45_13.bin",
+    "probe45/edit45_14.bin",
+    "probe46/edit46_4.bin",
+    "probe49/edit49_7.bin",
+    "probe51/edit51_10.bin",
+    "probe51/edit51_11.bin",
+    "probe51/edit51_12.bin",
+    "probe51/edit51_4.bin",
+    "probe51/edit51_5.bin",
+    "probe51/edit51_6.bin",
+    "probe66d/out/edit66d_3.bin",
+    "probe67/out/edit67_1.bin",
+    "probe67/out/edit67_2.bin",
+    "probe70/out/edit70_aug.bin",
+    "probe74/out/edit74_7.bin",
+    "probe97/edit97_jan30.bin",
+    "s1e/cap/r1_20220816.bin",
+    "s1e/cap/r1_20220822.bin",
+    "s1e/cap/r1_20220923.bin",
+    "s1e/cap/r1_20230117.bin",
+    "s1e/cap/r1_20230314.bin",
+    "s1e/cap/r1_20230328.bin",
+    "s1e/cap/r1_20230402.bin",
+    "s1e/cap/r1_20230411.bin",
+    "s1e/cap/r1_20230418.bin",
+    "s1e/cap/r1_20230606.bin",
+    "s1e/cap/r3_20220811.bin",
+    "s1e/cap/r3_20220829.bin",
+    "s1e/cap/r3_20221212.bin",
+    "s1e/cap/r3_20230103.bin",
+    "s1e/cap/r3_20230114.bin",
+    "s1e/cap/r3_20230117.bin",
+    "s1e/cap/r3_20230131.bin",
+    "s1e/cap/r3_20230228.bin",
+    "s1e/cap/r3_20230314.bin",
+    "s1e/cap/r3_20230328.bin",
+    "s1e/cap/r3_20230405.bin",
+    "s1e/cap/r3_20230411.bin",
+    "s1e/cap/r3_20230418.bin",
+    "s1e/cap/r3_20230428.bin",
+    "s1e/cap/r3_20230526.bin",
+    "s1e/cap/r3_20230628.bin",
+    "s1e/cap/r3_20230821.bin",
+    "ui9/cap/jul17.bin",
+    "probe112/out/edit112_4.bin",  // some days after the two refused purchases, which no other capture holds
+};
+
 std::vector<MailboxItem> captured(const std::vector<uint8_t>& e) {
   constexpr size_t kBox = 0x181ED6C, kMail = 80, kLists = kBox + kMail * kMailboxSize, kEntry = 32, kListCount = 16;
   std::vector<MailboxItem> out;
@@ -84,6 +169,7 @@ std::vector<MailboxItem> captured(const std::vector<uint8_t>& e) {
     Mail& m = i.mail;
     m.mail = e[o]; m.variant = e[o + 1]; m.team = u32(o + 24); m.players = {ref(o + 36), ref(o + 44), ref(o + 52)};
     m.number = int32_t(u32(o + 60)); m.money = int32_t(u32(o + 64)); m.code = e[o + 68]; m.reg = u16(o + 70); m.date = u32(o + 72);
+    if (m.mail == 27) m.talks = {e[o + 76], e[o + 77], e[o + 78]};
     if (const uint32_t coach = u32(o + 32); coach != 0xFFFFFFFFu && coach != kManagerCoachId) m.coach = coach;
     i.sent = u32(o + 4); i.unread = e[o + 16] & 1; i.hours = e[o + 20];
     if (u32(o + 8) == 1)
@@ -102,7 +188,7 @@ std::vector<MailboxItem> captured(const std::vector<uint8_t>& e) {
   return out;
 }
 
-// Not sent by the port (ml/mailbox.h).
+// Not sent by the port (ml/mailbox.h), or told by something a capture does not hold: 27 (see talks) and 86, 87, 91.
 bool open_mail(int n) { return n == 15 || n == 21 || n == 27 || n == 83 || (n >= 86 && n <= 89) || n == 91; }
 
 std::string words(const MailboxItem& i) {
@@ -225,6 +311,114 @@ void reports(const std::string& priv, const MlTables& t) {
   std::printf("months' reports: %d rows equal, %d in other lists, %d not judged\n", equal, other, moved);
   check(other == 0 && equal >= 30, "the months' reports");
 }
+// Mail 27 of the day a capture was taken on. The talks themselves are not in a capture: they are set up again from the mail, as far as it tells them (a bid and
+// who made it; the answer to a renewal, or why it was no), and the day's news must give the same sentences. Of a refusal the terms are not known: they are taken as
+// what the player or his club may ask, so that only the other reasons are left. The event behind a bid is not in it either: of the second sentence only
+// the two that go by the contract's end are judged, one against the other.
+void talks(const std::string& priv, const MlTables& t) {
+  // The coach's opinion goes by the club's plan, which the original makes anew only when the squad changes. Where today's squad would give another one, the plan
+  // comes from an earlier capture with the same squad.
+  const std::map<std::string, const char*> kPlans = {{"s1e/cap/r3_20221107.bin", "s1e/cap/r3_20221103.bin"}, {"s1e/cap/r1_20230411.bin", "s1e/cap/r1_20220816.bin"}};
+  const auto keep_plan = [&](World& w, const char* earlier) {
+    std::ifstream f(priv + "/" + earlier, std::ios::binary);
+    const World past = pes::platform::load_ml_world({std::istreambuf_iterator<char>(f), {}});
+    const Team *own = w.team_of(w.manager_club), *then = past.team_of(w.manager_club);
+    check(own && then && own->roster == then->roster, std::string("the same squad in ") + earlier);
+    if (!then) return;
+    w.agents.index.built = true;
+    w.agents.plans[w.manager_club] = pes::scout::build_club_plan(past, t, size_t(then - past.teams.data()));
+  };
+  constexpr int kBid = 33, kRenewals = 4, kUnhappy = 5, kClubAsks = 10, kBuyRefused = 11, kEnds = 54, kOther = 57;
+  int equal = 0, other = 0, ends = 0, unhappy = 0, bought = 0, asked = 0;
+  std::set<std::pair<uint64_t, uint32_t>> seen;
+  std::array<int, 4> renewals{};
+  for (const char* file : kTalks) {
+    std::ifstream f(priv + "/" + file, std::ios::binary);
+    const std::vector<uint8_t> edit{std::istreambuf_iterator<char>(f), {}};
+    if (edit.empty()) { check(false, std::string("no capture ") + file); continue; }
+    const World read = pes::platform::load_ml_world(edit);
+    for (const MailboxItem& i : captured(edit)) {
+      if (i.mail.mail == 27 && i.mail.talks[0] == kClubAsks) {  // its club wants more: the sum and by how much it is more are in the mail
+        if (read.players[i.mail.players[0] & 0xFFFF].team0 == read.manager_club) continue;  // he has come since: a later day
+        if (!seen.emplace(i.mail.players[0], i.sent).second) continue;
+        World w = read;
+        Contract c;
+        c.kind = kContractTeam;
+        c.buyer = w.manager_club; c.subject = i.mail.team; c.player = uint32_t(i.mail.players[0] & 0xFFFF);
+        Negotiation n;
+        for (const int32_t fee : {i.mail.number - i.mail.money, i.mail.number}) {
+          c.fee = c.fee_first = fee;
+          n.rounds.push_back({register_contract(w.deals.station, c, 1), uint8_t(n.rounds.size() + 1), w.date, w.date});
+        }
+        w.deals.lists[0].push_back({{n}});
+        w.deals.changed = {{0, w.deals.lists[0].size() - 1}};
+        std::vector<std::string> issues;
+        negotiation_news_day(w, t, w.date, {}, issues);
+        const bool same = w.talks_news.size() == 1 && w.talks_news[0].talks == i.mail.talks && w.talks_news[0].team == i.mail.team && w.talks_news[0].number == i.mail.number && w.talks_news[0].money == i.mail.money;
+        (same ? equal : other) += 1;
+        ++asked;
+        if (!same) std::printf("  %s: player %u, captured %d %d %d, here %zu: %d %d %d %s\n", file, c.player, i.mail.talks[0], i.mail.talks[1], i.mail.talks[2], w.talks_news.size(), w.talks_news.empty() ? 0 : w.talks_news[0].talks[0], w.talks_news.empty() ? 0 : w.talks_news[0].talks[1], w.talks_news.empty() ? 0 : w.talks_news[0].talks[2], issues.empty() ? "" : issues[0].c_str());
+        continue;
+      }
+      if (i.mail.mail != 27 || (i.sent != read.date && i.mail.talks[0] != kBuyRefused) || (i.mail.talks[0] != kBid && i.mail.talks[0] != kBuyRefused && i.mail.talks[0] != kUnhappy && i.mail.talks[0] >= kRenewals)) continue;
+      if (!seen.emplace(i.mail.players[0], i.sent).second) continue;
+      World w = read;
+      if (const auto earlier = kPlans.find(file); earlier != kPlans.end()) keep_plan(w, earlier->second);
+      const bool bid = i.mail.talks[0] == kBid, buys = i.mail.talks[0] == kBuyRefused, no = buys || i.mail.talks[0] == kUnhappy, agreed = i.mail.talks[0] % 2 == 0;
+      const uint32_t player = uint32_t(i.mail.players[0] & 0xFFFF);
+      std::vector<std::string> issues;
+      Contract c;
+      if (no) {
+        const Player& p = w.players[player];
+        const int age = p.age & 0xFF, state = int(p.w13c & 15);
+        c.wage = buys ? offer_wage(w, t.development, player, w.manager_club) : renewal_reference_wage(w, t.development, player, w.manager_club);
+        c.end = event5_contract_end(w, w.date, buys ? offer_term_years(age, state) : renewal_term(age, state)).value_or(kDateInvalid);
+        c.offer_value = offer_value(w, t, player, w.manager_club);
+      }
+      if (buys) {
+        constexpr int kRivals = 20;
+        Contract of_club;
+        of_club.kind = kContractTeam;
+        of_club.buyer = w.manager_club; of_club.subject = i.mail.team; of_club.player = player;
+        const pes::scout::DayCalendar cal(w, false, issues);
+        of_club.fee = of_club.fee_first = offer_transfer_fee(w, t, cal, player, w.manager_club, i.mail.team, false, false, w.date, issues).value_or(0);
+        const bool club_says_no = i.mail.talks[1] == kRivals;
+        w.deals.lists[0].push_back({{{{{register_contract(w.deals.station, of_club, club_says_no ? 2 : 3), 2, w.date, w.date}}}}});
+      }
+      c.kind = bid ? kContractTeam : kContractPlayer;
+      c.subject = bid ? uint64_t(w.manager_club) : player;
+      c.player = bid ? player : 0xFFFFFFFFu;
+      c.buyer = bid ? i.mail.team : w.manager_club;
+      Negotiation n;
+      if (!bid && !buys) n.rounds.push_back({register_contract(w.deals.station, c, 1), 1, w.date, w.date});
+      n.rounds.push_back({register_contract(w.deals.station, c, no ? 2 : bid || !agreed ? 1 : 3), uint8_t(bid ? 1 : 2), w.date, w.date});
+      const size_t list = bid ? 1 : buys ? 0 : 2;
+      if (!buys) w.deals.lists[list].push_back({{n}});
+      else if (i.mail.talks[2] != Mail::kNoSentence) w.deals.lists[0].back().negotiations.push_back(n);
+      w.deals.changed = {{list, w.deals.lists[list].size() - 1}, {list, w.deals.lists[list].size() - 1}};
+      const bool by_contract = bid && (i.mail.talks[1] == kEnds || i.mail.talks[1] == kOther);
+      constexpr int kContractEvent = 16;
+      if (by_contract) { PendingEvent e; e.player = player; e.type = kContractEvent; w.player_events.pending = {e}; }
+      negotiation_news_day(w, t, w.date, {}, issues);
+      Mail want = i.mail;
+      if (bid && !by_contract) want.talks[1] = Mail::kNoSentence;
+      if (by_contract) ends += want.talks[1] == kEnds;
+      const bool same = w.talks_news.size() == 1 && w.talks_news[0].talks == want.talks && w.talks_news[0].team == want.team && w.talks_news[0].players == want.players && w.talks_news[0].number == want.number && w.talks_news[0].money == want.money;
+      unhappy += i.mail.talks[0] == kUnhappy;
+      bought += buys;
+      if (!bid && !no) ++renewals[i.mail.talks[0]];
+      (same ? equal : other) += 1;
+      if (!same) {
+        std::printf("  %s: player %u, captured %d %d %d team %u, here", file, player, i.mail.talks[0], i.mail.talks[1], i.mail.talks[2], i.mail.team);
+        for (const Mail& m : w.talks_news) std::printf(" %d %d %d team %u number %d money %d", m.talks[0], m.talks[1], m.talks[2], m.team, m.number, m.money);
+        for (const std::string& s : issues) std::printf(" (%s)", s.c_str());
+        std::printf("\n");
+      }
+    }
+  }
+  std::printf("negotiations: %d equal, %d other; renewals by sentence %d %d %d %d; contracts that end %d; refused: %d renewals, %d purchases; clubs that ask for more %d\n", equal, other, renewals[0], renewals[1], renewals[2], renewals[3], ends, unhappy, bought, asked);
+  check(other == 0 && equal >= 30, "the mails about negotiations");
+}
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -237,6 +431,7 @@ int main(int argc, char** argv) {
   t.competitions.derbies = pes::platform::read_derbies(data);
   captures(priv, t, argc > 1 ? std::vector<std::string>(argv + 1, argv + argc) : std::vector<std::string>(std::begin(kCaptures), std::end(kCaptures)));
   reports(priv, t);
+  talks(priv, t);
   std::printf(fails ? "mailbox: %d failed\n" : "mailbox: ok\n", fails);
   return fails != 0;
 }

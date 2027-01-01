@@ -11,7 +11,7 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
-## UI-6: a whole career by buttons, languages, movements (open)
+## UI-6: a whole career by buttons, languages, movements (done by the user 1 January 2027; all eleven tasks passed)
 
 - **Milestone:** UI-6 (`docs/ui6-plan.md`), the last stage of the interface's roadmap. About 30 minutes; tasks 1 to 3 in this order, the others in any order.
 - **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-6/play.sh`. Its own folder `saves` holds in place 1 an Arsenal career on 23 May 2021, the morning of the last league match, and in place 2 a Vasco da Gama career on 31 December 2020, the last day of its season. Your other careers are not touched.
@@ -33,7 +33,7 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 
 - **Known limits, please ignore:** no sound; no 3D figures, films, news or diary; no marks for something new; System Settings and Options hold rows that say they are not available; the national team's squad; "Save Team Data" and the myClub entries; the match is played by a stand-in.
 - **Please note:** anything that behaves differently from PES 2021, with the page it was on; a screenshot helps.
-- **Verdict:** open.
+- **Verdict (user, 1 January 2027):** play: **passed**, all eleven tasks, no unexpected behaviour and no observations reported. Automated correctness: pass s162a (verification log). Fidelity: measured (`docs/ui6-plan.md` section 4, FINDINGS 2026-12-31 and 2027-01-01), with the registered gaps open. Integration: the career is the same as by typed commands; the match is still a stand-in (PH-1). Which controller or keyboard was used was not said, so UI-P8 (a real controller) stays open.
 
 ## UI-5: the game plan (done by the user 31 December 2026; all ten tasks passed)
 

@@ -79,3 +79,7 @@ Of the 185 pages that can appear, 100 work fully, 20 partly, 65 are not there. O
 **The start of a career** (from the main menu, 31 December): kind of line-up with its notice, choice of the club, choice of a league, choice of the manager with his settings, General Settings, the last question: all there; the manager's figure is a 3D picture and missing (graphics milestone), so his page counts as partly.
 
 **The twelve entries of a competition's question:** all twelve open their page (UI-P15 for what they lack).
+
+## Closing (1 January 2027)
+
+The user's play test passed (eleven tasks, `docs/playtests.md`), pass s162a on `cdd1e4c8` is green, and the user approved the merge. **What is accepted is this stage, not the interface as a whole.** The count of section 4 covers the Master League from its main menu; it does not cover the other modes of the main menu, the editor, the options or the pages of a running match. Those are counted in the audit of the whole interface (`docs/interface-audit.md`), which the user asked for before UI-7.

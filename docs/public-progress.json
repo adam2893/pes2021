@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2027-01-01",
-  "focus": "A whole career can now be played by buttons on the original's own screens on the Mac, from its start to the turn of a season, with the original's movements between pages, its help texts and its languages. All of it is built from the player's own game files. The interface stage UI-6 is being closed; beside it the match engine goes on with an opponent on the pitch.",
+  "focus": "A whole career can now be played by buttons on the original's own screens on the Mac, from its start to the turn of a season, with the original's movements between pages, its help texts and its languages. All of it is built from the player's own game files. The interface stage UI-6 is closed. Before community changes to the interface are taken up, every screen of the original is compared with ours, in all game modes, to plan what is still missing; beside it the match engine goes on with an opponent on the pitch.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -102,7 +102,7 @@
       "runtime": "The parts of more than 100 recorded pictures have their counterparts in ours within one pixel, apart from named exceptions. A transfer window played by buttons gave exactly the same career as the same steps typed as commands, at 58 of 58 points.",
       "uncertainties": "Pages nobody recorded, such as the offers of national teams; Japanese and Chinese line breaks; windows of another shape than 16:9; a real controller.",
       "blocked": "",
-      "next": "The project owner's play test of a whole career, then interface changes made by the community (UI-7).",
+      "next": "A comparison of the whole offline interface with ours, in all game modes, and a plan for what is missing; then interface changes made by the community (UI-7).",
       "verification": [
         "runtime",
         "static"
@@ -1079,7 +1079,7 @@
       "id": "UI",
       "name": "Original interface",
       "status": "active",
-      "summary": "Six of seven stages are built: a whole career can be played through the original's menus with keyboard or controller, with the original's movements between pages, its help and its languages. Of 185 pages that can appear 100 are complete and 20 lack something; most of the missing ones wait for the match engine or for the management of national teams. Still missing: filmed scenes, 3D figures, the news on the career's main page, and all sounds. Matches are still decided by a stand-in, which does not use tactics yet. A real controller has not been tried.",
+      "summary": "Six of seven stages are built: a whole career can be played through the original's menus with keyboard or controller, with the original's movements between pages, its help and its languages. Of 185 pages that can appear 100 are complete and 20 lack something; most of the missing ones wait for the match engine or for the management of national teams. Still missing: filmed scenes, 3D figures, the news on the career's main page, and all sounds. Matches are still decided by a stand-in, which does not use tactics yet. A real controller has not been tried. These numbers cover the Master League only; the other game modes, the editor and the options are being compared next.",
       "reviewed_at": "2027-01-01",
       "track": "reconstruction"
     },

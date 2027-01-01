@@ -2,6 +2,14 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 149, **an audit of the whole interface before UI-7** (2027-01-01, user; a pasted text beginning "Although all 11 UI-6 playtest tasks passed"):
+  - Before UI-7 begins, every offline menu entry and screen of the original is classified: fully, partly, not implemented, dependent on the match engine, dependent on graphics, animation or sound, or intentionally excluded with a reason; each with its menu path, what is missing, register row, dependencies and effort.
+  - Missing presentation and missing function are kept apart, and what can be done now without the match engine or graphics is named. A roadmap is proposed, without doubling planned work, without invented function and without silent waivers.
+  - **The acceptance of UI-6 is not an acceptance of an incomplete interface.** The goal stays the complete original offline interface with its function.
+- Session 149, **UI-6 approved for merging and closing, UI-7 begins** (2027-01-01, user; a pasted text beginning "The UI-6 manual playtest is complete"):
+  - All eleven tasks passed. Merge into master, push to the private repository, public status page and formal closing approved, **on condition that the full verification and the integration checks are green**.
+  - Every remaining fidelity gap and placeholder stays registered by name.
+  - UI-7 (mod compatibility) begins without another approval (since the same day: after the audit above). After it the rest of the roadmap for interface, graphics and sound is weighed again, with what depends on the match engine; work goes on by itself wherever those dependencies permit.
 - Session 149, **cleaning of the reference archive's git folder, and no waiting day** (2027-01-01, user; a pasted text beginning "Approved, subject to the following safeguards", then "yes"):
   - Removing unused git objects and a broken pack from `private-reference/.git` on this Mac approved for the files named on that day, with safeguards: nobody else at work there, nothing needed by a branch, worktree, log, stash or recoverable work, all evidence, LFS objects, history and remote copies kept, no broad collection or repack, integrity checked and the space reported. It is no general approval of pruning: the ban of 31 December stays.
   - Newly backed-up captures should share their blocks at once where that is safe; done with a check of open files at the exchange instead of an age of 24 hours (`docs/storage-plan.md`).

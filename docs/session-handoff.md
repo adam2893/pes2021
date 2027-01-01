@@ -32,7 +32,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 1. Current state
 
-- **NEXT (session 149): the audit of the whole offline interface** (user, 1 January 2027, before UI-7): every menu entry and screen of the original against ours, in `docs/interface-audit.md` with the table `docs/interface-audit.tsv`, and a proposed roadmap; then the user's word on that roadmap; then UI-7 (mods; notes `private-reference/ui7/notes.md`).
+- **NEXT (session 149): the user's word on the roadmap of the interface audit** (`docs/interface-audit.md` section 7; page by page `docs/interface-audit.tsv`; branch `interface-audit`, documents only, not merged). Result: 667 offline pages, 95 excluded with reasons, of 572 that belong to the goal 103 full, 23 partly, 446 missing (242 can be built now). New register rows UI-A1 to UI-A17. Proposed: UI-7 mods (approved), UI-8 settings and start, UI-9 rest of the Master League with the national squad, UI-10 matches outside the career, UI-11 League and Cup, UI-12 Edit data, UI-13 Become a Legend. The user wanted the audit before UI-7. Made by `private-reference/ui7/audit.py`; notes `private-reference/ui7/notes.md`.
   **UI-6 is closed and merged** (1 January 2027, play test passed, pass s162a green): a career from its first page to the turn of a season by buttons (`docs/ui6-plan.md`). Its acceptance is not an acceptance of an incomplete interface: the count there covers the Master League only. Sound is a milestone of its own (AU). A real controller is open (UI-P8).
   Working files `private-reference/ui6/` (notes.md, films, tools) and `ui3/` to `ui5/`; on the VM the own folder `C:\games\ui_capture` (captures: convert, never replay; lab saves in `save_lab_end`, `save_ui6`); the lab game is closed. Joint points with the match engine: slices D4 and E3 (removes PH-1).
 - **MD1 closed on 28 December 2026** (`docs/md1-plan.md`, "Closing"; tests `docs/playtests.md`): the interface between career and match and its integration are accepted, not the fidelity of a simulated match. A match day goes through `Career::play_match` (`ml/played_match.h`, `match/stand_in.h`) and back; `match`, `next`, `view` show it. Tracked: the stand-in (PH-1), two fidelity defects of simulated careers that **must be in the next migration of the references** (S1b-M2, S1b-M3; list at the end of register section 4), static against runtime (RV-6, RV-7), how true players feel (ME-P1). Test folders `private-reference/playtest/md1`, `md1-view`, `md1-view-fixed` stay as they are.
@@ -46,7 +46,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 2. Work queue (the only authoritative queue; in order)
 
-1. **Audit of the interface, then its roadmap to the user** (section 1). Write to the match-engine session before every push to master and one line at the start and end of a full pass; at most two heavy jobs over both sessions. S1b-M4, S1b-M6 and S1b-M7 join S1b-M2 and S1b-M3 in the next migration of the reference careers (decided 31 December); the tactic pages of a player need S1b-M4's values.
+1. **Roadmap of the interface:** the user's word, then UI-7 on a branch of its own (section 1). Write to the match-engine session before every push to master and one line at the start and end of a full pass; at most two heavy jobs over both sessions. S1b-M4, S1b-M6 and S1b-M7 join S1b-M2 and S1b-M3 in the next migration of the reference careers (decided 31 December); the tactic pages of a player need S1b-M4's values.
 2. **VM queue row 34** when the machine is free: an exchange deal both ways, a renewal of eight or more rounds, the purchase of a short-loaned player.
 3. **Housekeeping:** delete `private-reference/ida-bench/db/s134.i64` when row 27 no longer needs it; old edit113_* / edit114_* / edit115_* dumps on the VM (copies verified), after agreement with the match-engine session.
 
@@ -98,7 +98,7 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 7. Repository, branch, worktrees
 
-- Session 149 (after session 148): **`ui-6`** (merged 2027-01-01) in `.claude/worktrees/s2-morale`, where the audit goes on. `ui-5` and `ui-4` (2026-12-31), `ui-3` (2026-12-30), `ui-2`, `s1e4` with `ui-1` (2026-12-29) and `ui-study` (2026-12-28) are merged.
+- Session 149 (after session 148): **`interface-audit`** (active, documents only) in `.claude/worktrees/s2-morale`. `ui-6` is merged (2027-01-01, 91a7d6b2; inputs of the merged tree proved identical to pass s162a). `ui-5` and `ui-4` (2026-12-31), `ui-3` (2026-12-30), `ui-2`, `s1e4` with `ui-1` (2026-12-29) and `ui-study` (2026-12-28) are merged.
 - Beside session 148 and session 149: worktree `.claude/worktrees/match-engine` belongs to the match-engine session (branch `worktree-match-engine`, slice B, merged 2026-12-28; `worktree-me-slice-c` is slice C in work). Leave it to that session.
 - Session 149 (after session 148): **`md1`** is contained in `md1-view` (7a020b9d). `s2-gate-receipts` (gate receipts and closing of S2) is merged (2026-12-27); `s2-playtest-fixes` (merged 2026-12-27) in `.claude/worktrees/s2-structure`.
 - All `s2-*` and `s1-close` branches are merged; their worktrees `winter-order` and `s2-structure` can be reused (their build folders were deleted on 31 December).

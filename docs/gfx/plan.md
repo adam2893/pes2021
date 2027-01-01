@@ -11,7 +11,21 @@ Rules: SDL3 GPU behind plain scene data; original files through the layered file
 | G1, demonstration A | One player in an original kit, running original clips on an original pitch (`st048`) | joints of the drawn body within 1 mm of the engine's pose; 60 pictures a second; the user's test of 15 minutes | built 2027-01-01: 0.0012 mm over 4,389 clips (`scene_golden`), 8.5 ms a picture at 2560 x 1440 (`scene_renderer`); the user's test is open |
 | G2, demonstration B | The test view of 22 players with original bodies, kits, ball and goals | places and poses equal the match state; the match runs the same with the view on or off | built 2027-01-01: 264,000 places in 1,200 frames at most 0.0043 mm off, same state drawn or not (`match_scene_golden`); about 3.3 ms a picture at 1280 x 860; the user's test is open |
 
-Time: begun 2027-01-01 22:31 (Melbourne).
+Time: begun 2027-01-01 22:31 (Melbourne), G2 committed 23:33: about 1 hour for G0 to G2 (estimated: 5 to 8.5 hours).
+
+Estimate for the rest, revised after G2 (proposal, not approved). Work on files went much faster than expected; reading the original's rules and comparing with captures has not been measured yet, so
+those stages are reduced only a little.
+
+| Stage | First estimate, hours | Revised | Needs the original running |
+|---|---|---|---|
+| G5 kits, numbers, names | 2 to 4 | 1 to 2 | no |
+| G6 stadium | 2 to 4 | 1 to 2 | no |
+| G3 original materials | 5 to 9 | 3 to 7 | captures that exist; perhaps one new |
+| G4 whole player | 3 to 6 | 2 to 5 | one capture of bone matrices |
+| G8 cameras | 3 to 6 | 2 to 5 | recordings |
+| G7 light | 5 to 10 | 3 to 8 | day and night captures |
+| G9 grass, crowd, weather, picture effects | 9 to 18 | 6 to 14 | captures and sequences |
+| Together | 29 to 57 | 18 to 43 | |
 
 ## Trying demonstration A
 

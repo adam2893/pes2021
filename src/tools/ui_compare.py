@@ -48,8 +48,8 @@ def load_capture(path):
             if rows[i]['top'] == 'TRIANGLELIST' and len(rows[i]['ix']) != len(rows[i]['v']):   # corners shared by triangles
                 v = [rows[i]['v'][k] for k in rows[i]['ix']]
             for q, c in quads(v, rows[i]['top'] == 'TRIANGLESTRIP'):
-                if mask or visible(q, c, d['mul']):
-                    out.append({'kind': 'mask' if mask else 'letter' if letters else 'picture', 'q': q, 'mul': d['mul'], 'add': d['add'],
+                if mask or visible(q, c, rows[i]['mul']):
+                    out.append({'kind': 'mask' if mask else 'letter' if letters else 'picture', 'q': q, 'mul': rows[i]['mul'], 'add': rows[i]['add'],
                                 'c': c, 'tex': d['tex'], 'name': '#%d' % rows[i]['n'], 'inside': d['st'] is not None and not mask})
             done = len(rows[i]['v'])
             if letters and i + 1 < len(rows) and rows[i + 1]['ps'] == 'text' and len(rows[i + 1]['v']) == done + 4 and rows[i + 1]['v'][:4] == d['v'][:4]:

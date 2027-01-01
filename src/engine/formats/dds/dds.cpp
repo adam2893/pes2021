@@ -114,20 +114,11 @@ std::vector<uint8_t> of_bc7(std::span<const uint8_t> d, uint32_t width, uint32_t
   return rgba;
 }
 
-// The layouts' decoder takes the bytes of every 16-bit word exchanged, as the layout packages have them. Of BC1 it knows no transparent pixels, because the
-// layouts have none; a graphics card shows the fourth colour of a block with three colours as nothing at all.
+// The layouts' decoder takes the bytes of every 16-bit word exchanged, as the layout packages have them.
 std::vector<uint8_t> of_bc(std::span<const uint8_t> d, uint32_t width, uint32_t height, bool bc3) {
   std::vector<uint8_t> exchanged(d.begin(), d.end());
   afp::exchange_bytes(exchanged);
-  if (bc3) return afp::bc3_to_rgba(exchanged.data(), exchanged.size(), width, height);
-  std::vector<uint8_t> rgba = afp::bc1_to_rgba(exchanged.data(), exchanged.size(), width, height);
-  for (uint32_t y = 0; y < height; ++y)
-    for (uint32_t x = 0; x < width; ++x) {
-      const size_t at = 8 * (size_t(y / 4) * ((width + 3) / 4) + x / 4);
-      const uint32_t ends = word(d, at);
-      if ((ends & 0xFFFF) <= ends >> 16 && (word(d, at + 4) >> 2 * (4 * (y % 4) + x % 4) & 3) == 3) std::memset(&rgba[4 * (size_t(y) * width + x)], 0, 4);
-    }
-  return rgba;
+  return bc3 ? afp::bc3_to_rgba(exchanged.data(), exchanged.size(), width, height) : afp::bc1_to_rgba(exchanged.data(), exchanged.size(), width, height);
 }
 
 // Four bytes for each pixel, in the order the masks of red, green, blue and alpha say; without alpha the picture is opaque.

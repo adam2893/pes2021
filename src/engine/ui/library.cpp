@@ -140,7 +140,7 @@ std::shared_ptr<const Image> Library::image(Pack& p, size_t record) {
   return slot;
 }
 
-std::optional<PlateImage> Library::plate(const afp::Package& first, const std::string& name) {
+std::optional<PlateImage> Library::plate(const afp::Package& first, const std::string& name, const std::string& second) {
   const std::string key = dashes_to_underscores(name);
   const auto in = [&](Pack& p) -> std::optional<PlateImage> {
     const auto it = p.plates.find(key);
@@ -157,6 +157,9 @@ std::optional<PlateImage> Library::plate(const afp::Package& first, const std::s
     for (auto& p : packs)
       if (p->package.get() == &first)
         if (auto r = in(*p)) return r;
+  if (const auto it = packs_.find(second); it != packs_.end())
+    for (auto& p : it->second)
+      if (auto r = in(*p)) return r;
   for (auto& [path, packs] : packs_)
     for (auto& p : packs)
       if (auto r = in(*p)) return r;

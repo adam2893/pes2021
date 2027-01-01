@@ -41,7 +41,7 @@ struct Size { double w = 0, h = 0; };
 class Player {
  public:
   Player(Library& lib, const std::map<std::string, Part>& parts, DrawList* out, std::map<std::string, Box>* boxes, SceneReport& rep, uint32_t now,
-         const std::pair<std::string, std::string>& pictures)
+         const Scene::Pictures& pictures)
       : pictures_(pictures), lib_(lib), parts_(parts), out_(out), boxes_(boxes), rep_(rep), now_(now) {}
 
   // `stretch`: the size a plate movie is stretched to.
@@ -52,8 +52,8 @@ class Player {
 
  private:
   std::optional<PlateImage> plate(const afp::Package& near, const std::string& name) {
-    const auto& [from, to] = pictures_;
-    return lib_.plate(near, !from.empty() && name.starts_with(from) ? to + name.substr(from.size()) : name);
+    const auto& [from, to, package] = pictures_;
+    return lib_.plate(near, !from.empty() && name.starts_with(from) ? to + name.substr(from.size()) : name, package);
   }
 
   const Part* part(const std::string& path) const {
@@ -72,7 +72,14 @@ class Player {
     auto list = afp::display_list(c, at.frame);
     if (stretch) stretch_slices(l, list, *stretch);
     uint16_t masked_until = 0;
+    const auto lowest = [&](const afp::Command& s) {
+      const Part* p = s.has(5) ? part(path.empty() ? l.timeline.name_at(s.name_off) : path + "/" + l.timeline.name_at(s.name_off)) : nullptr;
+      return p && p->lowest;
+    };
+    for (const auto& [_, placed] : list)
+      if (lowest(placed.state)) place(l, id, placed.state, m, t, age, path, stretch);
     for (const auto& [depth, placed] : list) {
+      if (lowest(placed.state)) continue;
       if (masked_until && depth > masked_until) { close_mask(path); masked_until = 0; }
       // What was there when the clip was sent to a label lives on; the rest begins at its own frame each time.
       const uint32_t child_age = placed.born > at.from ? at.frame - placed.born : placed.born > at.first ? own - (placed.born - at.first) : age;
@@ -160,7 +167,7 @@ class Player {
         return;
       }
       if (type == "uirSlider") {
-        const bool stepped = p && p->bar && p->bar->stepped, adjustable = stepped || (set && afp::number(*set, "Control", 1) == 0);
+        const bool stepped = p && p->bar && p->bar->stepped, adjustable = stepped || (p && p->bar && p->bar->adjusts) || (set && afp::number(*set, "Control", 1) == 0);
         if (p && p->bar) slider(*l.package, *p, stepped || (set && afp::number(*set, "Divide", 0) != 0), adjustable, at, size.w, t, path);
         if (const Layout* arrows = adjustable ? lib_.layout("cmnSlider") : nullptr) movie(*arrows, at, t, age, path);   // shared_parts.h slider_room leaves its arrows alone
         return;
@@ -416,17 +423,21 @@ class Player {
     };
     letters = dye(t, c);
     pictures.mul[3] = letters.mul[3];
+    for (int i = 0; i < 3; ++i) pictures.mul[i] = 1;   // also where the layout makes its letters black (pad buttons on the two control types, capture)
+    const float high = outer > 0 ? float(std::hypot(m.c, m.d)) / outer : 1;   // a text in a part that is higher than wide, or lower, is laid out first
+    const auto down = [&](float y) { return std::abs(high - 1) < 1e-4f ? y : float(m.f) + (y - float(m.f)) * high; };
     for (const PlacedGlyph& g : lay.glyphs) {
       Draw d = start(lib_.font(g.font)->bpp() == 32 ? pictures : g.colour ? dye(t, *g.colour) : letters, path);
       d.image = lib_.glyph(g.font, *g.glyph, st.margin);
       const auto at = [&](float x, float y, float u, float v) { return Vertex{x, y, u, v, {255, 255, 255, 255}}; };
-      const Vertex a = at(g.x, g.y0, 0, 0), b = at(g.x + g.width, g.y0, 1, 0), e = at(g.x, g.y1, 0, 1), f = at(g.x + g.width, g.y1, 1, 1);
+      const float y0 = down(g.y0), y1 = down(g.y1);
+      const Vertex a = at(g.x, y0, 0, 0), b = at(g.x + g.width, y0, 1, 0), e = at(g.x, y1, 0, 1), f = at(g.x + g.width, y1, 1, 1);
       d.vertices = {a, b, e, e, b, f};
       out_->push_back(std::move(d));
     }
   }
 
-  const std::pair<std::string, std::string>& pictures_;
+  const Scene::Pictures& pictures_;
   Library& lib_;
   const std::map<std::string, Part>& parts_;
   DrawList* out_;

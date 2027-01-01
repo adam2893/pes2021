@@ -47,13 +47,14 @@ struct Part {
   std::optional<float> alpha;           // its strength in place of the layout's, 0 to 1
   struct Spot { std::optional<float> x, y, width; float turn = 0; };   // width: its content's; turn: in radians, instead of the layout's own size and slant
   std::optional<Spot> spot;             // where a layout's script puts it, in the units of what it stands in
-  struct Bar { double value = 0, most = 1; Colour colour{0, 170, 140, 255}; bool grip = false; float beside = 0; bool stepped = false; };
+  struct Bar { double value = 0, most = 1; Colour colour{0, 170, 140, 255}; bool grip = false; float beside = 0; bool stepped = false, adjusts = false; };
   std::optional<Bar> bar;               // of a uirSlider: how far it is filled, the filling's colour, whether a grip shows its end, what is left for a number at its right;
-                                        // stepped: the player sets it, in as many blocks as its most, though the layout does not say so
+                                        // adjusts: the player sets it, though the layout does not say so; stepped: the same, in as many blocks as its most
   std::vector<std::pair<float, float>> outline;   // of a clip: an area drawn over it, in its own units, in the colour `area`
   Colour area{0, 0, 0, 0};
   bool flat = false;                    // an emblem drawn as a plain picture, not on its flat model: whole pixels by rounding
   bool softens = false;                 // a uirBlurRound whose page blurs what lies under it (Draw::softens)
+  bool lowest = false;                  // drawn before everything else of its clip, whatever its depth (there from the clip's beginning, outside masks)
   bool visible = true;
 };
 
@@ -72,7 +73,9 @@ class Scene {
   Library& library() const { return library_; }
   Part& part(const std::string& path) { return parts_[path]; }
   void play(const std::string& instead_of, const std::string& label, uint32_t since) { for (auto& [_, p] : parts_) if (p.label == instead_of) p.label = label, p.since = since; }
-  void pictures(std::string from, std::string to) { pictures_ = {std::move(from), std::move(to)}; }   // those whose names begin with `from`: the ones with `to` instead
+  void pictures(std::string from, std::string to) { pictures_.from = std::move(from); pictures_.to = std::move(to); }   // those whose names begin with `from`: the ones with `to` instead
+  void pictures_of(std::string package) { pictures_.package = std::move(package); }   // an opened package, where others have pictures of the same names
+  struct Pictures { std::string from, to, package; };
   void restart(const std::string& label, uint32_t now) { for (auto& [_, p] : parts_) if (p.label == label) p.since = now; }   // every part that plays it
   DrawList draw(uint32_t frame, SceneReport* report = nullptr) const;
   // Where the named parts lie at a frame, by path: the part's point on the screen and the size of what it holds in its first frame.
@@ -82,7 +85,7 @@ class Scene {
   Library& library_;
   std::string movie_;
   std::map<std::string, Part> parts_;
-  std::pair<std::string, std::string> pictures_;
+  Pictures pictures_;
 };
 
 // Where a clip is `age` frames after it was told to play `label` ("" or a label it does not have = its first frame): it plays on

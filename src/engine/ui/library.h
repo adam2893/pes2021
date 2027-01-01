@@ -38,7 +38,8 @@ class Library {
 
   void open(const std::string& path);                 // a layout package; opening it again does nothing
   const Layout* layout(const std::string& movie);     // nullptr if no opened package has it
-  std::optional<PlateImage> plate(const afp::Package& first, const std::string& name);   // `first`, then every package
+  // `first`, then the package with the path `second` if it is open, then every package.
+  std::optional<PlateImage> plate(const afp::Package& first, const std::string& name, const std::string& second = "");
   const wfnt::Font* font(int number);                 // nullptr if the language has no such font
   std::shared_ptr<const Image> glyph(int font, const wfnt::Glyph& g, int margin);   // a letter with empty pixels around it
   std::optional<std::string_view> text(uint32_t number);

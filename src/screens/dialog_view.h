@@ -1,6 +1,6 @@
 // The original's question over a screen (layout cmnDialog): a title or none, a text, and answers side by side or one below the other.
 // It arranges itself by the rule in the layout's own script. The veil over the screen below is part of it.
-// Not there yet: how it comes in and goes out, texts of more than eight lines (the original's can be scrolled).
+// A text of more than eight lines is moved up and down by a line. Not there yet: how it comes in and goes out.
 // Evidence: FINDINGS 2026-12-29 (the question over a screen).
 #pragma once
 #include <cstdint>
@@ -25,7 +25,7 @@ class DialogView {
   // Times are pictures at 60 a second. The shared packages (cmn...) must be open. Throws std::runtime_error if one of them is missing.
   DialogView(ui::Library& lib, Question question, uint32_t now);
 
-  bool move(ui::Step step, uint32_t now);   // whether the focus went to another answer
+  bool move(ui::Step step, uint32_t now);   // whether the focus went to another answer, or the text moved
   size_t focus() const { return q_.focus; }
   std::vector<ui::ButtonHint> hints() const {   // a message with one answer names no way back
     std::vector<ui::ButtonHint> all = ui::dialog_hints(lib_);
@@ -37,10 +37,13 @@ class DialogView {
  private:
   std::string answer(size_t i) const;       // the layout's name of its place
   void show_focus(uint32_t now);
+  void show_lines();
 
   ui::Library& lib_;
   Question q_;
   bool side_by_side_;
+  std::vector<std::string> lines_;
+  size_t first_ = 0;                        // of the lines, the one at the top
   ui::Scene scene_;
 };
 

@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "career_screens.h"
+#include "file_window.h"
 #include "ml/career_view.h"
 #include "ml/general_settings.h"
 #include "screens/save_list_view.h"
@@ -20,28 +21,7 @@ constexpr int kPlaces = 20;   // of the original; a slot of ours beyond them mak
 constexpr uint32_t kLoad = 0x6D0004, kSave = 0x6D0005, kNothing = 0xF90022, kDamaged = 0xF70041, kFresh = 0x280002, kOverwrite = 0xF00025, kNo = 0x6C0007, kYes = 0x6C0006;
 
 constexpr uint32_t kCareerFile = 0x780025, kSystemFile = 0x3500C9, kWrites = 0xF90029, kReads = 0xF90001;
-// Pictures. The original names each file it writes or reads for a second; ours takes no time. As filmed on 1 January 2027 (FINDINGS "a career is saved").
-constexpr uint32_t kNamed = 61, kFolder = 68, kEmpty = 23;
-
-// A window that nobody answers; it closes itself.
-class FileWindow : public Page {
- public:
-  FileWindow(Pages& pages, const std::string& text, uint32_t until, std::function<void(uint32_t)> then, uint32_t now)
-      : pages_(pages), view_(pages.lib(), {"", text, {}}, now), until_(until), then_(std::move(then)) {}
-  void act(const MenuInput&, uint32_t now) override {
-    if (now < until_) return;
-    pages_.close(now);
-    then_(now);
-  }
-  ui::DrawList draw(uint32_t now, bool covered) const override { return view_.draw(now, nullptr, covered); }
-  Behind behind() const override { return Behind::page; }
-
- private:
-  Pages& pages_;
-  screens::DialogView view_;
-  uint32_t until_;
-  std::function<void(uint32_t)> then_;
-};
+constexpr uint32_t kEmpty = 23;   // pictures, as filmed on 1 January 2027 (FINDINGS "a career is saved")
 
 class SavesPage : public Page {
  public:
@@ -92,8 +72,8 @@ class SavesPage : public Page {
 
   // `opens`: when the window begins to come, after the question before it.
   void names(const std::string& file, uint32_t opens, uint32_t now, std::function<void(uint32_t)> then) {
-    pages_.writes(opens, opens + kFolder);
-    pages_.open(std::make_shared<FileWindow>(pages_, file + "\n" + pages_.text(loaded_ ? kReads : kWrites), opens + kNamed, std::move(then), now));
+    pages_.writes(opens, opens + kFolderStays);
+    pages_.open(std::make_shared<FileWindow>(pages_, file + "\n" + pages_.text(loaded_ ? kReads : kWrites), opens + kFileNamed, std::move(then), now));
   }
 
   void save(size_t row, uint32_t opens, uint32_t now) {

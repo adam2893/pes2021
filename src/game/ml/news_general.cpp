@@ -40,7 +40,7 @@ void squads_named(NewsPass& n) {
     const uint32_t p = men[n.rng.below(uint32_t(men.size()))];
     const auto variant = n.draw_variant(story);
     if (!variant) return;
-    NewsItem& i = n.tell(story, *variant, {}, {{Kind::Player, squad_ref(w, p)}});
+    NewsItem& i = n.tell(story, *variant, {}, {name_of(w, p)});
     i.player = p;
     i.team = own.handle;
     if (const Team* nation = story == 88 ? nation_naming(w, p) : nullptr) i.team = nation->handle, i.reg = kFriendlies;

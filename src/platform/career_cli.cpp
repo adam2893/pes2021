@@ -985,6 +985,15 @@ class Program {
     waits();
   }
 
+  void headlines(const Line&) {
+    for (const NewsItem& n : world().news) {
+      std::printf("  %s\n    %s", names_->line(world(), n.title, manager_).c_str(), names_->line(world(), n.body, manager_).c_str());
+      if (n.quote.text != 0) std::printf(" %s", names_->line(world(), n.quote, manager_).c_str());
+      std::printf("\n");
+    }
+    if (world().news.empty()) std::puts("  nothing new");
+  }
+
   void status(const Line&) {
     const World& w = world();
     const view::ManagerView m = view::manager_view(w);
@@ -1665,6 +1674,7 @@ const std::vector<Program::Command>& Program::commands() {
       {"go", "go <date> [accept=yes]", "go on to a date; stops when something needs you", &P::go, true, false, Names::None, "accept=yes"},
       {"answer", "answer <1|2|3>", "answer the scene that waits", &P::answer, true, true},
       {"status", "status", "date, club, money, next match", &P::status, true, true},
+      {"headlines", "headlines", "the news report of this stop", &P::headlines, true, true},
       {"squad", "squad [club]", "the players", &P::squad, true, true, Names::Teams},
       {"tactics", "tactics [club]", "formations, their settings and the set-piece takers, as numbers", &P::tactics, true, true, Names::Teams},
       {"plan", "plan [change] [tactics=1..3] [formation=1..3]", "your game plan and one change of it; \"plan help\" names them", &P::plan, true, true, Names::Own, "tactics= formation="},

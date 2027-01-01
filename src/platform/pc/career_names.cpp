@@ -248,6 +248,7 @@ std::string CareerNames::value(const pes::ml::World& w, const TextValue& v, cons
     }
     case TextValue::Kind::Team: return team(uint32_t(v.value));
     case TextValue::Kind::Competition: return competition(int(v.value));
+    case TextValue::Kind::Round: return competition(int(uint32_t(v.value))) + " " + text(uint32_t(v.value >> 32));
     case TextValue::Kind::Number: return std::to_string(int64_t(v.value));
     case TextValue::Kind::Money: return amount(w, int64_t(v.value));
     case TextValue::Kind::Salary: return amount(w, pes::ml::shown_salary(w, int32_t(v.value)));

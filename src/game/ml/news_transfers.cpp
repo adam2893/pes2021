@@ -26,7 +26,7 @@ void sought_after(NewsPass& n) {
   if (e.club0() == pes::competition::kInvalidTeamHandle) return;
   int variant = int(n.rng.below(4));
   if (variant == kThisWindow && !pes::scout::transfer_window_date(w.date)) variant = std::array{0, 1, 3}[n.rng.below(3)];
-  const TextValue name{Kind::Player, squad_ref(w, e.player)}, us{Kind::Team, own.handle};
+  const TextValue name = name_of(w, e.player), us{Kind::Team, own.handle};
   NewsItem& i = variant ? n.tell(103, variant, {name}, {us, name, {Kind::Team, e.club0()}}) : n.tell(103, 0, {name}, {us, name});
   i.player = e.player;
   i.team = own.handle;

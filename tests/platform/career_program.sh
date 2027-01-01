@@ -156,6 +156,7 @@ end b1
 refuse r2
 end r1
 next 3
+headlines
 objectives
 accept b2
 next

@@ -187,6 +187,7 @@ hour pass without doing anything, `next` ends the day.
 | Command | What it shows |
 |---|---|
 | `status` | date, club, money, next match |
+| `headlines` | the news report of this stop |
 | `settings [setting=value ...]` | the general settings of the career; with some of `transfers`, `negotiation`, `budget`, `salaries`, `level`, `minutes`, `stops` it changes them. Transfers in the first window and the currency are fixed when the career begins |
 | `squad [club]` | the players of your club or another one |
 | `tactics [club]` | the coach's three sets of three formations with their settings, and the six set-piece takers. Settings and roles are numbers here; the pages of the game plan name them |

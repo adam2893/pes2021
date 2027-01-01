@@ -30,16 +30,8 @@ bool is_favourite(const World& w, const MlTables& t, uint32_t own, uint32_t oppo
 
 // 0x141275690: how many matches of this competition the team has won in a row this season.
 int wins_in_a_row(const World& w, int reg, uint32_t team) {
-  std::vector<const Match*> over;
-  for (const Match& m : w.matches)
-    if (m.reg == reg && (m.home == team || m.away == team) && m.date < w.date && (m.played || m.recorded)) over.push_back(&m);
-  std::stable_sort(over.begin(), over.end(), [](const Match* a, const Match* b) { return a->date > b->date; });
-  int n = 0;
-  for (const Match* m : over) {
-    if (!(m->home == team ? m->home_goals > m->away_goals : m->away_goals > m->home_goals)) break;
-    ++n;
-  }
-  return n;
+  const std::vector<int> r = results_of(w, reg, team);
+  return int(std::find_if(r.begin(), r.end(), [](int o) { return o != 0; }) - r.begin());
 }
 
 }  // namespace
@@ -48,11 +40,11 @@ void news_before_match(NewsPass& n) {
   const World& w = n.w;
   const Match* today = nullptr;
   for (const Match& m : w.matches)
-    if (m.date == w.date && !m.played && !m.recorded && (m.home == w.manager_club || m.away == w.manager_club)) { today = &m; break; }
+    if (m.date == w.date && !m.played && !m.recorded && (m.home == w.manager_club || m.away == w.manager_club || m.home == w.national_job || m.away == w.national_job)) { today = &m; break; }
   if (!today || today->reg == kFriendly || today->reg == kPractice) return;
-  const uint32_t own = w.manager_club, opponent = today->home == own ? today->away : today->home;
+  const uint32_t own = today->home == w.manager_club || today->home == w.national_job ? today->home : today->away, opponent = today->home == own ? today->away : today->home;
   const TextValue us{Kind::Team, own}, them{Kind::Team, opponent}, coach{Kind::Coach, 0};
-  const auto name = [&](uint32_t player) { return TextValue{Kind::Player, squad_ref(w, player)}; };
+  const auto name = [&](uint32_t player) { return name_of(w, player); };
   // `man` is who speaks or is spoken of; his picture stands beside the story.
   const auto about = [&](NewsItem& i, std::optional<uint32_t> man) {
     i.team = own;

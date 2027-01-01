@@ -11,6 +11,28 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
+## UI-9: the rest of the Master League (ready, waits for the user)
+
+- **Milestone:** UI-9 (`docs/ui9-plan.md`). About 25 minutes; the three careers can be tried in any order.
+- **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-9/play.sh`. Its own folder `saves` holds three careers with Manchester B: place 1 on 20 August 2026, manager of Brazil as well, on a call-up day; place 2 on 28 October 2025, a match day, three days before the derby; place 3 on 31 August 2020, the last day of the transfer window. Your other careers and the game's own folder are not touched.
+- **What it is:** what was still empty or missing in the Master League: the national team by hand, the sports director's comments, the diary's line, the dots for something new, more kinds of mail, a fuller schedule.
+
+| # | Task | Expected |
+|---|---|---|
+| 1 | Place 1. Look at the career's menu: the dot above a tab, the line under the small picture on the left | a dot while something in that tab is new; one sentence about the day, the followers or the team |
+| 2 | "Team Management", "National Teams", "National Team selection": choose a man of the squad, then one of the candidates, and answer the question | the new man stands last in the squad; the window of the first visit comes once |
+| 3 | In the same submenu: "Edit Squad Number", "Game Plan", "Schedule" | the numbers of the 23 and a number exchanged; the plan of Brazil; the team's matches with date and opponent |
+| 4 | Go on with time to 2 September (skip the matches of the club) | before time goes on, a question about the national squad; on the day of the match the menu has Brazil's flag and colours, and "Team Management" has "Club Team" for the club's pages |
+| 5 | Place 2. "Forward Time", "Skip Match", go through the pages, then "Next" | the calendar runs to 31 October; the picture of the match against Manchester United has a cheering crowd, other than that of ordinary matches; then a talk about the derby |
+| 6 | "My Team Info", "Schedule": turn through the year | cup rounds that can still come stand on their days, friendlies have a ball |
+| 7 | "Database", competitions: turn through the categories; open the European club championship and a national one | the same categories in the same order as you know them from the original |
+| 8 | Place 3. "Team Management", "Negotiations", "My Team": go down the list slowly | beside each player a remark of one to three sentences that fits him (contract, role, loan, offers) |
+| 9 | There: renew a contract; change salary, years and release fee | the remark beside the page changes with the offer and warns when something is too low or too long |
+| 10 | "Other Teams" or "Advanced Search": make an offer for a player, send it, go on a few days, read "Messages" | remarks for the club's part and the player's part; later a mail "Negotiations with ..." that says how it went |
+
+- **Known limits, please ignore:** the news at the top of the menu stay empty (the next step, UI-9b); the small pictures of the diary and the news are 3D scenes; matches come from the stand-in; no sound.
+- **Please note:** a remark that does not fit its player, a dot that stays although you have looked, and pages that look other than in the original, with a screenshot.
+
 ## UI-8: start of the game, settings and options (done by the user 1 January 2027; all eight tasks completed, one observation)
 
 - **Milestone:** UI-8 (`docs/ui8-plan.md`). About 20 minutes; task 1 first, the others in any order.

@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2027-01-01",
-  "focus": "Changes made by the community now work with the original's screens on the Mac: other layouts, textures, fonts and languages from folders beside the game, which itself stays unchanged, with an order, a list of conflicts and a report. All tests pass and the reference careers are unchanged; the project owner's test is next. In work are the settings, the game's start pages and the management of a national team; beside it the match engine goes on with the computer's decisions.",
+  "focus": "Changes made by the community now work with the original's screens on the Mac: other layouts, textures, fonts and languages from folders beside the game, which itself stays unchanged, with an order, a list of conflicts and a report. The settings, the options and the start of the game from its title page work too. All tests pass and the reference careers are unchanged; the project owner's tests are next. In work is the management of a national team; beside it the match engine goes on with the computer's decisions.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -96,13 +96,13 @@
       "name": "Original menu runtime",
       "status": "mixed",
       "text": "Original menu screens are built from the player's own files, drawn by the graphics card and operated with keyboard or controller. A whole career can be played with them: its start, the running of the club, the game plan, results, and the turn of a season.",
-      "why": "The rules for placing the parts of a screen, for text and for moving between choices are reconstructed and compared with recorded pictures of the running original. Counted over all game modes, 573 offline pages belong to the goal: 103 are complete, 23 lack something and 447 are missing. Nearly all that works belongs to the Master League; single matches, League, Cup, training, the player career and the editor are missing. Sound, films and 3D figures are missing everywhere.",
+      "why": "The rules for placing the parts of a screen, for text and for moving between choices are reconstructed and compared with recorded pictures of the running original. Counted over all game modes, 572 offline pages belong to the goal: 111 are complete, 23 lack something and 438 are missing. Nearly all that works belongs to the Master League; single matches, League, Cup, training, the player career and the editor are missing. Sound, films and 3D figures are missing everywhere.",
       "implemented": "Layouts, plates, pictures, fonts, texts, masks, blur and movements; the main menu and its language settings; a new career from the first page; the career's menu with mail, schedule, tables, squad and results; negotiations, search, scouting, training and money; the game plan; the database pages; help; saving by hand and by itself; promotion, relegation and the team of the season. Changes made by the community: layouts, fonts, pictures and languages from folders beside the game, with an order, a list of conflicts and a report of what is not understood.",
       "static": "Formats and rules read from the original files and program.",
       "runtime": "The parts of more than 100 recorded pictures have their counterparts in ours within one pixel, apart from named exceptions. A transfer window played by buttons gave exactly the same career as the same steps typed as commands, at 58 of 58 points.",
       "uncertainties": "Pages nobody recorded, such as the offers of national teams; Japanese and Chinese line breaks; windows of another shape than 16:9; a real controller.",
       "blocked": "",
-      "next": "The project owner tries the community changes (UI-7). Meanwhile the settings and the start of the game (UI-8) and the rest of the Master League with national squads (UI-9) are in work; then single matches (UI-10).",
+      "next": "The project owner tries the community changes (UI-7) and the settings and start of the game (UI-8). Meanwhile the rest of the Master League with national squads (UI-9) is in work; then single matches (UI-10).",
       "verification": [
         "runtime",
         "static"

@@ -123,6 +123,6 @@ Use build-opt, focused tests while working, the full gates.sh run at each integr
 
 ## 8. Last clean verification (sessions 148, 149 and the match-engine session)
 
+- **Slice C with master e74fc03a, whole pass me10 on 683830ca (branch `worktree-me-slice-c`, 2027-01-01, match-engine session, beside session 149, after session 148):** ctest 260/260, 0 skipped (the pass's own test step ran out of time on a busy computer after 97 passed tests; the whole set was run again on the same tree and programs); all ten careers SAME as ag10, fd11, ia2ag10 and mp5, every reload equal, inputs unchanged. Later commits change documents only.
 - **UI-6, chain s162a on cdd1e4c8 (branch `ui-6`, 2027-01-01, session 149, after session 148):** ctest 256/256, 0 skipped; all ten careers SAME as ag10, fd11, ia2ag10 and mp5, every reload equal, inputs unchanged. Merged the same day; later commits change documents only.
-- **master 56d3c9c5 (slice B merged), whole pass me8 (2026-12-28, beside session 148 and session 149):** all ten careers SAME as ag10, fd11, ia2ag10 and mp4, inputs unchanged; ctest 218/218, 0 skipped. Later commits change documents only.
 - Whole pass: `same_inputs.py record <gate125> <remediation>/<tag>.before.json`, then `full_pass.sh <tag> <ag> <fd> <ia2ag> <mp>` in `private-reference/remediation` (about 30 minutes alone; copy `db/functions.sqlite` into `gate125` first).

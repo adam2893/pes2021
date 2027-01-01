@@ -41,6 +41,7 @@ What is left out has a row in `docs/s1b-obligations.md`, section 8 (ME-B and ME-
 | Followed offline | the port alone from one frame of such a scene | middle case: see C-7 below |
 | Beside the running game | a steered player with scripted buttons against eleven computer opponents, 236 and 542 starting points; 15 kicks; 26 skill moves | see below |
 | Play by the user | how it feels | **open: tests V1 to V3** |
+| The whole project | full pass me10 on 683830ca (slice C with master e74fc03a): all tests, ten careers of several seasons | 260 of 260 tests passed, 0 skipped (the test step of the pass itself ran into its 50-minute limit on a busy computer with 97 tests done and none failed; the whole set was run again on the same tree and programs); all careers identical to the references ag10, fd11, ia2ag10 and mp5 |
 
 **Beside the running game** (recordings `mx1` and `du4`; the port goes on alone from every twelfth frame for up to 70):
 

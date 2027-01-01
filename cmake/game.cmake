@@ -139,6 +139,15 @@ add_library(pes_game STATIC
   src/game/match/keeper_press.cpp
   src/game/match/high_ball.cpp
   src/game/match/keeper_out.cpp
+  src/game/match/shape_attack.cpp
+  src/game/match/shape_attack_men.cpp
+  src/game/match/shape_block.cpp
+  src/game/match/shape_defence.cpp
+  src/game/match/shape_defence_men.cpp
+  src/game/match/shape_duties.cpp
+  src/game/match/shape_frame.cpp
+  src/game/match/shape_team.cpp
+  src/game/match/shape_turnover.cpp
   src/game/match/keeper_ready.cpp
   src/game/match/keeper_run.cpp
   src/game/match/keeper_sends.cpp

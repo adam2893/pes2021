@@ -63,6 +63,8 @@ struct TeamShape {
   std::array<int32_t, kShapeMen> home_rows{};               // of each man while defending, by his role (+32096)
   int32_t screening = kNobodyInShape;                       // the midfielder who goes before the defence; 0 to 21 (+16128)
   int32_t sent_forward = kNobodyInShape;                    // a defender who plays as a forward while the team needs goals; 0 to 21
+  int32_t best_target = kNobodyInShape;                     // the forward whom the others gather at; 0 to 21 (+16124)
+  int32_t overlapping = kNobodyInShape;                     // the full back who goes forward with the attack; 0 to 21 (+33016)
   std::array<int32_t, 2> staying_back{kNobodyInShape, kNobodyInShape};   // midfielders who secure an attack; 0 to 21
 
   RowPlace& row(Phase phase, ShapeRow r) { return rows[static_cast<size_t>(phase)][static_cast<size_t>(r)]; }
@@ -121,6 +123,14 @@ struct ShapeOther {
   bool on_pitch = true;
   Vec3 place;
   int32_t task = 0;
+};
+
+// The man at the ball, if he is of this team: who touched it last, or else who is nearest to it. Directions in degrees.
+struct ManAtBall {
+  bool can_turn = true;                                     // his action is not of gait 1 or 5 (+64)
+  float wants_to = 0;                                       // the way his order asks for (action +292)
+  float runs_to = 0;                                        // the way he moves (PlayerFacingAngle)
+  float ball_way = 0;                                       // the way the ball moves (ball +10564)
 };
 
 // The numbers of the file constant_team, section basePosition.o. With each its place in the original's block, eight bytes more than in the section.
@@ -224,6 +234,7 @@ struct ShapeSight {
   std::array<uint8_t, 5> numbers{};                         // of the style of play. [2] the defensive line, [3] the compactness
   std::array<AdvancedInstruction, 4> advanced;
   bool target_man = false;                                  // instruction 9 is given, and there is a man for it (0x140A634E0)
+  int32_t target = kNobodyInShape;                          // that man, 0 to 21 (0x140A62440)
   std::array<ShapeMan, kShapeMen> men;
   Extents extents;                                          // of the formation of this phase
   std::array<Role, kShapeMen> roles{};                      // of this frame
@@ -248,6 +259,13 @@ struct ShapeSight {
   int32_t other_nearest = kNobodyInShape;                   // of the other team to the ball
   Vec3 ball_velocity;                                       // metres in a frame
   std::array<float, kPlayersOnPitch> facing{};              // degrees
+
+  // Who goes forward.
+  ManAtBall at_ball;
+  int32_t holder_level = 0;                                 // the second of the three values in the roster at +436, of who has the ball or is nearest (0x140A50250)
+  bool spare_back = false;                                  // +46824: one man stays between the centre backs, and the full backs go up
+  float restart_z = 0;                                      // where the last restart was taken, on the pitch
+  std::array<Role, kShapeMen> plan_with_ball{};             // of the game plan (0x1408C51F0)
 
   // Who defends where.
   std::array<ShapeOther, kShapeMen> others;
@@ -283,14 +301,6 @@ RowLists row_lists(const ShapeSight& sight, const ShapePlaces& formation, TeamSh
 void place_rows(const ShapeSight& sight, TeamShape& shape);                                // 0x1405FBCB0
 void place_sides(const ShapeSight& sight, TeamShape& shape);                               // 0x1405FBE10
 float side_by_compactness(const ShapeSight& sight);                                        // 0x14063F230, metres on each side
-
-// The steps of the attacking shape, in the original's order.
-void choose_staying_back(const ShapeSight& sight, TeamShape& shape);                       // 0x140681A20
-void stretch_attack(const ShapeSight& sight, const TeamShape& shape, ShapePlaces& places);      // 0x140680980
-void shift_to_ball_side(const ShapeSight& sight, const TeamShape& shape, ShapePlaces& places);  // 0x14067BC10
-void widen_attack(const ShapeSight& sight, const RowLists& lists, ShapePlaces& places);         // 0x14067D6D0
-void step_up_for_passer(const ShapeSight& sight, ShapePlaces& places);                          // 0x14067D4A0
-void pull_towards_rows(const ShapeSight& sight, const TeamShape& shape, ShapePlaces& places);   // 0x14067B470, 0x14067C050
 
 // He is the outermost man of his row on one side; `near_ball`: on the side of the ball. 0x1406405C0
 bool outermost_of_row(const ShapeSight& sight, const TeamShape& shape, int man, bool near_ball);

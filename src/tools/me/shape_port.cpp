@@ -4,6 +4,7 @@
 #include <stdexcept>
 #include <string>
 
+#include "match/shape_attack.h"
 #include "match/shape_defence.h"
 #include "port_memory.h"
 
@@ -24,7 +25,7 @@ void team_shape(const Memory& m, TeamShape& s) {
   }
   for (size_t i = 0; i < kShapeMen; ++i) m(16312 + 4 * i, s.roles[i]);
   m(16120, s.sent_forward), m(33076, s.staying_back), m(16132, s.places), m(31800, s.wished_line), m(31804, s.line), m(31824, s.midfield_home);
-  m(31808, s.line_now), m(31812, s.midfield_now), m(32088, s.stands), m(16268, s.plan_roles), m(32096, s.home_rows), m(16128, s.screening);
+  m(31808, s.line_now), m(31812, s.midfield_now), m(32088, s.stands), m(16268, s.plan_roles), m(32096, s.home_rows), m(16128, s.screening), m(16124, s.best_target), m(33016, s.overlapping);
 }
 
 ShapeSight shape_sight(Packed& in) {
@@ -33,7 +34,7 @@ ShapeSight shape_sight(Packed& in) {
   const auto flag = [&] { return in.next<int32_t>() != 0; };
   const auto real = [&] { return in.next<float>(); };
   PitchMeasures& p = s.pitch;
-  for (float* v : {&p.goal.line, &p.half_width, &p.goal_area_x, &p.goal_area_half_width, &p.penalty_area_x, &p.penalty_area_half_width, &p.penalty_mark_x, &p.middle}) *v = real();
+  for (float* v : {&p.goal.line, &p.half_width, &p.goal_area_x, &p.goal_area_half_width, &p.penalty_area_x, &p.penalty_area_half_width, &p.penalty_mark_x, &p.middle, &p.goal.half_width}) *v = real();
   s.side = number(), s.up = real(), s.phase = in.next<Phase>(), s.has_ball = flag(), s.in_play = flag(), s.restart = number(), s.restart_kind = number(), s.penalty_follows = flag();
   s.needs_goals = flag(), s.attack_level = number(), s.nearest_to_ball = number(), s.last_touch = number(), s.receiver = number(), s.in_hands = flag(), s.target_man = flag();
   s.real_ball = in.next<Vec3>(), s.ball = in.next<Vec3>(), s.ball_along = real(), s.ball_side = real(), s.ball_across = real();
@@ -54,6 +55,8 @@ ShapeSight shape_sight(Packed& in) {
   s.one_more_back = flag(), s.counts_men = flag(), s.keeps_duties = flag(), s.since_touch = number(), s.toucher = number(), s.other_to_ball = real(), s.part = number(), s.part_frames = number();
   s.step = static_cast<uint8_t>(number());
   s.ball_soon = in.next<Vec3>(), s.restart_side = number(), s.row_follows_men = flag(), s.line_to_ball = flag(), s.line_pushes = flag(), s.midfield_to_ball = flag(), s.ball_zone = number();
+  s.target = number(), s.at_ball.can_turn = flag(), s.at_ball.wants_to = real(), s.at_ball.runs_to = real(), s.at_ball.ball_way = real(), s.holder_level = number(), s.spare_back = flag(), s.restart_z = real();
+  for (Role& r : s.plan_with_ball) r = in.next<Role>();
   return s;
 }
 void duties(const Memory& m, DefendingRows& d) {
@@ -108,6 +111,14 @@ const std::map<std::string, void (*)(Step&)> kSteps{
     {"shift", [](Step& s) { shift_to_ball_side(s.sight, s.shape, s.places); }},
     {"widen", [](Step& s) { widen_attack(s.sight, s.lists, s.places); }},
     {"for_passer", [](Step& s) { step_up_for_passer(s.sight, s.places); }},
+    {"full_backs", [](Step& s) { send_full_backs(s.sight, s.lists, s.shape, s.places); }},
+    {"build_up", [](Step& s) { spread_build_up(s.sight, s.shape, s.places); }},
+    {"spare_man", [](Step& s) { drop_spare_man(s.sight, s.shape, s.places); }},
+    {"leave_side", [](Step& s) { leave_side_to_full_backs(s.sight, s.shape, s.places); }},
+    {"target", [](Step& s) { gather_at_target(s.sight, s.shape, s.places); }},
+    {"push_up", [](Step& s) { push_up(s.sight, s.shape, s.places); }},
+    {"last_men", [](Step& s) { spread_last_men(s.sight, s.shape, s.places); }},
+    {"attack", [](Step& s) { place_attack(s.sight, s.lists, s.shape, s.places); }},
     {"towards_rows", [](Step& s) { pull_towards_rows(s.sight, s.shape, s.places); }},
 };
 }  // namespace

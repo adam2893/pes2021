@@ -3,8 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "match/shape_attack.h"
 #include "match/shape_helpers.h"
-#include "match/team_shape.h"
 #include "math/ramp.h"
 
 namespace pes::match {
@@ -20,8 +20,8 @@ float past_middle(const ShapeSight& s) {
   const TeamLines& own = s.own_lines();
   return ramp_up(s.ball_along, between(own.back, own.middle, 30.0f) * s.up, between(own.middle, own.front, 30.0f) * s.up);
 }
+}  // namespace
 
-// Who stands within ten metres ahead or behind of a place and on the same side makes room: up to eight metres to the side. 0x14067B250
 void make_room(const ShapeSight& s, ShapePlaces& places, int man, float x, float z) {
   for (int k = 0; k < kShapeMen; ++k) {
     Vec3& other = places[at(k)];
@@ -33,7 +33,6 @@ void make_room(const ShapeSight& s, ShapePlaces& places, int man, float x, float
     if (std::fabs(other.z) > s.pitch.half_width) other.z = s.pitch.half_width * sign(other.z);
   }
 }
-}  // namespace
 
 ShapeRow row_of(Role role) {
   if (role >= Role::defensive_midfielder && role <= Role::attacking_midfielder) return ShapeRow::midfield;

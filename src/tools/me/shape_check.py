@@ -13,6 +13,8 @@ import random
 import struct
 import sys
 
+from unicorn.x86_const import UC_X86_REG_XMM0
+
 from command_check import Block, MatchFrames, f32, into_a_frame
 
 REGISTRY, TEAM, PLAYER = 0x1436F3DC8, 0x140A48A30, 0x140A48A10
@@ -23,8 +25,11 @@ STEPS = {'extents': ((0x1405FA7C0, 'vfse'),), 'lists': ((0x1405F9CD0, 'vfsl'),),
          'staying_back': ((0x140681A20, 'vs'),), 'stretch': ((0x140680980, 'vsp'),), 'shift': ((0x14067BC10, 'vsp'),), 'widen': ((0x14067D6D0, 'vsp'),), 'for_passer': ((0x14067D4A0, 'vp'),),
          'duties': ((0x1405CE4F0, 'dw'),), 'duty_lists': ((0x140682320, 'ovsl'),), 'widths': ((0x140688300, 'vl00'), (0x140688300, 'vl10'), (0x140688300, 'vl20')), 'in_rows': ((0x140682770, 'vsp'),), 'trade': ((0x140685800, 'cvlp'),), 'gaps': ((0x140686190, 'ovsp'),),
          'stagger': ((0x1406847C0, 'ovsp'),), 'cover': ((0x140683DB0, 'ovp'),), 'hold_outer': ((0x140684390, 'vsp'),), 'wide_men': ((0x140685D70, 'ovsp'),), 'to_ball': ((0x140685270, 'vsp'),),
-         'press': ((0x140682540, 'vsp'),), 'line_up': ((0x1406853F0, 'vsp'),), 'forwards': ((0x1406850E0, 'vsp'),), 'defence': ((0x140681FF0, 'ovplr'),), 'towards_rows': ((0x14067B470, 'vsp'), (0x14067C050, 'vsp'))}
+         'press': ((0x140682540, 'vsp'),), 'line_up': ((0x1406853F0, 'vsp'),), 'forwards': ((0x1406850E0, 'vsp'),), 'defence': ((0x140681FF0, 'ovplr'),), 'towards_rows': ((0x14067B470, 'vsp'), (0x14067C050, 'vsp')),
+         'full_backs': ((0x14067EC20, 'vsp'),), 'build_up': ((0x1405F3840, 'ovsp'),), 'spare_man': ((0x1406805A0, 'vsp'),), 'leave_side': ((0x14067B540, 'vsp'),), 'target': ((0x14067C130, 'vsp'),),
+         'push_up': ((0x14067E450, 'vsp'),), 'last_men': ((0x14067E6C0, 'vsp'),), 'attack': ((0x14067B640, 'ovp'),)}
 DEFENDING = ('duty_lists', 'widths', 'in_rows', 'trade', 'gaps', 'stagger', 'cover', 'hold_outer', 'wide_men', 'to_ball', 'press', 'line_up', 'forwards', 'defence')
+ATTACKING = ('full_backs', 'build_up', 'spare_man', 'leave_side', 'target', 'push_up', 'last_men', 'attack')
 ROW_OF = lambda role: 1 if 3 <= role <= 6 else 2 if role >= 7 else 0
 FORMATIONS = ((0, 1, 1, 2, 2, 3, 4, 5, 5, 9, 9), (0, 1, 1, 2, 2, 3, 4, 4, 8, 8, 9), (0, 1, 1, 1, 3, 3, 5, 5, 6, 7, 9), (0, 1, 1, 1, 2, 2, 4, 4, 4, 9, 9), (0, 1, 1, 2, 2, 3, 3, 5, 5, 6, 9), (0, 1, 1, 2, 2, 3, 4, 4, 7, 7, 9))
 
@@ -36,6 +41,7 @@ class Teams:
         self.info, self.pitch = m.pointer(self.registry + 624), m.pointer(self.registry + 10920)
         self.team = [m.call(TEAM, self.registry, t).rax for t in (0, 1)]
         self.data = [m.call(PLAYER, self.registry, p).rax for p in range(22)]
+        self.action = [m.call(0x140A48910, self.registry, p).rax for p in range(22)]
         self.register = m.pointer(self.registry + 384)
         sizes = dict(view=VIEW, shape=SHAPE, places=132, lists=312, extents=80, roles=44, params=1024, context=512, kept=156672, real_ball=12, speed=12, touch=64, owner=3072, world=448)
         for name, size in sizes.items():
@@ -50,6 +56,10 @@ class Teams:
         answer(0x140A64030, lambda: self.now['styles'][arg('rcx') % 11] >> arg('rdx') & 1)
         answer(0x140A63FE0, lambda: self.now['styles'][arg('rcx') % 11] >> arg('rdx') & 1)
         answer(0x140A634E0, lambda: self.now['target_man'])
+        answer(0x140A62440, lambda: self.now['target'])
+        answer(0x140A50250, lambda: self.now['holder_level'])
+        m.replace(0x140458740, lambda e: m.mu.reg_write(UC_X86_REG_XMM0, struct.unpack('<I', struct.pack('<f', self.now['runs_to']))[0]))   # the way a player moves
+        answer(0x1405DB800, lambda: 0)   # the men who offer themselves for a pass: not in the port
         answer(0x140A3E7D0, lambda: (m.write(m.reg('rdx'), bytes(8)), m.reg('rdx'))[1])
         answer(0x140A62E40, lambda: self.now['last_touch'])
         answer(0x140A53F90, lambda: self.now['in_hands'])
@@ -68,13 +78,13 @@ class Teams:
 
     def put(self, at: int, kind: str, *values) -> None: self.m.write(at, struct.pack('<' + kind, *values))
 
-    def made_up(self, block: bool, duties: bool, defending: bool, seated: bool) -> bytes:
+    def made_up(self, block: bool, duties: bool, defending: bool, seated: bool, attacking: str) -> bytes:
         """A team in the original's memory; returns the same as the port's sight."""
         r, put, pick = self.r, self.put, self.r.choice
         flip, real = (lambda p: int(r.random() < p)), (lambda a, b: f32(r.uniform(a, b)))
-        side, up, phase = r.randrange(2), pick((1, -1)), 0 if defending else flip(0.7)
+        side, up, phase = r.randrange(2), pick((1, -1)), 0 if defending else 1 if attacking else flip(0.7)
         has_ball = phase if flip(0.8) else 1 - phase
-        kind = pick((1, 1, 1, 1, 2, 3)); restart = 1 if block and kind != 1 else pick((0, 1, 2, 3, 4, 5, 6)); restart_kind = flip(0.5); penalty = int(kind != 1 and restart == 5 and flip(0.5))
+        kind = 1 if attacking == 'build_up' else pick((1, 1, 1, 1, 2, 3)); restart = 1 if block and kind != 1 else pick((0, 1, 2, 3, 4, 5, 6)); restart_kind = flip(0.5); penalty = int(kind != 1 and restart == 5 and flip(0.5))
         roles = [0 if flip(0.02) else v for v in pick(FORMATIONS)]
         before = [pick((1, 2, 3, 4, 5, 6, 7, 8, 9)) if v and flip(0.1) else v for v in roles]
         plan_roles = [[pick((1, 2, 3, 4, 5, 6, 7, 8, 9)) if v and flip(0.15) else v for v in roles] for _ in (0, 1)]
@@ -97,9 +107,12 @@ class Teams:
         player = lambda: 11 * side + r.randrange(MEN)
         nearest, last_touch, receiver = player(), pick((player(), player(), NOBODY)), pick((player(), 11 * (1 - side) + r.randrange(MEN), NOBODY))
         needs_goals, level, in_hands, target_man = flip(0.3), r.randrange(5), flip(0.1), flip(0.3)
+        target, holder_level, spare_back, restart_z = pick((NOBODY, NOBODY, player())), r.randrange(4), flip(0.3), real(-34, 34)
+        turns = [pick((0.0, 180.0, real(0, 360))) for _ in range(3)]; wants_to, man_way, ball_way = (f32((a + real(-40, 40)) % 360) for a in turns); gait = pick((0, 2, 3, 1, 5, 7))
+        best_target, overlapping = pick((NOBODY, player(), player())), pick((NOBODY, player()))
         instructions = [flip(0.5) for _ in range(7)]
         tasks, spare = [pick((0, 0, 0, 1, 1, 34, 54, 12)) for _ in range(MEN)], [flip(0.3) for _ in range(MEN)]
-        self.now = dict(styles=styles, target_man=target_man, last_touch=last_touch, in_hands=in_hands, penalty=penalty, instructions=instructions, plan_roles=plan_roles)
+        self.now = dict(styles=styles, target_man=target_man, last_touch=last_touch, in_hands=in_hands, penalty=penalty, instructions=instructions, plan_roles=plan_roles, target=target, holder_level=holder_level, runs_to=man_way)
 
         # places of both formations, and the block on the pitch
         depth = {0: -48, 1: -20, 2: -16, 3: -6, 4: 0, 5: 4, 6: 9, 7: 15, 8: 16, 9: 20}
@@ -185,7 +198,7 @@ class Teams:
             for p in (0, 1):
                 for i in range(MEN): struct.pack_into('<3f', to, 15004 + 132 * p + 12 * i, *formation_[p][i]), struct.pack_into('<3f', to, 15268 + 132 * p + 12 * i, *(places[i] if p == phase else elsewhere[i])), struct.pack_into('<2i', to, 31624 + 8 * (11 * p + i), *seats[p][i])
                 for n in range(3): struct.pack_into('<4f2B', to, 31504 + 60 * p + 20 * n, *rows[p][n])
-            struct.pack_into('<11i', to, 16312, *roles_), struct.pack_into('<11i', to, 16268, *plan_roles[1]), struct.pack_into('<i', to, 16120, sent), struct.pack_into('<2i', to, 33076, *staying)
+            struct.pack_into('<11i', to, 16312, *roles_), struct.pack_into('<11i', to, 16268, *plan_roles[1]), struct.pack_into('<2i', to, 16120, sent, best_target), struct.pack_into('<2i', to, 33076, *staying), struct.pack_into('<i', to, 33016, overlapping)
         fill(shape, roles, formation)
         m.write(self.shape, bytes(shape))
         then = bytearray(SHAPE)
@@ -200,6 +213,8 @@ class Teams:
         put(kept + 155676, 'i', holder), put(self.speed, '3f', *speed)
         for i in range(22): put(self.data[i] + 1364, 'f', facing[i])
         self.now['since'] = since
+        put(team + 46824, 'B', spare_back), put(self.info + 5476, 'f', restart_z), put(self.info + 5948, 'i', NOBODY), put(m.pointer(self.registry + 64) + 10564, 'f', ball_way)
+        for p in range(22): put(self.action[p] + 292, 'f', wants_to), put(self.action[p] + 64, 'B', gait)
         self.before = m.read(team + 3144, SHAPE)
 
         # who defends where
@@ -255,14 +270,15 @@ class Teams:
         put(shape_at := self.shape + 16132, '33f', *(f32(up * v) for p in places for v in p)), put(team + 3144 + 16132, '33f', *(f32(up * v) for p in places for v in p))
         self.before = m.read(team + 3144, SHAPE)
 
-        given = [struct.pack('<8f', *(self.measures[i] for i in (0, 1, 4, 5, 6, 7, 8, 17))), struct.pack('<if', side, up), struct.pack('<13i', phase, has_ball, kind == 1, restart, restart_kind, penalty, needs_goals, level, nearest, last_touch, receiver, in_hands, target_man),
+        given = [struct.pack('<9f', *(self.measures[i] for i in (0, 1, 4, 5, 6, 7, 8, 17, 2))), struct.pack('<if', side, up), struct.pack('<13i', phase, has_ball, kind == 1, restart, restart_kind, penalty, needs_goals, level, nearest, last_touch, receiver, in_hands, target_man),
                  struct.pack('<9f', *real_ball, *ball, along, abs(across), across), struct.pack('<8f', *lines[0], *lines[1]), struct.pack('<12i', *instructions, *numbers), struct.pack('<8i', *advanced, *whom)]
         for i in range(MEN): given.append(struct.pack('<4iI3fifif3f2if2i2f', on[i], tasks[i], spare[i], plan_roles[1][i], styles[i], *standing[i], kept_by[i] == 0, told[i], next_task[i], next_x[i],
                                                                  *runs_to[i], kept_frames[i], follows[i], apart[i], ranks[0][i], ranks[1][i], line[i], goal[i]))
         given += [struct.pack('<11i', *roles), struct.pack('<20f', *(x for e in extents for x in e)),
                   struct.pack('<fififiiiiiiIif2i3f22f', 54, line_moves, line_way, line_given, given_line, mode == 3, 0 if tier_off else tier // 100, secures, (wins and now - won_at >= 54) or given_to < 22, anchor, long_kick == (3, 3), since, detail, f32(up * restart_x), holder, other_nearest, *speed, *facing)]
         given += [struct.pack('<i3fi', o[0], o[1], 0, o[2], o[3]) for o in opponents] + [struct.pack('<11i3i2if3i', *other_roles, extra, counts_men, keeps, since_touch, toucher, quickest, kind, part_frames, step),
-                  struct.pack('<3f6i', *soon, restart_side, not any(waits), goes_up, pushes, draws, zone)]
+                  struct.pack('<3f6i', *soon, restart_side, not any(waits), goes_up, pushes, draws, zone),
+                  struct.pack('<2i3f2if11i', target, gait not in (1, 5), wants_to, man_way, ball_way, holder_level, spare_back, restart_z, *plan_roles[0])]
         return b''.join(given)
 
 
@@ -274,7 +290,7 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, on
     steps, seen, wrong = only.split(',') if only else list(STEPS), collections.Counter(), 0
     for n in range(int(count)):
         step = steps[n % len(steps)]
-        given = k.made_up(step in ('rows', 'sides'), step in ('duties', 'defence', 'trade'), step in DEFENDING, step in DEFENDING[3:-1])
+        given = k.made_up(step in ('rows', 'sides', *ATTACKING), step in ('duties', 'defence', 'trade'), step in DEFENDING, step in DEFENDING[3:-1], step if step in ATTACKING else '')
         if step == 'duties' and not (done := m.call(0x1405CC070, k.world, k.context, k.shape, struct.unpack('<i', m.read(k.view + 272, 4))[0], m.read(k.view + 268, 1)[0], 0, k.params)).ok: sys.exit(done.stop)
         if step == 'extents': m.write(k.extents, struct.pack('<5f', -10000, 10000, 10000, -10000, 0) * 4)
         if step == 'lists': m.write(k.lists, (struct.pack('<hxxf', -1, 0) * 11 + bytes(16)) * 3)
@@ -291,6 +307,7 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, on
         seen[step, 'changed' if want != (places, shape, lists, extents, duties) else 'same as before'] += 1
         mens = lambda x: [None if x[104 * n + 8 * i] >= MEN else (x[104 * n + 8 * i], x[104 * n + 8 * i + 1], x[104 * n + 8 * i + 4:104 * n + 8 * i + 8]) for n in range(3) for i in range(x[104 * n + 88])] + ([x[104 * n + 88:104 * n + 90] + x[104 * n + 96:104 * n + 104] for n in range(3)] if step in ('duty_lists', 'widths', 'defence') else [])
         if step == 'lists': got, want = ((x[0], x[1][:31624] + x[1][31800:], *x[2:]) for x in (got, want))   # the original writes the seats after this function
+        if step == 'attack': got, want = ((x[0], x[1][:31828] + x[1][31872:], *x[2:]) for x in (got, want))   # who stays forward after a corner (0x14067C4B0): not in the port
         # 0 / 0 is one value, whatever its sign
         got, want = ((x[0].replace(b'\0\0\xc0\x7f', b'\0\0\xc0\xff'), x[1], mens(x[2]), x[3], x[4])[:compared] for x in (got, want))
         if got != want:

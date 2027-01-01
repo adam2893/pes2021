@@ -202,7 +202,7 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 ## Match engine V1: one player with a ball (open)
 
 - **Milestone:** first step after slice B of the match engine (`docs/me/roadmap.md`). About 20 minutes. It does not hold up other work.
-- **Build:** start with `sh ~/Documents/pes2021/private-reference/playtest/me-v1/play.sh`. It stays as it is while the project goes on. A controller may be connected before or during the test; the keyboard works too.
+- **Build:** start with `sh ~/Documents/pes2021/private-reference/playtest/me-v2/play.sh solo` (since 1 January 2027 the merged slice C, 878fcedd; the program of slice B stays in `me-v1`). It stays as it is while the project goes on. A controller may be connected before or during the test; the keyboard works too.
 - **What it is:** a pitch from above, plain shapes, one player, one ball. Everything that moves is computed by our own engine from the data of your installed game: movements, touches of the ball, kicks, flight of the ball. No recording is played.
 
 | | Controller | Keyboard |
@@ -234,7 +234,7 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 ## Match engine V2: one against one, with two users (open)
 
 - **Milestone:** match engine slice C (`docs/me/slice-c.md`, criterion C-10). About 15 minutes. A second person makes it better; alone it works too, see task 5. It does not hold up other work.
-- **Build:** `sh ~/Documents/pes2021/private-reference/playtest/me-v2/play.sh duel`. The folder stays as it is while the project goes on. Two controllers, or one controller for the player with the ball and the keyboard for the opponent.
+- **Build:** `sh ~/Documents/pes2021/private-reference/playtest/me-v2/play.sh duel` (master 878fcedd, slice C as merged). The folder stays as it is while the project goes on. Two controllers, or one controller for the player with the ball and the keyboard for the opponent.
 - **What it is:** the picture of V1 with an opponent (red) and a goalkeeper (orange) who decides for himself. What happens when the two men meet is computed by our own engine from the data of your installed game: who gives way, who stumbles or falls, who gets the ball.
 - **Buttons of the man without the ball:** A (keyboard K), held: go for the ball and tackle. B (L): slide. The other buttons are those of V1. As soon as he has the ball the buttons change sides.
 

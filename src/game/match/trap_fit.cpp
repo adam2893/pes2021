@@ -44,7 +44,7 @@ bool TrapRules::stretched(int32_t clip) const {
   return touch.reach_from != touch.reach_to && clip != 3298;
 }
 
-bool TrapRules::with_head(int32_t clip) const { return one_of(animation.info.touches.at(clip).part, {3, 6}); }
+bool TrapRules::with_foot(int32_t clip) const { return one_of(animation.info.touches.at(clip).part, {3, 6}); }
 
 TrapRules::Box TrapRules::box(const TrapChoice& c, anim::Choice clip) const {
   constexpr float kNear = kBallRadius, kFar = 0.21737187f;
@@ -95,7 +95,7 @@ TrapRules::Box TrapRules::box(const TrapChoice& c, anim::Choice clip) const {
       b.above = c.height == 3 ? 0.05f : c.height == 4 ? 0.01f : kFar;
       b.below = clip.clip == 3413 ? 0.0f : kFar;
     } else {
-      b.above = c.height == 4 || c.height == 5 ? 0.054342963f : kFar;
+      b.above = c.height == 4 || c.height == 5 ? 0.0543429665f : kFar;
       b.below = c.height == 4 ? 0.32605779f : c.height == 5 ? 0.43474373f : kFar;
     }
   }
@@ -377,8 +377,8 @@ TrapFit TrapRules::at(const TrapChoice& c, const Meeting& m) const {
   reach.to_left = m.pace.to_left, reach.to_right = m.pace.to_right, reach.sideways_slower = m.pace.sideways_slower;
   reach.margins = BallReach::Margins{.ahead = m.box.ahead, .behind = m.box.behind, .left = m.box.left, .right = m.box.right};
   reach.drift = m.pace.drift, reach.turns_at_once = true, reach.play_speed = m.speed, reach.fade = 0.0f;
-  const bool head = with_head(m.clip.clip);
-  if (!m.box.reaches && !head) {                                 // 0x1406E7120: he may meet it on its last step, as far as its height allows
+  const bool foot = with_foot(m.clip.clip);
+  if (!m.box.reaches && !foot) {                                 // 0x1406E7120: he may meet it on its last step, as far as its height allows
     const Vec3 way = before - ball;
     float share = 1.0f;
     if (way.y > 0.0f) share = way.y > m.box.above ? m.box.above / way.y : 1.0f;
@@ -386,7 +386,7 @@ TrapFit TrapRules::at(const TrapChoice& c, const Meeting& m) const {
     reach.ball_before = share == 1.0f ? before : Vec3{way.x * share + ball.x, share * way.y + ball.y, way.z * share + ball.z};
   }
   const ReachResult r = reach_ball(reach, {p.position, p.facing, own_glide_step(), body(), rate()}, animation);
-  out.reason = r.reason, out.place = r.place, out.miss = r.change, out.placed = m.box.reaches || !head;
+  out.reason = r.reason, out.place = r.place, out.miss = r.change, out.placed = m.box.reaches || !foot;
   out.step = m.pace.step, out.contact = contact, out.turn = c.turn;
   out.verdict = r.reaches ? TrapVerdict::fits : TrapVerdict::untried;
   return out;

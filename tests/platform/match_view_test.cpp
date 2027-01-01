@@ -29,6 +29,12 @@ void abilities() {
   CHECK(t.runner.speed == 73 && t.with_ball.speed == 73 && t.runner.acceleration == 77 && t.with_ball.acceleration == 77 && t.runner.defence == 55);
   CHECK(t.with_ball.physical == 74 && t.kicking.strength == 74 && t.balance == 75 && t.jump == 78 && t.ball_winning == 64 && t.place_kicking == 66);
   CHECK(t.kicking.skills == (uint64_t{1} | uint64_t{1} << 3 | uint64_t{1} << 40) && t.with_ball.lifts && !t.trickster);
+  CHECK(t.free_kick_style == 95 && t.penalty_style == 96 && t.running.trunk_with_ball == 91 && t.running.arms_with_ball == 92 && t.running.trunk == 93 && t.running.arms == 94);
+  CHECK(!t.destroyer && !t.keeping.goes_out && !t.keeping.stays_near && !t.keeping.stops_penalties && t.keeping.left_handed);
+  p.fields[43] = 0, p.fields[97] = 1;
+  const auto playing = [&](int style) { return p.fields[59] = style, traits_of(p); };
+  CHECK(playing(9).destroyer && playing(16).keeping.goes_out && playing(17).keeping.stays_near && !playing(17).keeping.goes_out && !playing(16).destroyer);
+  CHECK(playing(0).keeping.stops_penalties && !playing(0).keeping.left_handed);
   p.fields[42] = 0, p.fields[60] = 1;
   CHECK(t.kicking.left_footed && t.with_ball.left_footed && !traits_of(p).kicking.left_footed && traits_of(p).trickster);
 }

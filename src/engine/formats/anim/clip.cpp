@@ -5,6 +5,7 @@
 #include <bit>
 #include <cmath>
 #include <numbers>
+#include <string>
 
 #include "formats/anim/bytes.h"
 
@@ -14,8 +15,8 @@ namespace {
 constexpr float kUnitsPerMetre = 128.0f;
 constexpr size_t kMotion = 0x90;
 constexpr int kTurnChannel = 0, kWayChannel = 1, kHipsChannel = 3;  // the same in every clip of the game (body_skel.frig)
-constexpr std::array<int, kBones> kBoneChannels{2, 4, 6, 7, -1, 10, 11, -1, 13, 14, 15, -1};
-constexpr size_t kHips = 0, kLeftFoot = 4, kRightFoot = 7, kBelly = 8, kHead = 11;
+constexpr std::array<int, kBones> kBoneChannels{2, 4, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 24, 25, 26};
+constexpr size_t kHips = 0, kLeftFoot = 4, kRightFoot = 7;
 constexpr Point kTrunkForward{0, -0.083f, 0.997f};  // of the waist joint at rest, from recorded joints
 
 float half(uint16_t h) {
@@ -101,13 +102,18 @@ Between<T> between(const Track<T>& track, float frame) {
 }
 float mix(float a, float b, float share) { return a + (b - a) * share; }
 
-Rotation rotation_at(const Track<Rotation>& track, float frame) {
-  const auto [a, b, share] = between(track, frame);
+// The shorter way round, at an even pace.
+Rotation mixed(const Rotation& a, const Rotation& b, float share) {
   const float cosine = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w, side = cosine < 0 ? -1.0f : 1.0f;
   const float angle = std::acos(std::min(1.0f, std::fabs(cosine)));
   const bool near = angle < 1e-4f;
   const float p = near ? 1 - share : std::sin((1 - share) * angle) / std::sin(angle), q = side * (near ? share : std::sin(share * angle) / std::sin(angle));
   return {a.x * p + b.x * q, a.y * p + b.y * q, a.z * p + b.z * q, a.w * p + b.w * q};
+}
+
+Rotation rotation_at(const Track<Rotation>& track, float frame) {
+  const auto [a, b, share] = between(track, frame);
+  return mixed(a, b, share);
 }
 
 Point point_at(const Track<Point>& track, float frame) {
@@ -126,33 +132,73 @@ float Clip::turn_at(float frame) const {
   return std::atan2(2 * (r.x * r.z + r.w * r.y), 1 - 2 * (r.x * r.x + r.y * r.y)) * 180 / std::numbers::pi_v<float>;
 }
 
-Stance Clip::stance_at(float frame, const Skeleton& skeleton) const {
-  std::array<Rotation, kBones> ways;
-  std::array<Point, kBones> places;
-  for (size_t i = 0; i < kBones; ++i) {
-    const Bone& bone = skeleton[i];
-    const Rotation own = kBoneChannels[i] < 0 ? Rotation{} : rotation_at(bones[i], frame);
-    if (bone.on < 0) {
-      ways[i] = own, places[i] = bone.at;
-      if (i == kHips) places[i] = sum(places[i], point_at(hips, frame));
-      continue;
-    }
-    const size_t on = static_cast<size_t>(bone.on);
-    ways[i] = after(ways[on], own), places[i] = sum(places[on], turned(ways[on], bone.at));
-  }
-  const auto own = [&](size_t bone) {
-    const Rotation r = rotation_at(bones[bone], frame);
-    return r.w < 0 ? Rotation{-r.x, -r.y, -r.z, -r.w} : r;
-  };
-  return {places[kLeftFoot], places[kRightFoot], places[kHead], {places[kHips], own(kHips), own(kBelly)}};
+Pose Clip::pose_at(float frame) const {
+  Pose pose{point_at(hips, frame), {}};
+  for (size_t i = 0; i < kBones; ++i) pose.turns[i] = rotation_at(bones[i], frame);
+  return pose;
 }
 
-float trunk_way(const Spine& spine) { return way_of(turned(after(spine.hips, spine.belly), kTrunkForward)); }
+Pose other_side(const Pose& pose) {
+  constexpr std::array<size_t, kBones> kOther{0, 1, 5, 6, 7, 2, 3, 4, 8, 9, 10, 11, 16, 17, 18, 19, 12, 13, 14, 15};
+  Pose other{{-pose.hips.x, pose.hips.y, pose.hips.z}, {}};
+  for (size_t i = 0; i < kBones; ++i) {
+    const Rotation& r = pose.turns[kOther[i]];
+    other.turns[i] = {r.x, -r.y, -r.z, r.w};
+  }
+  return other;
+}
 
-float waist_turn_to(const Spine& spine, const Skeleton& skeleton, const Point& place) {
-  const Point belly_at = sum(spine.hips_at, turned(spine.hips, skeleton[kBelly].at));
-  const Point there = turned(inverse(spine.hips), {place.x - belly_at.x, place.y - belly_at.y, place.z - belly_at.z});
-  return std::remainder(way_of(there) - way_of(turned(spine.belly, {0, 0, 1})), 360.0f);
+Pose mixed(const Pose& a, const Pose& b, float share) {
+  Pose pose{{mix(a.hips.x, b.hips.x, share), mix(a.hips.y, b.hips.y, share), mix(a.hips.z, b.hips.z, share)}, {}};
+  for (size_t i = 0; i < kBones; ++i) pose.turns[i] = mixed(a.turns[i], b.turns[i], share);
+  return pose;
+}
+
+Pose laid_over(const Pose& under, const Pose& over, const Mask& mask, float share) {
+  constexpr std::array<size_t, kBones> kParts{2, 2, 3, 3, 4, 5, 5, 6, 7, 8, 9, 10, 11, 11, 11, 12, 13, 13, 13, 14};
+  Pose pose = under;
+  for (size_t i = 0; i < kBones; ++i)
+    if (const float part = mask.parts[kParts[i]] * share; part > 0) pose.turns[i] = mixed(under.turns[i], over.turns[i], part);
+  return pose;
+}
+
+std::array<Joint, kBones> joints_of(const Pose& pose, const Skeleton& skeleton) {
+  std::array<Joint, kBones> joints;
+  for (size_t i = 0; i < kBones; ++i) {
+    const Bone& bone = skeleton[i];
+    if (bone.on < 0) {
+      joints[i] = {i == kHips ? sum(bone.at, pose.hips) : bone.at, pose.turns[i]};
+      continue;
+    }
+    const Joint& on = joints[static_cast<size_t>(bone.on)];
+    joints[i] = {sum(on.at, turned(on.turned, bone.at)), after(on.turned, pose.turns[i])};
+  }
+  return joints;
+}
+
+Stance stance_of(const Pose& pose, const Skeleton& skeleton) {
+  const std::array<Joint, kBones> joints = joints_of(pose, skeleton);
+  const auto place = [&](size_t bone) { return joints[bone].at; };
+  // From the ankle, by the foot's body in the game's ragdoll (as it is loaded in the running original).
+  constexpr Point kHeel{0, -0.0177f, 0.0333f}, kToes{0, -0.0177f, 0.2013f};
+  const auto on_foot = [&](size_t foot, const Point& at) { return sum(place(foot), turned(joints[foot].turned, at)); };
+  return {place(kLeftFoot), place(kRightFoot), place(kHead), place(kPelvis), place(kBelly), place(kBelly + 1), place(kLeftFoot - 1), place(kRightFoot - 1),
+          place(kLeftHand), place(kRightHand), on_foot(kLeftFoot, kHeel), on_foot(kLeftFoot, kToes), on_foot(kRightFoot, kHeel), on_foot(kRightFoot, kToes)};
+}
+
+Joint belly_of(const Pose& pose, const Skeleton& skeleton) {
+  const Point chest = skeleton[kBelly + 1].at;
+  const float half = std::atan2(chest.z, chest.y) / 2;
+  const Rotation at_rest = after({std::sin(half), 0, 0, std::cos(half)}, {0.5f, 0.5f, -0.5f, -0.5f});
+  return {sum(sum(skeleton[kHips].at, pose.hips), turned(pose.turns[kHips], skeleton[kBelly].at)), after(after(pose.turns[kHips], pose.turns[kBelly]), at_rest)};
+}
+
+float trunk_way(const Pose& pose) { return way_of(turned(after(pose.turns[kHips], pose.turns[kBelly]), kTrunkForward)); }
+
+float waist_turn_to(const Pose& pose, const Skeleton& skeleton, const Point& place) {
+  const Point belly_at = belly_of(pose, skeleton).at;
+  const Point there = turned(inverse(pose.turns[kHips]), {place.x - belly_at.x, place.y - belly_at.y, place.z - belly_at.z});
+  return std::remainder(way_of(there) - way_of(turned(pose.turns[kBelly], {0, 0, 1})), 360.0f);
 }
 
 std::vector<Clip> read_clips(std::span<const uint8_t> archive) {
@@ -176,7 +222,6 @@ std::vector<Clip> read_clips(std::span<const uint8_t> archive) {
     const Channel hips = channel(data, kHipsChannel);
     clip.hips = hips.bits == 0 ? Track<Point>{{0, {}}} : positions(hips, last);
     for (size_t i = 0; i < kBones; ++i) {
-      if (kBoneChannels[i] < 0) continue;
       Channel turns = channel(data, kBoneChannels[i]);
       if (turns.bits == 16) turns = channel(data, kBoneChannels[i] - 1);  // 28 clips: a leg's unused position lies between its two rotations, not before them
       clip.bones[i] = turns.bits == 0 ? Track<Rotation>{{0, {}}} : rotations(turns, last);
@@ -184,6 +229,23 @@ std::vector<Clip> read_clips(std::span<const uint8_t> archive) {
     clips.push_back(std::move(clip));
   }
   return clips;
+}
+
+Mask read_mask(std::span<const uint8_t> rig, std::string_view name) {
+  Mask mask;
+  const size_t masks = u32(rig, 28);
+  if (u32(rig, 12) != mask.parts.size() || u32(rig, masks) != mask.parts.size()) throw Error("rig: another number of parts");
+  const uint32_t count = u32(rig, masks + 4);
+  if (count > 256) throw Error("rig: too many masks");
+  for (uint32_t i = 0; i < count; ++i) {
+    const size_t at = masks + u32(rig, masks + 8 + 4 * i);
+    std::string its;
+    for (size_t c = 0; c < 12 && u8(rig, at + 4 + c) != 0; ++c) its += static_cast<char>(u8(rig, at + 4 + c));
+    if (its != name) continue;
+    for (size_t part = 0; part < mask.parts.size(); ++part) mask.parts[part] = std::bit_cast<float>(u32(rig, at + 16 + 4 * part));
+    return mask;
+  }
+  throw Error("rig: no mask " + std::string(name));
 }
 
 Skeleton read_skeleton(std::span<const uint8_t> file) {
@@ -195,7 +257,11 @@ Skeleton read_skeleton(std::span<const uint8_t> file) {
     skeleton[i] = {static_cast<int>(u32(file, at + 8)), {number(at + 12), number(at + 16), number(at + 20)}};
     if (skeleton[i].on >= static_cast<int>(i)) throw Error("skeleton: a bone before the one it hangs on");
   }
-  if (skeleton[kBelly].on != static_cast<int>(kHips)) throw Error("skeleton: the trunk hangs on other bones");
+  if (skeleton[kBelly].on != static_cast<int>(kHips) || skeleton[kChest].on != static_cast<int>(kBelly)) throw Error("skeleton: the trunk hangs on other bones");
+  for (size_t bone : {kHead, kLeftHand, kRightHand}) {
+    while (bone > kChest) bone = static_cast<size_t>(std::max(skeleton[bone].on, 0));
+    if (bone != kChest) throw Error("skeleton: head or arms do not hang on the chest");
+  }
   return skeleton;
 }
 

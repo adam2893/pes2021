@@ -5,6 +5,7 @@
 
 #include "match/ball_contacts.h"
 #include "match/body_height.h"
+#include "match/kick_bend.h"
 #include "match/kick_choice.h"
 #include "match/player_move_rules.h"
 #include "math/ramp.h"
@@ -18,7 +19,6 @@ using math::ramp_up;
 
 float root(float v) { return std::sqrt(v); }
 float in_kmh(float v, float rate) { return kmh_from(1.0f, rate) * v; }
-float against(float degrees) { return math::wrapped_degrees(degrees * -1.0f); }  // 0x140581CE0: the turn back
 
 // Metres of the kick: the user's own length and the way to the receiver, mixed by how much help he has.
 float helped_length(float distance, float gauge, float ability, int32_t help, const std::array<float, 4>& strong, const std::array<float, 4>& weak, float ability_adds, float threshold) {
@@ -119,7 +119,7 @@ KickSituation judge_kick(const KickOrder& order, const PlayerMovement& p, const 
   k.ball_kmh_at_touch = speed_at(ahead + 1), k.ball_kmh_relative_at_touch = against_him(ahead + 1);
   k.ball_way = math::direction_degrees(now);
   k.distance = root(level_squared(k.ball, k.aim));
-  k.to_ball = math::wrapped_degrees(direction(ball(0), p.position) + 180.0f);
+  k.to_ball = s.kept.to_ball(s.player);
   k.to_ball_side = math::turn(p.facing, k.to_ball);
   k.ball_way_side = math::turn(p.facing, k.ball_way);
   k.as_aimed = c.as_aimed, k.chip = c.chip;
@@ -159,7 +159,7 @@ KickSituation judge_kick(const KickOrder& order, const PlayerMovement& p, const 
   if (!k.ball_moves && std::fabs(k.turn) < 10.0f && std::fabs(k.ball_side.x) < 0.15f) k.foot = only(!k.right_footed);
   if (shot) {
     k.flicks = k.distance < 15.0f && !view.singled_out && (view.abilities.has(Skill::Heading) || view.abilities.heading - 10 > view.abilities.finishing);
-    k.way_free = (!k.ball_moves || level_squared(p.position, s.players[static_cast<size_t>(s.player)].position) <= 1.0f) && nobody_in_the_way(k, p, s, p.position, 2.5f);
+    k.way_free = (!k.ball_moves || level_squared(p.position, s.heads_for) <= 1.0f) && nobody_in_the_way(k, p, s, p.position, 2.5f);
   }
   k.kmh = s.kmh;
   k.own_step = math::turned(step, against(p.facing));
@@ -244,7 +244,7 @@ KickSituation judge_kick(const KickOrder& order, const PlayerMovement& p, const 
   k.asked_speed = c.wish.asked_speed;
   if (body_part(k.ball.y, s.height / 180.0f) >= 2) k.length *= 0.8f;
   k.receiver = c.wish.receiver;
-  k.bend = c.wish.asked_bend == 0 || c.wish.asked_bend == 5 ? view.bend : c.wish.asked_bend;
+  k.bend = c.wish.asked_bend == 0 || c.wish.asked_bend == 5 ? static_cast<int32_t>(kick_bend(view, p, {k.aim, k.wish, k.cross, c.wish.low_cross, k.receiver})) : c.wish.asked_bend;
   if (view.pushed_from) k.pushed = true, k.push_side = math::turn(p.facing, direction(p.position, *view.pushed_from));
   k.squeezed = !k.in_run && std::fabs(k.opponent_turn) > 60.0f && (s.action == 72 || k.pushed || k.opponent_distance < 1.0f);
   k.first_frame = view.first_frame;

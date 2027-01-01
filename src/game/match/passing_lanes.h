@@ -35,7 +35,4 @@ bool changes_sides(const PitchView& pitch, int32_t kicker, int32_t receiver, con
 bool crosses_from_wing(const PitchView& pitch, int32_t kicker, int32_t receiver, const Vec3& target, const BallPath& path, float area_half_width,
                        float goal_area_half_width);
 
-// The player's velocity in metres per frame. One who stands counts as moving ahead with the speed `least`.
-Vec3 moves_with(const PitchPlayer& player, float least);
-
 }  // namespace pes::match

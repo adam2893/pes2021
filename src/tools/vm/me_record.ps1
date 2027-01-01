@@ -11,7 +11,7 @@
 #   -Folder dir    only the game started from this folder. For the lab copy (docs/me/vm-lab.md), which runs under another Windows account:
 #                  the recorder then needs an elevated window. Never use such a recording as a reference capture.
 #   -Follow list   for these players (0 to 21, with commas) also everything that src/tools/me/player_follow.py needs to follow them in portable code:
-#                  about 17 KB for each player and frame, so only for scenes of a few minutes. player_follow.py live makes its recording from it.
+#                  about 19 KB for each player and frame, so only for scenes of a few minutes. player_follow.py live makes its recording from it, contact_follow.py live one of two who meet.
 #   -SelfTest      runs the recorder on a made-up memory image (no game needed) and prints "selftest ok"
 # Stops after -Minutes, or when <Out>\me_record.stop exists.
 param([string]$Tag = 'me1', [string]$Out = 'C:\games\PES2021\probe6', [int]$DumpAfter = 0, [string[]]$DumpKind = @(), [int]$Minutes = 90, [string]$Folder = '', [ValidatePattern('^(\d{1,2}(,(?=\d)|$))*$')][string]$Follow = '', [switch]$SelfTest)
@@ -92,13 +92,13 @@ public class MatchRecorder {
     Published = i != 0 && e != 0 && b != 0;
     if (Published) { info = i; env = e; ball = b; seen = Stopwatch.GetTimestamp(); }
     if (Published && Follow.Length > 0) {
-      Keep(384); Keep(10920);
+      Keep(384); Keep(10920); Keep(Teams); Keep(Teams + 40);
       for (int k = 0; k < 22; k++) { Keep(Shown + 40 * k); Keep(Actions + 40 * k); }
       foreach (int k in Follow) Keep(Abilities + 40 * k);
     }
   }
   // Other registry entries that -Follow needs, kept in the same way.
-  const int Shown = 40 * 0xBF, Actions = 6600, Abilities = 40 * 0xF3;
+  const int Shown = 40 * 0xBF, Actions = 6600, Abilities = 40 * 0xF3, Teams = 40 * 0xA1;
   readonly Dictionary<int, long> kept = new Dictionary<int, long>();
   void Keep(int entry) { long v = Pointer(registry + entry); if (v != 0) kept[entry] = v; }
   long Kept(int entry) { long v; return kept.TryGetValue(entry, out v) ? v : 0; }
@@ -164,7 +164,12 @@ public class MatchRecorder {
     }
     if (Follow.Length > 0) {
       Add(l, "follow.cursors", Kept(384), 24 * 116); Add(l, "follow.pitch", Kept(10920), 72); Add(l, "follow.path", ball, 10608);
-      for (int i = 0; i < 22; i++) { Add(l, "follow.shown" + i, Kept(Shown + 40 * i) + 1364, 48); Add(l, "follow.doing" + i, Kept(Actions + 40 * i), 28); }
+      for (int t = 0; t < 2; t++) { Add(l, "follow.team" + t, Kept(Teams + 40 * t) + 41600, 76); Add(l, "follow.squad" + t, Kept(Teams + 40 * t), 1900); }
+      long all = Pointer(Pointer(Pointer(Players) + 2008) + 2744 + 0x3008);
+      Add(l, "follow.touched", Pointer(all + 224) + 1574552, 20); Add(l, "follow.distances", Pointer(all + 24) + 141532, 14168);   // the last touch; what the match keeps of the distances
+      Add(l, "follow.log", Pointer(all + 224), 12824);   // the last eight touches and the last eight who had the ball
+      for (int i = 0; i < 22; i++) { Add(l, "follow.shown" + i, Kept(Shown + 40 * i) + 1364, 48); Add(l, "follow.doing" + i, Kept(Actions + 40 * i), 28);
+        Add(l, "follow.data" + i, Kept(Shown + 40 * i), 1760); Add(l, "follow.acts" + i, Kept(Actions + 40 * i), 256); }   // all that everybody may know of him, with where he is sent and what for
     }
     foreach (int i in Follow) {
       long a = Pointer(Pointer(Players + 8 * i) + 2008); if (a == 0) continue;
@@ -174,6 +179,12 @@ public class MatchRecorder {
       Add(l, "follow" + i + ".abilities", Kept(Abilities + 40 * i) + 0x70, 96);
       Add(l, "follow" + i + ".look", Pointer(Pointer(animation + 280) + 192), 232);      // the engine's layer that turns the waist to what he looks at
       Add(l, "follow" + i + ".touch", Pointer(shared + 224) + 1574552 + 16, 4); Add(l, "follow" + i + ".owner", Pointer(shared + 24) + 155676, 4);
+      // for two players who meet (contact_follow.py live): trunk, the push of the frame, what the others see him do, legs, bones at rest
+      long player = Pointer(Players + 8 * i), layers = Pointer(animation + 280);
+      Add(l, "follow" + i + ".trunk", Pointer(Pointer(Pointer(Pointer(player + 2040) + 8) + 16)) + 60, 40);
+      Add(l, "follow" + i + ".contact", Kept(Shown + 40 * i) + 1552, 84); Add(l, "follow" + i + ".state", Kept(Actions + 40 * i), 104);
+      Add(l, "follow" + i + ".left", Pointer(layers + 240), 320); Add(l, "follow" + i + ".right", Pointer(layers + 232), 320);
+      Add(l, "follow" + i + ".bones", Pointer(Pointer(animation + 392) + 240), 480); Add(l, "follow" + i + ".lookkind", player + 50968, 1);
     }
     int at = 0; foreach (var w in l) { w.At = at; at += w.Size; }
     return l;

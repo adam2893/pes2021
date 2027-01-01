@@ -22,17 +22,17 @@ constexpr std::array<int32_t, 12> kKeeperWaiting = {1445, 1446, 1447, 1448, 1449
 constexpr std::array<int32_t, 2> kStyle6 = {1454, 1455}, kTired = {1637, 1638}, kVeryTired = {1635, 1636};
 constexpr std::array<int32_t, 10> kBeforeRestart = {1603, 1604, 1605, 1606, 1607, 1608, 1609, 1610, 1611, 1612};
 constexpr std::array<int32_t, 5> kBeforeRestartInArea = {1607, 1608, 1609, 1610, 1611};
-constexpr std::array<int32_t, 8> kBeforeOwnRestart = {1595, 1596, 1597, 1598, 1599, 1600, 1601, 1602};
+constexpr std::array<int32_t, 8> kKeeperBeforePenalty = {1595, 1596, 1597, 1598, 1599, 1600, 1601, 1602};
 
 bool idle_clip(int32_t clip) { return clip >= 2260 && clip <= 2263; }
 }  // namespace
 
 int32_t MoveRules::standing_row() {
-  const bool own_restart = s.match.phase == 3 && s.takes_kick;
+  const bool keeps_at_restart = s.match.phase == 3 && s.goalkeeper;
   if (s.match.scene == 24 || (s.player <= 21 && !s.active)) return drawn(random, kWaiting);
   if (s.match.staged || s.player > 21) return drawn(random, kWaiting);
   switch (style) {
-    case 2: return own_restart ? 1457 : drawn(random, kStepping);
+    case 2: return keeps_at_restart ? 1457 : drawn(random, kStepping);
     case 3: {
       const int32_t energy = s.player <= 21 ? s.runner.energy : 100;
       if ((s.match.phase == 3 && static_cast<float>(static_cast<uint32_t>(s.match.phase_frames)) > rate() * 3.0f) || energy >= 20) {
@@ -138,21 +138,21 @@ void MoveRules::standing() {
   if (!(m.time < m.limit)) {
     if (may_start()) return start_moving(false);
     if (looks_away()) return turn_on_the_spot();
-    bool special = s.match.phase == 3 && s.match.restart == 6, own = false;
+    bool special = s.match.phase == 3 && s.match.restart == 6, keeps = false;
     if (special && s.match.phase_frames >= frames(60.0f)) special = random.below(frames(300.0f)) == 0 || (m.now.style != style && style == 4);
     if (special) {
-      if (style == 4 || style == 5) special = own = s.takes_kick;
+      if (style == 4 || style == 5) special = keeps = s.goalkeeper;
       else special = style == 2;
     }
     if (special) {
-      // Waiting for a corner kick: catching breath, or getting ready to take it.
+      // Waiting for a penalty: catching breath, or getting ready to save it.
       m.now.style = style;
       m.time = m.limit = m.clip_time = m.fade = 0.0f;
       const bool before_goal = !(std::fabs(p.position.x) <= s.match.pitch.penalty_area_x - 0.4f) && std::fabs(p.position.z) < s.match.pitch.penalty_area_half_width;
-      const int32_t row = own ? drawn(random, kBeforeOwnRestart) : before_goal ? drawn(random, kBeforeRestartInArea) : drawn(random, kBeforeRestart);
+      const int32_t row = keeps ? drawn(random, kKeeperBeforePenalty) : before_goal ? drawn(random, kBeforeRestartInArea) : drawn(random, kBeforeRestart);
       const anim::Choice clip = choice(row, turn_between(facing, to_look) > 0.0f ? 9 : 8);
       result.clip = ClipStart{clip.clip, clip.mirrored, 0.4f, 1.0f, 0.0f, 0};
-      enter(own ? MoveState::set_piece_taker_waits : MoveState::waiting_for_restart);
+      enter(keeps ? MoveState::keeper_before_penalty : MoveState::waiting_for_restart);
     } else {
       const bool close = at_close_ball();
       const int32_t row = style >= 8 ? kReadyRow : close ? 1443 : standing_row();
@@ -224,7 +224,7 @@ void MoveRules::waiting_for_restart() {
   else if (m.now.style != style) stand_again(0.25f, 0.25f);
 }
 
-void MoveRules::taker_waits() {
+void MoveRules::keeper_waits() {
   m.now.speed_class = -1, m.now.speed = 0.0f;
   if (may_start()) start_moving(false);
   else if ((m.now.style != style && style != 4) || clip_frames >= blend_out(p.clip)) stand_again(0.3f, 0.25f);

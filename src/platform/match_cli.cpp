@@ -11,6 +11,7 @@
 #include "match/kick_choice.h"
 #include "match/match_frame.h"
 #include "match/pitch_math.h"
+#include "match/player_frame_penalty.h"
 #include "match/restart_aim.h"
 #include "practice.h"
 #include "vfs/vfs.h"
@@ -126,7 +127,7 @@ int play(const std::string& data_dir, const std::string& kick_path) {
                   .pitch = players, .set_piece = set_piece, .tuning = tuning, .distance_to_goal = to_goal};
   if (w.receiver) scene.receiver_distance_squared = players.distance_squared(kicker, mate);
   const ChosenKick chosen = choose_kick(scene, state->random[kicker]);
-  const PlayedKick played = play_kick(scene, chosen.kick, {}, Stumble{}, state->random[kicker]);
+  const PlayedKick played = play_kick(scene, chosen.kick, {}, {}, state->random[kicker]);
   state->kicks[kicker] = played.record;
   finish_ball_frame(*state, stadium, around);
 
@@ -145,8 +146,21 @@ int play(const std::string& data_dir, const std::string& kick_path) {
 }  // namespace
 
 void set_up(Practice& practice, const Controlled& c) {
+  constexpr float kOut = 270.0f;   // from his goal into the pitch
   practice.place_player(c.place, c.facing);
+  if (c.opponent) practice.place_opponent(*c.opponent, c.opponent_facing, c.traits);
+  if (c.keeper) practice.place_keeper(*c.keeper, kOut, c.keeper_traits);
   practice.place_ball(c.ball, c.with_ball);
+  if (c.penalty) practice.place_penalty();
+}
+
+void press(const Controlled& c, int32_t frame, Pads& pads) {
+  if (const auto now = c.pads.find(frame); now != c.pads.end()) pads[0] = now->second;
+  if (const auto now = c.second_pads.find(frame); now != c.second_pads.end()) pads[1] = now->second;
+}
+
+PlayerFrame play_frame(Practice& practice, const Controlled& c, const Pads& pads, PlayerOrder* order) {
+  return c.opponent ? practice.frame(pads[0], order, &pads[1]) : practice.frame_for_one(pads[0], order);
 }
 
 Controlled parse_control(const std::string& path) {
@@ -155,28 +169,34 @@ Controlled parse_control(const std::string& path) {
   DribbleAbilities& a = c.traits.with_ball;
   KickAbilities& kicking = c.traits.kicking;
   middling(kicking), c.traits.help = {.by_user = true, .level = kFullHelp}, c.traits.skill_controls = 0;
-  Pad pad;
+  Pads pads;
+  size_t user = 0;
   int32_t frame = 0;
+  const auto keep = [&] { (user == 0 ? c.pads : c.second_pads)[frame] = pads[user]; };
   std::istringstream line;
   const auto vec = [&line](Vec3& v) { line >> v.x >> v.y >> v.z; };
   const auto small = [&line](uint8_t& to) { int v = 0; line >> v, to = static_cast<uint8_t>(v); };
-  const auto stick = [&](size_t n) { return [&, n] { line >> pad.sticks[n].direction >> pad.sticks[n].strength, c.pads[frame] = pad; }; };
+  const auto stick = [&](size_t n) { return [&, n] { line >> pads[user].sticks[n].direction >> pads[user].sticks[n].strength, keep(); }; };
   const auto button = [&](bool down) {
     return [&, down] {
-      static const std::map<std::string, Pad::Button> names{{"steady", Pad::steady}, {"modifier", Pad::modifier}, {"sprint", Pad::sprint}, {"close", Pad::close},
+      static const std::map<std::string, Pad::Button> names{{"steady", Pad::steady}, {"modifier", Pad::modifier}, {"sprint", Pad::sprint}, {"press", Pad::press}, {"slide", Pad::slide}, {"close", Pad::close},
                                                              {"manual", Pad::manual}, {"short_pass", Pad::short_pass}, {"long_pass", Pad::long_pass}, {"through_pass", Pad::through_pass}, {"shoot", Pad::shoot}};
       std::string name;
       line >> name;
       const auto found = names.find(name);
       if (found == names.end()) return line.setstate(std::ios::failbit);
-      pad.buttons = down ? pad.buttons | found->second : pad.buttons & ~static_cast<uint32_t>(found->second);
-      c.pads[frame] = pad;
+      uint32_t& held = pads[user].buttons;
+      held = down ? held | found->second : held & ~static_cast<uint32_t>(found->second);
+      keep();
     };
   };
   Words words{{"player", [&] { vec(c.place); }}, {"facing", [&] { line >> c.facing; }}, {"ball", [&] { vec(c.ball); }}, {"seed", [&] { line >> c.seed; }},
+                          {"opponent", [&] { vec(c.opponent.emplace()); }}, {"opponent_facing", [&] { line >> c.opponent_facing; }}, {"user", [&] { line >> user, user = std::clamp<size_t>(user, 1, 2) - 1; }},
+                          {"keeper", [&] { vec(c.keeper.emplace()); }}, {"keeping", [&] { KeeperAbilities& k = c.keeper_traits.keeping; small(k.awareness), k.catching = k.clearing = k.reflexes = k.reach = k.awareness; }},
                           {"height", [&] { line >> c.traits.height, r.body = c.traits.height / 180.0f; }}, {"speed", [&] { small(r.speed), a.speed = r.speed; }},
-                          {"acceleration", [&] { small(r.acceleration), a.acceleration = r.acceleration; }}, {"with_ball", [&] { c.with_ball = true; }},
-                          {"dribbling", [&] { small(a.dribbling); }}, {"ball_control", [&] { small(a.ball_control); }}, {"tight_possession", [&] { small(a.tight_possession); }},
+                          {"acceleration", [&] { small(r.acceleration), a.acceleration = r.acceleration; }}, {"with_ball", [&] { c.with_ball = true; }}, {"penalty", [&] { c.penalty = true; }}, {"penalty_style", [&] { line >> c.traits.penalty_style; }}, {"place_kicking", [&] { small(c.traits.place_kicking); }},
+                         
+                          {"dribbling", [&] { small(a.dribbling); }}, {"tight_possession", [&] { small(a.tight_possession); }}, {"ball_control", [&] { small(a.ball_control); }},
                           {"weak_foot", [&] { small(a.weak_foot), kicking.weak_foot = a.weak_foot; }}, {"weak_foot_use", [&] { small(a.weak_foot_use); }}, {"left_footed", [&] { a.left_footed = kicking.left_footed = true; }}, {"energy", [&] { small(r.energy), r.short_energy = r.energy; }}, {"simple_skill_moves", [&] { c.traits.skill_controls = 1; }},
                           {"at", [&] { line >> frame; }}, {"stick", stick(0)}, {"second_stick", stick(1)}, {"reset", [&] { c.resets.insert(frame); }}, {"hold", button(true)}, {"release", button(false)},
                           {"frames", [&] { line >> c.frames; }}};
@@ -194,21 +214,31 @@ int steer(const std::string& data_dir, const std::string& path) {
   const PlayerMovement& motion = state.motion[Practice::kPlayer];
   const PlayerAction& action = state.actions[Practice::kPlayer];
 
-  std::printf("# frame, the command, place (metres), speed (km/h), facing, action with its state, clip | the ball's place and speed\n");
-  Pad pad;
+  std::printf("# frame, the command, place (metres), speed (km/h), facing, action with its state, clip | the ball's place and speed%s%s\n", c.opponent ? " | the opponent's place, action and clip" : "", c.keeper ? " | the goalkeeper's place, action, work and clip" : "");
+  Pads pads;
   int not_ported = 0;
   for (int32_t frame = 0; frame < c.frames; ++frame) {
     if (c.resets.contains(frame)) set_up(practice, c);
-    if (const auto now = c.pads.find(frame); now != c.pads.end()) pad = now->second;
+    press(c, frame, pads);
     PlayerOrder order;
-    const PlayerFrame played = practice.frame(pad, &order);
+    const PlayerFrame played = play_frame(practice, c, pads, &order);
     not_ported += played.missing;
     const Vec3& ball = state.ball.now.position;
-    std::printf("%4d  %4.1f km/h %3.0f  %8.3f %8.3f  %5.2f  %6.2f  %2d %2d %4d | %8.3f %6.3f %8.3f  %5.1f%s%s\n", frame, order.move.kmh,
+    std::printf("%4d  %4.1f km/h %3.0f  %8.3f %8.3f  %5.2f  %6.2f  %2d %2d %4d | %8.3f %6.3f %8.3f  %5.1f%s%s", frame, order.move.kmh,
                 order.move.speed ? direction(motion.position_before, order.move.target) : 0.0f, motion.position.x, motion.position.z,
                 kmh_from(level(motion.position, motion.position_before), Practice::kRate), motion.facing, action.kind,
-                action.kind == 4 ? static_cast<int>(action.dribble.step) : action.kind == 7 ? static_cast<int>(action.trap.step_now) : action.kind == 18 ? static_cast<int>(action.skill.step) : is_open_play_kick(action.kind) ? static_cast<int>(action.kick.step) : static_cast<int>(motion.state), motion.clip, ball.x, ball.y, ball.z,
+                action.kind == 4 ? static_cast<int>(action.dribble.step) : action.kind == 7 ? static_cast<int>(action.trap.step_now) : action.kind == 18 ? static_cast<int>(action.skill.step) : is_open_play_kick(action.kind) || takes_penalty(action.kind) ? static_cast<int>(action.kick.step) : static_cast<int>(motion.state), motion.clip, ball.x, ball.y, ball.z,
                 3.6f * math::length(state.ball.now.velocity), played.touches ? "  touch" : "", played.missing ? "  NOT PORTED" : "");
+    if (c.opponent) {
+      const PlayerMovement& his = state.motion[Practice::kOpponent];
+      std::printf(" | %8.3f %8.3f  %2d %4d%s", his.position.x, his.position.z, state.actions[Practice::kOpponent].kind, his.clip, state.control.owner == Practice::kOpponent ? "  has it" : "");
+    }
+    if (c.keeper) {
+      const PlayerMovement& his = state.motion[Practice::kKeeper];
+      const PlayerAction& does = state.actions[Practice::kKeeper];
+      std::printf(" | %8.3f %8.3f  %2d %2d %4d%s", his.position.x, his.position.z, does.kind, does.task, his.clip, state.control.owner == Practice::kKeeper ? "  has it" : "");
+    }
+    std::printf("\n");
   }
   if (not_ported) std::printf("# in %d frames the original does something that is not ported\n", not_ported);
   std::printf("# state %016llx\n", static_cast<unsigned long long>(checksum(state)));

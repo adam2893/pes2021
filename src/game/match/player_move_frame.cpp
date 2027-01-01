@@ -27,10 +27,12 @@ float weariness(uint8_t energy) { return ramp_down(static_cast<float>(energy), 2
 
 MoveConstants decode_move_constants(std::span<const uint8_t> section) {
   MoveConstants c;
-  int32_t skipped = 0;
+  bool unknown = false;
+  int32_t near_what = 0;
   std::array<float, 3> lean{};
   SectionReader in(section);
-  in.read(skipped), in.read(skipped), in.read(lean);
+  in.read_flags(unknown, c.watches_wide), in.skip(1), in.read(lean), in.skip(14), in.read(c.watches_near), in.read(near_what);
+  if (near_what != 0) throw std::runtime_error("freemove.o: only the distance to the next play is supported for watching the ball");
   c.lean = {lean[0], lean[1]}, c.lean_steer = lean[2];
   return c;
 }
@@ -42,9 +44,9 @@ float MoveRules::usable_pace() const {
   float share = 0.93f;
   if (s.player <= 21) {
     const float tired = weariness(s.runner.energy) * 100.0f;
-    if (s.match.ball_owner == s.player || s.runs_on || s.covers || s.runner.work == 50 || s.wanted) {
+    if (s.match.ball_owner == s.player || s.by_user || s.covers || s.runner.work == 50 || s.wanted) {
       share = 1.0f - tired * 0.040000021f / 100.0f;
-    } else if (!s.team_defends) {
+    } else if (!s.team_has_ball) {
       const float careless = ramp_down(static_cast<float>(s.runner.defence), 55.0f, 65.0f) * 100.0f;
       share = share - careless * 0.050000012f / 100.0f;
       share = share + tired * (0.88f - share) / 100.0f;
@@ -109,15 +111,20 @@ void MoveRules::update_pace() {
   clip_frames = s.run_frames[clip];
 }
 
+void straighten_up(PlayerMovement& motion, float rate) {
+  const float step = 120.0f / rate;
+  for (float& lean : motion.lean) {
+    const float size = std::fabs(lean);
+    lean = size < step || size < 2.5f ? 0.0f : lean - (lean >= 0.0f ? step : -step);
+  }
+}
+
 void MoveRules::update_lean() {
   const bool curve = p.state == MoveState::running && m.run_set != RunSet::guard_side && m.run_set != RunSet::guard_side_far && m.run_set != RunSet::guard_back &&
                      m.pace >= 0.3f;
   if (!curve && p.clip != kLeaningClip) {
-    const float step = 120.0f / rate();
-    for (float& lean : p.lean) {
-      const float size = std::fabs(lean);
-      lean = p.state == MoveState::entering || size < step || size < 2.5f ? 0.0f : lean - (lean >= 0.0f ? step : -step);
-    }
+    if (p.state == MoveState::entering) p.lean = {};
+    straighten_up(p, rate());
     return;
   }
   float pace = m.pace, steer = m.steer;

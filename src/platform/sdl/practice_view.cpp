@@ -22,15 +22,17 @@ constexpr float kWhole = 11.0f, kNear = 32.0f;   // pixels per metre
 constexpr float kDeadZone = 0.12f;
 constexpr float kCircle = 9.15f;                 // metres, from the laws of the game; only drawn
 constexpr int kTraces = 54;                      // frames of the ball's way that stay visible
+constexpr float kKeeperX = 51.0f;                // where he stands when no file says it
 
 struct Colour { uint8_t r, g, b, a = 255; };
-constexpr Colour kGrass{38, 110, 52}, kLine{225, 235, 225}, kShirt{40, 90, 220}, kOther{200, 50, 50}, kSkin{235, 200, 170}, kBoot{20, 20, 20}, kBall{255, 255, 255}, kShadow{15, 50, 22}, kText{255, 255, 255}, kWarning{255, 210, 60};
+constexpr Colour kGrass{38, 110, 52}, kLine{225, 235, 225}, kShirt{40, 90, 220}, kKeepers{215, 90, 30}, kOther{200, 50, 50}, kSkin{235, 200, 170}, kBoot{20, 20, 20}, kBall{255, 255, 255}, kShadow{15, 50, 22}, kText{255, 255, 255}, kWarning{255, 210, 60};
 
 struct Key { SDL_Scancode key; SDL_GamepadButton button; Pad::Button is; const char* word; };
-constexpr std::array<Key, 7> kKeys{{{SDL_SCANCODE_K, SDL_GAMEPAD_BUTTON_SOUTH, Pad::short_pass, "short_pass"}, {SDL_SCANCODE_L, SDL_GAMEPAD_BUTTON_EAST, Pad::long_pass, "long_pass"},
+constexpr std::array<Key, 9> kKeys{{{SDL_SCANCODE_K, SDL_GAMEPAD_BUTTON_SOUTH, Pad::short_pass, "short_pass"}, {SDL_SCANCODE_L, SDL_GAMEPAD_BUTTON_EAST, Pad::long_pass, "long_pass"},
                                     {SDL_SCANCODE_I, SDL_GAMEPAD_BUTTON_NORTH, Pad::through_pass, "through_pass"}, {SDL_SCANCODE_J, SDL_GAMEPAD_BUTTON_WEST, Pad::shoot, "shoot"},
                                     {SDL_SCANCODE_LSHIFT, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, Pad::sprint, "sprint"}, {SDL_SCANCODE_Q, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, Pad::modifier, "modifier"},
-                                    {SDL_SCANCODE_C, SDL_GAMEPAD_BUTTON_RIGHT_STICK, Pad::close, "close"}}};
+                                    {SDL_SCANCODE_C, SDL_GAMEPAD_BUTTON_RIGHT_STICK, Pad::close, "close"},
+                                    {SDL_SCANCODE_K, SDL_GAMEPAD_BUTTON_SOUTH, Pad::press, "press"}, {SDL_SCANCODE_L, SDL_GAMEPAD_BUTTON_EAST, Pad::slide, "slide"}}};   // the same buttons without the ball
 struct Trigger { SDL_Scancode key; SDL_GamepadAxis axis; Pad::Button is; const char* word; };
 constexpr std::array<Trigger, 2> kTriggers{{{SDL_SCANCODE_SPACE, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, Pad::steady, "steady"}, {SDL_SCANCODE_E, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, Pad::manual, "manual"}}};
 
@@ -41,8 +43,9 @@ Stick stick_of(float right, float down) {
   return {math::wrapped_degrees(std::atan2(right, down) * 57.29578f), strength};
 }
 
-Pad held(SDL_Gamepad* controller) {
-  const bool* keys = SDL_GetKeyboardState(nullptr);
+Pad held(SDL_Gamepad* controller, bool keyboard) {
+  static constexpr std::array<bool, SDL_SCANCODE_COUNT> kNone{};
+  const bool* keys = keyboard ? SDL_GetKeyboardState(nullptr) : kNone.data();
   const auto axis = [&](SDL_GamepadAxis a) { return controller ? static_cast<float>(SDL_GetGamepadAxis(controller, a)) / 32767.0f : 0.0f; };
   const auto pair = [&](SDL_Scancode less, SDL_Scancode more) { return static_cast<float>(keys[more]) - static_cast<float>(keys[less]); };
   Pad pad;
@@ -67,7 +70,17 @@ const char* name_of(int32_t action) {
     case 8: return "kicks high";
     case 9: return "passes along the ground";
     case 10: return "shoots";
+    case 11: case 12: return "slides";
+    case 13: return "tackles";
+    case 14: return "blocks";
+    case 16: return "staggers";
+    case 17: return "falls";
     case 18: return "skill move";
+    case 20: return "is surprised";
+    case 21: return "gets out of the way";
+    case 53: return "waits at the penalty mark";
+    case 54: return "takes the penalty";
+    case 72: return "in a duel";
     default: return "?";
   }
 }
@@ -118,6 +131,7 @@ class Picture {
     SDL_SetRenderScale(r, 1, 1);
   }
   void lines() const;
+  void player(const MatchState& state, int number, const Colour& shirt) const;
   void others() const;
   void words() const;
 };
@@ -131,6 +145,23 @@ void Picture::lines() const {
     box(side * line_x, -pitch.goal_area_half_width, side * pitch.goal_area_x, pitch.goal_area_half_width);
     box(side * line_x, -pitch.goal.half_width, side * pitch.net_back_at_ground, pitch.goal.half_width);
   }
+}
+
+void Picture::player(const MatchState& state, int number, const Colour& shirt) const {
+  const PlayerMovement& motion = state.motion[static_cast<size_t>(number)];
+  const Stance& stance = state.bodies[static_cast<size_t>(number)].stance;
+  const auto placed = [&](const Vec3& joint) { return motion.position + math::turned(joint, motion.facing); };
+  const Vec3 left = placed(stance.left_foot), right = placed(stance.right_foot), head = placed(stance.head), middle = placed(stance.belly), front = plus(motion.position, 0.7f, math::turned({0, 0, 1}, motion.facing));
+  disc(left.x, left.z, 0.12f * scale, kBoot), disc(right.x, right.z, 0.12f * scale, kBoot);
+  if (number == Practice::kKeeper) {   // a dive carries his body and hands away from where he stands
+    const Vec3 hands[] = {placed(stance.left_hand), placed(stance.right_hand)};
+    for (const Vec3& hand : hands) disc(hand.x, hand.z, 0.12f * scale, kText);
+    disc(middle.x, middle.z, 0.26f * scale, shirt);
+  } else {
+    disc(motion.position.x, motion.position.z, 0.26f * scale, shirt);
+  }
+  disc(head.x, head.z, 0.13f * scale, kSkin);
+  colour(kWarning), line(motion.position.x, motion.position.z, front.x, front.z);
 }
 
 void Picture::others() const {
@@ -149,16 +180,17 @@ void Picture::words() const {
   const Vec3& ball = practice.state().ball.now.position;
   if (std::abs(ball.x) > pitch.goal.line || std::abs(ball.z) > pitch.half_width) text(16, 86, 2, kWarning, "%s", "The ball is out. Backspace or Start brings it back.");
   if (!match) {
-    text(16, kHeight - 60, 1.5f, kText, "%s", "Test view: one player, no opponents, no referee.");
+    text(16, kHeight - 80, 1.5f, kText, "%s", practice.plays(Practice::kKeeper) ? "Test view. The goalkeeper decides for himself; no team mates, no referee." : "Test view: no goalkeeper, no team mates, no referee.");
   } else {
     const ViewedPlayer& p = match->eleven()[who];
-    text(16, kHeight - 104, 2, kText, "%s  %s   (N or cross right: start again with the next player)", kPositions[p.position], fold_name(p.name).c_str());
-    text(16, kHeight - 80, 1.5f, kText, "speed %d  acceleration %d  dribbling %d  ball control %d  low pass %d  finishing %d  kicking power %d", p.traits.with_ball.speed, p.traits.with_ball.acceleration,
+    text(16, kHeight - 124, 2, kText, "%s  %s   (N or cross right: start again with the next player)", kPositions[p.position], fold_name(p.name).c_str());
+    text(16, kHeight - 100, 1.5f, kText, "speed %d  acceleration %d  dribbling %d  ball control %d  low pass %d  finishing %d  kicking power %d", p.traits.with_ball.speed, p.traits.with_ball.acceleration,
          p.traits.with_ball.dribbling, p.traits.with_ball.ball_control, p.traits.kicking.low_pass, p.traits.kicking.finishing, p.traits.kicking.kicking_power);
-    text(16, kHeight - 60, 1.5f, kWarning, "%s", "You play alone. The others are only marks: nobody receives a pass or takes the ball. Run after it.");
+    text(16, kHeight - 80, 1.5f, kWarning, "%s", "You play alone. The others are only marks: nobody receives a pass or takes the ball. Run after it.");
   }
-  text(16, kHeight - 40, 1.5f, kText, "%s", "Move: left stick/WASD  Sprint: RB/Shift  Slow: RT/Space  Pass A/K  Through Y/I  Long B/L  Shoot X/J");
-  text(16, kHeight - 20, 1.5f, kText, "%s", "Skill moves: right stick/arrows   Ball back: Start/Backspace   View: Back/Tab   Pause: P   End: Esc");
+  text(16, kHeight - 60, 1.5f, kText, "%s", "Move: left stick/WASD   Sprint: RB/Shift   Slow: RT/Space   Skill moves: right stick/arrows");
+  text(16, kHeight - 40, 1.5f, kText, "%s", "Pass, press the ball: A/K   Through: Y/I   Long pass, slide: B/L   Shoot: X/J");
+  text(16, kHeight - 20, 1.5f, kText, "%s", "Ball back: Start/Backspace   View: Back/Tab   Pause: P   End: Esc");
 }
 
 void Picture::draw(const PlayerFrame& played, bool paused) {
@@ -168,8 +200,9 @@ void Picture::draw(const PlayerFrame& played, bool paused) {
   const Vec3& ball = state.ball.now.position;
   const float half_x = kWidth / 2.0f / kNear, half_z = kHeight / 2.0f / kNear;
   scale = near ? kNear : kWhole;
-  middle_x = near ? std::clamp(motion.position.x, half_x - pitch.net_back_at_ground - 3.0f, pitch.net_back_at_ground + 3.0f - half_x) : 0;
-  middle_z = near ? std::clamp(motion.position.z, half_z - pitch.half_width - 5.0f, pitch.half_width + 5.0f - half_z) : 0;
+  const Vec3& seen = practice.plays(Practice::kOpponent) ? ball : motion.position;   // two users look at the same picture
+  middle_x = near ? std::clamp(seen.x, half_x - pitch.net_back_at_ground - 3.0f, pitch.net_back_at_ground + 3.0f - half_x) : 0;
+  middle_z = near ? std::clamp(seen.z, half_z - pitch.half_width - 5.0f, pitch.half_width + 5.0f - half_z) : 0;
 
   colour(kGrass), SDL_RenderClear(r);
   lines();
@@ -181,12 +214,9 @@ void Picture::draw(const PlayerFrame& played, bool paused) {
     SDL_RenderPoint(r, q.x, q.y);
   }
 
-  const Stance& stance = state.bodies[Practice::kPlayer].stance;
-  const auto placed = [&](const Vec3& joint) { return motion.position + math::turned(joint, motion.facing); };
-  const Vec3 left = placed(stance.left_foot), right = placed(stance.right_foot), head = placed(stance.head), front = plus(motion.position, 0.7f, math::turned({0, 0, 1}, motion.facing));
-  disc(left.x, left.z, 0.12f * scale, kBoot), disc(right.x, right.z, 0.12f * scale, kBoot);
-  disc(motion.position.x, motion.position.z, 0.26f * scale, kShirt), disc(head.x, head.z, 0.13f * scale, kSkin);
-  colour(kWarning), line(motion.position.x, motion.position.z, front.x, front.z);
+  if (practice.plays(Practice::kKeeper)) player(state, Practice::kKeeper, kKeepers);
+  if (practice.plays(Practice::kOpponent)) player(state, Practice::kOpponent, kOther);
+  player(state, Practice::kPlayer, kShirt);
   if (match && !near) ring(motion.position.x, motion.position.z, 1.5f);   // small there, among 21 others
 
   const float size = std::max(kBallRadius * scale, 3.0f);
@@ -195,6 +225,7 @@ void Picture::draw(const PlayerFrame& played, bool paused) {
 
   text(16, 14, 2, kText, "%s   %.1f km/h", name_of(action.kind), static_cast<double>(kmh_from(level(motion.position, motion.position_before), Practice::kRate)));
   text(16, 38, 2, kText, "ball %.1f km/h, %.1f m high", static_cast<double>(3.6f * math::length(state.ball.now.velocity)), static_cast<double>(std::max(ball.y - kBallRadius, 0.0f)));
+  if (practice.plays(Practice::kOpponent)) text(kWidth - 420, 14, 2, kText, "opponent %s", name_of(state.actions[Practice::kOpponent].kind));
   if (played.missing) text(16, 62, 2, kWarning, "%s", "the original does something here that is not ported yet");
   if (const KickPress& press = state.commands[Practice::kPlayer].kick; press.phase != 0) {
     SDL_FRect bar{16, 90, 200, 14};
@@ -220,24 +251,13 @@ class Recording {
         if (std::string(row).rfind("frames", 0) != 0) std::fputs(row, file_.get());
       std::fclose(from);
     }
+    if (start.empty()) std::fprintf(file_.get(), "keeper %g 0 0\n", static_cast<double>(kKeeperX));
     std::fputc('\n', file_.get());
   }
-  void frame(int32_t number, const Pad& pad, bool reset) {
+  void frame(int32_t number, const Pads& pads, bool reset) {
     if (!file_) return;
     last_ = number;
-    const bool same = pad.buttons == before_.buttons && pad.sticks[0].direction == before_.sticks[0].direction && pad.sticks[0].strength == before_.sticks[0].strength &&
-                      pad.sticks[1].direction == before_.sticks[1].direction && pad.sticks[1].strength == before_.sticks[1].strength;
-    if (same && !reset) return;
-    std::fprintf(file_.get(), "at %d\n", number);
-    if (reset) std::fprintf(file_.get(), "reset\n");
-    std::fprintf(file_.get(), "stick %.9g %.9g\nsecond_stick %.9g %.9g\n", static_cast<double>(pad.sticks[0].direction), static_cast<double>(pad.sticks[0].strength), static_cast<double>(pad.sticks[1].direction),
-                 static_cast<double>(pad.sticks[1].strength));
-    const auto change = [&](Pad::Button b, const char* word) {
-      if (pad.holds(b) != before_.holds(b)) std::fprintf(file_.get(), "%s %s\n", pad.holds(b) ? "hold" : "release", word);
-    };
-    for (const Key& k : kKeys) change(k.is, k.word);
-    for (const Trigger& t : kTriggers) change(t.is, t.word);
-    before_ = pad;
+    for (size_t user = 0; user < pads.size(); ++user) pressed(number, user, pads[user], reset && user == 0);
   }
   ~Recording() {
     if (file_) std::fprintf(file_.get(), "frames %d\n", last_ + 1);
@@ -246,9 +266,26 @@ class Recording {
   Recording& operator=(const Recording&) = delete;
 
  private:
+  void pressed(int32_t number, size_t user, const Pad& pad, bool reset) {
+    Pad& before = before_[user];
+    const bool same = pad.buttons == before.buttons && pad.sticks[0].direction == before.sticks[0].direction && pad.sticks[0].strength == before.sticks[0].strength &&
+                      pad.sticks[1].direction == before.sticks[1].direction && pad.sticks[1].strength == before.sticks[1].strength;
+    if (same && !reset) return;
+    std::fprintf(file_.get(), "at %d\nuser %zu\n", number, user + 1);
+    if (reset) std::fprintf(file_.get(), "reset\n");
+    std::fprintf(file_.get(), "stick %.9g %.9g\nsecond_stick %.9g %.9g\n", static_cast<double>(pad.sticks[0].direction), static_cast<double>(pad.sticks[0].strength), static_cast<double>(pad.sticks[1].direction),
+                 static_cast<double>(pad.sticks[1].strength));
+    const auto change = [&](Pad::Button b, const char* word) {
+      if (pad.holds(b) != before.holds(b)) std::fprintf(file_.get(), "%s %s\n", pad.holds(b) ? "hold" : "release", word);
+    };
+    for (const Key& k : kKeys) change(k.is, k.word);
+    for (const Trigger& t : kTriggers) change(t.is, t.word);
+    before = pad;
+  }
+
   struct Close { void operator()(FILE* f) const { std::fclose(f); } };
   std::unique_ptr<FILE, Close> file_;
-  Pad before_;
+  Pads before_;
   int32_t last_ = -1;
 };
 
@@ -267,12 +304,12 @@ int run_unseen(Practice& practice, const Controlled& start, const PracticeOption
   SDL_Renderer* renderer = surface ? SDL_CreateSoftwareRenderer(surface) : nullptr;
   if (!renderer) return std::fprintf(stderr, "practice: %s\n", SDL_GetError()), 1;
   Picture picture(renderer, practice);
-  Pad pad;
+  Pads pads;
   bool saved = true;
   for (int32_t n = 0; n < options.frames; ++n) {
     if (start.resets.contains(n)) set_up(practice, start);
-    if (const auto now = start.pads.find(n); now != start.pads.end()) pad = now->second;
-    const PlayerFrame played = practice.frame(pad);
+    press(start, n, pads);
+    const PlayerFrame played = play_frame(practice, start, pads);
     picture.draw(played, false);
   }
   if (!options.snapshot.empty()) saved = save(renderer, options.snapshot);
@@ -282,8 +319,8 @@ int run_unseen(Practice& practice, const Controlled& start, const PracticeOption
 }
 
 // Returns the frames that were played. `match`: whose eleven the user steers in turn, or nullptr; `reset_to` puts the player and the ball back
-// to where they begin, with a match the player of that number.
-long run_seen(Practice& practice, const ViewedMatch* match, const PracticeOptions& options, const std::function<void(size_t)>& reset_to) {
+// to where they begin, with a match the player of that number; `play`: one frame with what the users hold.
+long run_seen(Practice& practice, const ViewedMatch* match, const PracticeOptions& options, const std::function<void(size_t)>& reset_to, const std::function<PlayerFrame(const Pads&)>& play) {
   SDL_Window* window = nullptr;
   SDL_Renderer* renderer = nullptr;
   if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD) || !SDL_CreateWindowAndRenderer(match ? "PES 2021 match engine: test view" : "PES 2021 match engine: practice", kWidth, kHeight, SDL_WINDOW_RESIZABLE, &window, &renderer))
@@ -293,7 +330,7 @@ long run_seen(Practice& practice, const ViewedMatch* match, const PracticeOption
   Picture picture(renderer, practice);
   picture.match = match, picture.who = match ? match->first() : 0;
   Recording recording(options.recording, options.start);
-  SDL_Gamepad* controller = nullptr;
+  std::array<SDL_Gamepad*, 2> controllers{};   // with an opponent and one controller, the keyboard is his
   PlayerFrame played;
   bool runs = true, paused = false, reset = false;
   constexpr double kStep = 1e9 / static_cast<double>(Practice::kRate);
@@ -304,8 +341,11 @@ long run_seen(Practice& practice, const ViewedMatch* match, const PracticeOption
   while (runs) {
     for (SDL_Event e; SDL_PollEvent(&e);) {
       if (e.type == SDL_EVENT_QUIT) runs = false;
-      if (e.type == SDL_EVENT_GAMEPAD_ADDED && !controller) controller = SDL_OpenGamepad(e.gdevice.which);
-      if (e.type == SDL_EVENT_GAMEPAD_REMOVED && controller && SDL_GetGamepadID(controller) == e.gdevice.which) SDL_CloseGamepad(controller), controller = nullptr;
+      if (e.type == SDL_EVENT_GAMEPAD_ADDED)
+        if (const auto free = std::find(controllers.begin(), controllers.end(), nullptr); free != controllers.end()) *free = SDL_OpenGamepad(e.gdevice.which);
+      if (e.type == SDL_EVENT_GAMEPAD_REMOVED)
+        for (SDL_Gamepad*& c : controllers)
+          if (c && SDL_GetGamepadID(c) == e.gdevice.which) SDL_CloseGamepad(c), c = nullptr;
       if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
         if (e.gbutton.button == SDL_GAMEPAD_BUTTON_START) reset = true;
         if (e.gbutton.button == SDL_GAMEPAD_BUTTON_BACK) picture.near = !picture.near;
@@ -322,17 +362,19 @@ long run_seen(Practice& practice, const ViewedMatch* match, const PracticeOption
     due = std::min(due + static_cast<double>(now - last), 5 * kStep), last = now;   // after a pause of the machine the match does not catch up
     for (; due >= kStep; due -= kStep) {
       if (paused) continue;
-      const Pad pad = held(controller);
+      const bool shared = practice.plays(Practice::kOpponent) && controllers[0] && !controllers[1];
+      const Pads pads{held(controllers[0], !shared), held(controllers[1], shared)};
       if (reset) reset_to(picture.who);
-      recording.frame(frame++, pad, reset);
+      recording.frame(frame++, pads, reset);
       reset = false;
-      played = practice.frame(pad);
+      played = play(pads);
     }
     picture.draw(played, paused);
     SDL_RenderPresent(renderer);
   }
   if (!options.snapshot.empty()) picture.draw(played, paused), save(renderer, options.snapshot);
-  if (controller) SDL_CloseGamepad(controller);
+  for (SDL_Gamepad* c : controllers)
+    if (c) SDL_CloseGamepad(c);
   SDL_DestroyRenderer(renderer), SDL_DestroyWindow(window), SDL_Quit();
   return frame;
 }
@@ -340,11 +382,12 @@ long run_seen(Practice& practice, const ViewedMatch* match, const PracticeOption
 
 int run_practice(const std::string& data_dir, const PracticeOptions& options) try {
   Controlled start;
-  if (!options.start.empty()) start = parse_control(options.start);
+  if (options.start.empty()) start.keeper = Vec3{kKeeperX, 0, 0};
+  else start = parse_control(options.start);
   Practice practice(data_dir, start.traits, start.seed);
   set_up(practice, start);
   if (options.frames >= 0) return run_unseen(practice, start, options);
-  run_seen(practice, nullptr, options, [&](size_t) { set_up(practice, start); });
+  run_seen(practice, nullptr, options, [&](size_t) { set_up(practice, start); }, [&](const Pads& pads) { return play_frame(practice, start, pads); });
   return 0;
 } catch (const std::exception& e) {
   std::fprintf(stderr, "practice: %s\n", e.what());
@@ -354,7 +397,8 @@ int run_practice(const std::string& data_dir, const PracticeOptions& options) tr
 double run_match_view(const std::string& data_dir, const ViewedMatch& match) {
   const auto practice = std::make_unique<Practice>(data_dir, match.eleven().at(match.first()).traits, 1);
   take_over(*practice, match.eleven()[match.first()]);
-  return static_cast<double>(run_seen(*practice, &match, {}, [&](size_t who) { take_over(*practice, match.eleven()[who]); })) / static_cast<double>(Practice::kRate);
+  return static_cast<double>(run_seen(*practice, &match, {}, [&](size_t who) { take_over(*practice, match.eleven()[who]); }, [&](const Pads& pads) { return practice->frame(pads[0]); })) /
+         static_cast<double>(Practice::kRate);
 }
 
 void save_match_view(const std::string& data_dir, const ViewedMatch& match, const std::string& path) {

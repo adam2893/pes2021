@@ -15,6 +15,7 @@ import struct
 import sys
 
 import trap_check
+from dribble_check import DRIBBLE
 from kick_check import SITUATION, call_port
 from move_check import CONSTANTS as MOVE_CONSTANTS
 from move_check import GENERATOR, INFO, ORDER, PATH, get
@@ -76,7 +77,7 @@ class Skills(Traps):
         command, side = r.randrange(9), r.randrange(2)
         put(self.own + 36, 'iiBb', command, self.some(10, 17, 20, 24, 27, 28, 29, 31, 34, 151), side, r.randrange(19))
         put(self.sections[0] + 9, 'B', r.random() < 0.8), put(self.sections[0] + 16, 'i', r.random() < 0.1), put(self.sections[1] + 9, 'B', r.random() < 0.2)
-        self.constants = [m.read(self.sections[0] + 8, 16), m.read(self.sections[1] + 8, 112)]
+        self.constants = [m.read(self.sections[0] + 8, 16), DRIBBLE[:1] + m.read(self.sections[1] + 9, 1) + DRIBBLE[2:]]        # the rest as the file has it: in memory its parts are pointers
         self.controls, self.to_goal = controls, get(struct.pack('<f', (to_goal * to_goal)), 0, 'f') ** 0.5
         self.given = m.read(a, len(self.given))
         self.facts = c.facts(i, c.neighbours())

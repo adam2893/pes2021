@@ -775,7 +775,7 @@ Kick solve_kick(const KickRecord& record, const KickSetting& setting) {
     case KickMethod::ArriveWithSpeed: kick.velocity = solver.arrive_with_speed(); break;
     case KickMethod::FixedSpeed: kick.velocity = solver.fixed_speed(); break;
     case KickMethod::Given: kick.velocity = record.given_velocity; break;
-    case KickMethod::None: break;
+    case KickMethod::Falls: case KickMethod::None: break;
     case KickMethod::ShotAtHeight: kick.velocity = solver.shot_at_height(); break;
     case KickMethod::Lob: kick.velocity = solver.lob(); break;
     case KickMethod::DropAtTime: kick.velocity = solver.drop_at_time(); break;

@@ -293,7 +293,7 @@ at 80 km/h and falls down the net. Shots, passes, high balls, free kicks, penalt
 
 - The tuning values of the shot come from the section `shoot.o` of `constant_player.bin`: how far the power gauge reaches by distance to the goal (six steps of 5 m), for controlled and for normal shots. The field names are the game's own.
 - Kick type 150 is the end mark of the type table. The original reads past its limit tables for it. The port carries the two values that the original finds there.
-- The original has a defect for the movements 2474, 2477 and 2617 in zone 15: it takes the arc cosine of a number slightly above 1 and gets a spin that is not a number. The port keeps it. Whether later code of the original catches it was not checked.
+- The original has a defect for the movements 2474, 2477 and 2617 in zone 15: it takes the arc cosine of a number slightly above 1 and gets a spin that is not a number. The port keeps it. Later code of the original does not catch it: with such a spin written into a real shot the ball was at no place at all one frame later (2026-12-29). Whether play ever leads there is not known: these movements in that zone came only from made-up calls.
 - Not part of the port: who decides to shoot, the target, the power and the asked bend. They are inputs.
 - The facts that the shot asks other systems for (nearest pressing opponent, position of the kicking limb, part of a movement) are inputs too. The comparison takes them from the original's own functions.
 

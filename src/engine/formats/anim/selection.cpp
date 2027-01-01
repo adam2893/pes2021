@@ -101,13 +101,13 @@ DribbleClips::DribbleClips(std::span<const uint8_t> file) : groups_(static_cast<
     DribbleClip c;
     c.number = static_cast<int>(u32(r, 0) & 0xFFFFF);
     c.clip = static_cast<int>((u32(r, 0) >> 20) + 525);
-    c.angle = static_cast<float>(static_cast<int>(w1 & 0x7FFF) - 9050) / 100.0f;
-    c.word_3 = real(r, 12), c.word_4 = real(r, 16), c.word_5 = real(r, 20), c.word_6 = real(r, 24);
-    c.bits_4_15 = w1 >> 15 & 15, c.bits_4_19 = w1 >> 19 & 15, c.bits_4_23 = w1 >> 23 & 15, c.bits_4_27 = w1 >> 27 & 3, c.bits_4_29 = w1 >> 29 & 3;
-    c.bits_8_0 = w2 & 3;
-    c.bit_8_2 = (w2 & 4) != 0, c.bit_8_4 = (w2 & 16) != 0, c.bit_8_5 = (w2 & 32) != 0, c.bit_8_6 = (w2 & 64) != 0;
+    c.added_turn = static_cast<float>(static_cast<int>(w1 & 0x7FFF) - 9050) / 100.0f;
+    c.ball_ahead = real(r, 12), c.ball_kmh = real(r, 16), c.word_5 = real(r, 20), c.word_6 = real(r, 24);
+    c.pace = static_cast<DribbleClip::Pace>(w1 >> 15 & 15), c.use = static_cast<DribbleClip::Use>(w2 & 3);
+    c.to = w1 >> 19 & 15, c.from = w1 >> 23 & 15, c.touch = w1 >> 27 & 3, c.strain = w1 >> 29 & 3;
+    c.mirrored = (w2 & 4) != 0, c.bit_8_4 = (w2 & 16) != 0, c.bit_8_5 = (w2 & 32) != 0, c.keeps_facing = (w2 & 64) != 0;
     const int last = c.number % 100, d = c.number / 100 % 10, b = c.number / 1000 % 100, a = c.number / 100000;
-    c.second_kind = d != 0;
+    c.other_foot = d != 0;
     records_.push_back(c);
     if (a >= kSide || b >= kSide || last >= kLast) throw Error("dribble table: number out of range");
     // A group ends where the last two digits change. The game closes the last group before it counts the last record, so that one is never found.

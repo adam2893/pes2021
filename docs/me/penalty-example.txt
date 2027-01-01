@@ -1,0 +1,24 @@
+# One player who takes a penalty against a goalkeeper who decides by himself.
+# Run: pes_host --data <the game's Data folder> --control docs/me/penalty-example.txt
+# By hand: pes_host --data <the game's Data folder> --practice --start docs/me/penalty-example.txt; the shoot button takes it, Backspace puts both back for the next one.
+# The stick aims while the taker waits and runs: up and down the screen to the posts, right (towards the goal) high, left low, at rest the middle of the goal.
+# The longer shoot is held, the harder the kick; with modifier held it is a chip.
+# The words are explained in the other examples. New here: penalty (he waits at the mark, whatever player and ball say), penalty_style (his run-up, 0 to 6) and place_kicking.
+keeper 52.56 0 0
+player 30 0 0
+facing 90
+height 190
+finishing 80
+place_kicking 80
+penalty_style 4
+penalty
+seed 5
+frames 420          # 54 per second
+
+at 10
+stick 0 0.787       # to the post at the bottom of the screen
+hold shoot
+at 21
+release shoot
+at 40
+stick 0 0

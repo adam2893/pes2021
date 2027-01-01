@@ -3,8 +3,8 @@
 // per frame, like `dribble`. Which movement he takes is decided before (choose_skill); what a touch does to the ball is solved outside.
 // Source: PES2021.exe 1.01.00, the action 0x1425E2728: step 0x1407D79A0 with 0x1407E0970, 0x1407D2630, 0x1407D3E30, 0x1407D29A0, 0x1407D4D00, the touches
 // 0x1407DFAC0, 0x1407DF840, 0x1407DF5E0, 0x1406EF970, the kick 0x1407D74A0, the end 0x1407D7860, leaving 0x1407DCAE0.
-// fidelity: the rules are ported one by one; docs/me/slice-b.md, B8, says how far they are compared with the original in play. Not included: the actions 5 and
-// 93, into which some of the movements lead (he dribbles on instead, and `missing` says so), a mode of
+// fidelity: the rules are ported one by one; docs/me/slice-b.md, B8, says how far they are compared with the original in play. Not included: the action 5, into
+// which the tricks 133 to 144 lead when they turn him (commands 36 to 40; he dribbles on instead, and `missing` says so), a mode of
 // the match without chance in the touches, statistics, and what only look and foot placement show.
 #pragma once
 
@@ -59,7 +59,7 @@ struct SkillResult : BodyOrder {
   bool touches = false;                  // the movement comes to a touch in this frame,
   bool meets = false;                    // and it counts (DribbleResult::meets)
   std::optional<KickRecord> kick;        // what it does to the ball, for skill_kick
-  std::optional<int32_t> leaves_for;     // the action that takes over; a dribble begins in the same frame
+  std::optional<int32_t> leaves_for;     // the action that takes over; a dribble begins in the same frame, also the one by the table (kTableDribble)
   std::optional<float> way;              // PlayerMovement::way
   std::optional<int32_t> touch;          // number of the next touch from now on
 };

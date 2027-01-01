@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "anim/animation_data.h"
+#include "match/pitch_math.h"
 #include "match/player_move.h"
 
 namespace pes::match {
@@ -18,11 +19,19 @@ inline float turned_towards(float from, float to, float most) {
   const float way = turn_between(from, to), sign = way >= 0.0f ? 1.0f : -1.0f;
   return math::wrapped_degrees(math::wrapped_degrees(from) + std::min(sign * way, most) * sign);
 }
+// The same, but always to the side of `most`, the long way round if need be. 0x140A92AB0
+inline float turned_round(float from, float to, float most) {
+  float by = turn_between(from, to);
+  if (by * most < 0.0f) by -= (by >= 0.0f ? 1.0f : -1.0f) * 360.0f;
+  return math::wrapped_degrees(from + (std::fabs(most) > std::fabs(by) ? by : most));
+}
+inline void go_on(Vec3& place, float way, float metres) { go(place, math::wrapped_degrees(way), metres); }
 inline bool same_side(float a, float b) { return (a >= 0.0f) == (b >= 0.0f); }
 inline float limited(float v, float least, float most) { return v <= most ? std::max(least, v) : most; }
 inline int32_t limited(int32_t v, int32_t least, int32_t most) { return v <= most ? std::max(least, v) : most; }
 inline bool one_of(int32_t v, std::initializer_list<int32_t> list) { return std::find(list.begin(), list.end(), v) != list.end(); }
 inline int32_t class_of_pace(float pace) { return pace < 0.29000002f ? 0 : pace < 0.59000003f ? 1 : pace < 0.7f ? 2 : 3; }  // 0x1406BA030
+int32_t direction_index(float angle);   // of a way relative to the body, in kDirectionAngle; 0x1406B9B20
 inline bool straight(int32_t column) { return column == 8 || column == 9; }        // columns of the clip table
 inline bool straight_back(int32_t column) { return column == 0 || column == 17; }
 
@@ -31,8 +40,8 @@ inline constexpr std::array<uint8_t, kDirections> kWalkFoot = {1, 1, 1, 1, 1, 0,
 // The same after a start in this direction, and after a quick start (0x1425DD930, 0x1425DD940).
 inline constexpr std::array<uint8_t, kDirections> kFootAfterStart = {0, 0, 0, 0, 0, 1, 1, 1, 1, 1}, kFootAfterQuickStart = {0, 1, 1, 1, 1, 1, 0, 0, 0, 0};
 
-// The nearest opponent between these angles to his front; 255: none. 0x1406EA340
-int32_t nearest_opponent(const MoveSituation& situation, float facing, float metres, float from, float to);
+// The nearest opponent between these angles to his front; 255: none. `on_ground`: also who staggers or falls. 0x1406EA340
+int32_t nearest_opponent(const MoveSituation& situation, float facing, float metres, float from, float to, bool on_ground = false);
 
 // The foot that comes down next, 0 to 3; 0x1406E80B0
 int32_t foot_after(const anim::AnimationData& animation, int32_t clip, bool mirrored, int32_t frames, float rate);
@@ -47,7 +56,8 @@ float faster_when_small(float body);  // small players play their clips faster; 
 
 // The column of the clip table for a turn, and the nearest one of a row that has a clip. 0x1406EB100, 0x1406DE990
 int32_t turn_class(float turn);
-int32_t nearest_column(const anim::ClipChoices& choices, int32_t row, float side);
+int32_t closest_column(const anim::ClipChoices& choices, int32_t row, float side);  // of those with a clip, the one whose angle is closest (0x1406DE990)
+int32_t nearest_column(const anim::ClipChoices& choices, int32_t row, float side);  // the column of the side, or the closest one
 inline float column_angle(int32_t column) { return straight(column) ? 0.0f : static_cast<float>(column < 9 ? column : column - 1) * 22.5f - 180.0f; }  // 0x1406E6640
 
 // The nearest column of a row that has a clip, to both sides in turn; 9 without one. 0x1406EA840
@@ -131,7 +141,6 @@ class MoveRules {
 
   // Decisions that several states share.
   float attention(bool by_kind) const;
-  static int32_t direction_index(float angle);                    // 0x1406B9B20
   bool may_start() const;           // 0x1406B6BB0
   bool looks_away() const;          // 0x1406B6EA0
   bool at_close_ball() const;
@@ -206,7 +215,7 @@ class MoveRules {
   void turning();                   // 0x1406BFE70
   void standing_otherwise();        // 0x1406BF7F0
   void waiting_for_restart();       // 0x1406BFD10
-  void taker_waits();               // 0x1406BFB70
+  void keeper_waits();              // 0x1406BFB70
   void gesturing();                 // 0x1406BDD70
   void running_on();                // 0x1406C0170
   void stopping_run();              // 0x1406CAB20

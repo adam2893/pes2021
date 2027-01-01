@@ -149,13 +149,14 @@ CalendarView calendar_view(const World& w);
 struct ScheduleDayView {
   Day day;
   std::optional<MatchView> match;
-  TextLine round;                 // of the match (round_text)
+  TextLine round;                 // of the match or of the round that can still come (round_text)
+  std::optional<int> expected;    // a day to come without match and event on which this competition can have a round of his
   int event = 0;                  // the number of the calendar's event; 0: none
   TextLine text;                  // of the event
   bool window = false;            // a transfer window is open
   bool until_reached = false;     // the page of the passing days shows this event only once the day has come (0x140B00E20)
 };
-std::vector<ScheduleDayView> season_schedule(const World& w);   // 365 days from the first of the month in which the career's year begins
+std::vector<ScheduleDayView> season_schedule(const World& w, const CompetitionTables& t);   // 365 days from the first of the month in which the career's year begins
 TextLine event_line(int event);  // the words of a calendar event; text 0 when it has none
 
 // The matches of his national team from today on (0x141511410): of its competitions' fixtures at most one a day, and after them the days on which the next

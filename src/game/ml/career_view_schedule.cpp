@@ -1,9 +1,10 @@
 // The season as the schedule shows it, and the strength of a team. fidelity: read from the Windows binary, compared with two captured pages (22 days):
 // the match of a day 0x140CAE960 with 0x140CB0660 and 0x140CAFF70, the event of a day 0x1415165A0 with 0x14151EEE0, its text 0x14150E360 and 0x140CAE610,
 // the strength 0x140B060B0 with 0x141513CC0 and 0x1415089E0.
-// Left out (UI-P13): the days on which a cup round of the manager's club can still come, the events of the World Selection (54, 55) and of a super cup whose
-// clubs are not known yet (40), and the confederations' exceptions for the call-ups of a manager with a national team (21).
+// the days on which a round can still come 0x140CAEE60 and 0x140CADE70.
+// Left out (UI-P13): the events of the World Selection (54, 55) and of a super cup whose clubs are not known yet (40), and the confederations' exceptions for the call-ups of a manager with a national team (21).
 #include <algorithm>
+#include <bit>
 #include <functional>
 
 #include "ml/calendar.h"
@@ -65,6 +66,96 @@ bool drawn(const World& w, const Match& m) {
   }
 }
 
+struct ExpectedRound { int day, reg, round, leg; };
+
+// The rounds a team can still play (0x140CAEE60), in the order in which a day takes the first: of each competition it is in, those whose matches are not
+// drawn yet, and those of the stages that follow as long as it is not out.
+class ExpectedRounds {
+ public:
+  ExpectedRounds(const World& w, const CompetitionTables& t) : w_(w), t_(t) {}
+
+  void of(uint32_t team) {
+    const auto found = std::find_if(w_.teams.begin(), w_.teams.end(), [&](const Team& x) { return x.handle == team; });
+    if (found == w_.teams.end()) return;
+    for (const auto& [reg, r] : w_.reg_words) {
+      if (over(r) || !member(*found, reg)) continue;
+      bool in = !out(reg, r, team);
+      if (r.period() == 6) continue;   // the sum of an opening and a closing half
+      const auto dates = season_detail::date_list(w_, t_, reg).value_or(Dates{});
+      if (!dates.empty() && !known(reg, r)) add(reg, dates, 0, false);
+      if (!dates.empty() && in && r.type == 3) {
+        // As in the original, the competitions after one whose next stage already has him are not looked at.
+        if (const auto* next = reg_of(w_, r.next); next && known(r.next, *next) && member(*found, r.next)) return;
+        add(reg, dates, round_of(reg, team), true);
+      }
+      for (int stage = in ? r.next : -1; stage != -1;) {
+        const World::RegWords* s = reg_of(w_, stage);
+        if (!s) break;
+        if (!over(*s)) {
+          if (known(stage, *s) && !member(*found, stage)) break;
+          in = !out(stage, *s, team);
+          if (const auto* next = reg_of(w_, s->next); next && known(s->next, *next) && !member(*found, s->next)) break;
+          if (in) add(stage, season_detail::date_list(w_, t_, stage).value_or(Dates{}), 0, false);
+          else break;
+        }
+        stage = s->next;
+      }
+    }
+  }
+  const std::vector<ExpectedRound>& all() const { return all_; }
+
+ private:
+  using Dates = std::vector<pes::competition::RoundDate>;
+
+  // The original asks the bit 0x100 of the regulation, which a career of ours does not set when a stage is drawn during the season (UI-P15).
+  bool known(int reg, const World::RegWords& r) const {
+    return r.may_enter() || std::any_of(w_.matches.begin(), w_.matches.end(), [&](const Match& m) { return m.reg == reg && m.home != kNoTeam; });
+  }
+  bool over(const World::RegWords& r) const {
+    const std::vector<int> stages = competition_regulations(w_, r.kind);
+    return std::all_of(stages.begin(), stages.end(), [&](int s) { return regulation_complete(w_, s); });
+  }
+  bool member(const Team& team, int reg) const {
+    if (std::any_of(team.competitions.begin(), team.competitions.end(), [&](const auto& c) { return c.reg == reg; })) return true;
+    const auto list = w_.reg_teams.find(reg);
+    return list != w_.reg_teams.end() && std::find(list->second.begin(), list->second.end(), team.handle) != list->second.end();
+  }
+  bool out(int reg, const World::RegWords& r, uint32_t team) const {
+    constexpr int kLost = 1;
+    return r.type == 3 && std::any_of(w_.matches.begin(), w_.matches.end(), [&](const Match& m) {
+      return m.reg == reg && (m.home == team || m.away == team) && team_match_outcome(w_, int(m.record), team) == kLost;
+    });
+  }
+  // The first round that has the team, else the last one that is filed.
+  int round_of(int reg, uint32_t team) const {
+    int first = -1, last = 0;
+    for (const Match& m : w_.matches) {
+      if (m.reg != reg) continue;
+      last = std::max(last, int(m.round));
+      if ((m.home == team || m.away == team) && (first < 0 || int(m.round) < first)) first = int(m.round);
+    }
+    return first < 0 ? last : first;
+  }
+  // Whether a competition of its size has the round (0x1415476E0).
+  bool has_round(int reg, int round) const {
+    constexpr int kThirdPlace = 54;
+    const World::RegWords& r = w_.reg_words.at(reg);
+    const auto list = w_.reg_teams.find(reg);
+    const uint32_t teams = known(reg, r) ? list != w_.reg_teams.end() ? uint32_t(list->second.size()) : r.live_teams() : r.places();
+    if (round == kThirdPlace) return teams >= 4 && r.third_place_match();
+    const uint32_t bracket = std::bit_ceil(teams);
+    for (uint32_t size = bracket; size > 1; size /= 2) if (int(pes::competition::knockout_round_code(bracket, size)) == round) return true;
+    return false;
+  }
+  void add(int reg, const Dates& dates, int from, bool check) {
+    for (const auto& d : dates) if (!check || (d.round >= from && has_round(reg, d.round))) all_.push_back({d.day, reg, d.round, d.flags});
+  }
+
+  const World& w_;
+  const CompetitionTables& t_;
+  std::vector<ExpectedRound> all_;
+};
+
 }  // namespace
 
 TextLine event_line(int event) {
@@ -72,7 +163,7 @@ TextLine event_line(int event) {
   return {event_text(event), {}};
 }
 
-std::vector<ScheduleDayView> season_schedule(const World& w) {
+std::vector<ScheduleDayView> season_schedule(const World& w, const CompetitionTables& t) {
   const SeasonDays season(w);
   std::vector<std::string> issues;
   const pes::scout::DayCalendar window(w, false, issues);
@@ -98,6 +189,18 @@ std::vector<ScheduleDayView> season_schedule(const World& w) {
     v.match = match_view(m);
     v.until_reached = false;
     v.round = round_text(w, m);
+  }
+  ExpectedRounds rounds(w, t);
+  rounds.of(w.manager_club);
+  if (w.national_job != kNoTeam) rounds.of(w.national_job);
+  const int today = (calendar_row(w.date) - first + int(kCalendarRows)) % int(kCalendarRows);
+  for (const ExpectedRound& e : rounds.all()) {
+    if (e.day < 0 || e.day >= int(kCalendarRows)) continue;
+    const int row = (e.day - first + int(kCalendarRows)) % int(kCalendarRows);
+    ScheduleDayView& v = out[size_t(row)];
+    if (row <= today || v.match || v.event || v.expected) continue;
+    v.expected = e.reg;
+    v.round = expected_round_text(w, e.reg, e.round, e.leg);
   }
   return out;
 }

@@ -57,6 +57,8 @@ uint32_t player_field_text(int field);
 // The title of a match's round, as the original writes it over results and fixtures ("Matchday 1", "Quarterfinals - 2nd Leg"): 0x14152A590, the form
 // that its callers take for the career's lists. leg: tell which one of a tie it is. Text 0: such a match has none (super cups, matches outside a competition).
 TextLine round_text(const World& w, const Match& m, bool leg = true);
+// The same of a round that is not drawn yet (0x140CADE70); leg: 0 the first, 1 the second, else none.
+TextLine expected_round_text(const World& w, int reg, int round, int leg);
 
 // A text of a scene's conversation. line: 0 what is said first, 1 its second page, 2 / 4 / 6 and on the manager's answers, 3 / 5 / 7 and on what follows
 // each, 14 to 16 headings. style: the voice or the box (not read further). A line with several texts shows them one after the other.

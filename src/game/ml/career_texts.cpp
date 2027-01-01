@@ -320,10 +320,12 @@ TextLine knockout_round(int round, int competition, uint32_t teams, bool follows
 }
 }  // namespace
 
-TextLine round_text(const World& w, const Match& m, bool leg) {
-  const auto own = w.reg_words.find(m.reg);
+namespace {
+// leg: 0 the first, 1 the second, any other value a round without legs. planned: with the teams the competition is made for instead of those it has.
+TextLine round_line(const World& w, int reg, int of_round, int leg, bool planned) {
+  const auto own = w.reg_words.find(reg);
   if (own == w.reg_words.end()) return {};
-  const int main_id = own->second.w76 != -1 ? own->second.w76 : m.reg;
+  const int main_id = own->second.w76 != -1 ? own->second.w76 : reg;
   const auto found = w.reg_words.find(main_id);
   const World::RegWords& main = found == w.reg_words.end() ? own->second : found->second;
   if (main.type == 4 || main.kind == 103) return {};
@@ -335,18 +337,25 @@ TextLine round_text(const World& w, const Match& m, bool leg) {
   if (main.type == 3) {
     const bool follows = std::any_of(w.reg_words.begin(), w.reg_words.end(), [&](const auto& r) { return r.second.next == main_id; });
     const int period = own->second.period();
-    const TextLine round = knockout_round(m.round, main.kind, main.live_teams() ? main.live_teams() : main.places(), follows, period == 3 || period == 31);
-    const bool two_legs = leg && std::any_of(w.matches.begin(), w.matches.end(), [&](const Match& other) { return legs_of_one_tie(m, other); });
-    return two_legs ? joined(round, m.rules.leg == 0 ? kFirstLeg : kSecondLeg, 0) : round;
+    const TextLine round = knockout_round(of_round, main.kind, main.live_teams() && !planned ? main.live_teams() : main.places(), follows, period == 3 || period == 31);
+    return leg == 0 || leg == 1 ? joined(round, leg == 0 ? kFirstLeg : kSecondLeg, 0) : round;
   }
   if (main.type == 2) {
     static constexpr std::array<int, 12> kPlayoffRegulations{2, 8, 76, 11, 12, 100, 101, 69, 70, 71, 72, 73};
     if (std::find(kPlayoffRegulations.begin(), kPlayoffRegulations.end(), main_id) == kPlayoffRegulations.end())
-      return joined({main.kind == 5 || main.kind == 48 ? kGroupStageLong : kGroupStage, {}}, kMatchday, m.round + 1);
+      return joined({main.kind == 5 || main.kind == 48 ? kGroupStageLong : kGroupStage, {}}, kMatchday, of_round + 1);
     if (main.kind == 5 || main.kind == 48 || main_id == 11 || main_id == 100) return {kQualifying, {}};
     return {main_id == 12 || main_id == 101 ? kGroupStageLong : kPlayoffs, {}};
   }
-  return m.round + 1 == int(own->second.w300 >> 19 & 0x3F) ? TextLine{kLastMatchday, {}} : numbered(kMatchday, m.round + 1);
+  return of_round + 1 == int(own->second.w300 >> 19 & 0x3F) ? TextLine{kLastMatchday, {}} : numbered(kMatchday, of_round + 1);
 }
+}  // namespace
+
+TextLine round_text(const World& w, const Match& m, bool leg) {
+  const bool two_legs = leg && std::any_of(w.matches.begin(), w.matches.end(), [&](const Match& other) { return legs_of_one_tie(m, other); });
+  return round_line(w, m.reg, int(m.round), two_legs ? (m.rules.leg == 0 ? 0 : 1) : -1, false);
+}
+
+TextLine expected_round_text(const World& w, int reg, int round, int leg) { return round_line(w, reg, round, leg, true); }
 
 }  // namespace pes::ml

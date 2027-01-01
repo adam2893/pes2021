@@ -104,6 +104,7 @@ pes_command_test(audit_idle_one_season DATA LABEL audit TIMEOUT 3000 ENV "PES_AU
 pes_command_test(audit_career_defaults_one_season DATA LABEL audit TIMEOUT 3000 ENV "PES_AUDIT_FRESH=1;PES_AUDIT_USER=integrated;PES_AUDIT_DEFAULTS=1;PES_AUDIT_SEASONS=1" COMMAND ml_audit_test)
 pes_test(career_texts tests/game/career_texts_test.cpp DATA)
 pes_test(mailbox tests/game/mailbox_test.cpp DATA)
+pes_test(schedule tests/game/schedule_test.cpp DATA)
 pes_test(coaches tests/game/coaches_test.cpp DATA)
 pes_test(manager_offers tests/game/manager_offers_test.cpp DATA)
 pes_test(manager_history tests/game/manager_history_test.cpp DATA)

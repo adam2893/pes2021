@@ -5,6 +5,7 @@
 #include "ml/calendar.h"
 #include "ml/career_view.h"
 #include "ml/mailbox.h"
+#include "ml/regulation_queries.h"
 
 namespace pes::platform {
 namespace {
@@ -166,6 +167,7 @@ std::vector<pes::screens::ScheduleDay> CareerScreens::schedule(const std::vector
   // captured pages of the PC.
   static constexpr std::array<uint8_t, 55> kIcons{2, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0, 6, 5, 2, 2, 2, 2, 2, 2, 2, 9, 9, 2, 0, 2, 5, 4, 4, 4, 4, 0, 2,
                                                   1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 2, 4, 0, 0, 0, 0, 0, 9, 9};
+  constexpr int kFriendlies = 4;   // a type of competition
   std::vector<Day> out;
   for (const view::ScheduleDayView& x : season) {
     Day& d = out.emplace_back();
@@ -174,6 +176,7 @@ std::vector<pes::screens::ScheduleDay> CareerScreens::schedule(const std::vector
     if (x.match) {
       d.kind = Day::Kind::match;
       d.icon = Day::Icon::competition;
+      if (const auto* r = pes::ml::reg_of(world(), x.match->competition); r && r->type == kFriendlies) d.icon = r->w230 == 1 ? Day::Icon::match_nation : Day::Icon::match_club;   // 0x140CB1460
       d.competition = s_.names.competition_picture(x.match->competition);
       d.teams = {number_of(x.match->home), number_of(x.match->away)};
       d.names = {club(x.match->home), club(x.match->away)};
@@ -184,6 +187,12 @@ std::vector<pes::screens::ScheduleDay> CareerScreens::schedule(const std::vector
       d.kind = Day::Kind::event;
       if (size_t(x.event) <= kIcons.size()) d.icon = Day::Icon(kIcons[size_t(x.event) - 1]);
       if (x.text.text) d.text = s_.names.line(world(), x.text, s_.manager);
+    } else if (x.expected) {
+      d.kind = Day::Kind::event;
+      d.icon = Day::Icon::competition;
+      d.competition = s_.names.competition_picture(*x.expected);
+      d.text = s_.names.competition(*x.expected);
+      if (x.round.text) d.text += " " + s_.names.line(world(), x.round, s_.manager);
     }
   }
   return out;
@@ -192,7 +201,7 @@ std::vector<pes::screens::ScheduleDay> CareerScreens::schedule(const std::vector
 pes::screens::CalendarContent CareerScreens::calendar(uint32_t from, uint32_t to) const {
   using Content = pes::screens::CalendarContent;
   using Picture = pes::screens::CalendarPicture;
-  const std::vector<view::ScheduleDayView> season = view::season_schedule(world());
+  const std::vector<view::ScheduleDayView> season = view::season_schedule(world(), s_.tables.competitions);
   const std::vector<pes::screens::ScheduleDay> shown = schedule(season);
   const long n = long(season.size());
   const auto row = [&](uint32_t date) {

@@ -31,7 +31,7 @@ struct Player : ButtonPlayer {
     press({Key::right, Key::right, Key::take, Key::take});
     if (app.depth() != kCareer + 1) throw std::runtime_error("the schedule was not opened");
     const auto today = pes::ml::view::day_of(career().world.date);
-    for (const auto& x : pes::ml::view::season_schedule(career().world)) {
+    for (const auto& x : pes::ml::view::season_schedule(career().world, app.career()->tables.competitions)) {
       if (x.day <= today) continue;
       press({Key::down});
       if (!x.match) continue;
@@ -318,7 +318,7 @@ struct Player : ButtonPlayer {
 bool as_captured(const pes::platform::CareerSession& s) {
   using namespace pes::ml;
   const World& w = s.career.world;
-  const auto season = view::season_schedule(w);
+  const auto season = view::season_schedule(w, s.tables.competitions);
   const auto on = [&](int year, int month, int day) { for (const auto& x : season) if (x.day == view::Day{year, month, day}) return x; return view::ScheduleDayView{}; };
   size_t matches = 0;
   for (const auto& x : season) matches += x.match.has_value();
@@ -422,7 +422,7 @@ int main(int argc, char** argv) {
   }
   // The days of negotiation he stopped on stay on the schedule, the others of the window do not (the original's schedule on 16 August still shows the 1st).
   int kept_days = 0;
-  for (const auto& x : pes::ml::view::season_schedule(p.career().world)) {
+  for (const auto& x : pes::ml::view::season_schedule(p.career().world, p.app.career()->tables.competitions)) {
     if (x.event != 9) continue;
     if (!stopped_on.count(pes::ml::day_number(pes::ml::make_date(x.day.year, x.day.month, x.day.day)))) { std::printf("the schedule shows a day of negotiation without a stop\n"); return 1; }
     ++kept_days;

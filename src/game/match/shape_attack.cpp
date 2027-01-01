@@ -87,7 +87,7 @@ void choose_staying_back(const ShapeSight& s, TeamShape& shape) {
     const bool holds = defends_as == Role::defensive_midfielder || defends_as == Role::centre_midfielder;
     if (!holds && !((told || s.target_man) && defends_as == Role::attacking_midfielder)) continue;
     if (man.task > 1 && man.task != 34) continue;
-    float cost = s.up * (man.kept_by_referee || p == ball_man ? man.place.x : shape.formation[0][at(i)].x);
+    float cost = s.up * (man.steered || p == ball_man ? man.place.x : shape.formation[0][at(i)].x);
     if (!free_kick && p != ball_man) cost = between(cost, cost + 30.0f, ramp_down(level(man.place, s.ball), 10.0f, 30.0f) * 100.0f);
     if (p == before[0]) cost -= 3.0f;
     if (p == before[1]) cost -= 3.0f;

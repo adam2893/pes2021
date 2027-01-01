@@ -2,8 +2,8 @@
 // Source: PES2021.exe 1.01.00, 0x1404F6C30 (a team's frame) and 0x1405141F0 (the part that all decisions of a player share), in the order of their calls in a recorded match: first all men
 // decide, by what the teams have thought in the frame before, and then both teams think, by the same picture of the pitch.
 // fidelity: the shape and the way there as their headers say. What they are told about the match comes from the match state here, and where that knows less than the original, a fixed value stands
-// for it. placeholder: the mood of a team (attack level, whether it needs goals or secures the result), its ideas and the tasks it gives its men, who looks after whom, how busy the strips of the
-// pitch are, and when the line of defence goes up to the ball (0x140533D10); until slice D has the team's own decisions. placeholder: everybody looks at the ball, and nobody has a style of
+// for it. Who looks after whom and who goes at the ball is team_marks.cpp's. placeholder: the mood of a team (attack level, whether it needs goals or secures the result), its ideas and most of
+// the tasks it gives its men, how busy the strips of the pitch are, and when the line of defence goes up to the ball (0x140533D10); until slice D has the team's own decisions. placeholder: everybody looks at the ball, and nobody has a style of
 // standing and stepping of his own (0x1409563D0).
 // plays_ball() (team_ball_man.cpp): 0x1409323D0, 0x140930FA0, 0x140933450 and 0x1409F72C0, which carry out an order to kick, and 0x1409500D0, the dribble. What the man at the ball decides is holder_mind.h's.
 // placeholder (PH-10): who he is follows from the ball alone, he runs straight to a ball that is nobody's, and goes for the opponent who has it.
@@ -14,6 +14,7 @@
 #include <span>
 
 #include "match/holder_dribble.h"
+#include "match/mark_place.h"
 #include "match/match_board.h"
 #include "match/player_frame.h"
 #include "match/team_shape.h"
@@ -42,6 +43,7 @@ struct TeamTuning {
   ShapeTuning shape;
   WalkTuning walk;
   DribbleTouches touches;
+  MarkTuning marks;
 };
 
 class TeamsInFrame {
@@ -63,6 +65,9 @@ class TeamsInFrame {
   WalkSight look_around(size_t side, const TeamSheet& sheet, const TeamTuning& tuning) const;
   HolderSight look_at_ball(int32_t player);
   PlayerOrder dribbles(int32_t player, const HolderOrder& order);
+  // `homes`: ShapeMemory::of_phase[0] of the frame before; `others_told`: the orders of the other team as they were then.
+  void give_tasks(size_t side, const WalkSight& around, const ShapePlaces& homes, const TeamOrders& others_told, bool has_ball);
+  void send_first_man(size_t side, const MarkMemory& marks, TeamOrders& orders) const;
 
   MatchState& state_;
   const std::array<TeamSheet, 2>& sheets_;

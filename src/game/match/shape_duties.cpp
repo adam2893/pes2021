@@ -525,7 +525,7 @@ int Duties::partner(int i) const {
 void Duties::exchange() {
   if (d.pause != 0) --d.pause;
   for (int i = 0; i < kShapeMen; ++i) {
-    if (!plays(i) || man(i).kept_by_referee || static_cast<uint32_t>(d.now[at(i)].row) >= static_cast<uint32_t>(d.home[at(i)].row) || d.pause != 0 || s.keeps_duties || !may_change(i)) continue;
+    if (!plays(i) || man(i).steered || static_cast<uint32_t>(d.now[at(i)].row) >= static_cast<uint32_t>(d.home[at(i)].row) || d.pause != 0 || s.keeps_duties || !may_change(i)) continue;
     const int other = partner(i);
     if (other == kShapeMen || !may_change(other)) continue;
     std::swap(d.now[at(i)], d.now[at(other)]);

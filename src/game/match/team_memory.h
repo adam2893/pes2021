@@ -6,6 +6,7 @@
 #include <type_traits>
 
 #include "match/holder_mind.h"
+#include "match/mark_place.h"
 #include "match/player_move.h"
 #include "match/match_random.h"
 #include "match/shape_team.h"
@@ -40,6 +41,9 @@ struct TeamPlay {
   int32_t ball_zone = kOwnBall;              // ShapeSight::ball_zone
   int32_t won_at = kLongAgo;                 // the match frame in which it won the ball last
   std::array<ManPlay, kShapeMen> men;
+  TeamOrders orders;                         // what it has told its men to do,
+  MarkMemory marks;                          // whom they look after,
+  MarkerMemories markers;                    // and where they stand for that
   // shortcut: one a side; when two of a side decide at once (the one who kicks and the one who is next), one for each man.
   BallManPlay at_ball;
   MatchRandom draws;                         // HolderSight::luck and ::percent
@@ -48,7 +52,7 @@ static_assert(sizeof(ManPlay) == 3 * sizeof(int32_t) + sizeof(WayPlan) + sizeof(
 static_assert(sizeof(ShapeMemory) == sizeof(TeamShape) + sizeof(DefendingRows) + sizeof(Turnover) + 2 * sizeof(ShapePlaces));
 static_assert(sizeof(TeamShape) == 5 * sizeof(ShapePlaces) + 4 * kShapeMen * sizeof(int32_t) + 6 * (4 * sizeof(float) + sizeof(int32_t)) + 2 * kShapeMen * 2 * sizeof(int32_t) + 7 * sizeof(float) + 6 * sizeof(int32_t));
 static_assert(sizeof(Turnover) == 2 * kShapeMen * sizeof(float) + 2 * sizeof(int32_t));
-static_assert(sizeof(TeamPlay) == sizeof(ShapeMemory) + 3 * sizeof(int32_t) + kShapeMen * sizeof(ManPlay) + sizeof(BallManPlay) + sizeof(MatchRandom));
+static_assert(sizeof(TeamPlay) == sizeof(ShapeMemory) + 3 * sizeof(int32_t) + kShapeMen * sizeof(ManPlay) + sizeof(TeamOrders) + sizeof(MarkMemory) + sizeof(MarkerMemories) + sizeof(BallManPlay) + sizeof(MatchRandom));
 static_assert(std::has_unique_object_representations_v<MatchRandom> && sizeof(BallManPlay) == sizeof(int32_t) + sizeof(HolderMind) + sizeof(HolderOrder) + sizeof(Vec3) + 2 * sizeof(float));
 
 }  // namespace pes::match

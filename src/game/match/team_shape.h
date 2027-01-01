@@ -122,7 +122,7 @@ struct ShapeMan {
   float told_x = 0;                                         // where the team has sent him, on the pitch
   int32_t next_task = 0;                                    // +632, and its place
   float next_x = 0;
-  bool kept_by_referee = false;                             // on the register of the restart and not free (+384)
+  bool steered = false;                                     // a user steers him (registry +384)
   Vec3 runs_to;                                             // the next point of his way
   int32_t task_frames = 0;                                  // for how long he has had the last task of his that is written down
   int32_t follows = kNobodyInShape;                         // whom he looks after, 0 to 21, and how far that man is from him

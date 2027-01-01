@@ -147,11 +147,12 @@ add_library(pes_game STATIC
   src/game/match/shape_duties.cpp
   src/game/match/shape_frame.cpp
   src/game/match/shape_team.cpp
-  src/game/match/team_ball_man.cpp src/game/match/team_play.cpp
+  src/game/match/team_ball_man.cpp src/game/match/team_marks.cpp src/game/match/team_play.cpp
   src/game/match/shape_turnover.cpp
   src/game/match/keeper_ready.cpp
   src/game/match/keeper_run.cpp
   src/game/match/keeper_hands.cpp
+  src/game/match/first_defender.cpp src/game/match/mark_place.cpp src/game/match/marking.cpp src/game/match/numbers_at_back.cpp src/game/match/team_tasks.cpp
   src/game/match/keeper_sends.cpp
   src/game/match/keeper_work.cpp
   src/game/match/take_ball.cpp

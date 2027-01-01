@@ -44,7 +44,7 @@ ShapeSight shape_sight(Packed& in) {
   for (uint8_t& v : s.numbers) v = static_cast<uint8_t>(number());
   for (AdvancedInstruction& a : s.advanced) a.kind = number();
   for (AdvancedInstruction& a : s.advanced) a.player = number();
-  for (ShapeMan& m : s.men) m.on_pitch = flag(), m.task = number(), m.spare = flag(), m.styles = in.next<uint32_t>(), m.place = in.next<Vec3>(), m.kept_by_referee = flag(), m.told_x = real(), m.next_task = number(), m.next_x = real(),
+  for (ShapeMan& m : s.men) m.on_pitch = flag(), m.task = number(), m.spare = flag(), m.styles = in.next<uint32_t>(), m.place = in.next<Vec3>(), m.steered = flag(), m.told_x = real(), m.next_task = number(), m.next_x = real(),
     m.runs_to = in.next<Vec3>(), m.task_frames = number(), m.follows = number(), m.followed_squared = real(), m.rank_from_line = static_cast<uint8_t>(number()), m.rank_from_goal = static_cast<uint8_t>(number()), m.from_line = real(), m.goal_squared = real();
   for (Role& r : s.roles) r = in.next<Role>();
   s.extents = in.next<Extents>();

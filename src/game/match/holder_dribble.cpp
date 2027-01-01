@@ -10,6 +10,7 @@
 
 #include "match/action_groups.h"
 #include "match/kick_buttons.h"
+#include "match/pitch_lines.h"
 
 namespace pes::match {
 namespace {
@@ -111,7 +112,7 @@ struct Dribbler {
       Vec3 end = from;
       go(end, image.way, 10.0f);
       const float round = std::max(metres * 0.4f, 2.0f);
-      const auto meets = crossings(from, end, soon, round);
+      const auto meets = circle_crossings(from, end, soon, round);
       if (!meets || !(meets->first > -0.3f && first > meets->first)) continue;
       first = meets->first;
       if (meets->first < 0.0f && (meets->second >= 1.0f || meets->second <= 0.0f)) continue;
@@ -127,19 +128,6 @@ struct Dribbler {
   }
   static float ramp_down(float at, float from, float to) { return at <= from ? 1.0f : at >= to ? 0.0f : (at - to) / (from - to); }
   float middle_third() const { return (pitch.goal.line + pitch.goal.line) / 3.0f; }
-  // The shares of the way from a to b at which it enters and leaves the circle; may lie outside of it. 0x140A907C0
-  static std::optional<std::pair<float, float>> crossings(const Vec3& a, const Vec3& b, const Vec3& centre, float radius) {
-    const float squared = square(a.z - b.z) + square(a.x - b.x);
-    if (squared == 0.0f) return {};
-    const Vec3 from = a - centre;
-    const float along = ((b.y - a.y) * from.y + (b.x - a.x) * from.x) + (b.z - a.z) * from.z;
-    const float inside = along * along - (((from.y * from.y + from.x * from.x) + from.z * from.z) - radius * radius) * squared;
-    if (std::fabs(inside) < kLeast) return std::pair{-(along / squared), -(along / squared)};
-    if (inside <= 0.0f) return {};
-    const float root = std::sqrt(inside);
-    return std::pair{(-along - root) / squared, (root - along) / squared};
-  }
-
   // 0x14212EC20. `courage`: from 0 to 1, how much his attack matters beside the others.
   void find_way(float courage) {
     const float way = image.way;

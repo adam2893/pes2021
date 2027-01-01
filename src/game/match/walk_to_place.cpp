@@ -147,7 +147,7 @@ Via back_with_task(const Here& h, const Vec3& target) {
   const ShapeSight& t = h.t;
   const WalkSight& s = h.s;
   const float along = h.up * h.p.x, box = t.pitch.penalty_area_x;
-  if (t.has_ball || t.men[at(h.man)].kept_by_referee || off_the_pitch(h) || (-box > along && level_squared(h.p, target) <= 25.0f) || keeps_to_opponent(h)) return {};
+  if (t.has_ball || t.men[at(h.man)].steered || off_the_pitch(h) || (-box > along && level_squared(h.p, target) <= 25.0f) || keeps_to_opponent(h)) return {};
   if (h.is_second_last() && h.shape.rows[0][0].back > along) return {};
   const int32_t danger = t.holder < kPlayersOnPitch ? t.holder : t.other_nearest;
   if (danger >= kPlayersOnPitch) return {};

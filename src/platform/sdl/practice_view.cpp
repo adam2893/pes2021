@@ -181,7 +181,7 @@ void Picture::words() const {
   const Vec3& ball = practice.state().ball.now.position;
   if (std::abs(ball.x) > pitch.goal.line || std::abs(ball.z) > pitch.half_width) text(16, 86, 2, kWarning, "%s", "The ball is out. Backspace or Start brings it back.");
   if (!match) {
-    text(16, kHeight - 80, 1.5f, kText, "%s", practice.has_teams() ? "Test view: two teams, no referee. Away from the ball they keep their places. When the ball is out, both begin again. Ring: the man at the ball." : practice.plays(Practice::kKeeper) ? "Test view. The goalkeeper decides for himself; no team mates, no referee." : "Test view: no goalkeeper, no team mates, no referee.");
+    text(16, kHeight - 80, 1.5f, kText, "%s", practice.has_teams() ? "Test view: two teams, no referee. Ball out: both begin again. Ring: the man at the ball." : practice.plays(Practice::kKeeper) ? "Test view. The goalkeeper decides for himself; no team mates, no referee." : "Test view: no goalkeeper, no team mates, no referee.");
   } else {
     const ViewedPlayer& p = match->eleven()[who];
     text(16, kHeight - 124, 2, kText, "%s  %s   (N or cross right: start again with the next player)", kPositions[p.position], fold_name(p.name).c_str());

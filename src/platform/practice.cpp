@@ -66,7 +66,7 @@ Practice::Practice(const std::string& data_dir, const PlayerTraits& traits, uint
       dribbling_(decode_dribble_constants(player_tuning_["dribble.o"])), trapping_(decode_trap_constants(player_tuning_["trap.o"])),
       skills_(decode_skill_constants(player_tuning_["feint.o"], player_tuning_["dribble.o"])),
       gestures_(decode_skill_gestures(match_tuning_["feintCommand.o"], kRate)), kicking_(kick_tuning(match_tuning_, player_tuning_)),
-      contacts_(decode_contact_limits(player_tuning_["contact.o"])), team_{decode_shape_tuning(team_tuning_["basePosition.o"]), decode_walk_tuning(team_tuning_["basePosition.o"]), decode_dribble_touches(player_tuning_["ballplayer.o"])},
+      contacts_(decode_contact_limits(player_tuning_["contact.o"])), team_{decode_shape_tuning(team_tuning_["basePosition.o"]), decode_walk_tuning(team_tuning_["basePosition.o"]), decode_dribble_touches(player_tuning_["ballplayer.o"]), decode_mark_tuning(team_tuning_["defenceMark.o"])},
       ground_(files_, match_tuning_, kPitch), setting_{animation_, moving_, dribbling_, trapping_, skills_, ground_.ball, ground_.stadium.world, kicking_, decode_kick_gauge(match_tuning_["pes15Test.o"]), gestures_, contacts_, decode_tackle_constants(player_tuning_["tackle.o"]), decode_slide_constants(player_tuning_["sliding.o"]), decode_duel_constants(team_tuning_["pairAnime.o"]), decode_dodge_constants(player_tuning_["tackle.o"], match_tuning_["pes15Test.o"]), decode_press_constants(match_tuning_["pes15Test.o"]), decode_block_constants(player_tuning_["block.o"]), decode_save_constants(player_tuning_["gk.o"]), decode_hand_reach(player_tuning_["gk.o"], player_tuning_["goalKick.o"])},
       match_{.pitch = kPitch, .rate = kRate}, state_(std::make_unique<MatchState>()), published_(std::make_unique<MatchState>()) {
   traits_[kPlayer] = traits;
@@ -164,12 +164,17 @@ std::array<int32_t, 2> Practice::men_at_ball() const {
   if (!sheets_) return {kPlayer, kOpponent};
   std::array<int32_t, 2> men{kNoPlayer, kNoPlayer};
   const int32_t owner = state_->control.owner;
-  for (int32_t side = 0; side < 2; ++side)
-    for (const int32_t who : {owner, state_->next_play.expected, state_->next_play.first[static_cast<size_t>(side)]}) {
+  for (int32_t side = 0; side < 2; ++side) {
+    int32_t sent = kNoPlayer;                // whom a computer's side sends at the man who has the ball
+    if (on_pitch(owner) && team_of(owner) != side && !(user_ && side == 0))
+      for (int32_t n = 0; n < kShapeMen; ++n)
+        if (state_->teams[static_cast<size_t>(side)].orders[static_cast<size_t>(n)].task == Task::to_ball) sent = kShapeMen * side + n;
+    for (const int32_t who : {owner, sent, state_->next_play.expected, state_->next_play.first[static_cast<size_t>(side)]}) {
       if (!on_pitch(who) || team_of(who) != side) continue;
       if (who != match_.goalkeepers[static_cast<size_t>(side)]) men[static_cast<size_t>(side)] = who;
       break;
     }
+  }
   return men;
 }
 

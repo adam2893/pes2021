@@ -188,6 +188,8 @@ Via along_offside_line(const Here& h, const Vec3& target, bool joins) {
 }  // namespace
 
 bool can_walk_to_place(const WalkSight& s) { return s.team->part == 1; }
+std::optional<Vec3> corner_back_first(const WalkSight& s, int man, const Vec3& target) { return back_before_aside(Here(s, man), target); }
+std::optional<Vec3> corner_on_way_back(const WalkSight& s, int man, const Vec3& target) { return back_with_task(Here(s, man), target); }
 
 Vec3 place_to_go(const WalkSight& s, int man, bool joins) {
   const Here h(s, man);

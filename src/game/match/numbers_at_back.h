@@ -29,7 +29,7 @@ struct NumbersSight {
   std::array<int32_t, 2> attack_level{};     // ShapeSight::attack_level
   std::array<int32_t, 2> goalkeeper{0, 0};   // his number in his team
   math::Vec3 ball;                           // where everybody expects it
-  int32_t toucher = 255;                     // ShapeSight::toucher, 0 to 21
+  int32_t who_has_ball = 255;                // ShapeSight::who_has_ball
   float goal_line = 0, penalty_area_half_width = 0;
   float rate = 0;
 };

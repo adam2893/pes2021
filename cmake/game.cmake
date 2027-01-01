@@ -112,7 +112,7 @@ add_library(pes_game STATIC
   src/game/match/possession.cpp
   src/game/match/gait.cpp
   src/game/match/next_play.cpp
-  src/game/match/press.cpp
+  src/game/match/press.cpp src/game/match/closing_in.cpp src/game/match/closer_sight.cpp src/game/match/delay.cpp src/game/match/follow_opponent.cpp
   src/game/match/pitch_lines.cpp
   src/game/match/block_choice.cpp
   src/game/match/restart_aim.cpp
@@ -147,7 +147,7 @@ add_library(pes_game STATIC
   src/game/match/shape_duties.cpp
   src/game/match/shape_frame.cpp
   src/game/match/shape_team.cpp
-  src/game/match/team_ball_man.cpp src/game/match/team_marks.cpp src/game/match/team_play.cpp
+  src/game/match/team_ball_man.cpp src/game/match/team_defence.cpp src/game/match/team_marks.cpp src/game/match/team_play.cpp
   src/game/match/shape_turnover.cpp
   src/game/match/keeper_ready.cpp
   src/game/match/keeper_run.cpp

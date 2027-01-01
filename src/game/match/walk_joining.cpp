@@ -131,18 +131,6 @@ struct Joining : PaceRules {
     if (std::fabs(p.z - t.ball.z) > 36.0f || up * p.x > t.pitch.penalty_area_x - 12.0f || !beyond_line(s, man, -18.0f)) return;
     if (angle(s.up_way(), way) <= 85.0f && !beyond_line(s, man, -2.5f) && std::fabs(p.x - target.x) >= 2.2f) pace = 3;
   }
-  // The own goalkeeper has the ball in his hands, and there is time. 0x14095ABD0
-  bool waits_for_keeper() const {
-    if (t.part != 1 || s.keeper >= kPlayersOnPitch || !t.in_hands || s.kept->squared[at(me)] > 400.0f) return false;
-    const int32_t action = s.walker(s.keeper).action;
-    if ((action != 2 && action != 3 && action != 66) || s.keeper_frames < s.frames(2.0f)) return false;
-    if (s.keeper_frames > static_cast<int32_t>(t.rate) && t.has_ball) {
-      if (angle(s.pitch->bearing[at(s.keeper)][at(me)], s.on_pitch(me).facing) > 55.0f) return false;
-      const auto& mates = s.pitch->near[at(s.keeper)][at(t.side)];
-      if (std::find_if(mates.begin(), mates.end(), [&](const Neighbour& n) { return n.player == me; }) - mates.begin() > 2) return false;
-    }
-    return s.keeper_frames >= s.frames(5.0f) || told().offers_himself || role() <= Role::defensive_midfielder || !ahead(p.x, target.x, 10.0f);
-  }
   // A full sprint is worth it. 0x14095CB90
   bool may_sprint() const {
     const uint32_t rate = static_cast<uint32_t>(t.rate), played = static_cast<uint32_t>(s.play_frames);
@@ -197,7 +185,7 @@ int32_t Joining::choose(const Vec3& first_point) {
   }
   change_side();
   start_as_foremost();
-  if (pace > 2 && waits_for_keeper()) pace = 2;
+  if (pace > 2 && waits_for_keeper(s, man, target)) pace = 2;
 
   const WalkMan& me_told = told();
   const int32_t second = me_told.second_support, first = at_ball();
@@ -309,6 +297,20 @@ int32_t Joining::choose(const Vec3& first_point) {
   return pace >= 4 && !overtakes && !after_ball && !wants && !may_sprint() ? 3 : pace;
 }
 }  // namespace
+
+bool waits_for_keeper(const WalkSight& s, int man, const Vec3& target) {
+  const ShapeSight& t = *s.team;
+  const int32_t me = s.player(man);
+  if (t.part != 1 || s.keeper >= kPlayersOnPitch || !t.in_hands || s.kept->squared[at(me)] > 400.0f) return false;
+  const int32_t action = s.walker(s.keeper).action;
+  if ((action != 2 && action != 3 && action != 66) || s.run_frames < s.frames(2.0f)) return false;
+  if (s.run_frames > static_cast<int32_t>(t.rate) && t.has_ball) {
+    if (angle(s.pitch->bearing[at(s.keeper)][at(me)], s.on_pitch(me).facing) > 55.0f) return false;
+    const auto& mates = s.pitch->near[at(s.keeper)][at(t.side)];
+    if (std::find_if(mates.begin(), mates.end(), [&](const Neighbour& n) { return n.player == me; }) - mates.begin() > 2) return false;
+  }
+  return s.run_frames >= s.frames(5.0f) || s.men[at(man)].offers_himself || s.shape().roles[at(man)] <= Role::defensive_midfielder || !ahead_of(s.place(me).x, target.x, 10.0f, t.up);
+}
 
 int32_t joining_pace(const WalkSight& s, int man, const Vec3& target, const Vec3& first_point, RunTimes& times) { return Joining(s, man, target, times).choose(first_point); }
 

@@ -1,9 +1,11 @@
 // The port of who looks after whom (marking.h), where he stands (mark_place.h) and how the first of them goes at the ball (first_defender.h), with the situation packed by marking_live.py, mark_place_live.py
-// and first_defender_live.py.
+// first_defender_live.py and delay_live.py.
 #include <map>
 #include <string>
 
+#include "match/delay.h"
 #include "match/first_defender.h"
+#include "match/follow_opponent.h"
 #include "match/mark_place.h"
 #include "match/marking_rules.h"
 #include "match/numbers_at_back.h"
@@ -111,37 +113,130 @@ void run_mark_place(std::span<const PortBlock> b) {
   out(0, places), out(sizeof places, orders);
 }
 
-// Blocks: the question, the six of the situation (WalkScene), what the marking reads beside it and keeps, the section defenceMark.o, what the choice reads beside that, the man, the answer.
+// Blocks: the situation, what is kept of it.
 void run_numbers_at_back(std::span<const PortBlock> b) {
   Packed in(b[0]), before(b[1]);
   const auto number = [&] { return in.next<int32_t>(); };
   NumbersSight s;
   for (NumbersSight::Man& m : s.men) m.place = in.next<Vec3>(), m.on_pitch = number() != 0, m.gets_pass = number() != 0, m.follower = number();
   for (size_t side = 0; side < 2; ++side) s.up[side] = number(), s.attack_level[side] = number(), s.goalkeeper[side] = number();
-  s.ball = in.next<Vec3>(), s.toucher = number(), s.goal_line = in.next<float>(), s.penalty_area_half_width = in.next<float>(), s.rate = in.next<float>();
+  s.ball = in.next<Vec3>(), s.who_has_ball = number(), s.goal_line = in.next<float>(), s.penalty_area_half_width = in.next<float>(), s.rate = in.next<float>();
   auto memory = before.next<NumbersAtBack>();
   count_at_back(s, memory);
   give(Memory(b[1], true), memory);
 }
 
+namespace {
+// What first_defender.h reads, out of the blocks that its tools pack: the six of the situation (WalkScene), what the marking reads beside it and keeps, the section defenceMark.o, what the choice reads beside that.
+struct DefenderScene {
+  explicit DefenderScene(std::span<const PortBlock> b) : scene(b.subspan<0, 6>()), tuning(decode_mark_tuning({b[7].data, b[7].size})) {
+    Packed in(b[6]), more(b[8]);
+    read(in, marks);
+    marks.around = &scene.sight, marks.tuning = &tuning;
+    memory = in.next<MarkMemory>();
+    const auto number = [&] { return more.next<int32_t>(); };
+    const auto flag = [&] { return number() != 0; };
+    places = more.next<MarkerMemories>();
+    s.marks = &marks, s.memory = &memory, s.markers = &places;
+    for (DefenderSight::Man& m : s.men) m.meets_ball = more.next<Vec3>(), m.with_opponent = flag(), m.soon = number(), m.work_frames = number(), m.waits = flag(), m.to_ball = more.next<float>();
+    s.round_ball = more.next<std::array<int32_t, 4>>(), s.level = number(), s.user_waits = flag(), s.outnumbered = flag(), s.ball_lies = number(), s.touch_restart = number(), s.half = number(), s.minute = number();
+    s.goes_in = flag(), s.ball_height = more.next<float>(), s.ball_in_tenth = more.next<Vec3>(), s.gets_ball = number();
+  }
+  DefenderScene(const DefenderScene&) = delete;
+  DefenderScene& operator=(const DefenderScene&) = delete;
+  WalkScene scene;
+  MarkTuning tuning;
+  MarkSight marks;
+  MarkMemory memory;
+  MarkerMemories places;
+  DefenderSight s;
+};
+}  // namespace
+
+// Blocks: the question, those of DefenderScene, the man, the answer.
 void run_first_defender(std::span<const PortBlock> b) {
   const std::string name(reinterpret_cast<const char*>(b[0].data), b[0].size);
-  const WalkScene scene(b.subspan<1, 6>());
-  const MarkTuning tuning = decode_mark_tuning({b[8].data, b[8].size});
-  Packed in(b[7]), more(b[9]), man(b[10]);
-  MarkSight marks;
-  read(in, marks);
-  marks.around = &scene.sight, marks.tuning = &tuning;
-  const auto memory = in.next<MarkMemory>();
-  const auto number = [&] { return more.next<int32_t>(); };
-  const auto flag = [&] { return number() != 0; };
-  const auto places = more.next<MarkerMemories>();
-  DefenderSight s;
-  s.marks = &marks, s.memory = &memory, s.markers = &places;
-  for (DefenderSight::Man& m : s.men) m.meets_ball = more.next<Vec3>(), m.with_opponent = flag(), m.soon = number(), m.work_frames = number(), m.waits = flag(), m.to_ball = more.next<float>();
-  s.round_ball = more.next<std::array<int32_t, 4>>(), s.level = number(), s.user_waits = flag(), s.outnumbered = flag(), s.ball_lies = number(), s.touch_restart = number(), s.half = number(), s.minute = number();
-  s.goes_in = flag(), s.ball_height = more.next<float>(), s.ball_in_tenth = more.next<Vec3>(), s.gets_ball = number();
-  const auto n = man.next<int32_t>();
+  const DefenderScene of(b.subspan(1, 9));
+  const auto n = Packed(b[10]).next<int32_t>();
   const Memory out(b[11], true);
-  give(out, name == "choice" ? press_or_delay(s, n) : name == "leaves" ? int32_t{leaves_it_to_another(s, n)} : int32_t{has_open_way(scene.sight, s.ball_in_tenth)});
+  give(out, name == "choice" ? press_or_delay(of.s, n) : name == "leaves" ? int32_t{leaves_it_to_another(of.s, n)} : int32_t{has_open_way(of.scene.sight, of.s.ball_in_tenth)});
+}
+
+// Blocks: those of DefenderScene, what CloserSight has beside them, the ball.
+struct CloserScene {
+  explicit CloserScene(std::span<const PortBlock> b) : of(b.subspan(0, 9)) {
+    Packed in(b[9]);
+    const auto number = [&] { return in.next<int32_t>(); };
+    ball_path(Memory(b[10], false), path);
+    for (CloserSight::Player& p : s.players) p.sends_to = in.next<float>(), p.bends = number() != 0, p.way_pace = number(), p.aggression = number();
+    s.shuts_out = in.next<Men>(), s.plays_at = in.next<Men>(), s.round_ways = in.next<std::array<float, 4>>();
+    s.last_toucher = number(), s.keeper_claims = number() != 0, pressing.given = number() != 0, pressing.near = in.next<float>();
+    if (!pressing.given) pressing.near = PressConstants{}.near;
+    s.closes_round = number() != 0, s.user_help = number(), s.ball_way = in.next<float>(), s.nearest_others = in.next<std::array<int32_t, 3>>();
+    for (CloserSight::Player& p : s.players) p.speed = number(), p.steered = number() != 0, p.waited_for = number() != 0, p.flag_3 = number() != 0, p.has_style_0 = number() != 0, p.style = number();
+    s.next_places = in.next<std::array<Vec3, kShapeMen>>(), s.closed_side = number(), s.ball_deep = number() != 0;
+    s.defenders = &of.s, s.path = &path, s.pressing = &pressing;
+  }
+  CloserScene(const CloserScene&) = delete;
+  CloserScene& operator=(const CloserScene&) = delete;
+  DefenderScene of;
+  BallPath path;
+  PressConstants pressing;
+  CloserSight s;
+};
+
+// Blocks: those of CloserScene, the man with what he keeps, the answer.
+void run_delay(std::span<const PortBlock> b) {
+  const CloserScene scene(b.subspan(0, 11));
+  const CloserSight& s = scene.s;
+  Packed man(b[11]);
+  const auto n = man.next<int32_t>();
+  auto memory = man.next<DelayMemory>();
+  const CloserOrder order = delay(s, n, memory);
+  const Memory out(b[12], true);
+  struct Answer {
+    DelayMemory memory;
+    Vec3 target;
+    int32_t corners;
+    Vec3 corner;
+    int32_t pace, action, style;
+    Vec3 looks_at;
+  };
+  give(out, Answer{memory, order.target, order.corners, order.corner[1], order.pace, order.action, order.style, order.looks_at});
+}
+
+void run_team_press(std::span<const PortBlock> b) {
+  const CloserScene scene(b.subspan(0, 11));
+  Packed man(b[11]);
+  const auto n = man.next<int32_t>();
+  auto memory = man.next<TeamPressMemory>();
+  const PressOrder order = press(scene.s, n, memory);
+  const Memory out(b[12], true);
+  struct Answer {
+    TeamPressMemory memory;
+    Vec3 target;
+    int32_t corners;
+    Vec3 corner;
+    int32_t pace, action, style;
+    Vec3 looks_at;
+  };
+  give(out, Answer{memory, order.run.target, order.corners, order.corner[1], order.run.pace, order.run.action, order.run.style, order.looks_at});
+}
+
+void run_follow_opponent(std::span<const PortBlock> b) {
+  const CloserScene scene(b.subspan(0, 11));
+  Packed man(b[11]);
+  const auto n = man.next<int32_t>();
+  Answers times;
+  times.frames = man.next<std::array<int32_t, 4>>();
+  const CloserOrder order = follow_opponent(scene.s, n, times);
+  const Memory out(b[12], true);
+  struct Answer {
+    Vec3 target;
+    int32_t corners;
+    Vec3 corner;
+    int32_t bends, early, pace, action, style;
+    Vec3 looks_at;
+  };
+  give(out, Answer{order.target, order.corners, order.corner[1], order.bends, order.early, order.pace, order.action, order.style, order.looks_at});
 }

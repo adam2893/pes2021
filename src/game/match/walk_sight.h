@@ -102,7 +102,7 @@ struct WalkSight {
   Vec3 played_from;                                   // where the ball was touched last by somebody else than who has it now,
   int32_t played_frames = 0;                          // and how long ago
   int32_t keeper = kNobodyInShape, their_keeper = kNobodyInShape;   // the goalkeepers (0x140A62690)
-  int32_t keeper_frames = 0;                          // how long he has held the ball, the frame of the catch counted (0x140A3E840)
+  int32_t run_frames = 0;                             // for how long he who has the ball has had it, or nobody since it was kicked; this frame counted (0x140A3E840)
   int32_t won_frames = 0;                             // since +47296: the team has won the ball (guess)
   int32_t idea = 0;                                   // +36072: the number of the play that the team has in mind
   std::array<int32_t, kShapeMen> followed{};          // whom each of the other team looks after

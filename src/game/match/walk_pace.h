@@ -13,6 +13,8 @@ int32_t holding_pace(const WalkSight& sight, int man, const Vec3& target, RunTim
 // Of a man who goes with the attack. 0x140958D00
 // `first_point`: where he goes first on his way there.
 int32_t joining_pace(const WalkSight& sight, int man, const Vec3& target, const Vec3& first_point, RunTimes& times);
+// The own goalkeeper has the ball in his hands, and there is time. 0x14095ABD0
+bool waits_for_keeper(const WalkSight& sight, int man, const Vec3& target);
 // The pace of holding_pace() when he is tired or defends badly: he spares himself over short ways. 0x1405C0B90
 int32_t spared_pace(const WalkSight& sight, int man, const Vec3& target, int32_t pace);
 

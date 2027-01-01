@@ -5,10 +5,13 @@
 #include <cstdint>
 #include <type_traits>
 
+#include "match/delay.h"
 #include "match/holder_mind.h"
 #include "match/mark_place.h"
 #include "match/player_move.h"
 #include "match/match_random.h"
+#include "match/numbers_at_back.h"
+#include "match/press.h"
 #include "match/shape_team.h"
 #include "match/way_plan.h"
 
@@ -22,7 +25,18 @@ struct ManPlay {
   MoveOrder move;                            // his last order,
   int32_t action = 2;                        // and the kind of action he was asked for
   int32_t joined = false;                    // WalkOrder::joins
+  int32_t bends = false;                     // CloserSight::Player::bends
+  DelayMemory delay;                         // what he keeps for the work that he is at, or was last
+  TeamPressMemory press;
 };
+
+// What counts for the men who defend, of either side.
+struct DefenceCounts {
+  NumbersAtBack numbers;
+  int32_t ball_lies = 0;                     // for how many frames it has not moved
+  std::array<int32_t, 2> ball_deep{};        // CloserSight::ball_deep
+};
+static_assert(sizeof(DefenceCounts) == 44 + 5 * sizeof(int32_t));
 
 // Of the one man of a side who has the ball or goes for it, while the computer decides for him.
 struct BallManPlay {
@@ -48,7 +62,7 @@ struct TeamPlay {
   BallManPlay at_ball;
   MatchRandom draws;                         // HolderSight::luck and ::percent
 };
-static_assert(sizeof(ManPlay) == 3 * sizeof(int32_t) + sizeof(WayPlan) + sizeof(Vec3) + sizeof(MoveOrder));
+static_assert(sizeof(ManPlay) == 4 * sizeof(int32_t) + sizeof(WayPlan) + sizeof(Vec3) + sizeof(MoveOrder) + sizeof(DelayMemory) + sizeof(TeamPressMemory));
 static_assert(sizeof(ShapeMemory) == sizeof(TeamShape) + sizeof(DefendingRows) + sizeof(Turnover) + 2 * sizeof(ShapePlaces));
 static_assert(sizeof(TeamShape) == 5 * sizeof(ShapePlaces) + 4 * kShapeMen * sizeof(int32_t) + 6 * (4 * sizeof(float) + sizeof(int32_t)) + 2 * kShapeMen * 2 * sizeof(int32_t) + 7 * sizeof(float) + 6 * sizeof(int32_t));
 static_assert(sizeof(Turnover) == 2 * kShapeMen * sizeof(float) + 2 * sizeof(int32_t));

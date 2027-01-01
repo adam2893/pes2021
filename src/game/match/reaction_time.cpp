@@ -6,6 +6,7 @@
 
 #include "match/action_groups.h"
 #include "match/keeper_mind.h"
+#include "match/level_rows.h"
 #include "match/player_frame.h"
 #include "match/player_move_rules.h"
 #include "math/ramp.h"
@@ -22,14 +23,8 @@ enum TouchKind : int32_t { kPass = 1, kThroughPass = 2, kLoftedPass = 3, kCleara
 constexpr int32_t kTraps = 7, kIntoTheWay = 14, kSkillMove = 18, kAction72 = 72;                          // kinds of action
 constexpr int32_t kDelays51 = 51, kPresses52 = 52, kPresses53 = 53, kWork54 = 54;                                      // works
 
-// By how much the computer's level delays a goalkeeper, forty-eighths of a second: row 32 of the table 0x142645A40. 0x140A603C0
-float delay_of_level(int32_t level) {
-  constexpr std::array<float, 7> kDelays{10, 10, 5, 3, 3, 0, 0};
-  const int32_t step = std::clamp(level / 100, 0, 6), rest = level - level / 100 * 100;
-  const float delay = kDelays[static_cast<size_t>(step)];
-  if (step == 0 || step == 6 || rest == 0) return delay;
-  return ((kDelays[static_cast<size_t>(step) + 1] - delay) * (ramp_up(static_cast<float>(rest), 0.0f, 100.0f) * 100.0f)) / 100.0f + delay;
-}
+// By how much the computer's level delays a goalkeeper, forty-eighths of a second: row 32.
+float delay_of_level(int32_t level) { return by_level({10, 10, 5, 3, 3, 0, 0}, level); }
 // And the others.
 float delay_of_others(int32_t level) {
   constexpr std::array<float, 5> kDelays{30, 30, 25, 15, 10};

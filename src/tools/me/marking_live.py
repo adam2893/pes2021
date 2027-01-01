@@ -269,8 +269,9 @@ class MarkCheck:
         def ranked(where: int, far, missing: int = -1) -> None:                  # one list of eleven per team, and where everybody is in it
             for t in range(2):
                 order = sorted((far(q), q) for q in range(MEN * t, MEN * t + MEN) if q != missing)
-                for n in range(MEN): put(where + 88 * t + 8 * n, 'if', order[n][1] if n < len(order) else NOBODY, order[n][0] if n < len(order) else 1e6)
+                for n in range(MEN): put(where + 88 * t + 8 * n, 'if', order[n][1] if n < len(order) else NOBODY, order[n][0] if n < len(order) else 0)
                 for n, (_, q) in enumerate(order): put(where + 178 + q, 'B', n)
+            if missing >= 0: put(where + 178 + missing, 'B', MEN - 1)           # himself: last in his own list, with nothing in it
         for p in range(22):
             ranked(kept + 142924 + 200 * p, lambda q: flat(places[p], places[q]), p)
             for q in range(22): put(kept + 147324 + 88 * p + 4 * q, 'f', bearing(places[p], places[q]))

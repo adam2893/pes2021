@@ -34,7 +34,7 @@ bool is_covered(const NumbersSight& s, const Vec3& he, const Vec3& follower) {
 }  // namespace
 
 void count_at_back(const NumbersSight& s, NumbersAtBack& memory) {
-  const bool touched = s.toucher != kNobody;
+  const bool touched = s.who_has_ball != kNobody;
   for (auto& he : memory.counts_on)
     for (int8_t& frames : he) frames = touched && frames != 0 ? static_cast<int8_t>(frames - 1) : int8_t{0};
   const auto second = static_cast<int8_t>(s.rate + 0.5f);
@@ -51,7 +51,7 @@ void count_at_back(const NumbersSight& s, NumbersAtBack& memory) {
         else if (counts) ++own, defends = second;
         continue;
       }
-      if (static_cast<int32_t>(p) == s.toucher || man.gets_pass || attacks > 0) {
+      if (static_cast<int32_t>(p) == s.who_has_ball || man.gets_pass || attacks > 0) {
         ++others;
         continue;
       }

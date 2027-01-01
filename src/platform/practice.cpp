@@ -160,16 +160,13 @@ MoveMatch Practice::match_now(const std::array<const Pad*, 2>& users) const {
   return match;
 }
 
-std::array<int32_t, 2> Practice::men_at_ball() const {
+std::array<int32_t, 2> Practice::men_at_ball(bool second) const {
   if (!sheets_) return {kPlayer, kOpponent};
   std::array<int32_t, 2> men{kNoPlayer, kNoPlayer};
   const int32_t owner = state_->control.owner;
   for (int32_t side = 0; side < 2; ++side) {
-    int32_t sent = kNoPlayer;                // whom a computer's side sends at the man who has the ball
-    if (on_pitch(owner) && team_of(owner) != side && !(user_ && side == 0))
-      for (int32_t n = 0; n < kShapeMen; ++n)
-        if (state_->teams[static_cast<size_t>(side)].orders[static_cast<size_t>(n)].task == Task::to_ball) sent = kShapeMen * side + n;
-    for (const int32_t who : {owner, sent, state_->next_play.expected, state_->next_play.first[static_cast<size_t>(side)]}) {
+    if (on_pitch(owner) && team_of(owner) != side && !(side == 0 ? user_ : second)) continue;   // the computer sends its men at him by the tasks that it gives them
+    for (const int32_t who : {owner, state_->next_play.expected, state_->next_play.first[static_cast<size_t>(side)]}) {
       if (!on_pitch(who) || team_of(who) != side) continue;
       if (who != match_.goalkeepers[static_cast<size_t>(side)]) men[static_cast<size_t>(side)] = who;
       break;
@@ -187,7 +184,7 @@ PlayerFrame Practice::frame(const Pad& pad, PlayerOrder* order, const Pad* secon
   look_ahead(*state_, traits_, match, setting_);
   std::array<PlayerDecision, 22> decisions;
   std::array<bool, 22> by_order{};   // or else by a command
-  const std::array<int32_t, 2> at_ball = men_at_ball();
+  const std::array<int32_t, 2> at_ball = men_at_ball(second != nullptr);
   std::optional<TeamsInFrame> teams;
   if (sheets_) teams.emplace(*state_, *sheets_, team_, traits_, match, setting_);
   const auto decide = [&](int player) -> PlayerDecision {

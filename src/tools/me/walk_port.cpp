@@ -18,7 +18,7 @@ WalkSight walk_sight(Packed& in) {
   s.play_frames = number(), s.restart_frames = number(), s.touch_kind = number(), s.touch_detail = number(), s.quickest_to_ball = in.next<float>(), s.receiver_to_ball = in.next<float>();
   s.at_their_line = number(), s.runs_free = flag(), s.line_waits = flag(), s.gathers = flag(), s.keeps_from_line = flag(), s.set_on = number(), s.keeper_kicks_out = flag(), s.keeper_has_it = flag();
   s.holder_about_to_pass = flag(), s.throws_to = number(), s.nearest_goes_to_it = flag(), s.holder_wishes = in.next<std::array<int32_t, 3>>(), s.at_ball = number(), s.at_ball_frames = in.next<float>(), s.played_from = in.next<Vec3>(), s.played_frames = number();
-  s.keeper = number(), s.their_keeper = number(), s.keeper_frames = number(), s.won_frames = number(), s.idea = number(), s.followed = in.next<std::array<int32_t, kShapeMen>>(), s.strips = in.next<std::array<uint8_t, 33>>();
+  s.keeper = number(), s.their_keeper = number(), s.run_frames = number(), s.won_frames = number(), s.idea = number(), s.followed = in.next<std::array<int32_t, kShapeMen>>(), s.strips = in.next<std::array<uint8_t, 33>>();
   for (WalkMan& m : s.men) {
     m.share = in.next<float>(), m.told = in.next<Vec3>(), m.kind = number(), m.at_once = flag(), m.curves = flag(), m.to_ball_side = flag(), m.watches_less = flag();
     m.last_run = number(), m.marks_closely = flag(), m.offers_himself = flag(), m.looks_at = in.next<Vec3>(), m.way_pace = number();
@@ -28,15 +28,6 @@ WalkSight walk_sight(Packed& in) {
   return s;
 }
 
-// The original's own answers for the one place that is asked for.
-struct Answers : RunTimes {
-  std::array<int32_t, 4> frames{};
-  float rate = 54;
-  std::optional<float> seconds_to(const Vec3&, int32_t pace) override {
-    const int32_t n = frames.at(static_cast<size_t>(pace - 1));
-    return n == 0 ? std::nullopt : std::optional<float>((static_cast<float>(n) + 0.25f) / rate);
-  }
-};
 struct Step {
   const WalkSight& sight;
   int man;

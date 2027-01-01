@@ -129,8 +129,7 @@ PlayerDecision TeamsInFrame::plays_ball(int32_t player) {
   BallManPlay& play = state_.teams[side].at_ball;
   ManPlay& mine = state_.teams[side].men[at(player % kShapeMen)];
   if (play.player != player) play = {.player = player}, mine = {}, memory = {};
-  const int32_t owner = state_.control.owner;
-  const bool his = owner == player;
+  const bool his = state_.control.owner == player;
   HolderSight sight = look_at_ball(player);
   const HolderOrder& order = think_at_ball(play.mind, sight, tuning_.touches);
 
@@ -163,11 +162,9 @@ PlayerDecision TeamsInFrame::plays_ball(int32_t player) {
     else if (order.valid == 0 || order.work != kDribbleWork) o.action = kDribbles;
     if (waiting.kicks()) go_on_or_not(state_, player, CommandKind::none, traits, match_, setting_, o);
   } else {
-    // placeholder (PH-10): he runs straight to where he means to meet the ball, and goes for an opponent who has it.
-    PlayerCommand goes{.kind = CommandKind::run, .degrees = static_cast<int32_t>(direction(motion.position, state_.plans[p].at)), .strength = 127};
-    if (is_player(owner)) goes = {.kind = side_of(owner) != side_of(player) ? CommandKind::press : CommandKind::none};
-    out = order_without_kick(state_, player, goes, traits, match_, setting_);
-    if (!is_player(owner)) o.move.kind = kGetsBall, o.stick_way.reset();
+    // placeholder (PH-10): he runs straight to where he means to meet the ball.
+    out = order_without_kick(state_, player, {.kind = CommandKind::run, .degrees = static_cast<int32_t>(direction(motion.position, state_.plans[p].at)), .strength = 127}, traits, match_, setting_);
+    o.move.kind = kGetsBall, o.stick_way.reset();
   }
   if (kick) o.kick = kick->order, out.missing |= kick->missing, complete_cross(*o.kick, player, state_, match_, setting_);
   mine.decides = true, mine.move = o.move, mine.action = o.action;

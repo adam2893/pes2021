@@ -910,7 +910,7 @@ int32_t whom_to_press(const MatchState& state, const MoveSituation& s, const Pla
   const int32_t next = state.next_play.player, touch = s.match.touch_kind, receiver = state.ball_report.published.kick.receiver;
   if (on_pitch(next) && team_of(next) != team_of(s.player)) return next;
   if (!on_pitch(next) && ((touch >= 1 && touch <= 3) || touch == 16) && on_pitch(receiver)) return receiver;   // a pass
-  return state.next_play.first[static_cast<size_t>(1 - team_of(s.player))];
+  return state.next_play.first[static_cast<size_t>(team_of(s.player))];   // of his own team: a fault of the original
 }
 
 // While the button is held he goes for the opponent at the ball, whatever the stick says.
@@ -925,7 +925,8 @@ std::optional<PlayerOrder> order_to_press(MatchState& state, int player, const P
   const PressRun run = press({.ball = path, .pitch = match.pitch, .constants = setting.pressing, .own = body(player), .other = body(who), .from_ball = s.kept.metres(player),
                               .other_to_ball = s.kept.to_ball(who), .owned = who == play.ball_owner, .ball_way = play.ball_way,
                               .next_play = state.next_play.place, .plays_next = state.next_play.player == player, .meets_ball = state.plans[i].at,
-                              .just_touched = match.frame <= state.control.touch_frame, .looks_at = in_view, .side = static_cast<int32_t>(attack_sign(player)), .sprints = command.flags != 0, .aggression = traits.aggression, .rate = match.rate},
+                              .just_touched = match.frame <= state.control.touch_frame, .to_goal = s.kept.goal(attack_sign(player)).ball_way,
+                              .way_end = state.commands[i].way_end, .to_ball = s.kept.to_ball(player), .with_opponent = state.plans[i].with_opponent != 0, .side = static_cast<int32_t>(attack_sign(player)), .sprints = command.flags != 0, .aggression = traits.aggression, .rate = match.rate},
                              state.commands[i].press);
   PlayerOrder order{.action = run.action};
   order.move = {.kind = kPress, .target = kept_out_of_goals(state.motion[i].position, run.target, match.pitch), .look_at = in_view, .look_elsewhere = run.action == 3, .style = run.style,

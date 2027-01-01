@@ -496,7 +496,7 @@ bool Duties::may_change(int i) const {
   if (std::fabs(x - rows[at(now)].front) > std::fabs(x - rows[at(home)].front)) return true;
   if (home == kFront || ball > 10.0f - ease) return true;
   float ahead = tune().exchange_along, aside = tune().exchange_across;
-  if (const int32_t who = s.toucher < kPlayersOnPitch ? s.toucher : s.receiver; who < kPlayersOnPitch) {
+  if (const int32_t who = s.who_has_ball < kPlayersOnPitch ? s.who_has_ball : s.receiver; who < kPlayersOnPitch) {
     if (std::fabs(math::wrapped_degrees(s.facing[at(who)] - (s.up < 0.0f ? 270.0f : 90.0f))) < 30.0f) ahead -= ease, aside -= ease;
   } else {
     const float part = ramp_up(s.other_to_ball, s.rate * 0.5f, s.rate * 2.0f) * ease;

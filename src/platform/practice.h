@@ -99,8 +99,8 @@ class Practice {
   PlayerFrame frame_for_one(const Pad& pad, PlayerOrder* order = nullptr);
   int user_keeper() const { return sheets_ ? 0 : kKeeper; }   // the goalkeeper whom the user has while the ball is his
   bool keeper_has_ball() const { return plays(user_keeper()) && state_->control.owner == user_keeper(); }
-  // Who is at the ball for each side: with a user the man he steers. 255: nobody.
-  std::array<int32_t, 2> men_at_ball() const;
+  // Who is at the ball for each side: with a user the man he steers. 255: nobody. `second`: a user steers the other side, too.
+  std::array<int32_t, 2> men_at_ball(bool second = false) const;
   const MatchState& state() const { return *state_; }
   void restore(const MatchState& state) { *state_ = state; }
   bool plays(int player) const { return present_[static_cast<size_t>(player)]; }

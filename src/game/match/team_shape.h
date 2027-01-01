@@ -244,7 +244,7 @@ struct ShapeSight {
   bool needs_goals = false;                                 // team +47266: sends a defender forward
   int32_t attack_level = 2;                                 // team +47268, 0 to 4
   int32_t nearest_to_ball = kNobodyInShape;                 // of the team, 0 to 21 (+120)
-  int32_t last_touch = kNobodyInShape;                      // who touched the ball last by the match's log, 0 to 21; 255: nobody of this team
+  int32_t has_ball_now = kNobodyInShape;                    // who_has_ball if he is of this team
   int32_t receiver = kNobodyInShape;                        // who gets the ball next (+149564)
   bool in_hands = false;                                    // a goalkeeper holds the ball (0x140A53F90)
   Vec3 real_ball;                                           // the ball itself: the first point of its foreseen way
@@ -304,7 +304,7 @@ struct ShapeSight {
   bool counts_men = false;                                  // registry +1024: with few men the midfield counts as defence
   bool keeps_duties = false;                                // +104 of the lists is 2: nobody exchanges
   int32_t since_touch = 0;                                  // frames since anybody touched the ball
-  int32_t toucher = kNobodyInShape;                         // who did, of either team
+  int32_t who_has_ball = kNobodyInShape;                    // by the match's log: nobody any more once it has been kicked (0x140A3E7D0)
   float other_to_ball = 240;                                // frames the other team's quickest man needs to the ball
   std::array<float, 2> nearest_to_ball_in{};                // and the man of each side who is nearest to it; of this side, of the other
 

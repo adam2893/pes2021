@@ -7,6 +7,7 @@
 #include "match/action_groups.h"
 #include "match/ball_frame.h"
 #include "match/first_defender.h"
+#include "match/level_rows.h"
 #include "match/marking_rules.h"
 #include "match/pitch_lines.h"
 #include "match/shape_helpers.h"
@@ -23,15 +24,7 @@ namespace {
 constexpr int32_t kPassTouch = 3, kThrowsIn = 28, kKeeps = 7;                // kinds of the last touch, of action and of work
 constexpr int32_t kPeriod = 4;                                              // the original thinks every man out in each fourth frame at the latest
 
-// A number that goes with the level at which the computer plays, one for each hundred of it. 0x140A603C0
-float by_level(const std::array<float, 7>& row, int32_t level) {
-  const int32_t tier = level / 100, rest = level - 100 * tier;
-  if (tier >= 6) return row[6];
-  if (tier <= 0) return row[0];
-  const float low = row[static_cast<size_t>(tier)], high = row[static_cast<size_t>(tier + 1)];
-  return rest == 0 ? low : ((high - low) * (static_cast<float>(rest) / 100.0f * 100.0f)) / 100.0f + low;
-}
-constexpr std::array<float, 7> kFramesBetween{60, 40, 20, 12, 12, 0, 0}, kMetresMore{4, 3, 2, 1.5f, 1, 0, 0}, kMattersMost{30, 50, 85, 90, 95, 100, 100};
+constexpr LevelRow kFramesBetween{60, 40, 20, 12, 12, 0, 0}, kMetresMore{4, 3, 2, 1.5f, 1, 0, 0}, kMattersMost{30, 50, 85, 90, 95, 100, 100};
 
 // 0 up to a, 1 from b to c, and 0 again from d on.
 float hump(float v, float a, float b, float c, float d) { return v < b ? ramp(v, a, b) : ramp_down(v, c, d); }

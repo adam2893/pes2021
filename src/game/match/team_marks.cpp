@@ -33,6 +33,24 @@ void TeamsInFrame::send_first_man(size_t side, const MarkMemory& marks, TeamOrde
     if (his.task == Task::to_ball) his.clear(match_.frame);
 }
 
+MarkSight TeamsInFrame::marks_of(size_t side, const WalkSight& around, const ShapePlaces& homes, const TeamOrders& others_told, bool has_ball) const {
+  const ShapeSight& t = *around.team;
+  MarkSight s{.around = &around, .tuning = &tuning_.marks, .frame = match_.frame, .has_ball = has_ball, .last_restart = match_.restart, .homes = homes};
+  for (size_t p = 0; p < s.players.size(); ++p) {
+    const BoardPlayer& he = board_.players[p];
+    const BallManPlay& at_ball = state_.teams[p / kShapeMen].at_ball;
+    s.players[p] = {.played = he.played, .touch = he.touch, .wants_to = he.ball_way};
+    if (at_ball.player == static_cast<int32_t>(p) && at_ball.kick.valid) s.players[p].next_kick = at_ball.kick.work, s.players[p].kicks_to = at_ball.kick.whom;
+  }
+  const BallControl& ball = state_.control;
+  for (size_t n = 0; n < s.men.size(); ++n) s.men[n] = {.task = state_.teams[side].orders[n].task, .has_style_10 = t.men[n].has_style(10)}, s.others[n] = {.told_x = others_told[n].place.x};
+  s.kick_for = (ball.touch_kind >= 1 && ball.touch_kind <= 3) || ball.touch_kind == 16 ? state_.ball_report.published.kick.receiver : kNobodyInShape;
+  s.touch_side = is_player(ball.touch_player) ? side_of(ball.touch_player) : 2, s.touched_by = ball.touch_player, s.touch_frame = ball.touch_frame;
+  s.ball_in_8 = board_.ball.point(8).position, s.deep_wing = (state_.ball_report.published.area & kDeepWing) != 0;
+  s.user_helps = match_.user_plays(side), s.at_own_line = at_line_[side];
+  return s;
+}
+
 void TeamsInFrame::give_tasks(size_t side, const WalkSight& around, const ShapePlaces& homes, const TeamOrders& others_told, bool has_ball) {
   TeamPlay& team = state_.teams[side];
   TeamOrders& orders = team.orders;
@@ -46,20 +64,7 @@ void TeamsInFrame::give_tasks(size_t side, const WalkSight& around, const ShapeP
   };
   if (!has_ball || thinks) {
     if (has_ball) drop_first_man();
-    MarkSight s{.around = &around, .tuning = &tuning_.marks, .frame = frame, .has_ball = has_ball, .last_restart = match_.restart, .homes = homes};
-    for (size_t p = 0; p < s.players.size(); ++p) {
-      const BoardPlayer& he = board_.players[p];
-      const BallManPlay& at_ball = state_.teams[p / kShapeMen].at_ball;
-      s.players[p] = {.played = he.played, .touch = he.touch, .wants_to = he.ball_way};
-      if (at_ball.player == static_cast<int32_t>(p) && at_ball.kick.valid) s.players[p].next_kick = at_ball.kick.work, s.players[p].kicks_to = at_ball.kick.whom;
-    }
-    const BallControl& ball = state_.control;
-    for (size_t n = 0; n < s.men.size(); ++n) s.men[n] = {.task = orders[n].task, .has_style_10 = t.men[n].has_style(10)}, s.others[n] = {.told_x = others_told[n].place.x};
-    s.kick_for = (ball.touch_kind >= 1 && ball.touch_kind <= 3) || ball.touch_kind == 16 ? state_.ball_report.published.kick.receiver : kNobodyInShape;
-    s.touch_side = is_player(ball.touch_player) ? side_of(ball.touch_player) : 2, s.touched_by = ball.touch_player, s.touch_frame = ball.touch_frame;
-    s.ball_in_8 = board_.ball.point(8).position, s.deep_wing = (state_.ball_report.published.area & kDeepWing) != 0;
-    s.user_helps = match_.user_plays(side), s.at_own_line = at_line_[side];
-
+    MarkSight s = marks_of(side, around, homes, others_told, has_ball);
     MarkerSight m{.marks = &s, .followed = team.marks.follows, .level = match_.level[side], .thinks_since = match_.phase_frames, .attack_level = t.attack_level, .ball_in_tenth = board_.ball.point(5).position};
     for (size_t n = 0; n < m.men.size(); ++n) {
       m.men[n] = {.speed = traits_[at(first) + n].runner.speed, .kind = kHoldsShape, .row = team.formed.shape.seats[0][n].row};

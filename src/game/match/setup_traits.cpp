@@ -14,7 +14,15 @@ enum Field {
 };
 // Of kPlayingStyle. The match has a bit for each: 76, 83 and 84 of the skills, compared with the same 22 players.
 constexpr int kDestroyer = 9, kOffensiveGoalkeeper = 16, kDefensiveGoalkeeper = 17;
+// What decides how the computer plays him (Abilities::computer_styles), by the bit: equal for the same 22 players.
+constexpr std::array<int, 7> kComputerStyles{60, 62, 61, 65, 63, 66, 64};
 }  // namespace
+
+uint32_t style_bits(int style) {
+  // By the number in his data. 14 of the 21 were seen in the recorded match; the others follow from the order of the game's own list and from the roles they count in.
+  constexpr std::array<int8_t, 22> kBits{-1, 0, 1, 2, 5, 8, 9, 10, 11, 12, 15, 16, 17, 3, 4, 14, 19, 20, 6, 7, 13, 18};
+  return style >= 0 && static_cast<size_t>(style) < kBits.size() && kBits[static_cast<size_t>(style)] >= 0 ? 1u << kBits[static_cast<size_t>(style)] : 0;
+}
 
 PlayerTraits traits_of(const SetupPlayer& player) {
   const auto of = [&](int field) { return static_cast<uint8_t>(player.fields[static_cast<size_t>(field)]); };
@@ -35,6 +43,8 @@ PlayerTraits traits_of(const SetupPlayer& player) {
   t.keeping = {.awareness = of(kGkAwareness), .catching = of(kGkCatching), .clearing = of(kGkClearing), .reflexes = of(kGkReflexes), .reach = of(kGkReach), .stops_penalties = t.kicking.has(Skill::PenaltySaver),
                .left_handed = of(kStrongerHand) != 0, .goes_out = of(kPlayingStyle) == kOffensiveGoalkeeper, .stays_near = of(kPlayingStyle) == kDefensiveGoalkeeper};
   t.destroyer = of(kPlayingStyle) == kDestroyer, t.penalty_style = of(kPenaltyStyle);
+  t.playing_style = style_bits(of(kPlayingStyle));
+  for (size_t n = 0; n < kComputerStyles.size(); ++n) t.computer_styles |= static_cast<uint32_t>(of(kComputerStyles[n]) != 0) << n;
   t.running = {.trunk_with_ball = of(kTrunkWithBall), .arms_with_ball = of(kArmsWithBall), .trunk = of(kTrunk), .arms = of(kArms)};
   return t;
 }

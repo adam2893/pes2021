@@ -6,6 +6,7 @@
 
 #include "match/action_groups.h"
 #include "match/keeper_mind.h"
+#include "match/level_rows.h"
 #include "match/player_frame.h"
 #include "match/player_move_rules.h"
 #include "math/ramp.h"
@@ -22,14 +23,8 @@ enum TouchKind : int32_t { kPass = 1, kThroughPass = 2, kLoftedPass = 3, kCleara
 constexpr int32_t kTraps = 7, kIntoTheWay = 14, kSkillMove = 18, kAction72 = 72;                          // kinds of action
 constexpr int32_t kDelays51 = 51, kPresses52 = 52, kPresses53 = 53, kWork54 = 54;                                      // works
 
-// By how much the computer's level delays a goalkeeper, forty-eighths of a second: row 32 of the table 0x142645A40. 0x140A603C0
-float delay_of_level(int32_t level) {
-  constexpr std::array<float, 7> kDelays{10, 10, 5, 3, 3, 0, 0};
-  const int32_t step = std::clamp(level / 100, 0, 6), rest = level - level / 100 * 100;
-  const float delay = kDelays[static_cast<size_t>(step)];
-  if (step == 0 || step == 6 || rest == 0) return delay;
-  return ((kDelays[static_cast<size_t>(step) + 1] - delay) * (ramp_up(static_cast<float>(rest), 0.0f, 100.0f) * 100.0f)) / 100.0f + delay;
-}
+// By how much the computer's level delays a goalkeeper, forty-eighths of a second: row 32.
+float delay_of_level(int32_t level) { return by_level({10, 10, 5, 3, 3, 0, 0}, level); }
 // And the others.
 float delay_of_others(int32_t level) {
   constexpr std::array<float, 5> kDelays{30, 30, 25, 15, 10};
@@ -188,7 +183,19 @@ class Reaction {
     if (kick && !has) time += (b.rate / 48.0f) * (v.goalkeeper ? delay_of_level(level) : delay_of_others(level));
     if (s.cross && s.expects_cross[side]) time *= 0.3f;
     if (last.kind == kThroughPass && s.expects_through_pass[side]) time *= 0.3f;
-    if (kick && he.work == kDelays51) time *= 0.8f;
+    if (is_player(v.follows)) {
+      const bool good = level / 100 >= 4;
+      if (he.work == kDelays51) time *= kick ? 0.4f : 0.5f;
+      if (kick) {
+        if (s.receiver == v.follows && (v.intercepts || good)) time *= 0.5f;
+        // A pass to the one to whom he closes the way, while the team is set on that one. As a rule there is nobody like that, and the original takes a kick to nobody for a pass to him.
+        const auto same = [](int32_t a, int32_t other) { return a == other || (!is_player(a) && !is_player(other)); };
+        if (same(s.receiver, v.shuts_out) && same(v.shuts_out, v.set_on)) time *= 0.2f;
+        if (by == v.follows && good) time *= 0.5f;
+      }
+    } else if (kick && he.work == kDelays51) {
+      time *= 0.8f;
+    }
     if (level / 100 == 6) time *= 0.3f;
     else if (level / 100 == 5 && !v.goalkeeper && before_own_goal()) time *= kick ? 0.2f : 0.8f;
     time = std::max(static_cast<float>(left), time <= 0.0f || time >= 1.0f ? time + 0.5f : 1.0f);
@@ -270,6 +277,7 @@ void renew_reactions(MatchState& state, std::span<const PlayerTraits, 22> traits
   const MatchBoard board = board_of(state, match, setting);
   const BallHistory::Touch& last = state.history.touches[0];
   ReactionScene scene{.board = board, .history = state.history, .constants = setting.saving, .level = match.level, .first = state.next_play.first, .plays_next = state.next_play.player,
+                      .receiver = last.kind <= kLoftedPass || last.kind == kTouch16 ? state.ball_report.published.kick.receiver : kNoPlayer,
                       .cross = last.cross != 0, .ball_placed = state.ball_report.published.cause == FlightCause::Placed, .ball_before = state.ball.last_velocity,
                       .helped = {match.user_plays(0, 2), match.user_plays(1, 2)}};
   const KickRecord& kick = state.ball_report.published.kick;
@@ -285,7 +293,8 @@ void renew_reactions(MatchState& state, std::span<const PlayerTraits, 22> traits
     const bool keeps_goal = match.goalkeepers[p / 11] == player;
     state.reactions.next[p] = next_reaction(scene, {.player = player, .left = state.reactions.published[p], .goalkeeper = keeps_goal, .user = traits[p].help.by_user,
                                                     .dips = keeps_goal && last.kind == TouchKind::kShot && dips_before(board, player, last.place), .offensive_awareness = traits[p].offensive_awareness, .defensive_awareness = traits[p].defensive_awareness,
-                                                    .gk_awareness = traits[p].keeping.awareness, .waited = keeps_goal ? state.keepers[p / 11].task_frames : state.actions[p].task_frames});
+                                                    .gk_awareness = traits[p].keeping.awareness, .waited = keeps_goal ? state.keepers[p / 11].task_frames : state.actions[p].task_frames, .follows = state.teams[p / 11].marks.follows[p % 11],
+                                                    .intercepts = traits[p].kicking.has(Skill::Interception), .shuts_out = state.teams[p / 11].shuts_out[p % 11]});
   }
 }
 

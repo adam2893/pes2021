@@ -1,6 +1,10 @@
 // Sizes of the pitch and its goals in metres. x runs along the pitch and z across it, both from the middle.
 #pragma once
 
+#include <cmath>
+
+#include "math/vector.h"
+
 namespace pes::match {
 
 struct GoalFrame {
@@ -19,5 +23,13 @@ struct PitchMeasures {
   float middle = 0;                                       // half the side of the square that counts as the middle of the pitch
   float penalty_mark_x = 0;
 };
+
+// The place, or the nearest one so many metres inside the lines. 0x140A544D0
+inline math::Vec3 within(math::Vec3 place, const PitchMeasures& pitch, float metres) {
+  const float line = pitch.goal.line - metres, half = pitch.half_width - metres;
+  if (std::fabs(place.x) > line) place.x = std::copysign(line, place.x);
+  if (std::fabs(place.z) > half) place.z = std::copysign(half, place.z);
+  return place;
+}
 
 }  // namespace pes::match

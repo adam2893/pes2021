@@ -8,6 +8,7 @@
 #include <string>
 
 #include "formats/anim/bytes.h"
+#include "math/crt_math.h"
 
 namespace pes::anim {
 namespace {
@@ -68,8 +69,8 @@ Rotation rotation(std::span<const uint8_t> clip, size_t bit, int bits) {
   const auto share = [&](int n) { return static_cast<float>(bit_field(clip, bit + static_cast<size_t>(n * bits), bits)) / static_cast<float>(1u << bits); };
   const auto sign = [&](int n) { return bit_field(clip, bit + static_cast<size_t>(3 * bits + n), 1) != 0 ? -1.0f : 1.0f; };
   const float half_angle = share(0) * std::numbers::pi_v<float> / 2, a = share(1), b = share(2), c = 1 - a - b;
-  const float length = std::sqrt(a * a + b * b + c * c), s = length > 1e-9f ? std::sin(half_angle) / length : 0.0f;
-  return {a * s * sign(0), b * s * sign(1), c * s * sign(2), std::cos(half_angle)};
+  const float length = std::sqrt(a * a + b * b + c * c), s = length > 1e-9f ? math::crt_sin(half_angle) / length : 0.0f;
+  return {a * s * sign(0), b * s * sign(1), c * s * sign(2), math::crt_cos(half_angle)};
 }
 Track<Rotation> rotations(const Channel& channel, int frames) {
   if (channel.bits != 12 && channel.bits != 20) throw Error("clip: no rotation track for the turn");
@@ -105,9 +106,9 @@ float mix(float a, float b, float share) { return a + (b - a) * share; }
 // The shorter way round, at an even pace.
 Rotation mixed(const Rotation& a, const Rotation& b, float share) {
   const float cosine = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w, side = cosine < 0 ? -1.0f : 1.0f;
-  const float angle = std::acos(std::min(1.0f, std::fabs(cosine)));
+  const float angle = math::crt_acos(std::min(1.0f, std::fabs(cosine)));
   const bool near = angle < 1e-4f;
-  const float p = near ? 1 - share : std::sin((1 - share) * angle) / std::sin(angle), q = side * (near ? share : std::sin(share * angle) / std::sin(angle));
+  const float p = near ? 1 - share : math::crt_sin((1 - share) * angle) / math::crt_sin(angle), q = side * (near ? share : math::crt_sin(share * angle) / math::crt_sin(angle));
   return {a.x * p + b.x * q, a.y * p + b.y * q, a.z * p + b.z * q, a.w * p + b.w * q};
 }
 
@@ -121,7 +122,7 @@ Point point_at(const Track<Point>& track, float frame) {
   return {mix(a.x, b.x, share), mix(a.y, b.y, share), mix(a.z, b.z, share)};
 }
 
-float way_of(const Point& p) { return std::atan2(p.x, p.z) * 180 / std::numbers::pi_v<float>; }
+float way_of(const Point& p) { return math::crt_atan2(p.x, p.z) * 180 / std::numbers::pi_v<float>; }
 
 }  // namespace
 
@@ -129,7 +130,7 @@ Point Clip::way_at(float frame) const { return point_at(way, frame); }
 
 float Clip::turn_at(float frame) const {
   const Rotation r = rotation_at(turn, frame);
-  return std::atan2(2 * (r.x * r.z + r.w * r.y), 1 - 2 * (r.x * r.x + r.y * r.y)) * 180 / std::numbers::pi_v<float>;
+  return math::crt_atan2(2 * (r.x * r.z + r.w * r.y), 1 - 2 * (r.x * r.x + r.y * r.y)) * 180 / std::numbers::pi_v<float>;
 }
 
 Pose Clip::pose_at(float frame) const {
@@ -188,8 +189,8 @@ Stance stance_of(const Pose& pose, const Skeleton& skeleton) {
 
 Joint belly_of(const Pose& pose, const Skeleton& skeleton) {
   const Point chest = skeleton[kBelly + 1].at;
-  const float half = std::atan2(chest.z, chest.y) / 2;
-  const Rotation at_rest = after({std::sin(half), 0, 0, std::cos(half)}, {0.5f, 0.5f, -0.5f, -0.5f});
+  const float half = math::crt_atan2(chest.z, chest.y) / 2;
+  const Rotation at_rest = after({math::crt_sin(half), 0, 0, math::crt_cos(half)}, {0.5f, 0.5f, -0.5f, -0.5f});
   return {sum(sum(skeleton[kHips].at, pose.hips), turned(pose.turns[kHips], skeleton[kBelly].at)), after(after(pose.turns[kHips], pose.turns[kBelly]), at_rest)};
 }
 
@@ -263,6 +264,19 @@ Skeleton read_skeleton(std::span<const uint8_t> file) {
     if (bone != kChest) throw Error("skeleton: head or arms do not hang on the chest");
   }
   return skeleton;
+}
+
+RestTurns read_rest_turns(std::span<const uint8_t> file) {
+  if (u32(file, 4) < kBones) throw Error("skeleton: too few bones");
+  const auto number = [&](size_t at) { return std::bit_cast<float>(u32(file, at)); };
+  RestTurns turns;
+  for (size_t i = 0; i < kBones; ++i) {
+    const size_t at = 8 + 44 * i + 28;
+    turns[i] = {number(at), number(at + 4), number(at + 8), number(at + 12)};
+    const float length = turns[i].x * turns[i].x + turns[i].y * turns[i].y + turns[i].z * turns[i].z + turns[i].w * turns[i].w;
+    if (!(length > 0.999f && length < 1.001f)) throw Error("skeleton: a bone without a rotation at rest");
+  }
+  return turns;
 }
 
 }  // namespace pes::anim

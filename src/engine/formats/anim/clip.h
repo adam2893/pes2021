@@ -6,7 +6,8 @@
 // frames to the next key, without gaps. The last key has no step. Layout after pes-gani (MIT, Copyright (c) 2026 pes-gani contributors), checked on all
 // 4,389 clips (docs/me/animation.md).
 // The skeleton is its own file (CharacterAssets/body_anim_skel.ask): i32 version, i32 bones, then 44 bytes per bone: i32 way to its name, i32 bone it hangs
-// on (-1: none), its place there (four floats), its rotation at rest (four floats, none in the game's file). Layout from the same source.
+// on (-1: none), its place there (four floats), its rotation at rest (four floats). Layout from the same source. The clips hang on body_anim_skel.ask, which has no
+// rotations; those of the bones' own axes are in body_render_skel.ask, for the same bones.
 #pragma once
 #include <array>
 #include <cstdint>
@@ -103,5 +104,7 @@ std::vector<Clip> read_clips(std::span<const uint8_t> archive);
 // u32 key of the name, 12 characters of the name, a float for each part.
 Mask read_mask(std::span<const uint8_t> rig, std::string_view name);
 Skeleton read_skeleton(std::span<const uint8_t> file);
+using RestTurns = std::array<Rotation, kBones>;  // from each bone's own axes (x along it) to those of the body at rest
+RestTurns read_rest_turns(std::span<const uint8_t> file);
 
 }  // namespace pes::anim

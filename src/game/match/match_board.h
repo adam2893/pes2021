@@ -42,7 +42,7 @@ struct BoardPlayer {
   int32_t glides = 255;            // frames for which his step still glides to the touch, 0 in the last one; 255 without a glide, and rules that ask for "more than" count that too
   // Where he himself means to meet the ball (BallPlan): what he goes by, and his newest answer.
   Vec3 meets_ball, newest_meeting;
-  int32_t soon = 0, run_frames = 0;   // until he can have it, and until he meets it at a run
+  int32_t soon = 0, meets_in = 0;   // until he can have it, and until he meets it at a sprint (BallPlan::frames)
 
   bool before_touch() const { return played < touch; }
   int32_t rest() const { return touch > played ? touch - played : 0; }   // until its touch
@@ -98,7 +98,7 @@ struct PlayerSetting;
 MatchBoard board_of(const MatchState& state, const MoveMatch& match, const PlayerSetting& setting);
 // The lines of a side across the pitch. 0x14045BFE0, for the offside line 0x14045CF30.
 // shortcut: his shoulders are not counted for the offside line (the original adds two points of the chest); needed with the offside rule of slice E.
-TeamLines lines_of(const MatchState& state, const MoveMatch& match, size_t side);
+TeamLines lines_of(const MatchState& state, const MoveMatch& match, size_t side, int32_t* at_offside_line = nullptr);   // and whose body is that line; 255: nobody's
 // Somebody, of either side, stands within `half_width` metres of the way the ball comes to him, and gets up to it before it comes that far. 0x140A4FF30
 bool somebody_between(const MatchBoard& board, int32_t player, float half_width);
 // The three of a side nearest to the ball, the nearest first.

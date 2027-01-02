@@ -111,7 +111,7 @@ bool Leaving::for_opponent() const {
     if (o.touch != 0 && o.before_touch()) his = static_cast<float>(o.rest());
     else if (o.action == kRunsWithBall) his = b.frames_of(b.owner);
   }
-  const float mine = static_cast<float>(he.run_frames), near = v.goes_out ? rate * 1.1f : rate;
+  const float mine = static_cast<float>(he.meets_in), near = v.goes_out ? rate * 1.1f : rate;
   const bool there_first = his > mine || (his > near && rate * 0.3f > mine);
   bool has_time = false;
   if (!v.helped && !along && v.level / 100 >= 2) {

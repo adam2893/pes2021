@@ -27,6 +27,12 @@ Picture Assets::picture(const std::string& path) {
   return at->second;
 }
 
+Picture Assets::picture(const std::string& name, const std::function<Picture()>& make) {
+  const auto [at, fresh] = pictures_.try_emplace(name);
+  if (fresh) at->second = make();
+  return at->second;
+}
+
 std::shared_ptr<const fpk::Package> Assets::package(const std::string& path) {
   auto& p = packages_[path];
   if (!p) p = std::make_shared<fpk::Package>(files_.read(path));

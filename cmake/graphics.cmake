@@ -15,6 +15,7 @@ target_sources(pes_engine PRIVATE
   src/engine/scene/helper_bones.cpp
   src/engine/scene/letters.cpp
   src/engine/scene/marking.cpp
+  src/engine/scene/painted_kit.cpp
   src/engine/scene/player.cpp
   src/engine/scene/scene.cpp
   src/engine/scene/stadium.cpp

@@ -18,3 +18,6 @@
 0x1408a6b40	MatchCamera_StepTowards	probable	no	moves the point looked at towards the wanted one: grid, two curves over the distance, brake across the way, limits near the edges; IDA decompile with the assembly for the square roots
 0x14087f620	MatchCamera_CurveAt	probable	no	value at x of a curve through four values with bends at three places; used only for the two curves of 0x1408A6B40
 0x1408a1a70	MatchCamera_OtherTypes	guess	no	all camera types except 3 and 6: mixes four rows of nine floats at 0x14260B720 by two sliders, fixed rows for types 2 and 4, stadium values for type 5, then 0x1408A2180
+0x141ea3190	Uniform_Record_Apply	probable	no	reads a kit's record into the parameters of a player's clothes: 96 bytes (painted from patterns and colours) or 120 bytes (textures of its own); every field of both read, docs/formats/kit.md
+0x1419e1750	Uniform_Painted_Compose	probable	no	1024 x 1024: shirt and five patterns, shorts and four, socks and three, collar and two, each in one colour, then the user's emblem; same calls in the same order as PS4 0x2135520
+0x14195e340	Uniform_Painted_Init	probable	no	sets the parameters of a painted kit to nothing and names the folder uniform/edit (only function with that string)

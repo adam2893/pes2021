@@ -100,6 +100,8 @@ pes_command_test(menu_match_day DATA TIMEOUT 300 COMMAND sh ${CMAKE_SOURCE_DIR}/
 add_executable(menu_settings_test tests/platform/menu_settings_test.cpp)
 target_link_libraries(menu_settings_test PRIVATE menu_program)
 pes_command_test(menu_settings DATA TIMEOUT 120 COMMAND $<TARGET_FILE:menu_settings_test> menu_settings_files)
+# The original's edit file: two real ones against the game's tables (skips without PES_DATA / PES_PRIVATE).
+pes_test(edit_file_real tests/platform/edit_file_real_test.cpp LIBS pes_platform DATA)
 add_executable(mods_files_test tests/platform/mods_files_test.cpp)
 target_link_libraries(mods_files_test PRIVATE menu_program)
 pes_command_test(mods_files DATA TIMEOUT 120 COMMAND sh -c "rm -rf \"$1\" && mkdir -p \"$1\" && exec \"$0\" \"$1\"" $<TARGET_FILE:mods_files_test> mods_files_work)

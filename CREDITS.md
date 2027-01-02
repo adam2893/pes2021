@@ -10,3 +10,5 @@
 - win-libm (Advanced Micro Devices, Inc., github.com/amd/win-libm), MIT licence, Copyright (c) 2002-2019 Advanced Micro Devices, Inc.
   `src/game/math/crt_math.cpp` and its tables follow the algorithms and constants of this published source of the Windows maths library.
   The notice is in `src/game/math/crt_math.h`. The power function is not in that source and is written from our own reading.
+- pes21-ml-editor (felipemikeias), MIT or Apache-2.0 licence, whose description of the save container goes back to the public-domain pesXdecrypter.
+  `src/engine/formats/editfile/edit_file.cpp` (function open) and `src/tools/save_crypt.py` are written from that description; no code is copied.

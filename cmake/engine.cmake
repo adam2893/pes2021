@@ -14,6 +14,7 @@ add_library(pes_engine STATIC
   src/engine/formats/cpk/cpk.cpp
   src/engine/formats/cpk/crilayla.cpp
   src/engine/formats/cpk/utf_table.cpp
+  src/engine/formats/editfile/edit_file.cpp
   src/engine/formats/ftex/ftex.cpp
   src/engine/formats/geom/geom.cpp
   src/engine/formats/hca/clhca.c src/engine/formats/hca/hca.cpp

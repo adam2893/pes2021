@@ -2,6 +2,8 @@
 // 0x14070C6F0
 #include "match/keeper_move_rules.h"
 
+#include <cmath>
+
 #pragma STDC FP_CONTRACT OFF
 
 namespace pes::match {

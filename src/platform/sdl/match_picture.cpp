@@ -42,6 +42,7 @@ void MatchPicture::draw(const Practice& practice, bool near, int width, int heig
   SDL_GPUCommandBuffer* commands = gpu::need(SDL_AcquireGPUCommandBuffer(device_), "commands");
   scenes_.draw(commands, match_.of(practice, near), target_, width_, height_);
   if (!SDL_SubmitGPUCommandBuffer(commands)) gpu::fail("drawing");
+  SDL_SetRenderDrawColor(renderer_, 0, 0, 0, 255), SDL_RenderClear(renderer_);  // the bars of a window of another shape: else what was in the memory shows
   SDL_RenderTexture(renderer_, shown_, nullptr, nullptr);
 }
 

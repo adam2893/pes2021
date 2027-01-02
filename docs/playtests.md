@@ -11,7 +11,7 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
-## UI-11: League and Cup (open)
+## UI-11: League and Cup (done by the user 2 January 2027; all eleven tasks passed)
 
 - **Milestone:** UI-11 (`docs/ui11-plan.md`). About 25 to 30 minutes; the tasks can be done in any order.
 - **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-11/play.sh`. Its own folder `saves` holds one league (place 1: English League, Arsenal, before the last match of the season) and one cup (place 1: AFC Champions League, Beijing Guoan, before the second leg of the round of 16). Your other careers and the game's own folder are not touched.
@@ -43,6 +43,7 @@ Buttons everywhere:
 
 - **Known limits, please ignore:** level, minutes and the kind of card rules have no effect before the match engine plays the match; both people of task 10 play with any controller, and when their teams meet both sides belong to the same one; the film before the EURO's menu is missing; no sound; no 3D figures.
 - **Please note:** a button that does nothing or leads to the wrong page, a team that does not belong in a competition, a table or tree that is wrong, and pages that look other than in the original, with a screenshot.
+- **Verdict (user, 2 January 2027): all eleven tasks passed.** No unexpected navigation, no error in the rules of a competition, no problem with saving or loading, nothing noticeable in the presentation. The limits named above were left out of the judgement. Tried on commit 990e2d66. This is the play verdict only; the full pass and the word for the merge are separate.
 
 ## UI-10: matches outside the career, and the match day of a career (done by the user 2 January 2027; all ten tasks passed)
 

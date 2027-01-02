@@ -11239,6 +11239,15 @@ Gameplay: nine of ten players have no face of their own in the game's files. Unt
 
 **Cross-platform coverage.** Windows is the source here because its own code could run in the emulator and a captured picture of the same program could be compared. The PS4 program was read for the shape of the skull (`MontageSkullJob`), where its names and tables agree with Windows; it was not asked for the colours.
 
+## 2027-01-03: the players' shadows under floodlights (graphics, stage G7c, Track C)
+
+Gameplay: in a match by night every player now throws four faint shadows on the pitch, dark at the boots and gone after a few metres, as in the original.
+
+- **The rule (confirmed: the original's own programs with the numbers of capture 142802).** Four lamps at fixed places stand for all the lamps of a stadium; what each counts at a place of the pitch is a picture of the game, byte for byte the one the captured match had loaded. Steps and numbers: `docs/formats/light.md`, "The passes", 5. Beside the captured picture the shadows look alike; the same place was not compared point by point, because our test players stand elsewhere.
+- **Open.** The same step of the original also lays the players' shadows on themselves, from a picture of 2048 x 2048 looking down at 45 degrees from behind the camera. What decides its size (18.541 m to each side in the one capture read) is not found, so ours leaves it out (PH-G2). The grass of this view is 1.4 to 1.9 times too bright against the capture, counted in light; the cause is not known.
+
+**Cross-platform coverage.** Windows only: a captured picture of the Windows program and its compiled shaders. The PS4 reference was not asked.
+
 ## 2027-01-03: the original's sun, shadows and lamps (graphics, stage G7b, Track C)
 
 Gameplay: the 3D match is now lit by the original's own light programs. The sun stands where the original has it for the stadium, its date and its hour; the stands throw their shadow on the pitch; by night, and in covered grounds by day, the stadium's own lamps burn. Beside the original's picture of the same corner at Camp Nou the grass has nearly the same colours. What remains simplified is listed below.

@@ -17,7 +17,7 @@ namespace pes::platform {
 
 class ScreenPasses {
  public:
-  enum class Mix { replaces, adds };
+  enum class Mix { replaces, adds, dims };  // dims: what is there is multiplied
   // By Direct3D's numbers. What a program asks for and nobody hands over throws.
   struct Feed {
     std::array<SDL_GPUTexture*, 16> pictures{};
@@ -32,6 +32,7 @@ class ScreenPasses {
   ScreenPasses& operator=(const ScreenPasses&) = delete;
 
   using Program = std::shared_ptr<const pes::shaders::Program>;
+  SDL_GPUSampler* sampler(uint32_t number) const { return samplers_[number - 8]; }
   // Inside a pass whose targets have these formats.
   void draw(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass* pass, const Program& program, std::span<const SDL_GPUTextureFormat> targets, Mix mix, const Feed& feed);
 

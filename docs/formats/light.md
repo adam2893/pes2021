@@ -82,14 +82,19 @@ Boxes named `LightOccluder` weaken lamps, for example at the benches (`LightOccl
 4. The sun with its shadows, `SSLighting_Sun_PrecomputeShadow`. What moves: three pictures of 1024 x 1024 that follow the camera, for 1 to 36, 36 to 68 and 68 to 128 m, each around the sphere that holds its
    part of the view; within 0.5 % of the captured sizes. What stands still: one picture of 4096 x 4096 of the whole stadium, softened by `VSM_Generate`, `VSM_HBlur`, `VSM_VBlur`, and drawn only once. By night
    this step falls away.
-5. `DR_VolFog_TppTonemap_SpecShift` joins colour, light, gloss and haze. It reads the picture of colours through a view that undoes the curve of sRGB, though they were written without one. SDL's pictures
+5. By night the shadows of whatever moves, on the pitch. Four lamps are taken for all of them, at (-60, 60, -50), (60, 60, -50), (-60, 60, 50) and (60, 60, 50) metres; `PlanarShadowNightOpaque` (and
+   `...Rigid` for what has no bones) lays every model flat on the pitch away from each lamp, one colour channel for a lamp, where the darkest counts. A shadow is dark at the boots and fades with its length until
+   it is gone at 5 m; how much a lamp counts at a place of the pitch stands in `Asset/model/bg/modelShadow/#windx11/light_factor.ftex` (the same bytes as in the captured match). `modelShadow_blur_X` softens the
+   picture, and `ShadowCombiner1` multiplies light and gloss with 0.2 + 0.8 (1 - 2 x the sum of the four), only where the height is between -10 m and 1 mm. The same step lays the players' shadows on
+   themselves, from a second picture of 2048 x 2048 that looks down at 45 degrees from behind the camera; ours leaves that out (placeholder PH-G2), because what decides its size is not found.
+6. `DR_VolFog_TppTonemap_SpecShift` joins colour, light, gloss and haze. It reads the picture of colours through a view that undoes the curve of sRGB, though they were written without one. SDL's pictures
    have one format, so ours puts that step into the program when it is translated (`shader_translation.cpp`).
-6. What shines by itself and what one can look through.
+7. What shines by itself and what one can look through.
 
 Everything is drawn with an exposure already multiplied in: 0.00584 by day and 0.00636 by night in the captures. The original finds it from the last picture (0x1416824A0), between 2^-10 and 2^-7; ours keeps the two
 captured numbers (placeholder PH-G2).
 
-Not built: shadows from the players by night (`ShadowCombiner1`, four directions at once), mirror light of the surroundings, soft shade in corners.
+Not built: shadows of the players on themselves by night, mirror light of the surroundings, soft shade in corners.
 
 ## Boards and screens (confirmed for boards, the large screens and one advert; the rule by names is probable)
 

@@ -81,6 +81,12 @@ std::vector<SDL_GPUVertexAttribute> own_attributes() {
   return {attribute({"POSITION", 0, 0}), attribute({"NORMAL", 0, 1}), attribute({"TANGENT", 0, 2}), attribute({"TEXCOORD", 0, 3}), attribute({"BLENDWEIGHT", 0, 4}), attribute({"BLENDINDICES", 0, 5})};
 }
 
+std::vector<SDL_GPUVertexAttribute> attributes_of(const pes::shaders::Needs& corner) {
+  std::vector<SDL_GPUVertexAttribute> out;
+  for (const pes::shaders::Input& in : corner.inputs) if (in.semantic.rfind("SV_", 0) != 0) out.push_back(attribute(in));
+  return out;
+}
+
 MaterialWays::MaterialWays(SDL_GPUDevice* device) : device_(device) {}
 MaterialWays::~MaterialWays() {
   for (auto& [key, way] : ways_) SDL_ReleaseGPUGraphicsPipeline(device_, way.pipeline);
@@ -137,10 +143,8 @@ Way MaterialWays::make(const Key& key) const {
   const pes::shaders::Needs of_corner = pes::shaders::needs(program->vertex), of_pixel = pes::shaders::needs(program->pixel);
   check(of_corner, true);
   check(of_pixel, false);
-  std::vector<SDL_GPUVertexAttribute> attributes;
-  for (const pes::shaders::Input& in : of_corner.inputs) if (in.semantic.rfind("SV_", 0) != 0) attributes.push_back(attribute(in));
   const OriginalShader corner = original_shader(device_, program->vertex, true), pixel = original_shader(device_, program->pixel, false);
-  finish(corner.shader, pixel.shader, attributes);
+  finish(corner.shader, pixel.shader, attributes_of(of_corner));
   w.corner_blocks = of_corner.slots.constants;
   w.blocks = of_pixel.slots.constants;
   w.slots = of_pixel.slots.textures;

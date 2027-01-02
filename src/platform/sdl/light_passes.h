@@ -23,6 +23,11 @@ class LightPasses {
   // Of what moves: for each picture.
   void shade_near(SDL_GPUCommandBuffer* commands, const scene::Lighting& how, const scene::Camera& camera, float shape, const Draw& moving);
 
+  // By night: the shadows of what moves on the pitch. `moving` draws it once for each lamp, with the corners' blocks 2, 5 and 6; the rest is bound.
+  struct PitchLamp { SDL_GPUGraphicsPipeline *bends = nullptr, *stiff = nullptr; std::array<Row, 3> local{}; };  // local: the first of block 5
+  using DrawOnPitch = std::function<void(SDL_GPURenderPass* pass, const PitchLamp& lamp)>;
+  void shade_pitch(SDL_GPUCommandBuffer* commands, const scene::Lighting::OnPitch& how, const SDL_GPUViewport& part, uint32_t width, uint32_t height, SDL_GPUTexture* share, const DrawOnPitch& moving);
+
   struct Five { SDL_GPUTexture *colours, *normals, *matter, *light, *depth; };  // `light`: what shines by itself; the other lights are added to it
   using Find = std::function<SDL_GPUTexture*(const scene::Picture&)>;           // where a picture lies on the card
   // `part`: of the pictures, that is drawn on. `scene`: with the camera's numbers.
@@ -30,10 +35,13 @@ class LightPasses {
 
  private:
   void match_size(uint32_t width, uint32_t height);
+  SDL_GPUGraphicsPipeline* pitch_way(const ScreenPasses::Program& program, uint32_t channel) const;
 
   SDL_GPUDevice* device_;
   ScreenPasses& passes_;
   SDL_GPUTexture *near_ = nullptr, *far_ = nullptr, *mirrored_ = nullptr, *shadow_ = nullptr;
+  SDL_GPUTexture *on_pitch_ = nullptr, *on_pitch_soft_ = nullptr;  // one channel for a lamp
+  std::array<PitchLamp, 4> pitch_ways_{};
   std::array<scene::Affine, 3> near_boxes_{};
   scene::Affine far_box_{};
   uint32_t width_ = 0, height_ = 0;

@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -120,6 +121,13 @@ struct Lamp {
 // How the original lights the five pictures, by its own programs and tables (docs/formats/light.md). Brightness is in thousands of candela a square metre.
 struct Lighting {
   using Program = std::shared_ptr<const shaders::Program>;
+  // By night four lamps throw a shadow on the pitch of whatever moves, whichever lamps burn. Each has one channel of a picture.
+  struct OnPitch {
+    Program bends, stiff, blur, join;         // with and without bones; the blur; what they leave of the light
+    Picture share;                            // of the light each lamp gives, over the pitch
+    std::array<Point, 4> lamps;
+  };
+  std::optional<OnPitch> on_pitch;
   Program around, direct, join;               // light from all sides; the sun with its shadows; both on the colours, with the haze of the air
   Program lamp, plain_lamp;                   // one lamp, with and without gloss
   Program six_lamps, six_plain_lamps;         // up to six of them at once, for those that reach far

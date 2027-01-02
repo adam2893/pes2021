@@ -58,6 +58,11 @@ ScreenPasses::Made ScreenPasses::make(const Key& key) const {
     auto& blend = targets[i].blend_state;
     blend.enable_blend = true;
     blend.src_color_blendfactor = blend.dst_color_blendfactor = blend.src_alpha_blendfactor = blend.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
+    if (mix == Mix::dims) {
+      blend.src_color_blendfactor = blend.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
+      blend.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_COLOR;
+      blend.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_SRC_ALPHA;
+    }
   }
   const SDL_GPUVertexBufferDescription buffer{0, sizeof kCorners[0], SDL_GPU_VERTEXINPUTRATE_VERTEX, 0};
   SDL_GPUGraphicsPipelineCreateInfo info{};

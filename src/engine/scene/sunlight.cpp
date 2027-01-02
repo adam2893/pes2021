@@ -169,6 +169,11 @@ std::shared_ptr<const Lighting> lighting_of(Assets& assets, const std::string& s
   out->join = assets.program("DR_VolFog_TppTonemap_SpecShift");
   out->soft = {assets.program("VSM_Generate"), assets.program("VSM_HBlur"), assets.program("VSM_VBlur")};
   out->matters = matters(assets.files());
+  if (!day) {
+    Lighting::OnPitch p{assets.program("PlanarShadowNightOpaque"), assets.program("PlanarShadowNightOpaqueRigid"), assets.program("modelShadow_blur_X"), assets.program("ShadowCombiner1"),
+                        assets.picture("Asset/model/bg/modelShadow/#windx11/light_factor.ftex"), {{{-60, 60, -50}, {60, 60, -50}, {-60, 60, 50}, {60, 60, 50}}}};  // as in the captured match
+    if (p.bends && p.stiff && p.blur && p.join && p.share) out->on_pitch = std::move(p);
+  }
   static const Picture flat = flat_mirror(), index = same_everywhere({0, 0, 0, 1 / 255.0f}, ftex::PixelFormat::BGRA8), there = same_everywhere({1, 1, 1, 1}, ftex::PixelFormat::BGRA8);
   out->flat = flat;
   out->where = index;

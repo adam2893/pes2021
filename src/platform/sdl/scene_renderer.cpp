@@ -313,7 +313,8 @@ void SceneRenderer::bring(const scene::Scene& scene) {
   }
   std::vector<scene::Picture> tables;  // of the light
   if (scene.light.finish) tables.push_back(scene.light.finish->colours);
-  if (const auto& l = scene.light.lighting) tables.insert(tables.end(), {l->matters, l->flat, l->where, l->there, l->indirect[0], l->indirect[1], l->indirect[2], l->haze});
+  if (const auto& l = scene.light.lighting) tables.insert(tables.end(), {l->matters, l->flat, l->where, l->there, l->indirect[0], l->indirect[1], l->indirect[2], l->haze, l->on_pitch ? l->on_pitch->share : nullptr});
+  std::erase(tables, nullptr);
   if (fresh.empty() && std::ranges::all_of(tables, [&](const scene::Picture& t) { return pictures_.contains(t); })) return;
   ways_.prepare(surfaces);
 
@@ -390,7 +391,7 @@ SceneBlock SceneRenderer::block_of(const scene::Scene& scene, const Eye& eye, co
 }
 
 // Draws the parts of one layer, or what throws a shadow, as the sun sees it.
-void SceneRenderer::draw_parts(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass* pass, const scene::Scene& scene, const Eye& eye, const Eye& before, scene::Layer layer, Shadows shadows) {
+void SceneRenderer::draw_parts(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass* pass, const scene::Scene& scene, const Eye& eye, const Eye& before, scene::Layer layer, Shadows shadows, const LightPasses::PitchLamp* lamp) {
   SceneBlock seen = block_of(scene, eye, before);
   SystemBlock system{};
   system.info = {float(width_ - 1), float(height_ - 1), 0, 0};
@@ -403,7 +404,7 @@ void SceneRenderer::draw_parts(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass
   for (size_t n = 0; n < scene.instances.size(); ++n) {
     const scene::Instance& one = scene.instances[n];
     const scene::Model& m = *one.model;
-    if (m.indices.empty() || (shadows == Shadows::of_still && !one.still) || (shadows == Shadows::of_moving && one.still)) continue;
+    if (m.indices.empty() || (shadows == Shadows::of_still && !one.still) || ((shadows == Shadows::of_moving || lamp) && one.still)) continue;
     const std::vector<scene::Affine>& then = n < before_.size() && before_[n].first.lock() == one.model ? before_[n].second : one.bones;
     const Mesh& mesh = meshes_.find(one.model)->second;
     bool ready = false;
@@ -411,7 +412,7 @@ void SceneRenderer::draw_parts(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass
       const scene::Part& p = m.parts[i];
       const scene::Surface& s = p.surface;
       if (shadows != Shadows::none ? !s.casts : !s.seen || s.shading.layer != layer) continue;
-      if (!scene::may_be_seen(mesh.boxes[i], p, one.bones, sides)) continue;
+      if (!lamp && !scene::may_be_seen(mesh.boxes[i], p, one.bones, sides)) continue;
       const Way* way = shadows != Shadows::none ? nullptr : &ways_.of(s);
       if (way && way != last) SDL_BindGPUGraphicsPipeline(pass, way->pipeline), last = way;
       if (!ready) {
@@ -422,6 +423,7 @@ void SceneRenderer::draw_parts(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass
       }
 
       const bool bends = !p.bones.empty();
+      if (lamp) SDL_BindGPUGraphicsPipeline(pass, bends ? lamp->bends : lamp->stiff);
       std::array<scene::Affine, 2 * scene::kPartBones> bones;
       for (size_t i = 0; i < p.bones.size(); ++i) bones[i] = one.bones[p.bones[i]], bones[scene::kPartBones + i] = then[p.bones[i]];
       ObjectBlock object{};
@@ -431,6 +433,7 @@ void SceneRenderer::draw_parts(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass
       const scene::Affine view{eye.view[0], eye.view[1], eye.view[2]};
       object.view_world = whole(scene::after(view, place));
       object.weights = {bends ? 4.0f : 0.0f, 0, 0, 1};  // the last: how much of it is there
+      if (lamp) std::ranges::copy(lamp->local, object.local);
       system.param[3] = s.cut_out ? 1 : s.faint ? 1 / 255.0f : 0;
       Numbers numbers{};
       if (way && way->own) numbers = own_numbers(s);
@@ -443,6 +446,10 @@ void SceneRenderer::draw_parts(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass
         else if (corner_blocks[i] == 4) SDL_PushGPUVertexUniformData(commands, i, &numbers, sizeof numbers);
         else if (corner_blocks[i] == 0) SDL_PushGPUVertexUniformData(commands, i, &system, sizeof system);
         else SDL_PushGPUVertexUniformData(commands, i, bones.data(), bends ? sizeof bones : sizeof bones[0]);
+      }
+      if (lamp) {  // its picture is bound
+        SDL_DrawGPUIndexedPrimitives(pass, p.count, 1, p.first, 0, 0);
+        continue;
       }
       if (shadows != Shadows::none) {
         const auto base = s.base();
@@ -533,6 +540,7 @@ void SceneRenderer::draw(SDL_GPUCommandBuffer* commands, const scene::Scene& sce
   // The original's shaders count with one point less each way than the pictures they draw on have: ours are one larger than what is seen.
   const bool same_size = width + 1 == width_ && height + 1 == height_;
   match_size(width + 1, height + 1);
+  const SDL_GPUViewport part{0, 0, float(width), float(height), 0, 1};
   const Eye eye = eye_of(scene.camera, float(width) / float(height));
   if (!same_size || before_.empty()) eye_before_ = eye;
 
@@ -562,6 +570,11 @@ void SceneRenderer::draw(SDL_GPUCommandBuffer* commands, const scene::Scene& sce
       far_of_ = std::move(still);
     }
     if (lighting->sun[0] > 0) lamps_->shade_near(commands, *lighting, scene.camera, float(width) / float(height), throws(Shadows::of_moving));
+    if (lighting->on_pitch) {
+      const auto& how = *lighting->on_pitch;
+      lamps_->shade_pitch(commands, how, part, width_, height_, pictures_.find(how.share)->second.texture,
+                          [&](SDL_GPURenderPass* to, const LightPasses::PitchLamp& lamp) { draw_parts(commands, to, scene, eye, eye, scene::Layer::solid, Shadows::on_pitch, &lamp); });
+    }
   } else {
     sun_eye.both = seen_by_sun(scene);
     depth.texture = shadow_;
@@ -582,7 +595,7 @@ void SceneRenderer::draw(SDL_GPUCommandBuffer* commands, const scene::Scene& sce
   depth.texture = depth_;
   depth.clear_depth = 0;
   pass = need(SDL_BeginGPURenderPass(commands, five, 5, &depth), "drawing");
-  const SDL_GPUViewport part{0, 0, float(width), float(height), 0, 1}, whole{0, 0, float(width_), float(height_), 0, 1};
+  const SDL_GPUViewport whole{0, 0, float(width_), float(height_), 0, 1};
   SDL_SetGPUViewport(pass, &part);
   draw_parts(commands, pass, scene, eye, eye_before_, scene::Layer::solid);
   draw_parts(commands, pass, scene, eye, eye_before_, scene::Layer::sticker);

@@ -46,7 +46,7 @@ class SceneRenderer {
     std::vector<std::vector<scene::Box>> boxes;  // of each part
   };
 
-  enum class Shadows { none, of_all, of_still, of_moving };  // what is drawn: the picture itself, or what throws a shadow
+  enum class Shadows { none, of_all, of_still, of_moving, on_pitch };  // what is drawn: the picture itself, what throws a shadow, or the shadow of a lamp on the pitch
   struct Bound { SDL_GPUTexture* texture; SDL_GPUSampler* sampler; };
 
   void bring(const scene::Scene& scene);
@@ -57,7 +57,7 @@ class SceneRenderer {
   void match_size(uint32_t width, uint32_t height);
   void finish(SDL_GPUCommandBuffer* commands, const scene::Finish& how, SDL_GPUTexture* target);
   void draw_parts(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass* pass, const scene::Scene& scene, const Eye& eye, const Eye& before, scene::Layer layer,
-                  Shadows shadows = Shadows::none);
+                  Shadows shadows = Shadows::none, const LightPasses::PitchLamp* lamp = nullptr);
   SceneBlock block_of(const scene::Scene& scene, const Eye& eye, const Eye& before) const;
 
   SDL_GPUDevice* device_;

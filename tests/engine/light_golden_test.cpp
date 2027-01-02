@@ -71,7 +71,10 @@ int main() {
   lamps_as_captured(own_files + "lamps_183281.txt", assets, "st084", {}, 184);
   if (const auto light = scene::lighting_of(assets, "st084", {})) {
     CHECK(std::abs(light->to_sun.x - 0.4204f) < 1e-3f && std::abs(light->to_sun.y - 0.4622f) < 1e-3f && std::abs(light->to_sun.z - 0.7808f) < 1e-3f);
+    CHECK(!light->on_pitch);
   } else CHECK(!"st084 without light");
+  const auto dark = scene::lighting_of(assets, "st002", {.night = true, .winter = true});  // how much each of the four lamps counts where: the picture the captured match had
+  CHECK(dark && dark->on_pitch && dark->on_pitch->share && dark->on_pitch->share->mips[0] == captured("share-142802.bin"));
   for (const auto& [name, night, boards, screens] : {std::tuple{"st084", false, 1100.0f, 2000.0f}, {"st002", true, 1000.0f, 2000.0f}}) {
     const auto file = scene::light_file(assets, name, {.night = night});
     const auto shine = file ? scene::shine_of(*file, {.night = night}) : std::nullopt;

@@ -106,7 +106,8 @@ std::pair<std::string, Occasion> ground_of(const std::string& words) {
     if (word == "night") out.second.night = true;
     else if (word == "rain") out.second.rain = true;
     else if (word == "snow") out.second.snow = true;
-    else if (word != "day") throw std::runtime_error("a ground is a stadium with :day, :night, :rain or :snow, not :" + word);
+    else if (word == "winter") out.second.winter = true;
+    else if (word != "day" && word != "summer") throw std::runtime_error("a ground is a stadium with :day, :night, :rain, :snow, :summer or :winter, not :" + word);
   }
   return out;
 }

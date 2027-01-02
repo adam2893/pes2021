@@ -11238,3 +11238,15 @@ Gameplay: nine of ten players have no face of their own in the game's files. Unt
 **Not known:** who gets one of the other three shades of the eye; what turns the eyes by word 9 of the row; whether the matrix that turns the ways into the head's axes is the resting head's (probable: 0x141A770F0 uses them like those of `face_diff.bin`).
 
 **Cross-platform coverage.** Windows is the source here because its own code could run in the emulator and a captured picture of the same program could be compared. The PS4 program was read for the shape of the skull (`MontageSkullJob`), where its names and tables agree with Windows; it was not asked for the colours.
+
+## 2027-01-03: from light to the screen, and the hour of a match (graphics, stage G7a, Track C)
+
+Gameplay: the 3D match now ends in the original's own glow and colour tables, chosen by stadium, day or night, and weather. Until now one plain curve of ours stood for all of them. Where the light itself comes from (sun, sky, lamps) is still simplified and comes next.
+
+- **The way to the screen (confirmed: the original's own programs with the captured numbers).** A quarter of the size, what is brighter than 0.4, eight blurs of growing width, then a table of 33 x 33 x 33 colours on the scale of SMPTE ST 2084. Ten colours by day and by night come out within 0.6 of 255 of a calculation of our own. Two captured tables equal two files of the game without one differing number.
+- **Which hour (probable, assembly read).** 0x14191C040 looks at how the names of the hours end, 0x14191C800 chooses. Every stadium gives an hour for day and night; two name no table by day (st019, st063) and keep our plain curve.
+- **The place of the sun (probable).** 0x1419554B0, 0x141953B50 and 0x1419543E0 are an ordinary almanac, turned by the stadium's own angle; run in the emulator it agrees with a calculation of our own within 0.3 degrees.
+
+**Not known:** which stadium the captured match by day shows, and with it the source of its sun's strength (150,000 lux against 30,000 to 100,000 in the files) and of half a degree of its height. What the number of the match's state is that moves the hour one step on. Capture 142802 is a repeated scene under floodlights with the table for such scenes, not a match by day as earlier notes say.
+
+**Cross-platform coverage.** Windows only: the evidence is a captured picture of the Windows program and its compiled shaders, which the PS4 program holds in another form. The PS4 reference was not asked.

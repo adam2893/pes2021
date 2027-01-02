@@ -1,6 +1,7 @@
 #include "scene/assets.h"
 
 #include <algorithm>
+#include <cctype>
 #include <stdexcept>
 #include <utility>
 
@@ -39,7 +40,7 @@ std::shared_ptr<const fpk::Package> Assets::package(const std::string& path) {
   return p;
 }
 
-Shading Assets::shading(const fmdl::Material& material) {
+Assets::Shaders& Assets::shaders() {
   if (!shaders_) {
     shaders_.emplace();
     for (const std::string& path : files_.paths("shaders/dx11/")) {
@@ -48,19 +49,31 @@ Shading Assets::shading(const fmdl::Material& material) {
       else if (!bytes.empty()) shaders::read_tables({reinterpret_cast<const char*>(bytes.data()), bytes.size()}, shaders_->tables);
     }
   }
+  return *shaders_;
+}
+
+std::shared_ptr<const shaders::Program> Assets::program(const std::string& name) {
+  Shaders& all = shaders();
+  std::string small = name;
+  for (char& c : small) c = char(std::tolower(static_cast<unsigned char>(c)));
+  const auto at = all.programs.find(small);
+  if (at == all.programs.end()) return nullptr;
+  auto& program = all.used[small];
+  if (!program) program = std::make_shared<shaders::Program>(at->second);
+  return program;
+}
+
+Shading Assets::shading(const fmdl::Material& material) {
+  const shaders::Tables& tables = shaders().tables;
   Shading s;
-  const std::string& technique = shaders_->tables.used(material);
+  const std::string& technique = tables.used(material);
   for (const auto& [pass, layer] : {std::pair{"Deferred", Layer::solid}, {"Deferred_Decal", Layer::sticker}, {"Forward", Layer::clear}}) {
-    const std::string* name = shaders_->tables.program(technique, pass);
-    const auto at = name ? shaders_->programs.find(*name) : shaders_->programs.end();
-    if (at == shaders_->programs.end()) continue;
-    auto& program = shaders_->used[*name];
-    if (!program) program = std::make_shared<shaders::Program>(at->second);
-    s.program = program;
+    const std::string* name = tables.program(technique, pass);
+    if (!name || !(s.program = program(*name))) continue;
     s.layer = layer;
     break;
   }
-  if (const auto packing = shaders_->tables.techniques.find(technique); packing != shaders_->tables.techniques.end()) {
+  if (const auto packing = tables.techniques.find(technique); packing != tables.techniques.end()) {
     s.numbers = shaders::numbers(packing->second, material);
     s.roles = packing->second.textures;
   }

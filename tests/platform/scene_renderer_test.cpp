@@ -1,11 +1,14 @@
 // The scene renderer on the graphics card, with made-up models: what is near hides what is far, a bone moves its model, a back is not drawn, cut-out parts have holes,
 // a shadow falls. With the user's install (env PES_DATA) also how long a picture of the original player on the original pitch takes.
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 
 #include "sdl/gpu.h"
 #include "sdl/menu_renderer.h"
+#include "scene/light.h"
 #include "scene/player.h"
 #include "scene/stadium.h"
 #include "sdl/scene_renderer.h"
@@ -44,6 +47,78 @@ struct Colour { int r, g, b; };
 static Colour at(const std::vector<uint8_t>& p, uint32_t x, uint32_t y) { const auto* c = &p[(y * kSize + x) * 4]; return {c[0], c[1], c[2]}; }
 static bool red(const Colour& c) { return c.r > 80 && c.r > 2 * c.g && c.r > 2 * c.b; }
 static bool green(const Colour& c) { return c.g > 80 && c.g > 2 * c.r && c.g > 2 * c.b; }
+
+static float of_half(uint16_t h) {  // no endless numbers in a table of colours
+  const int e = h >> 10 & 31, m = h & 1023;
+  const float size = e ? std::ldexp(float(m + 1024), e - 25) : std::ldexp(float(m), -24);
+  return h >> 15 ? -size : size;
+}
+// What the original's table of colours makes of a light without glow, counted here from its description in docs/formats/light.md and not with its program.
+static std::array<double, 3> by_the_table(const ftex::Texture& table, const std::array<double, 3>& light) {
+  constexpr double m1 = 1305.0 / 8192, m2 = 2523.0 / 32, c1 = 107.0 / 128, c2 = 2413.0 / 128, c3 = 2392.0 / 128;
+  constexpr double to_wide[3][3] = {{0.627404, 0.329282, 0.0433136}, {0.069097, 0.91954, 0.0113612}, {0.0163916, 0.0880132, 0.895595}};
+  constexpr double to_small[3][3] = {{1.66049, -0.587641, -0.0728499}, {-0.12455, 1.1329, -0.0083494}, {-0.0181508, -0.100579, 1.11873}};
+  const int n = int(table.width);
+  double at[3], out[3] = {};
+  for (int i = 0; i < 3; ++i) {
+    double y = 0;
+    for (int j = 0; j < 3; ++j) y += to_wide[i][j] * light[size_t(j)] * 100 / 10000;
+    at[i] = std::pow((c1 + c2 * std::pow(y, m1)) / (1 + c3 * std::pow(y, m1)), m2) * (n - 1);
+  }
+  for (int corner = 0; corner < 8; ++corner) {
+    double share = 1;
+    int cell[3];
+    for (int i = 0; i < 3; ++i) {
+      const int low = std::min(int(at[i]), n - 2), up = corner >> i & 1;
+      cell[i] = low + up, share *= up ? at[i] - low : 1 - (at[i] - low);
+    }
+    for (int i = 0; i < 3; ++i) {
+      uint16_t h;
+      std::memcpy(&h, table.mips[0].data() + size_t((cell[2] * n + cell[1]) * n + cell[0]) * 8 + size_t(i) * 2, 2);
+      out[i] += share * double(of_half(h));
+    }
+  }
+  double seen[3];
+  for (int i = 0; i < 3; ++i) {
+    const double p = std::pow(out[i], 1 / m2);
+    seen[i] = std::pow(std::max(p - c1, 0.0) / (c2 - c3 * p), 1 / m1) * 10000 / 300;
+  }
+  std::array<double, 3> screen{};
+  for (size_t i = 0; i < 3; ++i) screen[i] = 255 * std::pow(std::clamp(to_small[i][0] * seen[0] + to_small[i][1] * seen[1] + to_small[i][2] * seen[2], 0.0, 1.0), 1 / 2.2);
+  return screen;
+}
+
+// The whole way of a light to the screen with the original's programs: an empty scene, all of one colour.
+static void match_finish(SDL_GPUDevice* device, vfs::Vfs& files, scene::Assets& assets) {
+  scene::stadium(files, assets, "st002");  // brings its packages
+  for (const bool night : {false, true}) {
+    scene::Occasion when;
+    when.night = night;
+    const auto finish = scene::finish_of(assets, "st002", when);
+    CHECK(finish && finish->colours->width == 33 && finish->colours->depth == 33);
+    if (!finish) continue;
+    Scene s;
+    s.light.finish = finish;
+    const auto lit = [&](const std::array<double, 3>& light) {
+      for (size_t i = 0; i < 3; ++i) s.light.sky[i] = float(light[i] / 0.31);  // the background is half the sky, exposed with 0.62 (placeholder PH-G2)
+      return at(platform::scene_picture(device, s, kSize, kSize), 32, 32);
+    };
+    for (const std::array<double, 3>& light : {std::array{0.02, 0.02, 0.02}, {0.18, 0.18, 0.18}, {0.35, 0.1, 0.05}, {0.05, 0.3, 0.1}, {0.1, 0.2, 0.39}}) {
+      const Colour seen = lit(light);
+      const auto due = by_the_table(*finish->colours, light);
+      std::printf("%s: %.2f %.2f %.2f gives %d %d %d, due %.1f %.1f %.1f\n", night ? "night" : "day", light[0], light[1], light[2], seen.r, seen.g, seen.b, due[0], due[1], due[2]);
+      CHECK(std::abs(seen.r - due[0]) < 2.5 && std::abs(seen.g - due[1]) < 2.5 && std::abs(seen.b - due[2]) < 2.5);
+    }
+    // What is above 0.4 comes back from its surroundings, with the weight counted three times: in both blurs of the first pair and in the sums.
+    auto strong = std::make_shared<scene::Finish>(*finish);
+    strong->glow = 1;
+    s.light.finish = strong;
+    const Colour seen = lit({0.6, 0.5, 0.3});
+    const auto due = by_the_table(*finish->colours, {0.8, 0.6, 0.3});
+    std::printf("  with glow %d %d %d, due %.1f %.1f %.1f\n", seen.r, seen.g, seen.b, due[0], due[1], due[2]);
+    CHECK(std::abs(seen.r - due[0]) < 2.5 && std::abs(seen.g - due[1]) < 2.5 && std::abs(seen.b - due[2]) < 2.5);
+  }
+}
 
 int main() {
   if (!SDL_Init(SDL_INIT_VIDEO)) { std::printf("no screen: %s\n", SDL_GetError()); return 1; }
@@ -101,6 +176,7 @@ int main() {
     files.mount_game(game);
     scene::Assets assets(files);
     const scene::Rig rig(assets);
+    match_finish(device, files, assets);
     Scene match;
     match.camera.eye = {3, 1.5f, -2}, match.camera.target = {0, 1, 0};
     match.instances = scene::stadium(files, assets, "st002").instances;

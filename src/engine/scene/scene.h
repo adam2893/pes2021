@@ -100,9 +100,17 @@ struct Camera {
   float angle = 30;                 // from the lower to the upper edge, degrees
   float nearest = 0.3f, farthest = 500;
 };
+// How light becomes a picture on a screen, by the original's own programs and tables (docs/formats/light.md).
+struct Finish {
+  using Program = std::shared_ptr<const shaders::Program>;
+  Program smaller, bright, blur, sum, curve;  // a quarter of the size each way; what is bright; eight blurs, each wider, and their sum; the table of colours
+  Picture colours;                            // that table, 33 x 33 x 33, for light from dark to 10,000 candela a square metre
+  float glow_from = 0.4f, glow = 0.3f;
+};
 struct Light {                      // one sun and a plain sky (placeholder PH-G2)
   Point to_sun{0.45f, 0.8f, 0.4f};
   std::array<float, 3> sun{3.1f, 2.95f, 2.7f}, sky{0.75f, 0.9f, 1.15f}, ground{0.28f, 0.32f, 0.2f};
+  std::shared_ptr<const Finish> finish;  // null, as with made-up scenes: a plain curve of our own
   float unit = 0.0001f;             // what one unit of the brightness in the original's files counts here; by day
 };
 struct Scene {

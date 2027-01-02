@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstring>
+#include <span>
 #include <stdexcept>
 
 #include "own_shader.h"
@@ -20,6 +21,7 @@ constexpr auto kPrint = SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM;
 constexpr uint32_t kShadow = 2048;
 constexpr float kShadowDepth = 60;  // metres towards the sun and away from it
 constexpr float kExposure = 0.62f;
+constexpr SDL_GPUTextureFormat kGlow = SDL_GPU_TEXTUREFORMAT_R11G11B10_UFLOAT;
 
 using Row = std::array<float, 4>;
 using Matrix = std::array<Row, 4>;
@@ -149,7 +151,7 @@ Wanted wanted(const scene::Surface& s, const Way& way, uint32_t slot) {
   if (role == "Marking_Tex_LIN" || role == "Number_Tex_LIN") return {nullptr, s.marking != nullptr};
   return {s.picture(role)};
 }
-pes::shaders::Shape shape_of(const ftex::Texture& t) { return t.cube ? pes::shaders::Shape::cube : t.layers > 1 ? pes::shaders::Shape::layers : pes::shaders::Shape::flat; }
+pes::shaders::Shape shape_of(const ftex::Texture& t) { return t.cube ? pes::shaders::Shape::cube : t.layers > 1 ? pes::shaders::Shape::layers : t.depth > 1 ? pes::shaders::Shape::solid : pes::shaders::Shape::flat; }
 
 SDL_GPUGraphicsPipeline* over_all(SDL_GPUDevice* device, const OwnCode& code, uint32_t samplers, SDL_GPUTextureFormat format) {  // one triangle over the whole picture
   SDL_GPUShader *corner = own_shader(device, OWN_CODE(v_full), true, 0, 0), *pixel = own_shader(device, code, false, samplers, 1);
@@ -168,7 +170,7 @@ SDL_GPUGraphicsPipeline* over_all(SDL_GPUDevice* device, const OwnCode& code, ui
 
 }  // namespace
 
-SceneRenderer::SceneRenderer(SDL_GPUDevice* device, SDL_GPUTextureFormat format) : device_(device), ways_(device) {
+SceneRenderer::SceneRenderer(SDL_GPUDevice* device, SDL_GPUTextureFormat format) : device_(device), ways_(device), format_(format) {
   compose_ = over_all(device, OWN_CODE(p_light), 6, kLight);
   final_ = over_all(device, OWN_CODE(p_final), 1, format);
   {
@@ -225,6 +227,7 @@ SceneRenderer::SceneRenderer(SDL_GPUDevice* device, SDL_GPUTextureFormat format)
   fixed_ = {sampler(kPoint, true), sampler(kPoint, false), sampler(kLinear, true), sampler(kLinear, false), sampler(kLinear, true, -0.25f, 4), sampler(kLinear, false, -0.25f, 4), sampler(kLinear, true, -0.25f, 16),
             sampler(kLinear, false, 0, 0, true)};
   points_ = fixed_[0], points_clamped_ = fixed_[1], clamped_ = fixed_[3], round_ = fixed_[4], printed_ = fixed_[5], nearer_ = fixed_[7];
+  passes_ = std::make_unique<ScreenPasses>(device, fixed_);
   shadow_ = make_texture(device, kDepth, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER, kShadow, kShadow);
 
   SDL_GPUCommandBuffer* commands = need(SDL_AcquireGPUCommandBuffer(device), "commands");
@@ -245,7 +248,8 @@ SceneRenderer::~SceneRenderer() {  // a constructor that throws ends the program
   for (auto& [key, t] : markings_) SDL_ReleaseGPUTexture(device_, t.texture);
   for (auto& [key, m] : meshes_) SDL_ReleaseGPUBuffer(device_, m.vertices), SDL_ReleaseGPUBuffer(device_, m.indices);
   for (SDL_GPUGraphicsPipeline* p : {compose_, shade_, final_, stamp_}) SDL_ReleaseGPUGraphicsPipeline(device_, p);
-  for (SDL_GPUTexture* t : {shadow_, empty_[0], empty_[1], empty_[2], clear_air_, white_, pattern_, five_[0], five_[1], five_[2], five_[3], five_[4], depth_, light_}) SDL_ReleaseGPUTexture(device_, t);
+  for (SDL_GPUTexture* t : {shadow_, empty_[0], empty_[1], empty_[2], clear_air_, white_, pattern_, five_[0], five_[1], five_[2], five_[3], five_[4], depth_, light_, small_, glow_[0], glow_[1], glow_[2]}) SDL_ReleaseGPUTexture(device_, t);
+  passes_.reset();
   for (SDL_GPUSampler* s : fixed_) SDL_ReleaseGPUSampler(device_, s);
 }
 
@@ -262,10 +266,11 @@ SDL_GPUBuffer* SceneRenderer::upload(SDL_GPUCopyPass* pass, const void* data, si
 
 SceneRenderer::Texture SceneRenderer::upload(SDL_GPUCopyPass* pass, const ftex::Texture& picture, pes::shaders::Shape shape) {
   const SDL_GPUTextureFormat format = format_of(picture);
-  const SDL_GPUTextureType type = shape == pes::shaders::Shape::cube ? SDL_GPU_TEXTURETYPE_CUBE : shape == pes::shaders::Shape::layers ? SDL_GPU_TEXTURETYPE_2D_ARRAY : SDL_GPU_TEXTURETYPE_2D;
+  const SDL_GPUTextureType type = shape == pes::shaders::Shape::cube ? SDL_GPU_TEXTURETYPE_CUBE : shape == pes::shaders::Shape::layers ? SDL_GPU_TEXTURETYPE_2D_ARRAY
+                                  : shape == pes::shaders::Shape::solid ? SDL_GPU_TEXTURETYPE_3D : SDL_GPU_TEXTURETYPE_2D;
   if (!SDL_GPUTextureSupportsFormat(device_, format, type, SDL_GPU_TEXTUREUSAGE_SAMPLER)) throw std::runtime_error("this graphics card does not take the original's packed pictures");
   const uint32_t layers = picture.cube ? 6 : picture.layers, levels = uint32_t(picture.mips.size()) / layers;
-  Texture made{make_texture(device_, format, SDL_GPU_TEXTUREUSAGE_SAMPLER, picture.width, picture.height, levels, type, layers), 0};
+  Texture made{make_texture(device_, format, SDL_GPU_TEXTUREUSAGE_SAMPLER, picture.width, picture.height, levels, type, picture.depth > 1 ? picture.depth : layers), 0};
   for (uint32_t i = 0; i < picture.mips.size(); ++i) {
     const auto& data = picture.mips[i];
     SDL_GPUTransferBuffer* buffer = carry(device_, data.data(), data.size());
@@ -276,7 +281,7 @@ SceneRenderer::Texture SceneRenderer::upload(SDL_GPUCopyPass* pass, const ftex::
     to.layer = i / levels;
     to.w = std::max(1u, picture.width >> to.mip_level);
     to.h = std::max(1u, picture.height >> to.mip_level);
-    to.d = 1;
+    to.d = std::max(1u, picture.depth >> to.mip_level);
     SDL_UploadToGPUTexture(pass, &from, &to, false);
     SDL_ReleaseGPUTransferBuffer(device_, buffer);
     made.bytes += data.size();
@@ -329,7 +334,8 @@ void SceneRenderer::bring(const scene::Scene& scene) {
     fresh.push_back(one.model.get());
     for (const scene::Part& p : one.model->parts) if (p.surface.seen) surfaces.push_back(&p.surface);
   }
-  if (fresh.empty()) return;
+  const scene::Picture table = scene.light.finish ? scene.light.finish->colours : nullptr;
+  if (fresh.empty() && (!table || pictures_.contains(table))) return;
   ways_.prepare(surfaces);
 
   SDL_GPUCommandBuffer* commands = need(SDL_AcquireGPUCommandBuffer(device_), "commands");
@@ -340,6 +346,7 @@ void SceneRenderer::bring(const scene::Scene& scene) {
     pictures_.emplace(one, t);
     bytes_ += t.bytes;
   };
+  picture(table);
   std::vector<std::shared_ptr<const scene::Marking>> printed;
   for (auto& [key, mesh] : meshes_) {
     const auto model = key.lock();
@@ -371,9 +378,11 @@ void SceneRenderer::match_size(uint32_t width, uint32_t height) {
     SDL_ReleaseGPUTexture(device_, five_[i]);
     five_[i] = make_texture(device_, kFive[i], SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER, width, height);
   }
-  for (SDL_GPUTexture* t : {depth_, light_}) SDL_ReleaseGPUTexture(device_, t);
+  for (SDL_GPUTexture* t : {depth_, light_, small_, glow_[0], glow_[1], glow_[2]}) SDL_ReleaseGPUTexture(device_, t);
   depth_ = make_texture(device_, kDepth, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER, width, height);
   light_ = make_texture(device_, kLight, SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER, width, height);
+  for (SDL_GPUTexture** t : {&small_, &glow_[0], &glow_[1], &glow_[2]})
+    *t = make_texture(device_, kGlow, SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER, std::max(2u, width / 4), std::max(2u, height / 4));
   width_ = width;
   height_ = height;
 }
@@ -396,7 +405,8 @@ void SceneRenderer::draw_parts(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass
   seen.eye = {scene.camera.eye.x, scene.camera.eye.y, scene.camera.eye.z, 1};
   seen.lens = {1 / eye.projection[0][0], 1 / eye.projection[1][1], eye.projection[2][3], eye.projection[2][2]};
   seen.size = {float(width_), float(height_), scene.camera.nearest, scene.camera.farthest};
-  seen.exposure = {scene.light.unit / 4, 4, scene.light.unit, 0};
+  const float unit = scene.light.unit * (scene.light.finish ? kExposure : 1);
+  seen.exposure = {unit / 4, 4, unit, 0};
   SystemBlock system{};
   system.info = {float(width_ - 1), float(height_ - 1), 0, 0};
   system.size = {float(width_), float(height_), 1 / float(width_), 1 / float(height_)};
@@ -480,6 +490,59 @@ void SceneRenderer::draw_parts(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass
   }
 }
 
+// From light to the screen in the original's way: what is brighter than a mark glows, blurred eight times and each time wider; then its table of colours. Every
+// number is as in a captured match (docs/formats/light.md).
+void SceneRenderer::finish(SDL_GPUCommandBuffer* commands, const scene::Finish& how, SDL_GPUTexture* target) {
+  const float across = float(std::max(2u, width_ / 4)), down = float(std::max(2u, height_ / 4));
+  ObjectBlock object{};
+  SystemBlock system{};
+  const auto pass = [&](const scene::Finish::Program& program, SDL_GPUTexture* from, SDL_GPUTexture* to, SDL_GPUTextureFormat format, bool adds = false) {
+    const bool small = to != target;
+    const Row size = small ? Row{across, down, 1 / across, 1 / down} : Row{float(width_), float(height_), 1 / float(width_), 1 / float(height_)};
+    system.info = {size[0] - 1, size[1] - 1, 0, 0};
+    system.size = size;
+    SDL_GPUColorTargetInfo one{};
+    one.texture = to;
+    one.load_op = adds ? SDL_GPU_LOADOP_LOAD : SDL_GPU_LOADOP_CLEAR;
+    one.store_op = SDL_GPU_STOREOP_STORE;
+    one.cycle = !adds && small;
+    SDL_GPURenderPass* drawing = need(SDL_BeginGPURenderPass(commands, &one, 1, nullptr), "drawing");
+    const SDL_GPUViewport part{0, 0, small ? size[0] - 1 : size[0], small ? size[1] - 1 : size[1], 0, 1};
+    SDL_SetGPUViewport(drawing, &part);
+    ScreenPasses::Feed feed;
+    feed.pictures[0] = from;
+    feed.pictures[6] = pictures_.find(how.colours)->second.texture;
+    feed.pictures[7] = glow_[2];
+    feed.blocks[0] = std::as_bytes(std::span(&system, 1));
+    feed.blocks[5] = std::as_bytes(std::span(&object, 1));
+    passes_->draw(commands, drawing, program, {&format, 1}, adds ? ScreenPasses::Mix::adds : ScreenPasses::Mix::replaces, feed);
+    SDL_EndGPURenderPass(drawing);
+  };
+  const auto inside = [](float w, float h) { return std::array{1 - 1.5f / w, 1 - 1.5f / h}; };  // no reading beyond the part that is drawn on
+  const auto large = inside(float(width_), float(height_)), less = inside(across, down);
+  object.local[2] = {0, 0, large[0], large[1]};
+  pass(how.smaller, light_, small_, kGlow);
+  object.local[0] = {how.glow_from, 0, 0, 0};
+  pass(how.bright, small_, glow_[0], kGlow);
+  constexpr int kBlurs = 8;
+  for (int i = 0; i < kBlurs; ++i) {
+    const float x = (float(i) + 0.5f) / across, y = (float(i) + 0.5f) / down;
+    object.local[0] = {-x, x, -y, y};
+    object.local[2] = {0, 0, less[0], less[1]};
+    object.local[3] = {1 / across, 1 / down, i ? 1 : how.glow, how.glow / kBlurs};
+    pass(how.blur, glow_[0], glow_[1], kGlow);
+    pass(how.blur, glow_[1], glow_[0], kGlow);
+    pass(how.sum, glow_[0], glow_[2], kGlow, i > 0);
+  }
+  // The first 1: no quarter of the brightness, which the original's later passes undo. Then: how far red and blue of the glow part; contrast and brightness;
+  // and white at 300 candela, with the brightest light bent to fit below 400 (in the scale of the table: SMPTE ST 2084).
+  object.local[1] = {1, 0.999999f, 1, 0.5f};
+  object.local[2] = {large[0], large[1], less[0], less[1]};
+  object.local[4] = {1, 1, 0, 0};
+  object.local[5] = {300, 0.652578f, 0.647081f, 1.24371f};
+  pass(how.curve, light_, target, format_);
+}
+
 void SceneRenderer::draw(SDL_GPUCommandBuffer* commands, const scene::Scene& scene, SDL_GPUTexture* target, uint32_t width, uint32_t height) {
   bring(scene);
   // The original's shaders count with one point less each way than the pictures they draw on have: ours are one larger than what is seen.
@@ -520,10 +583,11 @@ void SceneRenderer::draw(SDL_GPUCommandBuffer* commands, const scene::Scene& sce
 
   const scene::Light& l = scene.light;
   const Point sun = unit(l.to_sun);
-  const auto colour = [](const std::array<float, 3>& c) { return Row{c[0], c[1], c[2], 0}; };
+  const float k = l.finish ? kExposure : 1;  // the original's light is exposed when it is drawn, not at the end
+  const auto colour = [k](const std::array<float, 3>& c, float last = 0) { return Row{c[0] * k, c[1] * k, c[2] * k, last}; };
   const Row frame[] = {eye.view[0], eye.view[1], eye.view[2], {scene.camera.eye.x, scene.camera.eye.y, scene.camera.eye.z, 1.0f / kShadow},
                        {1 / eye.projection[0][0], 1 / eye.projection[1][1], eye.projection[2][3], eye.projection[2][2]},
-                       sun_eye.both[0], sun_eye.both[1], sun_eye.both[2], {sun.x, sun.y, sun.z, float(width_) / part.w}, {l.sun[0], l.sun[1], l.sun[2], float(height_) / part.h}, colour(l.sky), colour(l.ground)};
+                       sun_eye.both[0], sun_eye.both[1], sun_eye.both[2], {sun.x, sun.y, sun.z, float(width_) / part.w}, colour(l.sun, float(height_) / part.h), colour(l.sky), colour(l.ground)};
   SDL_GPUColorTargetInfo one{};
   one.texture = light_;
   one.load_op = SDL_GPU_LOADOP_DONT_CARE;
@@ -546,17 +610,20 @@ void SceneRenderer::draw(SDL_GPUCommandBuffer* commands, const scene::Scene& sce
   draw_parts(commands, pass, scene, eye, eye_before_, scene::Layer::clear, false);
   SDL_EndGPURenderPass(pass);
 
-  one.texture = target;
-  one.load_op = SDL_GPU_LOADOP_DONT_CARE;
-  pass = need(SDL_BeginGPURenderPass(commands, &one, 1, nullptr), "drawing");
-  SDL_BindGPUGraphicsPipeline(pass, final_);
-  SDL_SetGPUViewport(pass, &whole);  // point for point; the one too many falls off the edge
-  const SDL_GPUTextureSamplerBinding light{light_, clamped_};
-  SDL_BindGPUFragmentSamplers(pass, 0, &light, 1);
-  const float rule[4] = {kExposure};
-  SDL_PushGPUFragmentUniformData(commands, 0, rule, sizeof rule);
-  SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
-  SDL_EndGPURenderPass(pass);
+  if (l.finish) finish(commands, *l.finish, target);
+  else {
+    one.texture = target;
+    one.load_op = SDL_GPU_LOADOP_DONT_CARE;
+    pass = need(SDL_BeginGPURenderPass(commands, &one, 1, nullptr), "drawing");
+    SDL_BindGPUGraphicsPipeline(pass, final_);
+    SDL_SetGPUViewport(pass, &whole);  // point for point; the one too many falls off the edge
+    const SDL_GPUTextureSamplerBinding light{light_, clamped_};
+    SDL_BindGPUFragmentSamplers(pass, 0, &light, 1);
+    const float rule[4] = {kExposure};
+    SDL_PushGPUFragmentUniformData(commands, 0, rule, sizeof rule);
+    SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+    SDL_EndGPURenderPass(pass);
+  }
 
   eye_before_ = eye;
   before_.clear();

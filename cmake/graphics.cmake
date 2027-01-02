@@ -15,6 +15,7 @@ target_sources(pes_engine PRIVATE
   src/engine/scene/hands.cpp
   src/engine/scene/helper_bones.cpp
   src/engine/scene/letters.cpp
+  src/engine/scene/light.cpp
   src/engine/scene/marking.cpp
   src/engine/scene/built_face.cpp
   src/engine/scene/face_picture.cpp
@@ -26,7 +27,7 @@ target_sources(pes_engine PRIVATE
   src/engine/scene/television_camera.cpp)
 if(TARGET menu_drawing)   # with SDL3
   include(${CMAKE_CURRENT_LIST_DIR}/shader_translation.cmake)
-  add_library(scene_drawing STATIC src/platform/sdl/material_ways.cpp src/platform/sdl/scene_renderer.cpp src/platform/sdl/shader_translation.cpp)
+  add_library(scene_drawing STATIC src/platform/sdl/material_ways.cpp src/platform/sdl/scene_renderer.cpp src/platform/sdl/screen_passes.cpp src/platform/sdl/shader_translation.cpp)
   target_link_libraries(scene_drawing PUBLIC menu_drawing PRIVATE shader_translators)
   target_link_libraries(menu_drawing PUBLIC scene_drawing)   # its window draws what stands behind a page; each needs the other
   target_sources(pes_host PRIVATE src/platform/match_demonstration.cpp src/platform/match_scene.cpp src/platform/sdl/match_picture.cpp src/platform/sdl/scene_view.cpp)
@@ -59,6 +60,7 @@ pes_test(fox2_unit tests/engine/fox2_unit_test.cpp LIBS pes_engine)
 pes_test(shaders_unit tests/engine/shaders_unit_test.cpp LIBS pes_engine)
 pes_test(shaders_golden tests/engine/shaders_golden_test.cpp LIBS pes_engine DATA TIMEOUT 120)
 pes_test(stadium_golden tests/engine/stadium_golden_test.cpp LIBS pes_engine DATA TIMEOUT 300)
+pes_test(light_golden tests/engine/light_golden_test.cpp LIBS pes_engine DATA TIMEOUT 600)
 pes_test(scene_unit tests/engine/scene_unit_test.cpp LIBS pes_engine)
 pes_test(television_camera_unit tests/engine/television_camera_unit_test.cpp LIBS pes_engine)
 pes_test(scene_golden tests/platform/scene_golden_test.cpp DATA TIMEOUT 600)

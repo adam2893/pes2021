@@ -12,7 +12,7 @@ An archive `Asset/model/bg/st<number>.cpk` holds one stadium: 54 in the game, of
 | `pitch/`, `tv/`, `cornerflag/…_<team>` | pitch; screens; a home team's own flags | drawn; the screens stay empty |
 | `scarecrow/` (and `_cl`) | photographers, cameras, chairs | the first drawn |
 | `staff/`, `cheer/`, `big_flag/`, `standsFlag/`, `audi/` | people who move, banners, flags, places of the crowd | not yet (G9) |
-| `light/…_{af,ar}` | sun, exposure, tone curve and colour tables by the hour, all lamps, computed sky | not yet (G7) |
+| `light/…_{af,ar}` | sun, exposure, glow and colour tables by the hour, all lamps, computed sky | glow and tables (`docs/formats/light.md`); the rest in G7 |
 | `common/ad/#Win/ad_<stadium>_{normal,acl,olc,eu}` | names and logos on walls | `normal` |
 | `common/bill/<set>/` | boards round the pitch | by the rule below |
 

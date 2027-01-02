@@ -6,6 +6,7 @@ target_sources(pes_engine PRIVATE
   src/engine/formats/fpk/fpk.cpp
   src/engine/formats/kit/kit.cpp
   src/engine/formats/shaders/shaders.cpp
+  src/engine/formats/montage/montage.cpp
   src/engine/formats/skl/skl.cpp
   src/engine/scene/assets.cpp
   src/engine/scene/body_build.cpp
@@ -43,6 +44,8 @@ pes_test(player_joints_golden tests/engine/player_joints_golden_test.cpp LIBS pe
 pes_test(gestures_unit tests/engine/gestures_unit_test.cpp LIBS pes_engine)
 pes_test(gestures_golden tests/engine/gestures_golden_test.cpp LIBS pes_engine DATA TIMEOUT 60)
 pes_test(kit_unit tests/engine/kit_unit_test.cpp LIBS pes_engine)
+pes_test(montage_unit tests/engine/montage_unit_test.cpp LIBS pes_engine)
+pes_command_test(montage_golden DATA TIMEOUT 120 COMMAND $<TARGET_FILE:montage_unit_test> files)
 pes_test(built_head_unit tests/engine/built_head_unit_test.cpp LIBS pes_engine)
 pes_command_test(built_head_golden DATA TIMEOUT 120 COMMAND $<TARGET_FILE:built_head_unit_test> files)
 pes_test(kit_golden tests/engine/kit_golden_test.cpp LIBS pes_engine DATA TIMEOUT 120)

@@ -24,7 +24,7 @@ int main() {
   const Camera first = camera.follow(play);
   CHECK(is(first.target.x, 0) && is(first.target.y, 0.5f) && is(first.target.z, 0));
   CHECK(is(first.eye.x, 0) && is(first.eye.y, 21) && is(first.eye.z, 70));
-  CHECK(is(first.angle, 14.41f * 1.2f));
+  CHECK(is(first.angle, 14.41f * 1.2f) && first.nearest == 25);
   for (int i = 0; i < 200; ++i) camera.follow(play);
   CHECK(is(camera.camera().target.x, 0) && is(camera.camera().angle, first.angle));  // nothing moves, nothing drifts
 

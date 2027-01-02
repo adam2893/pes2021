@@ -27,6 +27,6 @@ u32 12, u32 number (40), u32 8, then way to the name and way to 96 bytes: matrix
 
 ## Model and program
 
-The model is `facial.fmdl` in `Asset/model/character/common/#Win/common_package.fpk`: 1,600 points in four meshes (skin 64, shade of the eyes 40, lashes 156, skin 1,340). Its pictures are black stand-ins; the program puts composed ones in their place. `vexport.bin` and `texproj.bin` are not used by the program (no string of theirs found).
+The model is `facial.fmdl` in `Asset/model/character/#Win/common_package.fpk`: 1,600 points in four meshes (skin 64, shade of the eyes 40, lashes 156, skin 1,340). Its pictures are black stand-ins; the program puts composed ones in their place. `vexport.bin` and `texproj.bin` are not used by the program (no string of theirs found).
 
 PES2021.exe 1.01.00: files 0x14198CDE0, skull and its 27 values 0x14198B570, record of a player 0x141AD9220, hair 0x141AD9BF0, pictures 0x141AD73B0, normals 0x141AD86D0. Open: what the 27 values do to the bones, and how the pictures are composed.

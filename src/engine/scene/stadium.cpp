@@ -19,22 +19,6 @@ enum { kDemo = 15 };                              // StadiumModel_Kind: only in 
 enum { kShadowOnly = 1, kDisableShadow = 2 };     // StadiumModel_DrawMode
 enum { kInherits = 1, kVisible = 2 };             // flags of an entity with a place
 
-Affine place_of(const fox2::File& scene, const fox2::Entity& e, int depth = 0) {
-  if (depth > 16) throw std::runtime_error("the entities of a scene file hang on each other in a ring");
-  Affine own = kStill;
-  if (const fox2::Entity* t = scene.at(e["transform"].entity)) {
-    const auto &scale = (*t)["transform_scale"].four, &turn = (*t)["transform_rotation_quat"].four, &at = (*t)["transform_translation"].four;
-    own = affine({turn[0], turn[1], turn[2], turn[3]}, {at[0], at[1], at[2]});
-    for (auto& row : own) for (size_t k = 0; k < 3; ++k) row[k] *= scale[k];
-  }
-  if (const fox2::Entity* p = scene.at(e["pivotTransform"].entity)) {  // the point that turn and scale leave where it is
-    const auto &pivot = (*p)["pivotTransform_pivot"].four, &moved = (*p)["pivotTransform_pivotTranslation"].four;
-    for (size_t r = 0; r < 3; ++r) own[r][3] += moved[r] + pivot[r] - own[r][0] * pivot[0] - own[r][1] * pivot[1] - own[r][2] * pivot[2];
-  }
-  const fox2::Entity* parent = scene.at(e["parent"].entity);
-  return parent && int(e["flags"].number) & kInherits ? after(place_of(scene, *parent, depth + 1), own) : own;
-}
-
 struct Maker {
   vfs::Vfs& files;
   Assets& assets;
@@ -56,7 +40,7 @@ struct Maker {
         const int mode = int(e["drawMode"].number);
         auto& model = made[{file, mode}];
         if (!model) model = read(*models, file, mode);
-        if (model && !model->indices.empty()) out.instances.push_back({model, {place_of(scene, e)}});
+        if (model && !model->indices.empty()) out.instances.push_back({model, {place_of(scene, e)}, true});
       }
     }
     return true;
@@ -94,6 +78,22 @@ int number(std::string_view element, std::string_view name) {
 }
 
 }  // namespace
+
+Affine place_of(const fox2::File& scene, const fox2::Entity& e, int depth) {
+  if (depth > 16) throw std::runtime_error("the entities of a scene file hang on each other in a ring");
+  Affine own = kStill;
+  if (const fox2::Entity* t = scene.at(e["transform"].entity)) {
+    const auto &scale = (*t)["transform_scale"].four, &turn = (*t)["transform_rotation_quat"].four, &at = (*t)["transform_translation"].four;
+    own = affine({turn[0], turn[1], turn[2], turn[3]}, {at[0], at[1], at[2]});
+    for (auto& row : own) for (size_t k = 0; k < 3; ++k) row[k] *= scale[k];
+  }
+  if (const fox2::Entity* p = scene.at(e["pivotTransform"].entity)) {  // the point that turn and scale leave where it is
+    const auto &pivot = (*p)["pivotTransform_pivot"].four, &moved = (*p)["pivotTransform_pivotTranslation"].four;
+    for (size_t r = 0; r < 3; ++r) own[r][3] += moved[r] + pivot[r] - own[r][0] * pivot[0] - own[r][1] * pivot[1] - own[r][2] * pivot[2];
+  }
+  const fox2::Entity* parent = scene.at(e["parent"].entity);
+  return parent && int(e["flags"].number) & kInherits ? after(place_of(scene, *parent, depth + 1), own) : own;
+}
 
 std::pair<std::string, Occasion> ground_of(const std::string& words) {
   std::pair<std::string, Occasion> out;

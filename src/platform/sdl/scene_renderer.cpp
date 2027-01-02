@@ -10,6 +10,7 @@
 #include <stdexcept>
 
 #include "own_shader.h"
+#include "scene_blocks.h"
 
 namespace pes::platform {
 namespace {
@@ -23,8 +24,6 @@ constexpr float kShadowDepth = 60;  // metres towards the sun and away from it
 constexpr float kExposure = 0.62f;
 constexpr SDL_GPUTextureFormat kGlow = SDL_GPU_TEXTUREFORMAT_R11G11B10_UFLOAT;
 
-using Row = std::array<float, 4>;
-using Matrix = std::array<Row, 4>;
 Point minus(const Point& a, const Point& b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
 float dot(const Point& a, const Point& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 Point cross(const Point& a, const Point& b) { return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x}; }
@@ -77,19 +76,6 @@ SDL_GPUTextureFormat format_of(const ftex::Texture& t) {
   throw std::runtime_error("a model's picture has a format that is not drawn yet: " + std::to_string(t.raw_format));
 }
 
-SDL_GPUTexture* make_texture(SDL_GPUDevice* device, SDL_GPUTextureFormat format, SDL_GPUTextureUsageFlags usage, uint32_t width, uint32_t height, uint32_t levels = 1,
-                             SDL_GPUTextureType type = SDL_GPU_TEXTURETYPE_2D, uint32_t layers = 1) {
-  SDL_GPUTextureCreateInfo info{};
-  info.type = type;
-  info.format = format;
-  info.usage = usage;
-  info.width = width;
-  info.height = height;
-  info.layer_count_or_depth = layers;
-  info.num_levels = levels;
-  return need(SDL_CreateGPUTexture(device, &info), "texture");
-}
-
 SDL_GPUTransferBuffer* carry(SDL_GPUDevice* device, const void* data, size_t size) {
   const SDL_GPUTransferBufferCreateInfo info{SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, uint32_t(size), 0};
   SDL_GPUTransferBuffer* buffer = need(SDL_CreateGPUTransferBuffer(device, &info), "upload buffer");
@@ -120,17 +106,6 @@ ftex::Texture one_point(std::array<uint8_t, 4> bgra, bool cube = false) {
   t.mips.assign(cube ? 6 : 1, {bgra.begin(), bgra.end()});
   return t;
 }
-
-// The constant blocks as the original's shaders expect them (docs/formats/shaders.md); what is left out here is nothing but lights, mist and crowds.
-struct SceneBlock {  // 2, of corners and points
-  Matrix seen, projection, view, world_before, seen_before;
-  Row eye, lens, size, exposure, mist[4], mist_colour, off_middle, shadow_sizes;
-};
-struct ObjectBlock { Matrix view_world, world; Row weights, local[9]; };  // 5
-struct SystemBlock { Row param, info, size, light, time, more[3]; };      // 0 of the points
-using Numbers = std::array<Row, 32>;                                      // 4
-
-Matrix whole(const scene::Affine& a) { return {a[0], a[1], a[2], Row{0, 0, 0, 1}}; }
 
 // What a shader of ours reads as the numbers of a material.
 Numbers own_numbers(const scene::Surface& s) {
@@ -173,7 +148,7 @@ SDL_GPUGraphicsPipeline* over_all(SDL_GPUDevice* device, const OwnCode& code, ui
 SceneRenderer::SceneRenderer(SDL_GPUDevice* device, SDL_GPUTextureFormat format) : device_(device), ways_(device), format_(format) {
   compose_ = over_all(device, OWN_CODE(p_light), 6, kLight);
   final_ = over_all(device, OWN_CODE(p_final), 1, format);
-  {
+  for (SDL_GPUGraphicsPipeline** made : {&shade_, &shade_back_}) {  // the second with depths that grow towards the sun, as the original has them
     SDL_GPUShader *corner = own_shader(device, OWN_CODE(v_scene), true, 0, 3), *pixel = own_shader(device, OWN_CODE(p_shade), false, 1, 1);
     const auto attributes = own_attributes();
     SDL_GPUGraphicsPipelineCreateInfo info{};
@@ -181,12 +156,12 @@ SceneRenderer::SceneRenderer(SDL_GPUDevice* device, SDL_GPUTextureFormat format)
     info.fragment_shader = pixel;
     info.vertex_input_state = {&kCorners, 1, attributes.data(), uint32_t(attributes.size())};
     info.rasterizer_state.enable_depth_bias = true;
-    info.rasterizer_state.depth_bias_slope_factor = 1.5f;
+    info.rasterizer_state.depth_bias_slope_factor = made == &shade_ ? 1.5f : -1.5f;
     info.depth_stencil_state.enable_depth_test = info.depth_stencil_state.enable_depth_write = true;
-    info.depth_stencil_state.compare_op = SDL_GPU_COMPAREOP_LESS_OR_EQUAL;
+    info.depth_stencil_state.compare_op = made == &shade_ ? SDL_GPU_COMPAREOP_LESS_OR_EQUAL : SDL_GPU_COMPAREOP_GREATER_OR_EQUAL;
     info.target_info.depth_stencil_format = kDepth;
     info.target_info.has_depth_stencil_target = true;
-    shade_ = need(SDL_CreateGPUGraphicsPipeline(device, &info), "drawing state");
+    *made = need(SDL_CreateGPUGraphicsPipeline(device, &info), "drawing state");
     SDL_ReleaseGPUShader(device, corner);
     SDL_ReleaseGPUShader(device, pixel);
   }
@@ -228,6 +203,7 @@ SceneRenderer::SceneRenderer(SDL_GPUDevice* device, SDL_GPUTextureFormat format)
             sampler(kLinear, false, 0, 0, true)};
   points_ = fixed_[0], points_clamped_ = fixed_[1], clamped_ = fixed_[3], round_ = fixed_[4], printed_ = fixed_[5], nearer_ = fixed_[7];
   passes_ = std::make_unique<ScreenPasses>(device, fixed_);
+  lamps_ = std::make_unique<LightPasses>(device, *passes_);
   shadow_ = make_texture(device, kDepth, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER, kShadow, kShadow);
 
   SDL_GPUCommandBuffer* commands = need(SDL_AcquireGPUCommandBuffer(device), "commands");
@@ -247,8 +223,9 @@ SceneRenderer::~SceneRenderer() {  // a constructor that throws ends the program
   for (auto& [key, t] : pictures_) SDL_ReleaseGPUTexture(device_, t.texture);
   for (auto& [key, t] : markings_) SDL_ReleaseGPUTexture(device_, t.texture);
   for (auto& [key, m] : meshes_) SDL_ReleaseGPUBuffer(device_, m.vertices), SDL_ReleaseGPUBuffer(device_, m.indices);
-  for (SDL_GPUGraphicsPipeline* p : {compose_, shade_, final_, stamp_}) SDL_ReleaseGPUGraphicsPipeline(device_, p);
+  for (SDL_GPUGraphicsPipeline* p : {compose_, shade_, shade_back_, final_, stamp_}) SDL_ReleaseGPUGraphicsPipeline(device_, p);
   for (SDL_GPUTexture* t : {shadow_, empty_[0], empty_[1], empty_[2], clear_air_, white_, pattern_, five_[0], five_[1], five_[2], five_[3], five_[4], depth_, light_, small_, glow_[0], glow_[1], glow_[2]}) SDL_ReleaseGPUTexture(device_, t);
+  lamps_.reset();
   passes_.reset();
   for (SDL_GPUSampler* s : fixed_) SDL_ReleaseGPUSampler(device_, s);
 }
@@ -334,8 +311,10 @@ void SceneRenderer::bring(const scene::Scene& scene) {
     fresh.push_back(one.model.get());
     for (const scene::Part& p : one.model->parts) if (p.surface.seen) surfaces.push_back(&p.surface);
   }
-  const scene::Picture table = scene.light.finish ? scene.light.finish->colours : nullptr;
-  if (fresh.empty() && (!table || pictures_.contains(table))) return;
+  std::vector<scene::Picture> tables;  // of the light
+  if (scene.light.finish) tables.push_back(scene.light.finish->colours);
+  if (const auto& l = scene.light.lighting) tables.insert(tables.end(), {l->matters, l->flat, l->where, l->there, l->indirect[0], l->indirect[1], l->indirect[2], l->haze});
+  if (fresh.empty() && std::ranges::all_of(tables, [&](const scene::Picture& t) { return pictures_.contains(t); })) return;
   ways_.prepare(surfaces);
 
   SDL_GPUCommandBuffer* commands = need(SDL_AcquireGPUCommandBuffer(device_), "commands");
@@ -346,7 +325,7 @@ void SceneRenderer::bring(const scene::Scene& scene) {
     pictures_.emplace(one, t);
     bytes_ += t.bytes;
   };
-  picture(table);
+  for (const scene::Picture& t : tables) picture(t);
   std::vector<std::shared_ptr<const scene::Marking>> printed;
   for (auto& [key, mesh] : meshes_) {
     const auto model = key.lock();
@@ -399,14 +378,20 @@ SceneRenderer::Bound SceneRenderer::bound(const scene::Surface& s, const Way& wa
   return {is == shape ? pictures_.find(w.picture)->second.texture : empty_[size_t(shape)], is == pes::shaders::Shape::cube ? clamped_ : round_};
 }
 
-// Draws the parts of one layer; `shadows`: what throws one, as the sun sees it.
-void SceneRenderer::draw_parts(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass* pass, const scene::Scene& scene, const Eye& eye, const Eye& before, scene::Layer layer, bool shadows) {
+// The camera and the brightness of a picture, for the shaders.
+SceneBlock SceneRenderer::block_of(const scene::Scene& scene, const Eye& eye, const Eye& before) const {
   SceneBlock seen{eye.both, eye.projection, eye.view, {}, before.both, {}, {}, {}, {}, {}, {}, {}, {}};
   seen.eye = {scene.camera.eye.x, scene.camera.eye.y, scene.camera.eye.z, 1};
   seen.lens = {1 / eye.projection[0][0], 1 / eye.projection[1][1], eye.projection[2][3], eye.projection[2][2]};
   seen.size = {float(width_), float(height_), scene.camera.nearest, scene.camera.farthest};
-  const float unit = scene.light.unit * (scene.light.finish ? kExposure : 1);
+  const float unit = scene.light.lighting ? scene.light.lighting->exposure : scene.light.unit * (scene.light.finish ? kExposure : 1);
   seen.exposure = {unit / 4, 4, unit, 0};
+  return seen;
+}
+
+// Draws the parts of one layer, or what throws a shadow, as the sun sees it.
+void SceneRenderer::draw_parts(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass* pass, const scene::Scene& scene, const Eye& eye, const Eye& before, scene::Layer layer, Shadows shadows) {
+  SceneBlock seen = block_of(scene, eye, before);
   SystemBlock system{};
   system.info = {float(width_ - 1), float(height_ - 1), 0, 0};
   system.size = {float(width_), float(height_), 1 / float(width_), 1 / float(height_)};
@@ -418,16 +403,16 @@ void SceneRenderer::draw_parts(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass
   for (size_t n = 0; n < scene.instances.size(); ++n) {
     const scene::Instance& one = scene.instances[n];
     const scene::Model& m = *one.model;
-    if (m.indices.empty()) continue;
+    if (m.indices.empty() || (shadows == Shadows::of_still && !one.still) || (shadows == Shadows::of_moving && one.still)) continue;
     const std::vector<scene::Affine>& then = n < before_.size() && before_[n].first.lock() == one.model ? before_[n].second : one.bones;
     const Mesh& mesh = meshes_.find(one.model)->second;
     bool ready = false;
     for (size_t i = 0; i < m.parts.size(); ++i) {
       const scene::Part& p = m.parts[i];
       const scene::Surface& s = p.surface;
-      if (shadows ? !s.casts : !s.seen || s.shading.layer != layer) continue;
+      if (shadows != Shadows::none ? !s.casts : !s.seen || s.shading.layer != layer) continue;
       if (!scene::may_be_seen(mesh.boxes[i], p, one.bones, sides)) continue;
-      const Way* way = shadows ? nullptr : &ways_.of(s);
+      const Way* way = shadows != Shadows::none ? nullptr : &ways_.of(s);
       if (way && way != last) SDL_BindGPUGraphicsPipeline(pass, way->pipeline), last = way;
       if (!ready) {
         const SDL_GPUBufferBinding vertices{mesh.vertices, 0}, indices{mesh.indices, 0};
@@ -459,7 +444,7 @@ void SceneRenderer::draw_parts(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass
         else if (corner_blocks[i] == 0) SDL_PushGPUVertexUniformData(commands, i, &system, sizeof system);
         else SDL_PushGPUVertexUniformData(commands, i, bones.data(), bends ? sizeof bones : sizeof bones[0]);
       }
-      if (shadows) {
+      if (shadows != Shadows::none) {
         const auto base = s.base();
         const SDL_GPUTextureSamplerBinding picture{base ? pictures_.find(base)->second.texture : empty_[0], round_};
         SDL_BindGPUFragmentSamplers(pass, 0, &picture, 1);
@@ -551,19 +536,41 @@ void SceneRenderer::draw(SDL_GPUCommandBuffer* commands, const scene::Scene& sce
   const Eye eye = eye_of(scene.camera, float(width) / float(height));
   if (!same_size || before_.empty()) eye_before_ = eye;
 
+  const scene::Lighting* lighting = scene.light.lighting.get();
+  const auto seen_from_sun = [&](const scene::Affine& box) { Eye e = eye; e.both = whole(box); return e; };
   Eye sun_eye = eye;
-  sun_eye.both = seen_by_sun(scene);
   SDL_GPUDepthStencilTargetInfo depth{};
-  depth.texture = shadow_;
-  depth.clear_depth = 1;
   depth.load_op = SDL_GPU_LOADOP_CLEAR;
   depth.store_op = SDL_GPU_STOREOP_STORE;
   depth.stencil_store_op = SDL_GPU_STOREOP_DONT_CARE;
   depth.cycle = true;
-  SDL_GPURenderPass* pass = need(SDL_BeginGPURenderPass(commands, nullptr, 0, &depth), "drawing");
-  SDL_BindGPUGraphicsPipeline(pass, shade_);
-  draw_parts(commands, pass, scene, sun_eye, sun_eye, scene::Layer::solid, true);
-  SDL_EndGPURenderPass(pass);
+  SDL_GPURenderPass* pass = nullptr;
+  if (lighting) {
+    const auto throws = [&](Shadows which) {
+      return [&, which](SDL_GPURenderPass* to, const scene::Affine& box) {
+        const Eye e = seen_from_sun(box);
+        SDL_BindGPUGraphicsPipeline(to, shade_back_);
+        draw_parts(commands, to, scene, e, e, scene::Layer::solid, which);
+      };
+    };
+    std::vector<std::weak_ptr<const scene::Model>> still;
+    for (const scene::Instance& i : scene.instances) if (i.still) still.push_back(i.model);
+    const auto same = [](const auto& a, const auto& b) { return !a.owner_before(b) && !b.owner_before(a); };
+    if (const std::shared_ptr<const scene::Lighting> before = far_light_.lock(); lighting->sun[0] > 0 && (before != scene.light.lighting || !std::ranges::equal(still, far_of_, same))) {
+      lamps_->shade_far(commands, *lighting, throws(Shadows::of_still));
+      far_light_ = scene.light.lighting;
+      far_of_ = std::move(still);
+    }
+    if (lighting->sun[0] > 0) lamps_->shade_near(commands, *lighting, scene.camera, float(width) / float(height), throws(Shadows::of_moving));
+  } else {
+    sun_eye.both = seen_by_sun(scene);
+    depth.texture = shadow_;
+    depth.clear_depth = 1;
+    pass = need(SDL_BeginGPURenderPass(commands, nullptr, 0, &depth), "drawing");
+    SDL_BindGPUGraphicsPipeline(pass, shade_);
+    draw_parts(commands, pass, scene, sun_eye, sun_eye, scene::Layer::solid, Shadows::of_all);
+    SDL_EndGPURenderPass(pass);
+  }
 
   SDL_GPUColorTargetInfo five[5]{};
   for (size_t i = 0; i < 5; ++i) {
@@ -577,29 +584,34 @@ void SceneRenderer::draw(SDL_GPUCommandBuffer* commands, const scene::Scene& sce
   pass = need(SDL_BeginGPURenderPass(commands, five, 5, &depth), "drawing");
   const SDL_GPUViewport part{0, 0, float(width), float(height), 0, 1}, whole{0, 0, float(width_), float(height_), 0, 1};
   SDL_SetGPUViewport(pass, &part);
-  draw_parts(commands, pass, scene, eye, eye_before_, scene::Layer::solid, false);
-  draw_parts(commands, pass, scene, eye, eye_before_, scene::Layer::sticker, false);
+  draw_parts(commands, pass, scene, eye, eye_before_, scene::Layer::solid);
+  draw_parts(commands, pass, scene, eye, eye_before_, scene::Layer::sticker);
   SDL_EndGPURenderPass(pass);
 
   const scene::Light& l = scene.light;
-  const Point sun = unit(l.to_sun);
-  const float k = l.finish ? kExposure : 1;  // the original's light is exposed when it is drawn, not at the end
-  const auto colour = [k](const std::array<float, 3>& c, float last = 0) { return Row{c[0] * k, c[1] * k, c[2] * k, last}; };
-  const Row frame[] = {eye.view[0], eye.view[1], eye.view[2], {scene.camera.eye.x, scene.camera.eye.y, scene.camera.eye.z, 1.0f / kShadow},
-                       {1 / eye.projection[0][0], 1 / eye.projection[1][1], eye.projection[2][3], eye.projection[2][2]},
-                       sun_eye.both[0], sun_eye.both[1], sun_eye.both[2], {sun.x, sun.y, sun.z, float(width_) / part.w}, colour(l.sun, float(height_) / part.h), colour(l.sky), colour(l.ground)};
   SDL_GPUColorTargetInfo one{};
   one.texture = light_;
   one.load_op = SDL_GPU_LOADOP_DONT_CARE;
   one.store_op = SDL_GPU_STOREOP_STORE;
   one.cycle = true;
-  pass = need(SDL_BeginGPURenderPass(commands, &one, 1, nullptr), "drawing");
-  SDL_BindGPUGraphicsPipeline(pass, compose_);
-  const SDL_GPUTextureSamplerBinding pictures[] = {{shadow_, nearer_}, {five_[0], points_}, {five_[1], points_}, {five_[2], points_}, {five_[4], points_}, {depth_, points_}};
-  SDL_BindGPUFragmentSamplers(pass, 0, pictures, 6);
-  SDL_PushGPUFragmentUniformData(commands, 0, frame, sizeof frame);
-  SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
-  SDL_EndGPURenderPass(pass);
+  if (lighting) {
+    const auto find = [&](const scene::Picture& p) { return pictures_.find(p)->second.texture; };
+    lamps_->light(commands, *lighting, block_of(scene, eye, eye_before_), part, {five_[0], five_[1], five_[2], five_[4], depth_}, find, white_, light_);
+  } else {
+    const Point sun = unit(l.to_sun);
+    const float k = l.finish ? kExposure : 1;  // the original's light is exposed when it is drawn, not at the end
+    const auto colour = [k](const std::array<float, 3>& c, float last = 0) { return Row{c[0] * k, c[1] * k, c[2] * k, last}; };
+    const Row frame[] = {eye.view[0], eye.view[1], eye.view[2], {scene.camera.eye.x, scene.camera.eye.y, scene.camera.eye.z, 1.0f / kShadow},
+                         {1 / eye.projection[0][0], 1 / eye.projection[1][1], eye.projection[2][3], eye.projection[2][2]},
+                         sun_eye.both[0], sun_eye.both[1], sun_eye.both[2], {sun.x, sun.y, sun.z, float(width_) / part.w}, colour(l.sun, float(height_) / part.h), colour(l.sky), colour(l.ground)};
+    pass = need(SDL_BeginGPURenderPass(commands, &one, 1, nullptr), "drawing");
+    SDL_BindGPUGraphicsPipeline(pass, compose_);
+    const SDL_GPUTextureSamplerBinding pictures[] = {{shadow_, nearer_}, {five_[0], points_}, {five_[1], points_}, {five_[2], points_}, {five_[4], points_}, {depth_, points_}};
+    SDL_BindGPUFragmentSamplers(pass, 0, pictures, 6);
+    SDL_PushGPUFragmentUniformData(commands, 0, frame, sizeof frame);
+    SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+    SDL_EndGPURenderPass(pass);
+  }
 
   one.load_op = SDL_GPU_LOADOP_LOAD;
   one.cycle = false;
@@ -607,7 +619,7 @@ void SceneRenderer::draw(SDL_GPUCommandBuffer* commands, const scene::Scene& sce
   depth.cycle = false;
   pass = need(SDL_BeginGPURenderPass(commands, &one, 1, &depth), "drawing");
   SDL_SetGPUViewport(pass, &part);
-  draw_parts(commands, pass, scene, eye, eye_before_, scene::Layer::clear, false);
+  draw_parts(commands, pass, scene, eye, eye_before_, scene::Layer::clear);
   SDL_EndGPURenderPass(pass);
 
   if (l.finish) finish(commands, *l.finish, target);

@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "material_ways.h"
+#include "light_passes.h"
 #include "screen_passes.h"
 #include "scene/scene.h"
 
@@ -45,6 +46,7 @@ class SceneRenderer {
     std::vector<std::vector<scene::Box>> boxes;  // of each part
   };
 
+  enum class Shadows { none, of_all, of_still, of_moving };  // what is drawn: the picture itself, or what throws a shadow
   struct Bound { SDL_GPUTexture* texture; SDL_GPUSampler* sampler; };
 
   void bring(const scene::Scene& scene);
@@ -54,11 +56,13 @@ class SceneRenderer {
   SDL_GPUBuffer* upload(SDL_GPUCopyPass* pass, const void* data, size_t size, SDL_GPUBufferUsageFlags usage);
   void match_size(uint32_t width, uint32_t height);
   void finish(SDL_GPUCommandBuffer* commands, const scene::Finish& how, SDL_GPUTexture* target);
-  void draw_parts(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass* pass, const scene::Scene& scene, const Eye& eye, const Eye& before, scene::Layer layer, bool shadows);
+  void draw_parts(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass* pass, const scene::Scene& scene, const Eye& eye, const Eye& before, scene::Layer layer,
+                  Shadows shadows = Shadows::none);
+  SceneBlock block_of(const scene::Scene& scene, const Eye& eye, const Eye& before) const;
 
   SDL_GPUDevice* device_;
   MaterialWays ways_;
-  SDL_GPUGraphicsPipeline *compose_ = nullptr, *shade_ = nullptr, *final_ = nullptr, *stamp_ = nullptr;
+  SDL_GPUGraphicsPipeline *compose_ = nullptr, *shade_ = nullptr, *shade_back_ = nullptr, *final_ = nullptr, *stamp_ = nullptr;
   SDL_GPUTextureFormat format_;
   std::array<SDL_GPUSampler*, 8> fixed_{};  // and by what they are for:
   SDL_GPUSampler *round_ = nullptr, *printed_ = nullptr, *clamped_ = nullptr, *nearer_ = nullptr, *points_ = nullptr, *points_clamped_ = nullptr;
@@ -66,6 +70,9 @@ class SceneRenderer {
   SDL_GPUTexture *five_[5] = {}, *depth_ = nullptr, *light_ = nullptr;
   SDL_GPUTexture *small_ = nullptr, *glow_[3] = {};   // a quarter of the size each way: the picture, two to blur from one to the other, and the glow
   std::unique_ptr<ScreenPasses> passes_;
+  std::unique_ptr<LightPasses> lamps_;
+  std::weak_ptr<const scene::Lighting> far_light_;               // for which light and stadium the far shadow is drawn
+  std::vector<std::weak_ptr<const scene::Model>> far_of_;
   uint32_t width_ = 0, height_ = 0;
   std::map<std::weak_ptr<const ftex::Texture>, Texture, std::owner_less<>> pictures_;
   std::map<std::weak_ptr<const scene::Marking>, Texture, std::owner_less<>> markings_;

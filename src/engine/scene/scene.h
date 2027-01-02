@@ -86,6 +86,7 @@ struct Model {
 struct Instance {
   std::shared_ptr<const Model> model;
   std::vector<Affine> bones;        // from the space of the model to the pitch, one for each bone
+  bool still = false;               // part of the stadium: its shadow is counted once
 };
 
 // What a part fills before it is bent or placed: one box for each of its bones, or a single one if it does not bend.
@@ -107,10 +108,36 @@ struct Finish {
   Picture colours;                            // that table, 33 x 33 x 33, for light from dark to 10,000 candela a square metre
   float glow_from = 0.4f, glow = 0.3f;
 };
+// A lamp that shines in a cone.
+struct Lamp {
+  Point at, towards;                          // `towards` has length 1
+  std::array<float, 3> colour{};              // its strength along that line, candela
+  float reach = 1, inner = 0;                 // metres: where it ends, and up to where it does not grow stronger towards the lamp
+  float edge = 0, sharp = 1, fall = 1;        // the cosine at the edge of the cone; 1 / (cosine where it has its full strength - edge); how it falls between them
+  float size = 0;
+  bool mirrors = true;                        // surfaces show its gloss
+};
+// How the original lights the five pictures, by its own programs and tables (docs/formats/light.md). Brightness is in thousands of candela a square metre.
+struct Lighting {
+  using Program = std::shared_ptr<const shaders::Program>;
+  Program around, direct, join;               // light from all sides; the sun with its shadows; both on the colours, with the haze of the air
+  Program lamp, plain_lamp;                   // one lamp, with and without gloss
+  Program six_lamps, six_plain_lamps;         // up to six of them at once, for those that reach far
+  std::array<Program, 3> soft;                // make the soft shadow of the stadium: depths to numbers, blur across, blur down
+  Picture matters, flat;                      // what the kinds of cloth, skin and grass do with light; how surfaces mirror at flat angles
+  Picture where, there;                       // the index of the volumes of the light from all sides, and where they hold something
+  std::array<Picture, 3> indirect;            // that light, one volume for a colour
+  Picture haze;                               // by distance; the last is the sky
+  std::vector<Lamp> lamps;
+  Point to_sun;
+  std::array<float, 3> sun{}, sky{};          // no sun: it is down
+  float exposure = 0.00584266f;
+};
 struct Light {                      // one sun and a plain sky (placeholder PH-G2)
   Point to_sun{0.45f, 0.8f, 0.4f};
   std::array<float, 3> sun{3.1f, 2.95f, 2.7f}, sky{0.75f, 0.9f, 1.15f}, ground{0.28f, 0.32f, 0.2f};
   std::shared_ptr<const Finish> finish;  // null, as with made-up scenes: a plain curve of our own
+  std::shared_ptr<const Lighting> lighting;  // null: the sun and sky above, by a plain rule of our own
   float unit = 0.0001f;             // what one unit of the brightness in the original's files counts here; by day
 };
 struct Scene {

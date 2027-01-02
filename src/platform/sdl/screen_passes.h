@@ -6,6 +6,7 @@
 #include <array>
 #include <map>
 #include <memory>
+#include <optional>
 #include <span>
 #include <tuple>
 #include <vector>
@@ -21,6 +22,7 @@ class ScreenPasses {
   struct Feed {
     std::array<SDL_GPUTexture*, 16> pictures{};
     std::array<std::span<const std::byte>, 8> blocks{};
+    std::optional<uint32_t> coded;  // the picture with colours coded for a screen, if there is one
   };
 
   // `samplers`: those that the original's programs know as 8 to 15; both must live longer. Throws std::runtime_error.
@@ -39,7 +41,7 @@ class ScreenPasses {
     pes::shaders::Slots corner, pixel;
     bool across = false;  // its corners are places of the screen from -1 to 1, not parts of the picture
   };
-  using Key = std::tuple<Program, std::vector<SDL_GPUTextureFormat>, Mix>;
+  using Key = std::tuple<Program, std::vector<SDL_GPUTextureFormat>, Mix, std::optional<uint32_t>>;
   Made make(const Key& key) const;
 
   SDL_GPUDevice* device_;

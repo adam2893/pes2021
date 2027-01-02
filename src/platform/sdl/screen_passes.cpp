@@ -39,7 +39,7 @@ ScreenPasses::~ScreenPasses() {
 }
 
 ScreenPasses::Made ScreenPasses::make(const Key& key) const {
-  const auto& [program, formats, mix] = key;
+  const auto& [program, formats, mix, coded] = key;
   const pes::shaders::Needs of_corner = pes::shaders::needs(program->vertex), of_pixel = pes::shaders::needs(program->pixel);
   Made m{nullptr, of_corner.slots, of_pixel.slots, false};
   std::vector<SDL_GPUVertexAttribute> attributes;
@@ -50,7 +50,7 @@ ScreenPasses::Made ScreenPasses::make(const Key& key) const {
     attributes.push_back({in.place, 0, m.across ? SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4 : SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, 0});
   }
   const auto release = [this](SDL_GPUShader* s) { SDL_ReleaseGPUShader(device_, s); };
-  const std::unique_ptr<SDL_GPUShader, decltype(release)> corner(original_shader(device_, program->vertex, true).shader, release), pixel(original_shader(device_, program->pixel, false).shader, release);
+  const std::unique_ptr<SDL_GPUShader, decltype(release)> corner(original_shader(device_, program->vertex, true).shader, release), pixel(original_shader(device_, program->pixel, false, coded).shader, release);
   std::vector<SDL_GPUColorTargetDescription> targets(formats.size());
   for (size_t i = 0; i < targets.size(); ++i) {
     targets[i].format = formats[i];
@@ -71,7 +71,7 @@ ScreenPasses::Made ScreenPasses::make(const Key& key) const {
 }
 
 void ScreenPasses::draw(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass* pass, const Program& program, std::span<const SDL_GPUTextureFormat> targets, Mix mix, const Feed& feed) {
-  const Key key{program, {targets.begin(), targets.end()}, mix};
+  const Key key{program, {targets.begin(), targets.end()}, mix, feed.coded};
   auto at = made_.find(key);
   if (at == made_.end()) at = made_.emplace(key, make(key)).first;
   const Made& m = at->second;

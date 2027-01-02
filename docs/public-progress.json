@@ -1140,5 +1140,235 @@
       "reviewed_at": "2026-12-20",
       "track": "research"
     }
+  ],
+  "workstreams": [
+    {
+      "id": "career",
+      "name": "Master League",
+      "status": "complete",
+      "scope": "accepted",
+      "stage": "",
+      "summary": "Career progression, transfers, contracts and saves work through the menu system. Accepted career matches still use a stand-in result.",
+      "next": "Connect live match results and remaining presentation.",
+      "reviewed_at": "2027-01-02",
+      "milestones": [
+        {
+          "id": "S1",
+          "description": "Career simulation and management lifecycle",
+          "status": "accepted-open",
+          "note": "Accepted within documented scope"
+        },
+        {
+          "id": "S2",
+          "description": "Save files and career integration",
+          "status": "accepted",
+          "note": ""
+        },
+        {
+          "id": "MD1",
+          "description": "Match-day connection and results",
+          "status": "accepted-open",
+          "note": "Played matches still use a stand-in"
+        }
+      ]
+    },
+    {
+      "id": "interface",
+      "name": "Interface",
+      "status": "active",
+      "scope": "branch",
+      "stage": "UI-11",
+      "summary": "UI-1 to UI-10 accepted. League and Cup (UI-11) built on its branch; acceptance is pending.",
+      "next": "Edit mode, Become a Legend, match and presentation pages.",
+      "reviewed_at": "2027-01-02",
+      "milestones": [
+        {
+          "id": "UI-1–6",
+          "description": "Career menus, game plan and presentation foundations",
+          "status": "accepted",
+          "note": ""
+        },
+        {
+          "id": "UI-7–10",
+          "description": "Mods, settings, remaining career menus, Local Match menus",
+          "status": "accepted",
+          "note": ""
+        },
+        {
+          "id": "UI-11",
+          "description": "League and Cup",
+          "status": "branch-built",
+          "note": "Acceptance pending"
+        },
+        {
+          "id": "UI-12",
+          "description": "Edit mode",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "id": "UI-13",
+          "description": "Become a Legend",
+          "status": "study",
+          "note": "Study required before implementation"
+        },
+        {
+          "id": "UI-14–15",
+          "description": "Match menus, training, replay and 3D presentation",
+          "status": "dependent",
+          "note": "Depends on engine and graphics"
+        },
+        {
+          "id": "UI-16",
+          "description": "New native-style settings",
+          "status": "planned",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "match",
+      "name": "Match engine",
+      "status": "active",
+      "scope": "branch",
+      "stage": "Slice D",
+      "summary": "Two computer teams can hold formation, defend and pass. Off-the-ball runs and further team decisions remain.",
+      "next": "Finish team thinking; then rules, restarts and full match flow in Slice E.",
+      "reviewed_at": "2027-01-02",
+      "milestones": [
+        {
+          "id": "A–B",
+          "description": "Ball physics and individual movement and ball control",
+          "status": "accepted-open",
+          "note": ""
+        },
+        {
+          "id": "C",
+          "description": "Opponent contact, goalkeeper and penalties",
+          "status": "accepted-open",
+          "note": "Body physics and fidelity obligations remain"
+        },
+        {
+          "id": "D",
+          "description": "Team thinking and off-the-ball movement",
+          "status": "in-progress",
+          "note": ""
+        },
+        {
+          "id": "M10",
+          "description": "Body physics and remaining contact discrepancies",
+          "status": "required",
+          "note": "Required before D acceptance"
+        },
+        {
+          "id": "E",
+          "description": "Restarts, fouls, offside and full match flow",
+          "status": "planned",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "graphics",
+      "name": "Graphics",
+      "status": "active",
+      "scope": "branch",
+      "stage": "",
+      "summary": "3D match demos, stadiums, player models and materials built. Camera and player details are in progress.",
+      "next": "Lighting, crowd, grass, weather and picture effects.",
+      "reviewed_at": "2027-01-02",
+      "milestones": [
+        {
+          "id": "G0–G2",
+          "description": "File readers, single-player and 22-player views",
+          "status": "branch-built",
+          "note": "Demos play-tested"
+        },
+        {
+          "id": "G3, G5, G6",
+          "description": "Materials, kits and stadiums",
+          "status": "branch-built",
+          "note": ""
+        },
+        {
+          "id": "G4, G8",
+          "description": "Player details and cameras",
+          "status": "in-progress",
+          "note": ""
+        },
+        {
+          "id": "G7",
+          "description": "Lighting",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "id": "G9",
+          "description": "Grass, crowd, weather and picture effects",
+          "status": "planned",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "integration",
+      "name": "Integration",
+      "status": "active",
+      "scope": "prototype",
+      "stage": "",
+      "summary": "The combined branch builds and its first 10 joint tests passed. A live 3D match runs in the menu window; team and menu handovers are pending.",
+      "next": "Local Match from team selection into 3D, then a complete match returning results.",
+      "reviewed_at": "2027-01-02",
+      "milestones": [
+        {
+          "id": "Combined build",
+          "description": "Combined branch and live match in the menu window",
+          "status": "prototype",
+          "note": "First 10 joint tests passed"
+        },
+        {
+          "id": "Local Match",
+          "description": "Chosen teams and menu handover into a 3D match",
+          "status": "in-progress",
+          "note": ""
+        },
+        {
+          "id": "Complete match",
+          "description": "Full match with results returning to the career or mode",
+          "status": "dependent",
+          "note": "Depends on full match rules"
+        }
+      ]
+    },
+    {
+      "id": "audio",
+      "name": "Audio",
+      "status": "pending",
+      "scope": "study",
+      "stage": "",
+      "summary": "Menu audio study finished. No audio implementation has been accepted.",
+      "next": "Menu sounds and music, then stadium, crowd and match audio.",
+      "reviewed_at": "2027-01-02",
+      "milestones": [
+        {
+          "id": "Audio study",
+          "description": "Menu audio study",
+          "status": "study",
+          "note": "Study complete"
+        },
+        {
+          "id": "Menu audio",
+          "description": "Menu music and sound effects",
+          "status": "planned",
+          "note": ""
+        },
+        {
+          "id": "Match audio",
+          "description": "Crowd, stadium, commentary and match effects",
+          "status": "dependent",
+          "note": "Depends on match events"
+        }
+      ]
+    }
   ]
 }

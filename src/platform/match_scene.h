@@ -2,10 +2,13 @@
 // the match and never changes it. Not the original's: who plays and wears what, the cameras, and nets and flags that hang still (PH-G4 to PH-G6).
 #pragma once
 #include <array>
+#include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
+#include "match/match_interface.h"
 #include "practice.h"
 #include "scene/faces.h"
 #include "scene/gestures.h"
@@ -15,11 +18,23 @@
 
 namespace pes::platform {
 
+// Whom the picture shows, and where. Nothing of it reaches the rules of the match.
+struct Cast {
+  struct Man { uint32_t id = 0; int shirt = 0; std::string name; };   // number in Player.bin; 0: nobody
+  struct Side { uint32_t team = 0; std::array<Man, kShapeMen> men; };  // number in Team.bin; the men by their places, the goalkeeper first
+  std::array<Side, 2> sides;
+  std::string ground = "st002";   // which stadium, and when (scene/stadium.h, ground_of)
+};
+// From what a career or the menus hand over. `man`: shirt and name of a player of a side, which a setup does not carry.
+// placeholder PH-G4: everybody wears the first kit of his club, until a setup says which kits were chosen.
+Cast cast_of(const Setup& setup, const std::function<Cast::Man(size_t side, const SetupPlayer&)>& man);
+
 class MatchScene {
  public:
   // `mods_dir`: folder of the user's mods, or empty. Throws std::runtime_error when a file of the game is missing.
   // `ground`: which stadium, and when (scene/stadium.h, ground_of).
-  explicit MatchScene(const std::string& data_dir, const std::string& mods_dir = {}, const std::string& ground = "st002");
+  explicit MatchScene(const std::string& data_dir, const std::string& mods_dir = {}, const std::string& ground = "st002");   // two clubs of ours, PH-G4
+  MatchScene(const std::string& data_dir, const std::string& mods_dir, const Cast& cast);
   MatchScene(const MatchScene&) = delete;
   MatchScene& operator=(const MatchScene&) = delete;
 
@@ -33,6 +48,7 @@ class MatchScene {
   const scene::Point& head_of(int player) const { return heads_.at(size_t(player)); }
 
  private:
+  MatchScene(const std::string& data_dir, const std::string& mods_dir, const Cast* cast, const std::string& ground);
   void follow_hands_and_face(const Practice& practice, size_t player, std::vector<scene::Affine>& bones);
   void look_at(const Practice& practice, bool near);
 

@@ -65,6 +65,22 @@ int main() {
   CHECK(lifted < compared / 20);
   CHECK(ball_off < 1e-5f);
   CHECK(checksum(seen.state()) == checksum(alone.state()));
+  // From a hand-over of the menus: the other way round, at night in the rain of another ground, one place without a man. Everybody stands where his place is.
+  Setup setup;
+  setup.stadium = 48, setup.night = true, setup.weather = 1;
+  for (size_t side = 0; side < 2; ++side) {
+    SetupSide& s = setup.sides[side];
+    s.id = side == 0 ? 108 : 101;
+    s.places.fill(-1);
+    for (int k = 0; k < 11; ++k) s.squad.push_back({.player = uint32_t(100 * side) + uint32_t(k), .id = k == 3 ? 7511u : 4928u}), s.places[size_t(k)] = 10 - k;   // the file's last man first
+  }
+  setup.sides[1].places[9] = -1;
+  const Cast cast = cast_of(setup, [](size_t, const SetupPlayer& p) { return Cast::Man{.id = p.id, .shirt = int(p.player % 100) + 1, .name = "X"}; });
+  CHECK(cast.ground == "st048:night:rain" && cast.sides[0].team == 108 && cast.sides[1].team == 101);
+  CHECK(cast.sides[0].men[0].shirt == 11 && cast.sides[0].men[7].id == 7511 && cast.sides[1].men[9].id == 0);
+  MatchScene given(game, {}, cast);
+  given.of(seen, false);
+  for (int p = 0; p < kPlayers; ++p) CHECK((given.bones_of(p) != nullptr) == (p != 20));
   std::printf("%d frames, %zu places at most %.4f mm off, %zu of legs on the ground, ball %.4f mm; state %016llx, alone %016llx\n", kFrames, compared, double(worst) * 1000, lifted, double(ball_off) * 1000,
               static_cast<unsigned long long>(checksum(seen.state())), static_cast<unsigned long long>(checksum(alone.state())));
   return failures != 0;

@@ -15,6 +15,7 @@ pes_test(ui_render_golden tests/engine/ui_render_golden_test.cpp LIBS pes_engine
 pes_command_test(ui_screens_golden DATA TIMEOUT 600 COMMAND ${PYTHON} -I ${CMAKE_SOURCE_DIR}/tests/engine/ui_screens_golden.py $<TARGET_FILE:ui_screen>)
 pes_test(wfnt_unit tests/engine/wfnt_unit_test.cpp LIBS pes_engine)
 pes_test(strtab_unit tests/engine/strtab_unit_test.cpp LIBS pes_engine)
+pes_test(edit_file_unit tests/engine/edit_file_unit_test.cpp LIBS pes_engine ARGS ${CMAKE_SOURCE_DIR}/tests/golden/editfile)
 pes_test(music_unit tests/engine/music_unit_test.cpp LIBS pes_engine)
 pes_test(playlist_unit tests/engine/playlist_unit_test.cpp LIBS pes_engine)
 pes_test(wfnt_golden tests/engine/wfnt_golden_test.cpp LIBS pes_engine DATA TIMEOUT 600)

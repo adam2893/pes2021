@@ -64,7 +64,7 @@ void run_get_ball(std::span<const PortBlock> b) {
   s.runner = &runner;
   s.at_run = place(), s.at_run_in = number(), s.next_action = number(), s.next_way = real(), s.next_kick = number(), s.kick_work = number(), s.kick_way = real();
   s.ordered = number() != 0, s.ordered_to = place(), s.hurries = number() != 0, s.body_facing = real(), s.runs_to = real(), s.mean_step = place(), s.body_size = real(), s.stops = place();
-  s.way = in.next<WayPlan>(), s.ball_out = number() != 0, s.ball_collided = number() != 0;
+  s.way = in.way(), s.ball_out = number() != 0, s.ball_collided = number() != 0;
   if (in.left() != 0) throw std::runtime_error("the sight has another size");
 
   Asked asked;

@@ -2,7 +2,9 @@
 #include "match/match_day.h"
 
 #include <algorithm>
+#include <cmath>
 #include <map>
+#include <string>
 
 #include "competition/club_ranking.h"
 

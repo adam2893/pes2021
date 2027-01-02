@@ -21,6 +21,6 @@ struct Bends {
   std::array<Arm, 2> arms;    // left, right
 };
 
-Pose bent(Pose pose, const Skeleton& skeleton, const Bends& bends);
+Pose bent(Pose pose, const RestTurns& rest, const Bends& bends);
 
 }  // namespace pes::anim

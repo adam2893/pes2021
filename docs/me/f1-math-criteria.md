@@ -72,7 +72,7 @@ Every NaN result is included, bit for bit, except for the game's own two functio
 | F1-7 | **pass**; the two builds without optimisation are checked in part. Compared with the stored fingerprints of the original: Apple Silicon optimised and x86-64 optimised, every stored block (5,957 of 5,957), 0 differ; Apple Silicon not optimised, the 11 one-argument functions on every input (2,816 blocks), 0 differ, two-argument functions not run in this build; x86-64 not optimised, 223 of 5,957 blocks, 0 differ. These use Apple's compiler; the x86-64 builds ran under Rosetta. GCC 16.2 and LLVM 23.1 for Apple Silicon, optimised: every stored block (5,957 of 5,957) each, 0 differ. Microsoft's compiler was not tried |
 | F1-8 | **pass**: 16 of 16 deliberate faults detected by the quick part of the test, and the unchanged code passes (`src/tools/me/faults.py math`) |
 | F1-9 | **pass**: `tests/game/crt_math.txt` (99 KB), ctest `crt_math` checks 223 of 5,957 blocks in a few seconds and says so |
-| F1-10 | **pass**: notice in `src/game/math/crt_math.h`, entry in `CREDITS.md` |
+| F1-10 | **pass**: notice in `src/engine/math/crt_math.h`, entry in `CREDITS.md` |
 
 Not claimed: other versions of the Windows library; `floor` and `ceil` in double precision, which are exact by definition and were not run; the host does
 not use these functions yet, apart from the ball port.

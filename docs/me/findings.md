@@ -445,7 +445,11 @@ difference between the platforms was searched for.
 
 ### Result
 
-`src/game/math/crt_math.*` (library) and `angle.*` (the game's own) reproduce these functions. Method, claims and the full table: `docs/me/f1-math-criteria.md`.
+`src/engine/math/crt_math.*` (library) and `angle.*` (the game's own) reproduce these functions. Method, claims and the full table: `docs/me/f1-math-criteria.md`.
+The animation code of the engine (`bends`, `clip`, `limb`) uses them too, so that the Mac and Windows builds calculate alike. Two lengths there came from `std::hypot`, which is a library function and
+may differ between systems. The original has none at these places: its solver for legs and arms (0x1415C0390) takes the square root (`sqrtf`, 0x1415A1780) of a sum of squares, and its arm bend (0x141B17960)
+calculates no length between its first and last call of sine and cosine; ours takes one from the skeleton at rest. Both are a plain square root now, which every system rounds alike. The solver stays
+behavioural: it finds the bend by another formula than the original's law of cosines. Confirmed by the machine code (read 2027-01-02); the repeat on Windows is pending.
 
 ### What the comparison taught
 

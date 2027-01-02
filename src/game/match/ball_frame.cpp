@@ -119,6 +119,17 @@ uint32_t pitch_area(const PitchMeasures& pitch, float x, float z, int side) {
   return all;
 }
 
+float wing_share(const PitchMeasures& pitch, const Vec3& place, float edge) {
+  const float x = std::fabs(place.x), z = std::fabs(place.z), from = pitch.penalty_area_x - 8.0f, to = pitch.goal.line, inside = pitch.penalty_area_half_width, outside = pitch.half_width;
+  if (x > from && to > x && z > inside && outside > z) return 1.0f;
+  if (!(x > from - edge && to + edge > x && z > inside - edge && outside + edge > z)) return 0.0f;
+  if (z < inside) return (z - (inside - edge)) / (inside - (inside - edge));
+  if (z > outside) return (z - (outside + edge)) / (outside - (outside + edge));
+  if (from > x) return (x - (from - edge)) / (from - (from - edge));
+  if (to < x) return (x - (to + edge)) / (to - (to + edge));
+  return 1.0f;
+}
+
 void follow_goal_line(Ball& ball, const BallPath& path, const BallReport& report, const PitchMeasures& pitch, const GoalNet& net, float steps_per_second) {
   const Vec3& now = path.point(0).position;
   if (!(std::fabs(now.x) > pitch.goal.line)) {

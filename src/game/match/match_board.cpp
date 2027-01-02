@@ -52,7 +52,7 @@ MatchBoard board_of(const MatchState& state, const MoveMatch& match, const Playe
     o.gave_up = is_open_play_kick(action.kind) && action.kick.step == KickStep::broken_off;
     o.in_net = action.kind == kDodge && action.dodge.step == 1;
     o.has_way = action.pace != 0, o.work = action.task, o.height_cm = static_cast<int32_t>(setting.builds[p].height), o.jump = setting.builds[p].jump;
-    o.meets_ball = state.plans[p].at, o.newest_meeting = state.plans[p].newest, o.soon = state.plans[p].soon, o.run_frames = state.plans[p].run_frames;
+    o.meets_ball = state.plans[p].at, o.newest_meeting = state.plans[p].newest, o.soon = state.plans[p].soon, o.meets_in = state.plans[p].frames;
     arrival = {number, state.plans[p].listed};
   }
   for (auto& side : b.arrivals) std::ranges::stable_sort(side, {}, &Arrival::frames);

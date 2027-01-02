@@ -3,6 +3,7 @@
 #include <cmath>
 #include <optional>
 
+#include "match/pitch_lines.h"
 #include "match/walk_pace.h"
 #include "match/walk_pace_rules.h"
 #include "math/ramp.h"
@@ -12,17 +13,6 @@ using namespace forming;
 using math::ramp_up;
 
 namespace {
-// Where the ways a to b and c to d cross. 0x140A90D80 with 0x140A900E0
-std::optional<Vec3> crossing(const Vec3& a, const Vec3& b, const Vec3& c, const Vec3& d) {
-  const auto beside = [&](const Vec3& v) { return (v.z - a.z) * (a.x - b.x) + (a.x - v.x) * (a.z - b.z); };
-  const auto across = [&](const Vec3& v) { return (c.x - v.x) * (c.z - d.z) + (v.z - c.z) * (c.x - d.x); };
-  if (!(beside(d) * beside(c) < 0.0f && across(b) * across(a) < 0.0f)) return {};
-  const float x = b.x - a.x, z = b.z - a.z, other_x = d.x - c.x, other_z = d.z - c.z, by = x * other_z - other_x * z;
-  if (!(std::fabs(by) >= 0.00000011920929f)) return {};
-  const float share = (other_z * (c.x - a.x) - other_x * (c.z - a.z)) / by;
-  return Vec3{x * share + a.x, (b.y - a.y) * share + a.y, z * share + a.z};
-}
-
 struct Joining : PaceRules {
   using PaceRules::PaceRules;
 
@@ -100,7 +90,7 @@ struct Joining : PaceRules {
     const float sprint = s.metres_at(12.9f), speed = std::sqrt((step.y * step.y + step.x * step.x) + step.z * step.z);
     const float needs = ramp_up(speed, s.metres_at(32.7f), sprint * 0.8f) * 7.0f + 3.5f + room;
     go(beyond, math::wrapped_degrees(way), 25.0f);
-    const std::optional<Vec3> cross = crossing(p, beyond, from, far);
+    const std::optional<Vec3> cross = ways_cross(p, beyond, from, far);
     if (!cross) return false;
     const bool turns = angle(s.moves_to(me), way) > 60.0f;
     const float squared_there = level_squared(from, *cross);

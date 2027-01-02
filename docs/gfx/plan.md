@@ -82,6 +82,16 @@ Check against a captured match (capture 142802, three men with all bones): heigh
 these numbers were found in the two files (196 cm, 97 kg: one player of the game; the other two builds are shared by four and by three players). Helper bones of the three: 0.0001 to 0.002 off, except one
 piece of a sleeve of one man (0.0046, near a threshold of its rule; not looked into).
 
+## G8: the television camera, as read in the program
+
+Status 2027-01-02: open play is built (`src/engine/scene/television_camera.h`), used by the far view. Everything here is `probable` from one decompiler and partly the assembly; no picture of the running original has been compared. What is missing stands in PH-G5.
+
+- **Stand:** the eye is 70 m from the long middle line on the near side and 21 m high, and goes along with 0.39 of the way that the point looked at goes. That point lies 0.5 m above the grass. The angle is 14.41 degrees times the zoom (0x1408A5B60, row 1 of its table of options).
+- **What it wants to see (0x1408A4730):** a box in the picture of the frame before: the ball with 350 points to each side, every player who matters with 250. Who matters depends on his side, his distance from the ball and the goal line; a goalkeeper counts only near the play or with the ball in his hands. The box is at most 1600 points wide. Its middle, brought back to the grass, is looked at. When the ball changes sides, the wish of the other side is taken over within three seconds.
+- **Zoom:** wider when the play is near the camera and when a side builds up from its own half, closer near the goal line, never wider than the box asks for. It changes by 0.007 of what is missing each frame.
+- **Following (0x1408A6B40):** the wish is held to a grid of 5 % of the reach; the camera speeds up after it by two curves over the distance (0x14087F620), yields across its way only a tenth as much, and may cover at most 0.5 % of what is left to the edge in one frame.
+- **Measured here** over two matches of the computer against itself (17,564 frames in play): the ball was never beside the picture and four frames above or below it, half of the time within 19 % of the middle; 17 of 22 players in the picture on average; angle 15.7 to 22.8 degrees; camera speed in 95 % of the frames below 10 m/s.
+
 ## For the integration
 
 `src/platform/sdl/gpu.h` holds helpers that `menu_renderer.cpp` has as its own; the interface session's file is left alone until the branches meet. `shaders/build.py` now takes the names of the

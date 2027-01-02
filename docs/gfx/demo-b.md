@@ -20,7 +20,7 @@ Keys and pad are those of the practice window and stand at its lower edge. V: pl
 
 Write down what you see together with the picture (V on or off) and, where it can be repeated, start with `--record <file>`: the same buttons can then be played again.
 
-Known and not a finding: everything in the list of demonstration A; no crowd and no seats, white screens, boards that do not change (PH-G9); the same light by day and by night, a sky of one colour (PH-G2); always the same 22 players of two clubs, goalkeepers without gloves (PH-G4); our cameras and mark (PH-G5); nets that do not move
+Known and not a finding: everything in the list of demonstration A; no crowd and no seats, white screens, boards that do not change (PH-G9); the same light by day and by night, a sky of one colour (PH-G2); always the same 22 players of two clubs, goalkeepers without gloves (PH-G4); our camera beside the ball and our mark (PH-G5); nets that do not move
 (PH-G6); no referee, and the players' decisions as far as the match session has them (PH-10).
 
 Verdict: open.

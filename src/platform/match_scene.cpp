@@ -6,6 +6,7 @@
 
 #include "formats/pesdb/pesdb.h"
 #include "match/pitch_math.h"
+#include "match/pitch_view.h"
 #include "pc/exe_tables.h"
 #include "scene/stadium.h"
 #include "vfs/mods.h"
@@ -136,21 +137,43 @@ const scene::Scene& MatchScene::of(const Practice& practice, bool near) {
     scene_.instances.push_back({players_[n], rig_->bend(joints, {shown.at.x, shown.at.y, shown.at.z}, shown.facing, figures_[n])});
     follow_hands_and_face(practice, n, scene_.instances.back().bones);
   }
-  look_at(ball, practice.ground().pitch, near);
+  look_at(practice, near);
   return scene_;
 }
 
-// Placeholder PH-G5: two cameras of ours, one like television from the stand behind the near touchline, one beside the ball. They follow it softly.
-void MatchScene::look_at(const Vec3& ball, const PitchMeasures& pitch, bool near) {
-  const float x = std::clamp(ball.x, -pitch.goal.line, pitch.goal.line), z = std::clamp(ball.z, -pitch.half_width, pitch.half_width);
-  const scene::Point target = near ? scene::Point{x, 0.8f, z} : scene::Point{x * 0.9f, 0, z * 0.6f + 5};
+// From the stand: the original's television camera, for open play only. Beside the ball: one of ours, placeholder PH-G5.
+void MatchScene::look_at(const Practice& practice, bool near) {
+  const MatchState& state = practice.state();
+  const PitchMeasures& pitch = practice.ground().pitch;
+  const Vec3& ball = state.ball.now.position;
+  const bool other = near != was_near_ || frames_passed_ == 0 || (was_out_ && state.out_frames == 0);  // another view, another match, or a ball placed anew
+  was_near_ = near, was_out_ = state.out_frames != 0;
+  in_play_ = was_out_ ? 0 : in_play_ + frames_passed_;
   scene::Camera& c = scene_.camera;
-  const bool jump = near != was_near_ || std::hypot(target.x - c.target.x, target.z - c.target.z) > 25;
-  const float share = jump ? 1 : 0.08f;
-  was_near_ = near;
-  c.target = {c.target.x + (target.x - c.target.x) * share, target.y, c.target.z + (target.z - c.target.z) * share};
-  c.eye = near ? scene::Point{c.target.x, 4.2f, c.target.z + 13} : scene::Point{c.target.x * 0.85f, 17, pitch.half_width + 26};
-  c.angle = near ? 32 : 20;
+  if (near) {
+    const scene::Point target{std::clamp(ball.x, -pitch.goal.line, pitch.goal.line), 0.8f, std::clamp(ball.z, -pitch.half_width, pitch.half_width)};
+    const float share = other || std::hypot(target.x - c.target.x, target.z - c.target.z) > 25 ? 1 : 0.08f;
+    c.target = {c.target.x + (target.x - c.target.x) * share, target.y, c.target.z + (target.z - c.target.z) * share};
+    c.eye = {c.target.x, 4.2f, c.target.z + 13};
+    c.angle = 32;
+  } else if (other || frames_passed_ > 0) {
+    scene::TelevisionCamera::Play play;
+    play.ball = {ball.x, ball.y, ball.z};
+    const Vec3 step = ball - state.ball.last_position;
+    play.ball_step = {step.x, step.y, step.z};
+    for (size_t n = 0; n < kPlayers; ++n) {
+      const Vec3& at = state.motion[n].position;
+      play.men[n] = {practice.plays(int(n)), {at.x, at.y, at.z}};
+    }
+    play.side = state.history.side == 0 || state.history.side == 1 ? state.history.side : -1;
+    play.keeper_holds = play.side >= 0 && state.control.held_by(play.side * int(kShapeMen));
+    play.attacks = attack_sign(0);
+    play.half_length = pitch.goal.line, play.half_width = pitch.half_width;
+    play.area_x = pitch.penalty_area_x, play.area_half_width = pitch.penalty_area_half_width;
+    play.frames = in_play_;
+    if (other) television_.jump();
+    for (uint32_t i = 0; i < std::clamp(frames_passed_, 1u, 60u); ++i) c = television_.follow(play);
+  }
   c.nearest = 0.5f, c.farthest = 300;
   scene_.shadow_middle = c.target;
   scene_.shadow_reach = near ? 14 : 42;

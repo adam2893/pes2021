@@ -17,7 +17,8 @@ target_sources(pes_engine PRIVATE
   src/engine/scene/marking.cpp
   src/engine/scene/player.cpp
   src/engine/scene/scene.cpp
-  src/engine/scene/stadium.cpp)
+  src/engine/scene/stadium.cpp
+  src/engine/scene/television_camera.cpp)
 if(TARGET menu_drawing)   # with SDL3
   include(${CMAKE_CURRENT_LIST_DIR}/shader_translation.cmake)
   add_library(scene_drawing STATIC src/platform/sdl/material_ways.cpp src/platform/sdl/scene_renderer.cpp src/platform/sdl/shader_translation.cpp)
@@ -45,6 +46,7 @@ pes_test(shaders_unit tests/engine/shaders_unit_test.cpp LIBS pes_engine)
 pes_test(shaders_golden tests/engine/shaders_golden_test.cpp LIBS pes_engine DATA TIMEOUT 120)
 pes_test(stadium_golden tests/engine/stadium_golden_test.cpp LIBS pes_engine DATA TIMEOUT 300)
 pes_test(scene_unit tests/engine/scene_unit_test.cpp LIBS pes_engine)
+pes_test(television_camera_unit tests/engine/television_camera_unit_test.cpp LIBS pes_engine)
 pes_test(scene_golden tests/platform/scene_golden_test.cpp DATA TIMEOUT 600)
 pes_test(match_scene_golden tests/platform/match_scene_golden_test.cpp src/platform/match_scene.cpp src/platform/match_cli.cpp src/platform/practice.cpp DATA TIMEOUT 600)
 

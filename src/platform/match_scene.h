@@ -11,6 +11,7 @@
 #include "scene/gestures.h"
 #include "scene/hands.h"
 #include "scene/player.h"
+#include "scene/television_camera.h"
 
 namespace pes::platform {
 
@@ -33,7 +34,7 @@ class MatchScene {
 
  private:
   void follow_hands_and_face(const Practice& practice, size_t player, std::vector<scene::Affine>& bones);
-  void look_at(const Vec3& ball, const PitchMeasures& pitch, bool near);
+  void look_at(const Practice& practice, bool near);
 
   vfs::Vfs files_;
   scene::Assets assets_;
@@ -51,7 +52,9 @@ class MatchScene {
   std::array<scene::Gestures, kPlayers> gestures_{};
   std::array<scene::Blink, kPlayers> blinks_{};
   uint32_t frame_ = 0, frames_passed_ = 0;   // of the match, at the last scene and since the one before
-  bool was_near_ = false;
+  scene::TelevisionCamera television_;
+  uint32_t in_play_ = 0;                     // frames since the ball came into play
+  bool was_near_ = false, was_out_ = false;
 };
 
 }  // namespace pes::platform

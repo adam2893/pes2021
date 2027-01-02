@@ -25,24 +25,35 @@ Confidence is given per statement: confirmed, probable or guess.
   and two of them (0 for a refusal, 20 for "Kick Off") agree with it. (probable)
 - **A press asks for a sound by setting a mark for its number.** The sound manager goes through the marks once per pass and starts each marked
   cue once, so two requests for the same cue in one pass give one sound. (probable; assembly read, no second reading)
-- **Where the number comes from:** the focus of a page carries the number of its sound; some pages ask for a special one in their own code.
-  Our pages are driven by the same focus data, so most menu sounds can come from the original's data. Which pages ask for a special one has to
-  be collected page by page. (probable)
-- **Menu music has a kind** from a table of 36: kind 0 is the list of songs, one kind is silence, the rest name one cue each (Champions League,
-  Europa League, Super Cup, South American, Asian and European competitions, results, highlights, credits, title). Kind 11 is the European
-  Championship, which agrees with the kind read for EURO in stage UI-10. (probable)
-- **Not known yet:** the order of the songs (in order or shuffled), what the start offset is for (probably where a song starts the first time),
-  when the strip with title and artist appears, the exact fades between two kinds, and how the volume settings act (linear or in decibels).
-  These need further reading and a recording of the original. (open)
+- **Where the number comes from:** one handler serves every page. Confirm gives 1, or 0 and nothing else when the entry is disabled; cancel 2,
+  the left face button 4, the upper one 3, shoulder buttons 7, triggers 11, a pressed stick 12, Start and View none. A moved cursor gives
+  5 unless the page sets another number (the main menu uses 24 and 25, the help window 68). A page with a sound of its own takes the
+  mark back and sets another. (probable)
+- **Menu music has a kind** from a table of 36: two kinds are lists of songs, one is silence, the rest name one cue each (Champions League,
+  Europa League, Super Cup, South American, Asian and European competitions, results, highlights, credits, title). (probable)
+- **Who sets the kind:** the title screen and the main menu by themselves; inside a mode one function decides from the mode and the
+  competition of today or of the next match. The kind of a competition stands in the same table of the program that gives its kick-off times,
+  which our engine already reads. (probable)
+- **Songs come in random order without repetition:** each round draws an order over all chosen songs, and no song follows itself between two rounds.
+  A song ends when what is left is shorter than its own "remaining" value; then it fades and the next one waits for its "wait" value. The start
+  offset is used for the first song only. Title and artist are shown once per song. The PS4 program has the same seven states and the same rule. (probable)
+- **Change of music** follows a table of nine cases, in milliseconds (fade out, pause, fade in): list to cue 2000, 2000, 0; list to silence 4000, 0, 0;
+  cue to list and cue to cue 2000, 2000, 0; cue to silence 2500, 0, 0; silence to anything 0, 0, 1000. Asking for the same kind again does nothing. (probable)
+- **Volumes are linear:** the setting divided by 15, one group per setting, in the order of the settings page. (probable)
+- **A cue is a list of commands** (play, wait, loop, volume, attack, release, filter, place, groups, bus); all that occur in the menus' banks are read. (probable)
+- **Still open:** the exact curve of the filter some menu sounds use; what the surround effect on the music does in two speakers; cues that point into
+  another file. Nothing of this has been compared with a recording of the original yet, which part 1 has to do.
 
 Cross-platform coverage: the table was looked for in the PS4 reference by one cue name without a hit. Windows alone was enough, because files
-and table can be read directly.
+and table can be read directly. The player of the song list was read on both platforms and agrees.
 
 ## 3. Proposed architecture
 
 1. **Readers in `src/engine/formats`** for the cue tables, the wave banks and HCA. They take bytes and give cues and samples. No platform code.
    For HCA an existing decoder is used if one fits (the project owner asked for reuse): its licence must allow it, it must build on every
-   target without a large tool kit, and its output is checked against a second decoder. Writing one is the last choice. First step of the work.
+   target without a large tool kit, and its output is checked against a second decoder. **Tried on 2 January:** `clHCA` from vgmstream is plain C without
+   dependencies, its licence allows use and distribution with the notice kept, and it agrees with FFmpeg's own decoder on a whole song and
+   all 23 menu sounds to 0.000004 (the two differ in sign only). It is the choice. FFmpeg stays a tool for tests and is not linked.
 2. **One mixer in `src/engine`, for everything that sounds** that takes "start cue", "stop", "set volume of a group" and gives blocks of samples. It is deterministic, so a
    test can compare its output without a loudspeaker.
 3. **One narrow platform interface**: "give me the next block of samples". SDL3 is its first implementation, as for picture and input. No SDL
@@ -75,7 +86,7 @@ decodes; decoded samples agree with an independent decoder; each page's focus gi
 original for songs, fades and volumes; then a play test by ear.
 
 Estimate for part 1, work of this session only: 8 to 14 hours. Basis: three file readers of the kind already built here, one mixer, and a walk
-through the existing pages. The widest uncertainty is the order of songs and the fades, because they need a recording.
+through the existing pages. The widest uncertainty is the comparison with a recording (filter, surround effect, exact loudness).
 Parts 2 and 3 are not estimated: their banks were not looked at.
 
 **Open obligations kept in the register:** milestone AU, the soundtrack ticks without effect (UI-A11), the two calendar sounds.

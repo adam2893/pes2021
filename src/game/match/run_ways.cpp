@@ -167,7 +167,7 @@ bool RunRules::is_taken(int man, const Vec3& to, bool others_too, bool settled) 
     }
     if (!(level_squared(end, to) <= limit)) continue;
     if (!others_too) return true;
-    if (is_player(w.at_ball) && s.men[i(w.at_ball % kShapeMen)].kicks_how == 3 && s.men[i(w.at_ball % kShapeMen)].kicks_for == mine(n)) return true;
+    if (is_player(w.at_ball) && plans_of(w.at_ball).kicks_how == 3 && plans_of(w.at_ball).kicks_for == mine(n)) return true;
     // Who is sooner there.
     const float his_far = level(o, end);
     float more = goes ? 0.0f : 7.0f;

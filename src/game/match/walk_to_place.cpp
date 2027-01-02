@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "match/hold_before_line.h"
 #include "match/kick_order.h"
 #include "match/pitch_lines.h"
 #include "match/shape_helpers.h"
@@ -306,7 +307,7 @@ bool leaves_keeper(const Here& h, const Vec3& target) {
 }
 }  // namespace
 
-void choose_manner(const WalkSight& s, int man, bool joins, RunTimes& times, WalkOrder& order) {
+void choose_manner(const WalkSight& s, int man, bool joins, RunTimes& times, WalkOrder& order, const RunRules* rules) {
   const Here h(s, man);
   const ShapeSight& t = h.t;
   const Vec3& target = order.target;
@@ -324,23 +325,24 @@ void choose_manner(const WalkSight& s, int man, bool joins, RunTimes& times, Wal
     return;
   }
   const float squared = level_squared(h.p, target), way = direction(h.p, target);
+  Walker laid;
   Vec3 first_point;                          // without a way the middle of the pitch, as in the original
   if (order.corners != 0) {
     WayPlan plan;
     plan.corners = order.corners, plan.corner = order.corner;
     const WayPoints points = way_points(plan);
-    first_point = points.point[points.count > 1];
+    first_point = points.point[points.count > 1], laid = on_new_way(points);
   }
   if (t.part == 1 && (t.line_given || s.gathers) && h.up * t.real_ball.x > h.up * h.p.x) {
     pace = squared >= 144.0f ? 4 : 3, action = kRuns;
   } else {
-    PaceRules rules(s, man, target, times);
     if (drops_off(h, target, joins)) {
-      rules.pace = 2, rules.mind_offside();
-      pace = rules.pace, action = kWatches, order.drops_off = true;
+      PaceRules slow(s, man, target, times);
+      slow.pace = 2, slow.mind_offside();
+      pace = slow.pace, action = kWatches, order.drops_off = true;
       return;
     }
-    pace = joins ? joining_pace(s, man, target, first_point, times) : spared_pace(s, man, target, holding_pace(s, man, target, times));
+    pace = joins ? joining_pace(s, man, target, first_point, times, {rules, &laid}) : spared_pace(s, man, target, holding_pace(s, man, target, times));
     action = kRuns, order.sprints = joins && pace >= 4;
     if (joins && pace <= 3 && t.men[at(man)].has_style(0) && h.he.kind == kHoldsShape && !h.he.at_once && angle(s.up_way(), way) <= 90.0f)   // 0x140952A30
       pace = squared > 2.25f ? 4 : squared > 1.0f ? 3 : squared > 0.25f ? 2 : pace;
@@ -382,12 +384,12 @@ bool turns_early(const WalkSight& s, int man, const WalkOrder& order) {
   return h.defends.row == 2 || level_squared(h.p, order.target) <= 5.76f;
 }
 
-WalkOrder walk_to_place(const WalkSight& s, int man, RunTimes& times) {
+WalkOrder walk_to_place(const WalkSight& s, int man, RunTimes& times, const RunRules* rules) {
   WalkOrder order;
   order.joins = told_where(s.men[at(man)]) ? s.men[at(man)].joined : joins_attack(s, man);
   order.target = place_to_go(s, man, order.joins);
   lay_way(s, man, order.joins, order);
-  choose_manner(s, man, order.joins, times, order);
+  choose_manner(s, man, order.joins, times, order, rules);
   return order;
 }
 

@@ -8,6 +8,7 @@
 #include "match/action_groups.h"
 #include "match/ball_frame.h"
 #include "match/body_height.h"
+#include "match/holder_sight.h"
 #include "match/keeper_sends.h"
 #include "match/pitch_lines.h"
 #include "match/player_move_rules.h"
@@ -56,14 +57,14 @@ int RunRules::rank(const std::array<float, 22>& by, int man) const {
   const Men men = ordered(by);
   return static_cast<int>(std::ranges::find(men, man) - men.begin());
 }
-bool RunRules::guarded(int32_t player, float way, float width, float metres, bool keeper) const {
+bool RunRules::guarded(int32_t player, float way, float width, float metres, bool keeper, float near) const {
   const Vec3& from = w.place(player);
   const int32_t first = player >= kShapeMen ? 0 : kShapeMen;
   for (int n = 0; n < kShapeMen; ++n) {
     if (!keeper && before.plan_roles[i(n)] == Role::none) continue;   // whoever has the number of the own goalkeeper: a fault of the original. `player` is of this team then
     const Vec3& at = w.place(first + n);
     const float far = level_squared(from, at);
-    if (far > 0.0f && far < metres * metres && std::fabs(turn(way, direction(from, at))) <= width * 0.5f) return true;
+    if (far > near * near && far < metres * metres && std::fabs(turn(way, direction(from, at))) <= width * 0.5f) return true;
   }
   return false;
 }
@@ -207,6 +208,42 @@ bool RunRules::lies(int man) const {
   const int32_t action = w.walker(mine(man)).action;
   return action == 87 || action == 17 || (action >= 80 && action <= 83) || action == 15;
 }
+bool RunRules::short_pass_to(int man) const {
+  constexpr int32_t kShort = 0;
+  const auto plays = [](int32_t action) { return action == 9 || action == 31 || action == 37 || action == 41; };
+  const int32_t by = ball_man(), me = mine(man);
+  if (!is_player(by)) return false;
+  const RunMan& gives = plans_of(by);
+  if (gives.kicks_how != kShort) return false;
+  if (gives.kicks_for == me || (plays(gives.next_action) && m.players[i(by)].kicks_to == me)) return true;
+  if (!plays(w.walker(by).action)) return false;
+  bool his_way = false;                      // the pass goes to him and to nobody else
+  for (const int n : ordered(w.kept->squared)) {
+    if (n == kNone || mine(n) == by) continue;
+    const int32_t q = mine(n);
+    if (!(std::fabs(turn(wrapped_degrees(w.pitch->bearing[i(by)][i(q)]), c.players[i(by)].sends_to)) < 25.0f) || !(w.pitch->distance_squared(by, q) < 400.0f)) continue;
+    if (q != me) return false;
+    his_way = true;
+  }
+  return his_way;
+}
+int32_t RunRules::runs_there(int32_t player, const Vec3& to) const {
+  const int32_t action = w.walker(player).action;
+  const float far = level_squared(w.place(player), t.ball);
+  int32_t start = w.frames(far < 196.0f ? 0.28f : far < 676.0f ? 0.35f : 0.38f);
+  if (action == 8 || action == 9 || action == 31 || action == 32 || action == 37 || action == 38 || action == 41 || action == 42) start = std::max(m.players[i(player)].touch - m.players[i(player)].played, 0);
+  const Vec3 goes = w.expected(player);
+  return frames_to(player, to, along_way(w.walker(player), w.place(player), start, std::sqrt((goes.y * goes.y + goes.x * goes.x) + goes.z * goes.z), t.rate));
+}
+bool RunRules::alone_ahead(int man) const {
+  if (guarded(mine(man), w.up_way(), 100.0f, 20.0f, false)) return false;
+  for (const Neighbour& he : w.pitch->near[i(mine(man))][i(1 - t.side)]) {
+    if (!is_player(he.player)) continue;
+    const Vec3& at = w.place(he.player);
+    if ((he.player != w.their_keeper || up * at.x <= up * w.their_line()) && std::fabs(at.z - his(man).z) <= 6.5f && ahead_of(his(man).x, at.x, -3.8f, up)) return false;
+  }
+  return true;
+}
 int32_t RunRules::frames_to_play(int man, int32_t by) const {
   const float rate = t.rate, far = level_squared(his(man), t.ball);
   int32_t frames = w.frames(far < 196.0f ? 0.28f : far < 676.0f ? 0.4f : 0.6f) + w.frames(0.1f);
@@ -266,7 +303,7 @@ Vec3 RunRules::run_end(int man) const {
 bool RunRules::through_for(int man, bool ordered) const {
   const int32_t by = w.at_ball, he = mine(man);
   if (!is_player(by) || by == he) return false;
-  const RunMan& gives = s.men[i(by % kShapeMen)];
+  const RunMan& gives = plans_of(by);
   const MarkPlayer& means = m.players[i(by)];
   if (gives.last_order == kGetsPass && w.kept->squared[i(by)] < 4.0f && !beyond(man, 2.0f)) return true;
   if (!c.players[i(by)].steered) {
@@ -287,7 +324,7 @@ bool RunRules::through_for(int man, bool ordered) const {
 bool RunRules::cross_for(int man) const {
   const int32_t by = w.at_ball, he = mine(man);
   if (!is_player(by)) return false;
-  const RunMan& gives = s.men[i(by % kShapeMen)];
+  const RunMan& gives = plans_of(by);
   if (gives.kicks_how != 2) return false;
   if (gives.next_action == kCross && m.players[i(by)].kicks_to == he) return true;
   if (w.walker(by).action != kCross) return false;
@@ -341,6 +378,27 @@ bool RunRules::near_who_turned(int man) const {
   const float aside = std::fabs(p.z - from.z);
   return !(level_squared(p, from) >= 225.0f && aside >= 14.0f && (std::fabs(turn(way, direction(from, p))) <= 85.0f || aside >= 25.0f));
 }
+bool RunRules::sees_way_past(int man) const {
+  const int32_t marker = follower(man);
+  if (!is_player(ball_man()) || !is_player(marker)) return false;
+  const PitchMeasures& pitch = t.pitch;
+  const Vec3 &p = his(man), &q = w.place(marker);
+  const float edge = pitch.penalty_area_x, x = up * p.x, up_way = w.up_way();
+  const auto off_up = [&](float way) { return std::fabs(turn(up_way, way)); };
+  if (edge + 2.0f > ball_up() || (pitch.penalty_area_half_width > std::fabs(t.ball.z) && std::fabs(p.z - t.ball.z) < 10.0f) || off_up(direction(t.ball, p)) < 75.0f) return false;
+  if (!in_fan(q, p, up_way, 90.0f, 7.0f, 0.0f) && !in_fan(q, p, up_way, 120.0f, 5.0f, 0.0f)) return false;
+  if (pitch.goal_area_x - 5.0f > x) {
+    const float to_him = turn(up_way, direction(p, q)), to_ball = turn(up_way, direction(p, t.ball));
+    if (sign(to_him) == sign(to_ball) && std::fabs(to_him) > 30.0f) return false;
+  }
+  if (edge + 1.0f <= x && std::fabs(p.z) > pitch.goal.half_width && sign(p.z) == sign(t.ball.z))
+    return std::fabs(q.z) <= std::fabs(p.z) && off_up(wrapped_degrees(w.pitch->bearing[i(mine(man))][i(marker)])) >= 35.0f;
+  return true;
+}
+int32_t RunRules::third_of(const Vec3& place) const {
+  if (t.pitch.half_width / 3.0f + 2.0f > std::fabs(place.z)) return 0;
+  return sign(place.z) == up ? 2 : 1;
+}
 bool RunRules::comes_short(int man) const {
   const int32_t by = w.at_ball;
   const PitchMeasures& pitch = t.pitch;
@@ -355,7 +413,7 @@ bool RunRules::comes_short(int man) const {
   if ((t.told(7) || s.into_box_before[i(man)]) && (place > 2 || role(man) >= Role::second_striker)) return false;
   if (can_cross_now() || forward_waits(man) || runs_free(man) || waits_for_cutback(man)) return false;
   const Vec3& p = his(man);
-  const RunMan &gives = s.men[i(by % kShapeMen)], &he = s.men[i(man)];
+  const RunMan &gives = plans_of(by), &he = s.men[i(man)];
   const bool turned = (wide <= pitch.penalty_area_half_width || ball_up() <= pitch.penalty_mark_x - 2.0f) && std::fabs(turn(way, w.on_pitch(by).facing)) >= 130.0f && std::fabs(turn(way, w.moves_to(by))) >= 130.0f &&
                       whole(w.expected(by)) <= w.metres_at(10.32f) && level_squared(t.ball, p) <= 196.0f && gives.weak_foot < 3 && he.foot == (up * p.z <= 0.0f ? 1 : 0);
   return turned || near_who_turned(man);
@@ -400,7 +458,7 @@ bool RunRules::may_go_in(int man, bool settled) const {
   const int32_t by = own_at_ball();
   int goes = 0;
   for (int n = 0; n < kShapeMen; ++n) {
-    if (!on_pitch(n) || n == man || mine(n) == by) continue;
+    if (!on_pitch(n) || n == man || he == by) continue;      // the original asks about the man himself here, so the man at the ball counts as one of them
     const Vec3& at = his(n);
     if (task(n) != Run::to_cross) {
       if (!is_run(task(n)) && (!beyond(n, -5.0f) || up * at.x > pitch.penalty_area_x)) continue;
@@ -439,8 +497,8 @@ bool RunRules::may_go_in(int man, bool settled) const {
   return true;
 }
 
-int32_t RunRules::frames_to(int32_t player, const Vec3& to) const {
-  const Vec3 &from = w.place(player), step = w.expected(player);
+int32_t RunRules::frames_to(int32_t player, const Vec3& to, const Vec3& from) const {
+  const Vec3 step = w.expected(player);
   const float metres = level(from, to), way = direction(from, to), moves = math::direction_degrees(step), speed = across(step);
   const float sprint = w.metres_at(12.9f), run = w.metres_at(22.5f), jog = w.metres_at(32.7f), walk = w.metres_at(72.0f);
   const float fast = ramp_up(kmh_from(speed, t.rate), 11.0f, 22.0f), least = (1.0f - fast) * 35.0f + 30.0f, off = std::fabs(turn(moves, way));

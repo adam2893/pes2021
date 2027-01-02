@@ -20,7 +20,6 @@ struct OverlapRuns {
  private:
   static constexpr size_t i(int n) { return static_cast<size_t>(n); }
   // 1 and 2: the outer thirds of the pitch, 0: between them. 0x140A4D2C0
-  int32_t third_of(const Vec3& place) const;
   bool line_allows(int man) const;           // where the ball must be before he may go, by how much the team attacks
   bool may_overlap(int man) const;           // 0x140641690
   bool has_way_past(int man) const;          // 0x140641F80

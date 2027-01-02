@@ -46,9 +46,10 @@ struct RunSight {
   const CloserSight* closer = nullptr;
   const TeamOrders* before = nullptr;        // what the men had to do
   std::array<RunMan, kShapeMen> men;
+  std::array<RunMan, kShapeMen> others;      // the other side: the original asks for the plans of whoever is at the ball, on whichever side he is
   int32_t ball_man_free_at = 0;              // ActionState +36 of WalkSight::at_ball: the frame of his action in which he can do something else (probable),
   bool ball_man_goes_on = false;             // and +8 bit 26 (open)
-  std::array<bool, kShapeMen> into_box_before{};   // one of the team's plays sends him into the box (0x140A41B30, 0x140A41B80)
+  std::array<bool, kShapeMen> into_box_before{};   // he has a part in the first of the team's plays, and somebody else leads it (0x140A41B30, 0x140A41B80)
   std::span<const FreeRoom> rooms;
   std::array<std::array<float, kPlayersOnPitch>, 2> from_touch_line{};   // how far each of them is from the touch line at +z, and from the one at -z; the match measures it every fourth frame
   int32_t touch_56 = 0;                      // +56 of the last touch (open)
@@ -61,7 +62,6 @@ struct RunSight {
   int32_t chance_to_attack = 1;              // +42248: 0 without the ball, 1, or 2 when there is a good moment to go forward (open: PH-21)
   bool early_before = false;                 // the team crosses early (+46816)
   // Of this frame.
-  bool into_the_box = true;                  // false: nobody is sent into the box; only until the match has the behaviour for it
   const TeamShape* shape = nullptr;
   bool has_ball = false, needs_goals = false;
   int32_t idea_side_now = 3;                 // as `idea_side`

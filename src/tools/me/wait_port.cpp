@@ -31,7 +31,7 @@ void run_wait_to_react(std::span<const PortBlock> b) {
   const bool keeps_eyes = number() != 0;
   std::array<BallHistory::Touch, 8> touches;
   for (BallHistory::Touch& t : touches) t.kind = number(), t.player = number(), t.frame = number();
-  const auto way = in.next<WayPlan>();
+  const auto way = in.way();
   if (in.left() != 0) throw std::runtime_error("the sight has another size");
 
   auto memory = Packed(b[3]).next<WaitMemory>();

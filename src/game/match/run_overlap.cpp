@@ -28,11 +28,6 @@ int32_t how(const ManOrders& his) {
 }
 }  // namespace
 
-int32_t OverlapRuns::third_of(const Vec3& place) const {
-  if (r.t.pitch.half_width / 3.0f + 2.0f > std::fabs(place.z)) return 0;
-  return sign(place.z) == r.up ? 2 : 1;
-}
-
 bool OverlapRuns::line_allows(int man) const {
   const float ball = r.up * r.his(leader).x, line = r.up * r.w.their_line();
   const bool sent = r.s.sent_forward == r.mine(man);
@@ -195,7 +190,7 @@ void OverlapRuns::choose() {
     const Vec3& p = r.his(n);
     if (!outranks(Run::overlap, his.task, flags) || (his.task == 16 && r.w.touch_kind == 3 && r.w.touch_detail == 5)) continue;
     if (r.w.men[i(n)].kind != kSentKind && his.task == Task::offers_himself) continue;
-    if (r.s.idea_side != 3 && r.s.idea_side != 0 && third_of(p) == r.s.idea_side) continue;
+    if (r.s.idea_side != 3 && r.s.idea_side != 0 && r.third_of(p) == r.s.idea_side) continue;
     if (!may_overlap(n) || r.before.overlapping != he) continue;
     const float limit = t.men[i(n)].has_style(16) ? 180.0f : free_kick ? 130.0f : 120.0f;
     if (RunRules::is_player(t.holder) && std::fabs(p.z) > std::fabs(ball.z) && std::fabs(turn(has.facing, r.w.pitch->bearing[i(with_ball)][i(he)])) > limit) continue;
@@ -220,7 +215,7 @@ void OverlapRuns::choose() {
 bool OverlapRuns::ends(int man) const {
   const int32_t he = r.mine(man);
   const Walker& walks = r.w.walker(he);
-  const bool there = third_of(r.his(man)) == r.s.idea_side_now || third_of(walks.way_end) == r.s.idea_side_now;
+  const bool there = r.third_of(r.his(man)) == r.s.idea_side_now || r.third_of(walks.way_end) == r.s.idea_side_now;
   if (there && r.s.kinds[i(man)] == kSentKind && !r.s.overlaps_end &&
       (!r.runs(man) || !r.beyond(man, -4.0f) || whole(r.w.expected(he)) < r.w.metres_at(22.5f) * 0.8f))
     return true;

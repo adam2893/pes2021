@@ -35,19 +35,24 @@ struct RunRules {
 
   // What he does.
   bool runs(int man) const;                  // 0x1405A4830
+  const RunMan& plans_of(int32_t player) const { return (player / kShapeMen == t.side ? s.men : s.others)[static_cast<size_t>(player % kShapeMen)]; }
   bool lies(int man) const;                  // 0x140A53460
   Vec3 run_end(int man) const;               // 0x140596C30: where the run crosses the offside line, or ends
   bool through_for(int man, bool ordered) const;   // 0x1405A7FE0: a through pass is played to him, or is to be
   bool cross_for(int man) const;             // 0x1405A7BE0
+  bool short_pass_to(int man) const;         // 0x1405A7D10: the same of a short pass
   bool forward_waits(int man) const;         // 0x140644B80
   bool runs_free(int man) const;             // 0x140644650
   bool waits_for_cutback(int man) const;     // 0x140644930
   bool near_who_turned(int man) const;       // 0x140645920
+  bool sees_way_past(int man) const;         // 0x140644FE0: with the ball deep in their half whoever looks after him stands so that he can go past him on the side of the goal
   bool comes_short(int man) const;           // 0x140645BA0
   bool midfield_goes(int man) const;         // 0x140644320: all the others of the midfield before him are on their way
   bool may_leave(int man) const;             // 0x140596240
   bool may_go_in(int man, bool settled) const;     // 0x1405A8290
-  int32_t frames_to(int32_t player, const Vec3& to) const;   // 0x140655660, 0x140654E60
+  int32_t frames_to(int32_t player, const Vec3& to) const { return frames_to(player, to, w.place(player)); }   // 0x140655660
+  int32_t frames_to(int32_t player, const Vec3& to, const Vec3& from) const;   // 0x140654E60; `from`: where he starts, if not where he is
+  int32_t runs_there(int32_t player, const Vec3& to) const;  // 0x140655760 with 0x140653480: the same after the action that he is in
   int32_t frames_to_play(int man, int32_t by) const;         // 0x1405997F0: until a ball that `by` plays to him is there; by: 255 for nobody
   float line_at_pass(int man) const { return offside_line_soon(w, frames_to_play(man, w.at_ball)); }   // 0x140599E90, asked without a number of frames
 
@@ -59,8 +64,9 @@ struct RunRules {
   bool is_taken(int man, const Vec3& to, bool others_too, bool settled) const;   // 0x1405A3080
   bool others_run_there(int man) const;      // 0x1405A40A0
 
-  // Opponents of somebody within so many metres and degrees of a direction, seen from him; keeper: theirs counts too. 0x140A4E720, 0x140A4E3F0
-  bool guarded(int32_t player, float way, float width, float metres, bool keeper) const;
+  // Opponents of somebody within so many metres and degrees of a direction, seen from him, and farther away than `near`; keeper: theirs counts too. 0x140A4E720, 0x140A4E3F0
+  bool guarded(int32_t player, float way, float width, float metres, bool keeper, float near = 0.0f) const;
+  bool alone_ahead(int man) const;           // 0x1405A5400: nobody is near before him who could play him offside or catch him
   bool opponents_near(int32_t player, float metres) const { return w.side_within(1 - player / kShapeMen, w.place(player), metres, 0) != 0; }   // 0x140A4E250
   // The men of the team who are on the pitch, the one with the lowest value first; after them nobody.
   Men ordered(const std::array<float, 22>& by) const;
@@ -94,6 +100,7 @@ struct RunRules {
   int32_t own_at_ball() const;               // 0x140A63020: who has the ball of the team, or gets it, or is nearest to it
   int32_t way_lasts(int man) const;          // for how many frames he has his task
   float ball_up() const { return up * t.ball.x; }
+  int32_t third_of(const Vec3& place) const;      // of the pitch: 0 the middle, 1 and 2 the sides, as the team sees them; 0x140A4D2C0
   bool beside_ball(const Vec3& place) const;      // on the same side of the pitch as the ball
   bool past_ball(int man, const Vec3& to) const;  // the ball is not on the side of him to which that place lies; 0x1405AC610
 };

@@ -3,6 +3,7 @@
 #include <cmath>
 #include <optional>
 
+#include "match/hold_before_line.h"
 #include "match/pitch_lines.h"
 #include "match/walk_pace.h"
 #include "match/walk_pace_rules.h"
@@ -79,30 +80,6 @@ struct Joining : PaceRules {
     if (static_cast<uint32_t>(he().task_frames) > static_cast<uint32_t>(s.frames(3.0f)) || !is_run(told().last_run)) return;
     if (t.holder < kPlayersOnPitch || (s.at_ball < kPlayersOnPitch && s.kept->squared[at(s.at_ball)] <= 100.0f && s.at_ball_frames <= static_cast<float>(s.frames(1.8f)))) --pace;
   }
-  // The man at the ball runs, and his way crosses this man's: does he get there first? 0x1405A1310
-  bool crosses_holder(float room) const {
-    if (t.holder >= kPlayersOnPitch || level_squared_kept(t.holder) > 36.0f) return false;
-    const Walker& holder = s.walker(t.holder);
-    const Vec3& from = s.place(t.holder);
-    Vec3 far = from, beyond = target;
-    go(far, math::wrapped_degrees(direction(from, holder.way_end)), 100.0f);
-    const Vec3 step = s.expected(t.holder);
-    const float sprint = s.metres_at(12.9f), speed = std::sqrt((step.y * step.y + step.x * step.x) + step.z * step.z);
-    const float needs = ramp_up(speed, s.metres_at(32.7f), sprint * 0.8f) * 7.0f + 3.5f + room;
-    go(beyond, math::wrapped_degrees(way), 25.0f);
-    const std::optional<Vec3> cross = ways_cross(p, beyond, from, far);
-    if (!cross) return false;
-    const bool turns = angle(s.moves_to(me), way) > 60.0f;
-    const float squared_there = level_squared(from, *cross);
-    if (squared_there > square((turns ? 15.0f : 5.0f) + needs)) return false;
-    const float own = std::sqrt(level_squared(p, *cross)) / (pace_now() == 4 ? sprint : s.metres_at(22.5f));
-    return std::sqrt(squared_there) / sprint <= static_cast<float>(s.frames(turns ? 0.5f : 0.2f)) + own;
-  }
-  float level_squared_kept(int32_t player) const {
-    for (const Neighbour& n : s.pitch->near[at(player)][at(t.side)])
-      if (n.player == me) return n.distance_squared;
-    return 0.0f;
-  }
   // And may he run on before him? 0x14095C130
   bool runs_before_holder() const {
     if (t.holder < kPlayersOnPitch && guarded(t.holder, s.up_way(), 100.0f, 7.0f)) return false;
@@ -116,8 +93,8 @@ struct Joining : PaceRules {
   // The foremost man starts behind the last line in time. 0x140953E40 with 0x1405AA300
   void start_as_foremost() {
     if (pace >= 3 || (role() != Role::second_striker && role() != Role::centre_forward) || s.at_ball >= kPlayersOnPitch) return;
-    const int first = rank(their_goal().squared, me);
-    if (first != 0 && !(first == 1 && rank(their_goal().squared, s.at_ball) == 0)) return;
+    const int first = rank(their_goal().along, me);
+    if (first != 0 && !(first == 1 && rank(their_goal().along, s.at_ball) == 0)) return;
     if (std::fabs(p.z - t.ball.z) > 36.0f || up * p.x > t.pitch.penalty_area_x - 12.0f || !beyond_line(s, man, -18.0f)) return;
     if (angle(s.up_way(), way) <= 85.0f && !beyond_line(s, man, -2.5f) && std::fabs(p.x - target.x) >= 2.2f) pace = 3;
   }
@@ -135,7 +112,7 @@ struct Joining : PaceRules {
     }
     if (played < 3 * rate && !free && !t.in_hands && !s.keeper_kicks_out && up * t.ball.x < 0.0f) return false;
     if (!ahead(t.own_lines().middle, t.ball.x, -2.0f) && 4 * rate < played) return false;
-    const int first = rank(their_goal().squared, me);
+    const int first = rank(their_goal().along, me);
     if ((first > 4 && 4 * rate < played) || role() == Role::centre_back || he().has_style(11)) return false;
     if (std::fabs(p.x - target.x) < 10.0f || ahead(t.ball.x, p.x, 2.0f)) return false;
     return first <= 2 || std::fabs(t.ball.x - p.x) >= 7.0f || std::fabs(t.ball.x - target.x) >= 7.0f;
@@ -156,10 +133,10 @@ struct Joining : PaceRules {
     return {n * step.x + place.x, n * step.y + place.y, n * step.z + place.z};
   }
 
-  int32_t choose(const Vec3& first_point);
+  int32_t choose(const Vec3& first_point, const HoldsBack& holds);
 };
 
-int32_t Joining::choose(const Vec3& first_point) {
+int32_t Joining::choose(const Vec3& first_point, const HoldsBack& holds) {
   start();
   if (s.tuning.defence_leaves_slowly) leave_defence_slowly();
   if (s.tuning.closes_up) close_up();
@@ -169,7 +146,7 @@ int32_t Joining::choose(const Vec3& first_point) {
   by_first_at_ball();
   come_back_slowly();
   bool overtakes = false;
-  if (crosses_holder(6.0f) && runs_before_holder()) {
+  if (crosses_holder(s, man, target, pace_now(), 6.0f) && runs_before_holder()) {
     const Vec3 step = s.expected(t.holder);
     if (std::sqrt((step.y * step.y + step.x * step.x) + step.z * step.z) > s.metres_at(22.5f) * 0.8f) pace = 4, overtakes = true;
   }
@@ -279,7 +256,7 @@ int32_t Joining::choose(const Vec3& first_point) {
       else if (quick && from_ball < 169.0f) pace = std::min(pace, 3);
     }
   }
-  // shortcut: whoever would run offside before the ball can be played holds back (0x140592120); without it only mind_offside() does, when the runs forward are there.
+  if (second != 2 && !sprints && holds.rules != nullptr) hold_before_line(*holds.rules, man, *holds.way, pace);
   if (s.tuning.minds_offside) {
     PaceRules on_way(s, man, first_point, times);
     on_way.pace = pace, on_way.mind_offside(), pace = on_way.pace;
@@ -302,6 +279,8 @@ bool waits_for_keeper(const WalkSight& s, int man, const Vec3& target) {
   return s.run_frames >= s.frames(5.0f) || s.men[at(man)].offers_himself || s.shape().roles[at(man)] <= Role::defensive_midfielder || !ahead_of(s.place(me).x, target.x, 10.0f, t.up);
 }
 
-int32_t joining_pace(const WalkSight& s, int man, const Vec3& target, const Vec3& first_point, RunTimes& times) { return Joining(s, man, target, times).choose(first_point); }
+int32_t joining_pace(const WalkSight& s, int man, const Vec3& target, const Vec3& first_point, RunTimes& times, const HoldsBack& holds) {
+  return Joining(s, man, target, times).choose(first_point, holds);
+}
 
 }  // namespace pes::match

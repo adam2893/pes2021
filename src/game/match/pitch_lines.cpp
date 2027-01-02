@@ -59,4 +59,16 @@ int32_t behind_goal_line(int32_t before, const Vec3& at, const PitchMeasures& pi
   return back - kMargin > x && half - kMargin > z ? 1 : 2;
 }
 
+int strip_of(const PitchMeasures& pitch, float z) {
+  float edge = pitch.half_width, nearest = 200.0f;
+  int strip = 0;
+  for (int k = 0; k < kStrips; ++k) {
+    edge = edge - 2.0f;
+    const float apart = std::fabs(z - edge);
+    if (nearest <= apart) break;
+    strip = k, nearest = apart;
+  }
+  return strip;
+}
+
 }  // namespace pes::match

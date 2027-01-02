@@ -13,7 +13,11 @@
 #include "match/marking_rules.h"
 #include "match/numbers_at_back.h"
 #include "match/pass_lanes.h"
+#include "match/press_helper.h"
 #include "match/hold_before_line.h"
+#include "match/run_into_box.h"
+#include "match/space_rules.h"
+#include "match/walk_to_place.h"
 #include "match/run_past.h"
 #include "match/runs.h"
 #include "match/stand_behind.h"
@@ -274,6 +278,30 @@ void run_lanes(std::span<const PortBlock> b) {
   out(0, shuts_out), out(sizeof shuts_out, orders);
 }
 
+// Blocks: as of run_lanes(), but the eleventh is the team's shape of this frame, and after it what it has settled in it so far; the answers.
+void run_press_helper(std::span<const PortBlock> b) {
+  const CloserScene scene(b.subspan(0, 11));
+  auto shape = std::make_unique<TeamShape>();
+  team_shape(Memory(b[11], false), *shape);
+  Packed in(b[12]);
+  const auto number = [&] { return in.next<int32_t>(); };
+  MarkMemory marks = scene.of.memory;
+  MarkerMemories markers = scene.of.places;
+  marks.follows = in.next<Men>();
+  for (MarkerMemory& m : markers) m.alone = number();
+  const auto shuts_out = in.next<Men>();
+  MarkerSight now{.level = scene.s.defenders->level};
+  PressSight s{.closer = &scene.s, .now = &now, .shape = shape.get(), .marks = &marks, .markers = &markers, .shuts_out = &shuts_out};
+  s.sent = number(), s.first_at_ball = number(), s.peak_height = in.next<float>(), s.line_mode = number() != 0, s.goes_in = number() != 0, s.given = in.next<Men>();
+  for (size_t n = 0; n < kShapeMen; ++n) now.men[n].kind = number(), now.men[n].row = shape->seats[0][n].row;
+  now.attack_level = number(), now.presses = number() != 0, now.press_frames = number(), now.flag_5320 = number() != 0;
+  auto memory = in.next<HelperMemory>();
+  auto orders = in.next<TeamOrders>();
+  send_helper(s, memory, orders);
+  const Memory out(b[13], true);
+  out(0, memory), out(sizeof memory, orders);
+}
+
 // Blocks: those of CloserScene, the sections defenceCover.o and defence.o, what the team keeps of it with the orders, both afterwards.
 void run_cover(std::span<const PortBlock> b) {
   CloserScene scene(b.subspan(0, 11));
@@ -294,14 +322,17 @@ struct RunScene {
     Packed in(beside);
     const auto number = [&] { return in.next<int32_t>(); };
     const auto flag = [&] { return number() != 0; };
+    const auto read_men = [&](std::array<RunMan, kShapeMen>& men) {
+      for (RunMan& m : men) {
+        m.stage = number(), m.way_left = in.next<float>(), m.out_of_it = flag(), m.next_action = number(), m.next_way = in.next<float>(), m.dribbles_how = number(), m.last_order = number();
+        m.would_kick = number(), m.would_kick_to = number(), m.kicks_how = number(), m.kicks_for = number(), m.awareness_listed = number(), m.good_header_listed = flag(), m.weak_foot = number(), m.foot = number();
+        m.always_overlaps = flag();
+      }
+    };
     s.closer = &scene.s;
     before = in.next<TeamOrders>();
     s.before = &before;
-    for (RunMan& m : s.men) {
-      m.stage = number(), m.way_left = in.next<float>(), m.out_of_it = flag(), m.next_action = number(), m.next_way = in.next<float>(), m.dribbles_how = number(), m.last_order = number();
-      m.would_kick = number(), m.would_kick_to = number(), m.kicks_how = number(), m.kicks_for = number(), m.awareness_listed = number(), m.good_header_listed = flag(), m.weak_foot = number(), m.foot = number();
-      m.always_overlaps = flag();
-    }
+    read_men(s.men);
     for (size_t n = 0; n < kShapeMen; ++n) s.into_box_before[n] = flag(), s.into_box[n] = flag(), s.may_join[n] = flag(), s.keeps_out[n] = flag(), s.kinds[n] = number(), s.given[n] = number(), s.worth[n] = in.next<float>();
     s.from_touch_line = in.next<decltype(s.from_touch_line)>(), s.touch_place = in.next<Vec3>(), s.sent_to_goal = number(), s.idea_side = number(), s.sent_forward = number(), s.their_ball_zone = number();
     s.full_backs_wait = flag(), s.chance_to_attack = number(), s.early_before = flag(), s.has_ball = flag(), s.needs_goals = flag(), s.idea_side_now = number(), s.overlaps_end = flag(), s.attack_level = number();
@@ -310,6 +341,7 @@ struct RunScene {
     rooms.resize(static_cast<size_t>(number()));
     for (FreeRoom& room : rooms) room = in.next<FreeRoom>();
     s.rooms = rooms;
+    read_men(s.others);
     if (in.left() != 0) throw std::runtime_error("the sight has another size");
   }
   RunScene(const RunScene&) = delete;
@@ -352,16 +384,34 @@ void run_hold_before_line(std::span<const PortBlock> b) {
   give(Memory(b[13], true), answer);
 }
 
-// Blocks: the eleven of CloserScene, what RunSight has beside them, the man with what he keeps and what RunPastSight has beside that, the answer.
+// Blocks: as of run_hold_before_line(), but the last one: +56 of the last touch, the man, whether he goes with the attack so far, the frames that he needs with each pace, what WalkSight
+// has beside the shape and the men; the answer.
+void run_walk_and_hold(std::span<const PortBlock> b) {
+  RunScene scene(b.subspan(0, 11), b[11]);
+  Packed in(b[12]);
+  scene.s.touch_56 = in.next<int32_t>();
+  const auto man = in.next<int32_t>(), joined = in.next<int32_t>();
+  Answers times;
+  times.frames = in.next<std::array<int32_t, 4>>(), times.rate = scene.s.closer->team().rate;
+  WalkSight sight = scene.s.closer->around();
+  sight.men.at(static_cast<size_t>(man)).joined = joined != 0;
+  const RunRules rules(scene.s);
+  const WalkOrder order = walk_to_place(sight, man, times, &rules);
+  struct Answer { Vec3 target; int32_t corners; std::array<Vec3, 3> corner; int32_t pace, action, along_line, drops_off, joins; };
+  give(Memory(b[13], true), Answer{order.target, order.corners, order.corner, order.pace, order.action, order.along_line, order.drops_off, order.joins});
+}
+
+// Blocks: the eleven of CloserScene, what RunSight has beside them, +56 of the last touch, the man with what he keeps and what RunPastSight has beside that, the answer.
 void run_run_past(std::span<const PortBlock> b) {
-  const RunScene scene(b.subspan(0, 11), b[11]);
+  RunScene scene(b.subspan(0, 11), b[11]);
   Packed in(b[12]);
   const auto number = [&] { return in.next<int32_t>(); };
+  scene.s.touch_56 = number();
   const int32_t man = number();
   auto memory = in.next<RunPastMemory>();
   RunPastSight s{.runs = &scene.s, .had_it_last = number(), .goes_straight = number() != 0, .play = number(), .in_play = in.next<std::array<int32_t, kShapeMen>>(), .crowds_wing = in.next<uint32_t>(),
                  .paired = in.next<std::array<int32_t, 2>>()};
-  for (bool& open : s.open_ways) open = number() != 0;
+  for (bool& open : s.ways.open) open = number() != 0;
   NoTimes times;
   const RunOrder order = run_past(s, man, memory, times);
   struct Answer {
@@ -371,6 +421,118 @@ void run_run_past(std::span<const PortBlock> b) {
     std::array<Vec3, 3> corner;
     int32_t pace, action, style;
     Vec3 looks_at;
+    float arrives_by;
   };
-  give(Memory(b[13], true), Answer{memory, order.target, order.keeps_way, order.corners, order.bends, order.corner, order.pace, order.action, order.style, order.looks_at});
+  give(Memory(b[13], true), Answer{memory, order.target, order.keeps_way, order.corners, order.bends, order.corner, order.pace, order.action, order.style, order.looks_at, order.arrives_by});
+}
+
+// What RunIntoBoxSight has beside the runs, +56 of the last touch, and where each of the 22 looks.
+static void read_box(Packed& in, RunScene& scene, RunIntoBoxSight& s, PitchCells& cells) {
+  const auto number = [&] { return in.next<int32_t>(); };
+  s.runs = &scene.s, s.cells = &cells;
+  for (bool& v : s.in_front) v = number() != 0;
+  for (bool& v : s.roams) v = number() != 0;
+  s.broke_away = in.next<decltype(s.broke_away)>(), s.meets_ball = in.next<decltype(s.meets_ball)>();
+  for (bool& v : s.ways.open) v = number() != 0;
+  s.holder_since = number(), cells.room = in.next<decltype(cells.room)>(), scene.s.touch_56 = number();
+  scene.scene.s.looks_at = in.next<std::array<Vec3, 22>>();
+}
+
+// Blocks: as of run_run_past(); in the last one the man, what he keeps, what RunIntoBoxSight has beside the runs with the room of the cells, +56 of the last touch, where each of the 22 looks, and the frames
+// that he needs with each of the four paces. The answer ends with the number of cells that our own filling leaves with another room.
+void run_run_into_box(std::span<const PortBlock> b) {
+  RunScene scene(b.subspan(0, 11), b[11]);
+  Packed in(b[12]);
+  const auto number = [&] { return in.next<int32_t>(); };
+  const int32_t man = number();
+  auto memory = in.next<RunIntoBoxMemory>();
+  const ShapeSight& team = scene.s.closer->team();
+  PitchCells cells(team.pitch), ours(team.pitch);
+  RunIntoBoxSight s;
+  read_box(in, scene, s, cells);
+  Answers times;
+  times.frames = in.next<std::array<int32_t, 4>>();
+  const RunOrder order = run_into_box(s, man, memory, times);
+  const WalkSight& walk = scene.s.closer->around();
+  ours.fill(ours.men(*walk.pitch, *walk.kept, team.rate), static_cast<size_t>(1 - team.side));
+  int32_t others = 0;
+  for (size_t n = 0; n < cells.room.size(); ++n) others += cells.room[n] != ours.room[n];
+  const int32_t with = team.side ^ (team.has_ball ? 0 : 1);          // the side that has the ball
+  const int32_t by = is_player(team.holder) ? team.holder : is_player(team.receiver) && team.receiver / kShapeMen == with ? team.receiver : team.has_ball ? team.nearest_to_ball : team.other_nearest;
+  const OpenWays ways = open_ways(*walk.pitch, by, is_player(team.holder) ? scene.s.closer->path->point(0).position : walk.place(by));
+  for (size_t n = 0; n < ways.open.size(); ++n) others += 10000 * (ways.open[n] != s.ways.open[n]);
+  const WayPoints points = way_points({.corners = order.corners, .corner = order.corner, .arrives_by = order.arrives_by});
+  struct Answer {
+    RunIntoBoxMemory memory;
+    Vec3 target;
+    int32_t keeps_way, corners, bends;
+    std::array<Vec3, 3> corner;
+    int32_t pace, action, style, eases, early, breaks_away;
+    Vec3 looks_at;
+    int32_t others, points;
+    std::array<Vec3, 20> point;
+  };
+  give(Memory(b[13], true), Answer{memory, order.target, order.keeps_way, order.corners, order.bends, order.corner, order.pace, order.action, order.style, order.eases, order.early, order.breaks_away, order.looks_at, others, points.count, points.point});
+}
+
+// What SpaceSight has beside RunIntoBoxSight.
+static void read_space(Packed& in, SpaceSight& a) {
+  const auto number = [&] { return in.next<int32_t>(); };
+  for (auto* plays : {&a.in_play, &a.leads}) *plays = in.next<std::array<uint32_t, 9>>();
+  a.at_goal.known = number() != 0, a.at_goal.player = number(), a.at_goal.second = number(), a.at_goal.place = in.next<Vec3>();
+  for (bool& v : a.shown) v = number() != 0;
+  a.shown_frames = in.next<decltype(a.shown_frames)>();
+  for (bool& v : a.let_go) v = number() != 0;
+  for (bool& v : a.turns) v = number() != 0;
+  a.needs_goals = number() != 0, a.backs_wait = number() != 0, a.first_has_ball = number() != 0;
+  a.wants_return = in.next<decltype(a.wants_return)>(), a.far_passes = number(), a.far_passer = number() != 0;
+  for (uint8_t& v : a.their_strips) v = static_cast<uint8_t>(number());
+  a.looks_twice = number() != 0, a.from_line = in.next<float>(), a.crowd.known = number() != 0, a.crowd.from = in.next<float>(), a.crowd.to = in.next<float>(), a.crowd.men = in.next<uint32_t>();
+}
+
+// Blocks: as of run_run_into_box(), but the last one: what that function reads after what the man keeps, what SpaceSight has beside it, and the places that are looked at, each with the man, the limits and the
+// flags. The answer: for each of them what look() and look_at_pass() find, what each rule says, in the order of space_rules_live.py, and what all of them say together.
+void run_space_rules(std::span<const PortBlock> b) {
+  using R = SpaceRules;
+  static constexpr R::Rule kRules[] = {
+      &R::wing_order, &R::wide_order, &R::keeps_lane, &R::settled_width, &R::edge_is_enough, &R::keeps_near_ball, &R::play_six, &R::play_two, &R::needed_before_goal, &R::stays_wide, &R::sent_inside,
+      &R::target_in_middle, &R::target_turns_out, &R::striker_slows, &R::wish_near, &R::reach_by_wish, &R::reach_by_line, &R::leaves_crowd, &R::wing_wishes, &R::far_wishes,
+      &R::keeps_from_runs, &R::keeps_from_ends, &R::one_on_wing, &R::keeps_from_puller, &R::wing_is_taken, &R::ends_apart, &R::sees_mates_first, &R::nobody_nearer, &R::first_on_side, &R::ways_part,
+      &R::outer_mate_first, &R::wing_mate_first, &R::middle_is_free,
+      &R::from_deep, &R::quick_call, &R::open_for_short, &R::far_and_free, &R::ball_gets_by, &R::across_soon, &R::across_is_short, &R::across_is_held, &R::corner_is_free, &R::dribbler_near, &R::ball_is_loose,
+      &R::before_holder, &R::deep_dribble, &R::beside_line, &R::gap_at_ball, &R::clears_ball, &R::way_of_pass, &R::comes_first, &R::comes_to_ball, &R::away_from_ball, &R::faces_pass, &R::pass_by_foot,
+      &R::in_time, &R::beats_others, &R::asked_way, &R::room_at_side, &R::pass_is_free,
+      &R::turns_gently, &R::keeps_run, &R::bends_at_line, &R::strips_are_free, &R::near_goal_line, &R::before_goal, &R::winger_goes_in, &R::faster_than_marker, &R::keeps_bend, &R::same_bend, &R::goes_wide,
+      &R::deep_wing, &R::deep_side, &R::deep_angle, &R::past_ball_way, &R::crosses_ball, &R::turns_little, &R::marker_allows, &R::across_goal, &R::new_way, &R::same_side_again};
+  RunScene scene(b.subspan(0, 11), b[11]);
+  Packed in(b[12]);
+  const auto number = [&] { return in.next<int32_t>(); };
+  PitchCells cells(scene.s.closer->team().pitch);
+  RunIntoBoxSight box;
+  read_box(in, scene, box, cells);
+  SpaceSight a{.box = &box};
+  read_space(in, a);
+  const SpaceRules rules(a);
+  const Memory out(b[13], true);
+  size_t at = 0;
+  const auto give_one = [&](auto value) { out(at, value), at += sizeof value; };
+  while (in.left() != 0) {
+    const int32_t man = number();
+    const Vec3 to = in.next<Vec3>();
+    const int32_t worth = number();
+    const float least = in.next<float>();
+    const SpaceLimits limits{.far = in.next<float>(), .most = number(), .reach = in.next<float>(), .width = in.next<float>()};
+    SpaceFlags f;
+    for (bool* v : {&f.shut, &f.same_side, &f.contested, &f.clear, &f.from_outside, &f.quick, &f.behind_marker, &f.again, &f.sent, &f.many, &f.open, &f.goes}) *v = number() != 0;
+    const SpaceTry v = rules.look(man, to, worth);
+    SpaceFlags seen;
+    rules.look_at_pass(v, least, seen);
+    for (const float x : {v.way, v.ball_way, v.beyond_way, v.from_me, v.from_ball, v.me_ball}) give_one(x);
+    for (const bool x : {seen.shut, seen.contested, rules.has_zone(man), rules.went_deep(man), rules.past_marker(man), rules.level_with_marker(man), rules.runs_home(man), rules.wide_forward(man),
+                         rules.near_back_man(man), rules.steps_out(rules.mine(man)), rules.outermost_forward(rules.mine(man)), rules.beside_toucher(man), rules.ball_from_outside(man), rules.near_holder(to), rules.near_mates_place(v),
+                         rules.crosses_mate(v), rules.has_rival(v, 5.0f), rules.shuts_wing(v, true), rules.shuts_wing(v, false), rules.meets_ball(v), rules.line_is_free(v, false), rules.line_is_free(v, true),
+                         rules.worth_calling(v, f, limits), rules.safe_dribble(v, f, 1), rules.safe_dribble(v, f, 2), crosses_holder(rules.w, man, to, rules.w.walker(rules.mine(man)).pace, 0.0f)}) give_one(int32_t{x});
+    for (const R::Rule rule : kRules) give_one(int32_t{(rules.*rule)(v, f)});
+    give_one(int32_t{rules.may_run(v, limits, f)});
+  }
 }

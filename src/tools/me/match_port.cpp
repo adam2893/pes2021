@@ -2495,11 +2495,11 @@ void run_keeper_mind(Blocks b) {
     Memory(b[1], true)(at, r);
   }
 }
-struct WayPlanResult { Vec3 stops; WayPlan way; Vec3 next; WayPoints points; };
+struct WayPlanResult { Vec3 stops; std::array<std::byte, sizeof(WayPlan) - sizeof(float)> way; Vec3 next; WayPoints points; };   // without WayPlan::arrives_by
 void run_way_plan(Blocks b) {
   Packed in(b[0]);
   for (size_t at = 0; at < b[1].size; at += sizeof(WayPlanResult)) {
-    WayPlan way = in.next<WayPlan>();
+    WayPlan way = in.way();
     PlayerMovement motion;
     motion.position = in.next<Vec3>(), motion.facing = in.next<float>(), motion.state = static_cast<MoveState>(in.next<int32_t>());
     motion.memory.stop_way = in.next<float>(), motion.memory.time = in.next<float>(), motion.memory.limit = in.next<float>();
@@ -2509,11 +2509,11 @@ void run_way_plan(Blocks b) {
     const auto gait = in.next<int32_t>();
     WayWalker he{.place = motion.position, .action = in.next<int32_t>(), .before = in.next<int32_t>(), .work = in.next<int32_t>(), .style = in.next<int32_t>(), .asked = in.next<int32_t>(), .rate = 54.0f};
     he.expected = expected_step(step, motion.facing, gait, he.rate);
-    WayWish wish = in.next<WayWish>();
+    WayWish wish = in.next_without<WayWish>(sizeof(float));
     WayPlanResult r;
     r.stops = he.stops = stop_offset(motion, body, way, he.expected, he.action, he.rate);
     plan_way(way, he, wish);
-    r.way = way, r.next = next_point(way), r.points = way_points(way);
+    std::memcpy(r.way.data(), &way, r.way.size()), r.next = next_point(way), r.points = way_points(way);
     Memory(b[1], true)(at, r);
   }
 }
@@ -2545,7 +2545,7 @@ void run_keeper_place(Blocks b) {
     outdated(of.board, v.plays);
     v.touch.kind = number(), v.touch.side = number(), v.touch.frame = number(), v.touch.place = in.next<Vec3>(), v.touch.his = flag();
     v.beaten = flag(), v.beaten_from = number(), v.other_way = flag(), v.looks_at = in.next<Vec3>(), v.style = number(), v.stops = in.next<Vec3>(), v.work = number(), v.work_before = number(), v.hands = flag(), v.held = flag();
-    v.way = in.next<WayPlan>();
+    v.way = in.way();
     const NextPlay next{.place = of.board.next_place, .player = number()};
     const Vec3 dribble = in.next<Vec3>();
     Runs runs;
@@ -2626,7 +2626,7 @@ void run_keeper_press(Blocks b) {
     KeeperPlaceView place{.board = of.board, .touch = {}};
     KeeperPressView v{.place = place};
     place.player = number(), place.attack_side = in.next<float>(), place.alone = flag(), place.beaten = flag(), place.beaten_from = number(), place.other_way = flag(), place.looks_at = in.next<Vec3>();
-    place.stops = in.next<Vec3>(), place.way = in.next<WayPlan>();
+    place.stops = in.next<Vec3>(), place.way = in.way();
     v.meets = in.next<Vec3>(), v.steered = flag(), v.comes_at_once = flag(), v.may_handle = flag(), v.reaction = number(), v.first_exit = number();
     Made made;
     made.place = of.board.players[static_cast<size_t>(place.player)].place, made.per_metre = in.next<float>(), made.least = number(), made.others = number();
@@ -3550,7 +3550,7 @@ const std::map<std::string, Entry> kFunctions{
     {"save_touch", {2, run_save_touch}},
     {"let_go", {2, run_let_go}},
     {"save_search", {3, run_save_search}},
-    {"ball_pick_up", {2, run_ball_pick_up}}, {"save_trial", {4, run_save_trial}}, {"save_block", {4, run_save_block}}, {"save_late_block", {4, run_save_late_block}}, {"save_clear", {4, run_save_clear}}, {"save_judge", {4, run_save_judge}}, {"save_later", {4, run_save_later}}, {"keeper_run", {3, run_keeper_run}}, {"save_decision", {3, run_save_decision}}, {"keeper_penalty", {3, run_keeper_penalty}}, {"save_ways", {4, run_save_ways}}, {"save_request", {4, run_save_request}}, {"penalty_dive", {4, run_penalty_dive}}, {"keeper_mind", {3, run_keeper_mind}}, {"keeper_work", {3, run_keeper_work}}, {"way_plan", {2, run_way_plan}}, {"keeper_place", {3, run_keeper_place}}, {"shape", {9, run_shape}}, {"walk", {9, run_walk}}, {"holder", {11, run_holder}}, {"hands", {10, run_hands}}, {"marking", {11, run_marking}}, {"mark_place", {10, run_mark_place}}, {"first_defender", {12, run_first_defender}}, {"cover", {14, run_cover}}, {"delay", {13, run_delay}}, {"team_press", {13, run_team_press}}, {"follow_opponent", {13, run_follow_opponent}}, {"stand_behind", {13, run_stand_behind}}, {"stand_in_lane", {13, run_stand_in_lane}}, {"lanes", {13, run_lanes}}, {"get_ball", {7, run_get_ball}}, {"bend", {3, run_bend}}, {"runs", {15, run_runs}}, {"run_past", {14, run_run_past}}, {"hold_before_line", {14, run_hold_before_line}},
+    {"ball_pick_up", {2, run_ball_pick_up}}, {"save_trial", {4, run_save_trial}}, {"save_block", {4, run_save_block}}, {"save_late_block", {4, run_save_late_block}}, {"save_clear", {4, run_save_clear}}, {"save_judge", {4, run_save_judge}}, {"save_later", {4, run_save_later}}, {"keeper_run", {3, run_keeper_run}}, {"save_decision", {3, run_save_decision}}, {"keeper_penalty", {3, run_keeper_penalty}}, {"save_ways", {4, run_save_ways}}, {"save_request", {4, run_save_request}}, {"penalty_dive", {4, run_penalty_dive}}, {"keeper_mind", {3, run_keeper_mind}}, {"keeper_work", {3, run_keeper_work}}, {"way_plan", {2, run_way_plan}}, {"keeper_place", {3, run_keeper_place}}, {"shape", {9, run_shape}}, {"walk", {9, run_walk}}, {"holder", {11, run_holder}}, {"hands", {10, run_hands}}, {"marking", {11, run_marking}}, {"mark_place", {10, run_mark_place}}, {"first_defender", {12, run_first_defender}}, {"cover", {14, run_cover}}, {"delay", {13, run_delay}}, {"team_press", {13, run_team_press}}, {"follow_opponent", {13, run_follow_opponent}}, {"stand_behind", {13, run_stand_behind}}, {"stand_in_lane", {13, run_stand_in_lane}}, {"lanes", {13, run_lanes}}, {"press_helper", {14, run_press_helper}}, {"get_ball", {7, run_get_ball}}, {"bend", {3, run_bend}}, {"runs", {15, run_runs}}, {"walk_and_hold", {14, run_walk_and_hold}}, {"run_past", {14, run_run_past}}, {"run_into_box", {14, run_run_into_box}}, {"space_rules", {14, run_space_rules}}, {"hold_before_line", {14, run_hold_before_line}},
       {"wait_to_react", {5, run_wait_to_react}}, {"numbers_at_back", {2, run_numbers_at_back}}, {"keeper_out", {3, run_keeper_out}}, {"keeper_press", {3, run_keeper_press}}, {"reaction_time", {4, run_reaction_time}}, {"hands_law", {3, run_hands_law}},
     {"save_start", {3, run_save_start}},
     {"press", {4, run_press}},

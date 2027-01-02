@@ -12,7 +12,12 @@ int lineup_cap(const World& w, const Match& m);
 // The setup of `m`, one of w.matches, as the career stands. A computer side comes with the eleven the original picks for it (Team_AutoSelectLineup on the
 // day of the manager's match), the manager's side as he left it but for injured starters, whom
 // it replaces. No draws.
+// The number of the ground it is played on.
+int match_ground(const World& w, const Match& m);
 pes::match::Setup match_setup(const World& w, const DevelopmentTables& t, const Match& m, uint64_t seed);
+
+// The same for a match that belongs to no career: both teams as they stand in `w`, with their own elevens. The rules, the place and the ball are the caller's.
+pes::match::Setup friendly_setup(const World& w, const DevelopmentTables& t, uint32_t home, uint32_t away, uint64_t seed);
 
 // What the simulation (match/match_day.h) decided, as a report. `home`, `away`: the teams it was given.
 pes::match::Report simulated_report(const pes::match::MatchGoalsOut& out, const Team& home, const Team& away);

@@ -227,6 +227,8 @@ add_library(pes_game STATIC
   src/game/math/crt_math.cpp
   src/game/menu/career_menu.cpp
   src/game/menu/system_settings.cpp
+  src/game/menu/match_settings.cpp src/game/menu/side_choice.cpp src/game/menu/lineup_order.cpp src/game/menu/strips.cpp
+  src/game/menu/match_lists.cpp
   src/game/menu/pad_commands.cpp
   src/game/menu/main_menu.cpp
   src/game/ml/accept_chance.cpp
@@ -262,7 +264,7 @@ add_library(pes_game STATIC
   src/game/ml/career_values.cpp
   src/game/ml/career_view.cpp
   src/game/ml/career_view_schedule.cpp
-  src/game/ml/club_view.cpp src/game/ml/player_card.cpp src/game/ml/negotiation_view.cpp src/game/ml/player_actions.cpp src/game/ml/player_search.cpp src/game/ml/training_view.cpp src/game/ml/money_view.cpp src/game/ml/manager_view.cpp src/game/ml/offer_sheet.cpp
+  src/game/ml/club_view.cpp src/game/ml/player_card.cpp src/game/ml/negotiation_view.cpp src/game/ml/player_actions.cpp src/game/ml/player_search.cpp src/game/ml/random_selection.cpp src/game/ml/stored_team.cpp src/game/ml/training_view.cpp src/game/ml/money_view.cpp src/game/ml/manager_view.cpp src/game/ml/offer_sheet.cpp
   src/game/ml/competition_view.cpp
   src/game/ml/knockout_view.cpp
   src/game/ml/club_rank_day.cpp
@@ -295,6 +297,7 @@ add_library(pes_game STATIC
   src/game/ml/manager_offers.cpp
   src/game/ml/manager_posts.cpp
   src/game/ml/match_exchange.cpp
+  src/game/ml/match_weather.cpp
   src/game/ml/messages.cpp
   src/game/ml/ml_day.cpp
   src/game/ml/national_knockouts.cpp
@@ -376,6 +379,6 @@ target_include_directories(pes_game PUBLIC src/game src/engine)
 target_link_libraries(pes_game PUBLIC ZLIB::ZLIB)  # the save files (ml/save_slots.cpp)
 
 # The original's screens: the interface's drawing (pes_engine) joined to what a menu means (pes_game). No renderer, no window.
-add_library(pes_screens STATIC src/screens/brightness_view.cpp src/screens/command_views.cpp src/screens/credits_view.cpp src/screens/option_views.cpp src/screens/theme_background.cpp src/screens/title_view.cpp src/screens/calendar_view.cpp src/screens/career_menu_view.cpp src/screens/club_pages_view.cpp src/screens/dialog_view.cpp src/screens/help_view.cpp src/screens/list_dialog_view.cpp src/screens/emblems.cpp src/screens/game_plan_view.cpp src/screens/offer_view.cpp src/screens/policy_view.cpp src/screens/role_view.cpp src/screens/staff_report_view.cpp src/screens/mail_view.cpp src/screens/negotiation_view.cpp src/screens/tiles_view.cpp src/screens/training_view.cpp src/screens/main_menu_view.cpp src/screens/save_list_view.cpp src/screens/settings_view.cpp src/screens/money_view.cpp src/screens/management_view.cpp src/screens/manager_info_view.cpp src/screens/offers_view.cpp src/screens/scouting_view.cpp src/screens/search_dialogs.cpp src/screens/team_wheel_view.cpp src/screens/schedule_view.cpp src/screens/lineup_type_view.cpp src/screens/long_lists.cpp src/screens/award_pages.cpp src/screens/rules_view.cpp src/screens/manager_list_view.cpp src/screens/manager_settings_view.cpp src/screens/competition_lists.cpp src/screens/competition_pages.cpp src/screens/tournament_view.cpp src/screens/promotion_view.cpp src/screens/player_list_view.cpp src/screens/player_panel_view.cpp src/screens/player_parts.cpp src/screens/player_search_view.cpp src/screens/sort_dialog_view.cpp src/screens/submenu_view.cpp)
+add_library(pes_screens STATIC src/screens/brightness_view.cpp src/screens/command_views.cpp src/screens/credits_view.cpp src/screens/option_views.cpp src/screens/theme_background.cpp src/screens/title_view.cpp src/screens/calendar_view.cpp src/screens/career_menu_view.cpp src/screens/club_pages_view.cpp src/screens/dialog_view.cpp src/screens/help_view.cpp src/screens/list_dialog_view.cpp src/screens/emblems.cpp src/screens/game_plan_view.cpp src/screens/offer_view.cpp src/screens/policy_view.cpp src/screens/role_view.cpp src/screens/staff_report_view.cpp src/screens/mail_view.cpp src/screens/negotiation_view.cpp src/screens/tiles_view.cpp src/screens/training_view.cpp src/screens/main_menu_view.cpp src/screens/save_list_view.cpp src/screens/settings_view.cpp src/screens/match_settings_view.cpp src/screens/strip_view.cpp src/screens/match_menu_view.cpp src/screens/full_time_view.cpp src/screens/side_choice_view.cpp src/screens/random_selection_view.cpp src/screens/money_view.cpp src/screens/management_view.cpp src/screens/manager_info_view.cpp src/screens/offers_view.cpp src/screens/scouting_view.cpp src/screens/search_dialogs.cpp src/screens/team_wheel_view.cpp src/screens/tips_view.cpp src/screens/schedule_view.cpp src/screens/lineup_type_view.cpp src/screens/long_lists.cpp src/screens/award_pages.cpp src/screens/rules_view.cpp src/screens/manager_list_view.cpp src/screens/manager_settings_view.cpp src/screens/competition_lists.cpp src/screens/competition_pages.cpp src/screens/tournament_view.cpp src/screens/promotion_view.cpp src/screens/player_list_view.cpp src/screens/player_panel_view.cpp src/screens/player_parts.cpp src/screens/player_search_view.cpp src/screens/sort_dialog_view.cpp src/screens/submenu_view.cpp)
 target_include_directories(pes_screens PUBLIC src)
 target_link_libraries(pes_screens PUBLIC pes_game pes_engine)

@@ -5,11 +5,13 @@
 #include <set>
 
 #include "competition/club_ranking.h"
+#include "menu/match_lists.h"
 #include "ml/career_formations.h"
 #include "ml/career_population.h"
 #include "formats/pesdb/pesdb.h"
 #include "ml/career_values.h"
 #include "ml/career_view.h"
+#include "ml/player_search.h"
 #include "pc/exe_tables.h"
 #include "pc/team_keys.h"
 #include "team/rating.h"
@@ -110,6 +112,7 @@ std::vector<pes::ml::PlayerFile> career_player_files(const pes::vfs::Vfs& vfs, c
   // 0x1412659C0 on the Master League branch (setup +0x7C 0x13; ml::extra_team_list): the 16 keys of 0x1428BFAE0 over the entry table
   // (key_teams is its order: K5a entry table, 123 of 123 lists)
   in.extra_teams = pes::ml::extra_team_list(teams.key_teams, ct.team_keys, user.skip_team, user.own_fake_slots, ct.variant_rank);
+  in.extra_teams.insert(in.extra_teams.end(), teams.matches_only.begin(), teams.matches_only.end());
   // Competition_MLSetup_CollectSpecialClubs (0x141264F70): the clubs of entry list 0x48 (key 72) that are 0x8C, 0x9A5 or 0xA88 fill setup
   // +0xC8, +0xE0, +0xF8, the three slots 0x141267790 reads (0x588 fills +0x110, not read by it); a slot whose club is not listed stays
   // empty (id 0: no roster)
@@ -284,7 +287,7 @@ CareerTeamFiles career_entry_table(const pes::vfs::Vfs& vfs, const std::string& 
 }
 
 CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& exe, const std::map<uint32_t, pes::ml::CareerClub>& clubs,
-                                   uint32_t user) {
+                                   uint32_t user, bool for_matches) {
   CareerTeamFiles out = career_entry_table(vfs, exe);
   if (out.key_teams.empty()) return out;
   const auto tb = vfs.read("common/etc/pesdb/Team.bin");
@@ -318,6 +321,12 @@ CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& e
   for (const auto& t : teams)
     if (ml.count(t.id) && !club_ids.count(t.id)) out.others.push_back(file(t));
   for (const auto& t : pes::ml::build_teams(out.clubs, out.others, out.league_keys, 0).teams) out.record_order.push_back(view::team_id(t.handle));
+  if (for_matches)
+    for (const auto& t : teams)
+      if (const auto k = keys.find(t.id); !ml.count(t.id) && k != keys.end() && std::any_of(k->second.begin(), k->second.end(), view::in_match_groups)) {
+        out.others.push_back(file(t));
+        out.matches_only.push_back(t.id);
+      }
   return out;
 }
 
@@ -328,6 +337,47 @@ std::optional<std::set<uint16_t>> stadium_list(const pes::vfs::Vfs& vfs) {
   std::set<uint16_t> ids;
   for (size_t o = 0; o + 4 <= b.size(); o += 4) ids.insert(uint16_t(b[o] | b[o + 1] << 8));
   return ids;
+}
+
+namespace {
+std::vector<uint8_t> rows_of(const pes::vfs::Vfs& vfs, const char* name) {
+  const std::string path = std::string("common/etc/pesdb/") + name + ".bin";
+  if (!vfs.exists(path)) return {};
+  const auto b = vfs.read(path);
+  return pesdb::unwrap(b.data(), b.size());
+}
+}  // namespace
+
+namespace {
+std::vector<uint8_t> ground_list(const pes::vfs::Vfs& vfs) {
+  constexpr const char* kList = "common/etc/data_st_list.bin";
+  return vfs.exists(kList) ? vfs.read(kList) : std::vector<uint8_t>{};
+}
+}  // namespace
+
+std::vector<pes::menu::Ground> all_grounds(const pes::vfs::Vfs& vfs) { return pes::menu::all_grounds(rows_of(vfs, "Stadium"), ground_list(vfs)); }
+
+void read_ground_weather(const pes::vfs::Vfs& vfs, pes::ml::WeatherTables& t) {
+  for (const pes::menu::Ground& g : all_grounds(vfs)) {
+    if (g.roofed) t.roofed.insert(g.id);
+    if (g.snow) t.snow.insert(g.id);
+  }
+}
+
+std::vector<pes::menu::Ground> friendly_grounds(const pes::vfs::Vfs& vfs, bool european) {
+  const std::vector<uint8_t> list = ground_list(vfs);
+  return european ? pes::menu::european_grounds(rows_of(vfs, "Stadium"), list) : pes::menu::friendly_grounds(rows_of(vfs, "Stadium"), rows_of(vfs, "StadiumOrder"), list);
+}
+
+std::vector<pes::menu::Ball> friendly_balls(const pes::vfs::Vfs& vfs, bool european) {
+  return pes::menu::friendly_balls(rows_of(vfs, "Ball"), rows_of(vfs, "BallCondition"), european ? pes::menu::kEuropeanBall : pes::menu::kNoCompetition);
+}
+
+std::map<uint32_t, std::vector<pes::menu::Strip>> team_strips(const pes::vfs::Vfs& vfs) {
+  constexpr const char* kFile = "common/character0/model/character/uniform/team/UniColor.bin";
+  if (!vfs.exists(kFile)) return {};
+  const auto b = vfs.read(kFile);
+  return pes::menu::team_strips(pesdb::unwrap(b.data(), b.size()));
 }
 
 std::vector<pes::ml::TeamSearchFields> career_team_pass_fields(const pes::vfs::Vfs& vfs, const pes::ml::World& w, bool original_lineup) {

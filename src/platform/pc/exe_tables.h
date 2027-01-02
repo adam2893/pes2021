@@ -89,6 +89,11 @@ pes::team::BoostPhaseTable read_boost_phase_table(const std::string& exe);
 // replayed here) and the alias table at 0x14297D800; empty when the initialiser has a form the replayer does not know.
 pes::competition::KickoffTable read_kickoff_table(const std::string& exe);
 
+// The tips of the loading page: the texts of a headline and of what it says, in the program's order. Empty when they cannot be read.
+std::vector<std::pair<uint32_t, uint32_t>> read_game_tips(const std::string& exe);
+
+pes::ml::WeatherTables read_weather_tables(const std::string& exe);   // without the grounds
+
 std::map<int, int> read_card_rules(const pes::vfs::Vfs& vfs);   // CompetitionTables::card_rules
 // Derby.bin records (needed for CompetitionTables::derbies). With a folder: the files of the installed game alone, without mods.
 std::vector<pes::pesdb::Derby> read_derbies(const pes::vfs::Vfs& vfs);

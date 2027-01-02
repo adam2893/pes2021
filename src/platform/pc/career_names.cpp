@@ -285,6 +285,7 @@ std::string CareerNames::line(const pes::ml::World& w, const pes::ml::TextLine& 
   std::vector<std::string> values;
   for (const TextValue& v : l.values) values.push_back(value(w, v, manager, players));
   if (l.text == 0 && values.size() == 1) return values.front();  // a name by itself
+  if (l.text == 0) return {};   // nothing to say: the round of a cup of one match
   const auto text = game_text(l.text);
   if (!text) return "[text " + std::to_string(l.text) + "]";
   return fill_places(*text, values);

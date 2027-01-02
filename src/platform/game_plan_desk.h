@@ -25,6 +25,10 @@ inline constexpr std::array<uint32_t, 3> kPresets{36700612, 4325428, 327728};   
 // The seven instructions of a tactic in the game's words: style, build up, zone, positioning; style, containment area, pressure.
 std::array<std::string, 7> instruction_words(const CareerNames& names, const pes::team::TacticBlock& block);
 
+// "Player Details", here and in the Random Selection Match: what its page `page` says of him but for his head, and the names of the abilities on it.
+screens::PlanDetails::Man card_details(const CareerSession& session, const ml::view::PlayerCard& card, size_t page);
+std::vector<std::string> ability_names(const CareerSession& session, size_t page);
+
 class PlanDesk {
  public:
   using View = screens::GamePlanView;
@@ -73,6 +77,7 @@ class PlanDesk {
   void turn_icons() { icons = icons == View::Icons::position ? View::Icons::condition : View::Icons::position; }
   void turn_formation(int by);
   void show_opponent(uint32_t now);                         // on the day of a match of his club
+  void show_opponent(uint32_t team, bool home, uint32_t now);   // home: the plan's own team is at home
   ui::DrawList beside(ui::DrawList page, uint32_t now) const;   // the page and, below it, the opponent's plan
   // What is shown to a user only once: still to come, and done with.
   bool to_come(Profile::PlanOnce what) const { return !look && !(profile_.plan_seen & what); }

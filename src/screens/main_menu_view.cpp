@@ -72,9 +72,9 @@ void MainMenuView::show_title(uint32_t now) {
   const bool news = notice_ && notice_->choice == c->id;
   auto& title = menu_scene_.part(kWindow + "/textGroup/text_item");
   title.font = kTitleFont;
-  title.text = text(news ? notice_->title : c->text);
+  title.text = text(news && notice_->title ? notice_->title : c->text);
   menu_scene_.part(kWindow + "/textGroup/text_value").text =
-      news ? text(notice_->text) + "\n\x11" "cf08833ff" + text(notice_->hint) : text(c->description);
+      text(news && notice_->text ? notice_->text : c->description) + (news ? "\n\x11" "cf08833ff" + text(notice_->hint) : "");
   play(kWindow + "/textGroup", "text_in", now);
 }
 
@@ -103,6 +103,7 @@ void MainMenuView::show_choices(uint32_t now) {
     if (menu_.in_submenu()) {
       menu_scene_.part(c + "/tileSubChoice/textGroup/textGroup_parts/text").text = text(page[i]->text);
       menu_scene_.part(c + "/tileSubChoice").alpha = menu_.available(*page[i]) ? 1 : kCannotBeTaken;
+      play(c + "/tileSubChoice/alertIcon", notice_ && notice_->behind == page[i]->id ? "icon_on" : "icon_off", now);
     } else {
       play(c + "/alertIcon", notice_ && notice_->choice == page[i]->id ? "icon_on" : "icon_off", now);
     }

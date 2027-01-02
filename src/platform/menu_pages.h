@@ -91,7 +91,7 @@ class Pages {
 
   bool types() const { return !stack_.empty() && stack_.back()->types(); }
   // A picture behind the pages in place of the moving shapes and the game's name, until it is taken away with nullptr: the title's, at the start.
-  void stand_before(std::shared_ptr<const ui::Scene> picture) { picture_ = std::move(picture); }
+  void stand_before(std::shared_ptr<const ui::Scene> picture, bool european = false) { picture_ = std::move(picture); european_ = european; }   // european: ui::PageHead::european
   void quit() { over_ = true; }
   bool over() const { return over_; }
 
@@ -126,6 +126,7 @@ class Pages {
 
   ui::Library& lib_;
   std::shared_ptr<const ui::Scene> background_, picture_;
+  bool european_ = false;
   ui::Scene header_;
   Stack stack_;
   std::optional<Change> change_;

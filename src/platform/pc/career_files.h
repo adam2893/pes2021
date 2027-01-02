@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 
+#include "menu/match_settings.h"
+#include "menu/strips.h"
 #include "ml/career_budgets.h"
 #include "ml/creation_job.h"
 #include "ml/career_players.h"
@@ -35,6 +37,7 @@ struct CareerTeamFiles {
   std::vector<pes::ml::TeamFile> others;  // the other ML teams (nations, special sides), Team.bin order
   std::set<int> league_keys;              // entry-table keys holding a league-type regulation (club_slot)
   std::vector<uint32_t> record_order;     // Team.bin ids in the team record order ml::build_teams gives
+  std::vector<uint32_t> matches_only;     // teams no career holds but a match outside one offers; at the end of `others`, not in record_order
   std::map<int, std::vector<uint32_t>> key_teams;  // entry-table key -> Team.bin ids, every Team.bin team, first-listed order
   std::map<uint32_t, int> team_class;              // Team.bin id -> class (TeamFile::cls), every Team.bin team
 };
@@ -47,7 +50,7 @@ struct CareerTeamFiles {
 // on four dumps). Empty clubs on
 // unreadable data.
 CareerTeamFiles career_team_files(const pes::vfs::Vfs& vfs, const std::string& exe, const std::map<uint32_t, pes::ml::CareerClub>& clubs,
-                                   uint32_t user = 0);
+                                   uint32_t user = 0, bool for_matches = false);   // for_matches: with matches_only
 
 // The entry-table part of career_team_files (key_teams, league_keys, team_class); the other fields stay empty. Empty on unreadable data.
 CareerTeamFiles career_entry_table(const pes::vfs::Vfs& vfs, const std::string& exe);
@@ -67,6 +70,14 @@ std::vector<pes::ml::Regulation> career_load_regulations(const pes::vfs::Vfs& vf
 // The stadium ids Stadium_BuildAvailableSet (0x1414FEB50) reads from common/etc/data_st_list.bin: bits 0-15 of each u32 entry (the
 // four flag nibbles are not used by the availability test). nullopt when the file is absent.
 std::optional<std::set<uint16_t>> stadium_list(const pes::vfs::Vfs& vfs);
+
+// What a match outside a career can choose from (menu/match_lists.h). Empty when a file is absent.
+// `european`: in a match of the European championship.
+std::vector<pes::menu::Ground> all_grounds(const pes::vfs::Vfs& vfs);
+void read_ground_weather(const pes::vfs::Vfs& vfs, pes::ml::WeatherTables& t);   // its `roofed` and `snow`
+std::vector<pes::menu::Ground> friendly_grounds(const pes::vfs::Vfs& vfs, bool european = false);
+std::vector<pes::menu::Ball> friendly_balls(const pes::vfs::Vfs& vfs, bool european = false);
+std::map<uint32_t, std::vector<pes::menu::Strip>> team_strips(const pes::vfs::Vfs& vfs);
 
 // Team.bin id -> the tactics blocks of its coach (ml::load_tactics over Tactics.bin, TacticsFormation.bin and the exe's options). Empty when a table is absent.
 std::map<uint32_t, pes::team::TacticBlocks> career_tactics(const pes::vfs::Vfs& vfs, const std::string& exe);

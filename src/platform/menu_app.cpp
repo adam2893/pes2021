@@ -8,6 +8,7 @@
 #include "career_pages.h"
 #include "career_start_pages.h"
 #include "file_storage.h"
+#include "friendly_pages.h"
 #include "save_pages.h"
 #include "system_pages.h"
 #include "pc/career_names.h"
@@ -18,8 +19,9 @@ using menu::MainChoice;
 
 namespace {
 constexpr uint32_t kQuitQuestion = 19661145, kNo = 0x6C0007, kYes = 0x6C0006;   // texts of the game
-// The first of the original's four notices (0x140AB00E0); it stands until a first match has been played, which the modes of "Kick Off" will bring.
-constexpr screens::MainMenuView::Notice kWelcome{0, 60948761, 13107593, 13107596};
+// Of the original's four notices (0x140AB00E0, 0x1401C9930) the first stands until a match has been played. The third follows, about the strips to import in "Edit".
+// Not followed: the second, about the theme (when it is due is not read and it was not seen), and the fourth, of the mode that needs the server.
+constexpr screens::MainMenuView::Notice kWelcome{0, menu::kLocalMatch, 60948761, 13107593, 13107596}, kImport{menu::kSettings, menu::kEdit, 0, 0, 13107597};
 }
 
 class MenuApp::MainPage : public Page {
@@ -39,7 +41,7 @@ class MenuApp::MainPage : public Page {
     while (menu_.back()) {}
     screens::Background background = app_.o_.background;
     background.pictures = menu::kThemes[app_.settings_.theme].pictures;
-    view_.emplace(*app_.lib_, menu_, background, now, app_.o_.title ? std::optional(kWelcome) : std::nullopt);
+    view_.emplace(*app_.lib_, menu_, background, now, !app_.o_.title ? std::nullopt : std::optional(app_.has_played() ? kImport : kWelcome));
   }
   void act(const MenuInput& in, uint32_t now) override {
     if (in.step && view_->move(*in.step, now)) return;   // the original looks at the other buttons only when the focus stays
@@ -63,14 +65,19 @@ class MenuApp::MainPage : public Page {
       if (taken->from == MainChoice::From::beginning) {
         open_career_start(*app_.pages_, s, [this, &s, depth = app_.pages_->depth()](uint32_t then) {
           app_.pages_->close_to(depth, then);
-          open_career(*app_.pages_, s, then);
+          open_career(*app_.pages_, s, app_.settings_menu(), then);
         }, now);
       } else if (taken->from == MainChoice::From::save) {
-        open_load_page(*app_.pages_, s, [this, &s](uint32_t then) { open_career(*app_.pages_, s, then); }, now);
+        open_load_page(*app_.pages_, s, [this, &s](uint32_t then) { open_career(*app_.pages_, s, app_.settings_menu(), then); }, now);
       } else if (const auto slot = app_.last_saved()) {
         for (const std::string& note : s.load(*slot)) std::printf("%s\n", note.c_str());
-        open_career(*app_.pages_, s, now);
+        open_career(*app_.pages_, s, app_.settings_menu(), now);
       }
+      return;
+    }
+    if (taken->id == menu::kLocalMatch || taken->id == menu::kEuropeanMatch || taken->id == menu::kRandomSelection) {
+      using Kind = LocalMatch::Kind;
+      open_local_match(*app_.pages_, app_.session(), {app_.settings_menu(), [this, depth = app_.pages_->depth()](uint32_t then) { app_.pages_->close_to(depth, then); }, taken->id == menu::kEuropeanMatch ? Kind::european : taken->id == menu::kRandomSelection ? Kind::random_selection : Kind::ordinary}, app_.live_update_asked_, now);
       return;
     }
     app_.pages_->missing(app_.pages_->text(taken->text));
@@ -134,6 +141,11 @@ void MenuApp::begin(From from, uint32_t now) {
 }
 
 void MenuApp::open_menu(bool settings, uint32_t now) { pages_->open(std::make_shared<MainPage>(*this, settings, now)); }
+
+bool MenuApp::has_played() const {
+  FileStorage own(o_.saves_dir);
+  return !read_profile(own).matches.places.empty();
+}
 
 UserSettings MenuApp::user() {
   return {settings_, [this] {

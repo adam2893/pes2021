@@ -569,6 +569,19 @@ struct World {
     bool operator==(const TransferNews&) const = default;
   };
   std::vector<TransferNews> transfer_news;
+  // Of the manager's match today (ml/match_weather.h); what an older save does not have is fine weather.
+  struct MatchWeather {
+    enum Sky : uint8_t { fine, rain, snow };
+    uint8_t sky = fine, strength = 0;   // 0 to 2
+    bool winter = false;
+    bool operator==(const MatchWeather&) const = default;
+  } match_weather;
+  // How long the grass of his own ground is and how wet the pitch, as he chose it last (EditData +0x1787A4F and +0x1787A6F, by user): the numbers of
+  // menu::Grass and menu::PitchState, without "Random".
+  struct OwnGround {
+    uint8_t grass = 1, pitch = 1;
+    bool operator==(const OwnGround&) const = default;
+  } own_ground;
   bool auto_save = false;         // EditData +0x17894FC: the career is saved by itself, on the days it stops (ml/general_settings.h)
   bool simple_plan = false;       // beside them (+0x56): "Game Plan" opens with the simple settings
   uint32_t explained = 0;         // what the staff has explained (ml/explained.h), a bit each; set where a person looks at the pages, read by no rule

@@ -54,6 +54,7 @@
 #include "ml/manager_posts.h"
 #include "ml/morale.h"
 #include "ml/match_exchange.h"
+#include "ml/match_weather.h"
 #include "ml/regulation_queries.h"
 #include "ml/renewal.h"
 #include "ml/season_build.h"
@@ -1101,7 +1102,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       block(Block::Boost, 0, [&] { std::tie(R.boost_raises, R.boost_derby) = detail::boost_user_club(w, t, ut->handle, *user_match, next_date, rng); });
     }
     // 0x14154F670 (from 0x1415251E0): one unconditional Below(100) when the pass date holds the user club's match,
-    // any competition (probe 38 days 74, 76, 83; probe 40 days 176, 178). shortcut: draw only, the rest not read.
+    // any competition (probe 38 days 74, 76, 83; probe 40 days 176, 178).
     // Then ML_UserMatch_Prepare's FUN_141551080 shuffles its id list (detail::user_match_pass_ids: length - 1 Next, 0x14475D985) and
     // 0x144AEB2C0 draws Below(3) (game kinds 9-10; 0x144AEB2F5); both only fill the match's presentation settings (read 2026-11-28).
     // Before these draws ML_UserMatch_Prepare repairs the line-up of the manager's side (Team_AutoSelectLineup with the mode of formation byte +0x257, 0 as 1:
@@ -1111,7 +1112,10 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       for (const uint32_t h : {user_match->home, user_match->away})
         if (Team* side = w.team_of(h); side && side->user) choose_team_lineup(w, *side, t.development.rating, lineup_cap(w, *user_match), true);
     if (user_match) block(Block::UserMatchRoll, 0, [&] {
-      rng.below(100);
+      w.match_weather = match_weather(w, t, *user_match, next_date, int(rng.below(100)));
+      // shortcut: the simulated careers of the references lack this draw (register row S1b-M9), as they lack the repair above; with them in their next migration.
+      const auto winter = match_in_winter(w, *user_match, next_date);
+      w.match_weather.winter = winter.value_or(opt.play_match && rng.below(kSouthernWinters) < kWintersOfNine);
       std::vector<uint32_t> ids(size_t(detail::user_match_pass_ids(w, *user_match)));
       pes::competition::shuffle_msvc(ids, rng);
       rng.below(3);

@@ -91,7 +91,7 @@ Pages::Layers Pages::layers(const Stack& s, uint32_t now) const {
   Layers out;
   if (s.empty()) return out;
   const size_t first = lowest(s), top = s.size() - 1;
-  lib_.european_flags = s[first]->european();
+  lib_.european_flags = s[first]->european() || european_;
   out.behind = s[first]->behind();
   out.backdrop = s[first]->backdrop();
   if (picture_ && out.behind != Page::Behind::own) out.behind = Page::Behind::moving, out.backdrop = picture_;

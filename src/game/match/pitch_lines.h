@@ -4,6 +4,7 @@
 #pragma once
 
 #include <optional>
+#include <utility>
 
 #include "match/pitch_math.h"
 #include "match/pitch_measures.h"
@@ -14,6 +15,8 @@ namespace pes::match {
 std::optional<Vec3> crossing(const Vec3& a, const Vec3& a_end, const Vec3& b, const Vec3& b_end);
 // Where a way comes closest to a place, seen from above, and not below the ground; nothing when that is beyond one of its ends. 0x140A90FD0
 std::optional<Vec3> foot_on(const Vec3& a, const Vec3& b, const Vec3& place);
+// The shares of the way from a to b at which it enters and leaves the circle; may lie outside of it. 0x140A907C0
+std::optional<std::pair<float, float>> circle_crossings(const Vec3& a, const Vec3& b, const Vec3& centre, float radius);
 // Whether a place lies in a lane that begins somewhere, or `back` metres before it, and goes one way. 0x140A8FF10
 bool in_lane(const Vec3& place, const Vec3& from, float way, float half_width, float length, float back = 0.0f);
 // Where somebody is who may have run across the line of a goal: 0 on the pitch, 1 in the goal, 2 beside or behind it. `before`: what he was; he counts as beside the goal, or in it again, only once he

@@ -1,0 +1,2 @@
+# demonstration B: two teams, the user steers the man at the ball of the left side
+teams user

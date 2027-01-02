@@ -76,10 +76,10 @@ std::vector<uint8_t> read_frame(const Rd& in, uint64_t off, uint32_t chunks, uin
   size_t pos = 0;
   for (uint32_t i = 0; i < chunks && pos < expect; ++i) {
     const size_t h = size_t(off) + i * 8;
-    const uint32_t cs = in.u16(h), us = in.u16(h + 2), co = in.u32(h + 4) & 0x7fffffffu;
+    const uint32_t cs = in.u16(h), us = in.u16(h + 2), at = in.u32(h + 4), co = at & 0x7fffffffu;
     if (uint64_t(co) + cs > in.n - off) throw Error("ftex: chunk past end");
     const uint8_t* src = in.p + off + co;
-    if (cs != us) {
+    if (const bool stored = at >> 31 && cs == us; !stored) {   // a packed chunk can be as long as a stored one
       // The last chunk may overshoot the level size (output is clamped to `expect`); others must match `us`.
       const size_t got = inflate_capped(src, cs, out.data() + pos, expect - pos);
       // us is a u16: a 64 KiB chunk is stored as 0 (seen in the real kit textures)
@@ -124,7 +124,9 @@ Texture parse(const uint8_t* data, size_t size) {
   if (t.mip_count == 0) throw Error("ftex: zero mip count");
   t.cube = (t.texture_type & 4) != 0;
   if (t.cube && t.depth > 1) throw Error("ftex: cube map with depth");
-  const uint32_t faces = t.cube ? 6 : 1;
+  if (t.texture_type & 0x10) t.layers = std::max<uint32_t>(1, in.u16(34));
+  if (t.layers > 1 && (t.cube || t.depth > 1)) throw Error("ftex: layers of cubes or of depth");
+  const uint32_t faces = t.cube ? 6 : t.layers;
   const uint32_t depth = t.cube || t.depth < 1 ? 1 : t.depth;
   if (t.depth == 0) t.depth = 1;
 
@@ -187,7 +189,7 @@ std::vector<uint8_t> to_dds(const Texture& t) {
   pad(44);
   w32(32); w32(pfFlags); w32(fourcc); w32(bits); for (uint32_t m : masks) w32(m);
   w32(caps1); w32(caps2); pad(12);
-  if (dxgi) { w32(dxgi); w32(dim); w32(cube ? 4 : 0); w32(1); w32(0); }
+  if (dxgi) { w32(dxgi); w32(dim); w32(cube ? 4 : 0); w32(t.layers); w32(0); }
   for (const auto& m : t.mips) o.insert(o.end(), m.begin(), m.end());
   return o;
 }

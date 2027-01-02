@@ -42,7 +42,7 @@ What is left out has a row in `docs/s1b-obligations.md`, section 8 (ME-B and ME-
 | Port beside the original, frame by frame | recorded scenes: tackles, slides, duels, saves, catches, throws, dribbles | tables in `slice-c.md`; the goalkeeper's decisions 249 of 251 frames equal |
 | Followed offline | the port alone from one frame of such a scene | middle case: see C-7 below |
 | Beside the running game | a steered player with scripted buttons against eleven computer opponents, 236 and 542 starting points; 15 kicks; 26 skill moves | see below |
-| Play by the user | how it feels | **open: tests V1 to V3** |
+| Play by the user | how it feels | tests V1 to V3 passed on 2027-01-01, except the goalkeeper in the user's hands (V3 task 4) and an opponent steered by a person: retest |
 | The whole project | full pass me10 on 683830ca (slice C with master e74fc03a): all tests, ten careers of several seasons | 260 of 260 tests passed, 0 skipped (the test step of the pass itself ran into its 50-minute limit on a busy computer with 97 tests done and none failed; the whole set was run again on the same tree and programs); all careers identical to the references ag10, fd11, ia2ag10 and mp5 |
 
 **Beside the running game** (recordings `mx1` and `du4`; the port goes on alone from every twelfth frame for up to 70):
@@ -71,7 +71,7 @@ original's receiver. These are distributions from one player on one pitch, no pr
 | C-7 followed players | reported | 28 players, 17 with the same movements to the end, 19 within 5 cm |
 | C-8 state | met | `practice_test`: every scene put back in the middle goes on bit for bit |
 | C-9 planted faults | measured; **most go unnoticed** | 466 of 1,261 usable faults are noticed (37 %). Comparing the numbers with the original found nine wrong ones, now corrected; see "Planted faults" |
-| C-10 demonstration | **open** | the user's tests V2 and V3 |
+| C-10 demonstration | **partly** | the user's tests V2 and V3, 2027-01-01: passed, but nobody steered the opponent and V3 task 4 was not possible; retest (`docs/playtests.md`) |
 | C-11 production rules | met | no platform code, no address as data; checked by `light_checks.sh` |
 
 ## The overlap of bodies (C-1)

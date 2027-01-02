@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "match/game_sort.h"
 #include "match/player_table_dribble_rules.h"
 
 #pragma STDC FP_CONTRACT OFF
@@ -51,29 +52,9 @@ constexpr ClipRange kBehindLeg[] = {
     {1231, 1232}};
 constexpr int32_t kFeintsOnly[2] = {1144, 1149};  // kind 4 of 0x14081E660
 
-// 0x142132000. The game sorts with its own quicksort (0x141E53540), which leaves rows of equal score in another order than a stable one would.
+// 0x142132000
 struct Entry { int32_t row; float score; };
 bool behind(const Entry& a, const Entry& b) { return a.score > b.score; }
-void sort_by_score(Entry* first, int32_t count) {
-  while (count > 1) {
-    int32_t low = 0, high = count - 1, middle = count >> 1;
-    const auto not_behind = [&](int32_t a, int32_t b) { return !behind(first[a], first[b]); };
-    for (;;) {
-      if (not_behind(low, middle))
-        while (low < middle && not_behind(low, middle)) ++low;
-      if (not_behind(middle, high))
-        while (middle < high && not_behind(middle, high)) --high;
-      if (high <= low) break;
-      const int32_t pivot = middle;
-      if (low == pivot) middle = high;
-      else if (high == pivot) middle = low;
-      std::swap(first[low], first[high]);
-    }
-    if (middle > 1) sort_by_score(first, middle);
-    if (middle + 2 >= count) return;
-    first += middle + 1, count -= middle + 1;
-  }
-}
 }  // namespace
 
 float stance_angle(TableStance stance) {
@@ -172,7 +153,7 @@ int32_t TableRules::add_rows(RowList& list, const RowKey& key) {
         if (((list.mirrored ? mirrored_stance(row.from) : row.from) == key.from) != same_stance) continue;
         if (const std::optional<float> v = score(f, row, same_stance)) scored[static_cast<size_t>(found++)] = {static_cast<int32_t>(&row - all), *v};
       }
-  if (found >= 2) sort_by_score(scored.data(), 100);
+  if (found >= 2) game_sort(scored.data(), 100, behind);
 
   int32_t taken = 0;
   const DribbleClip* before = nullptr;

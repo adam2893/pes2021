@@ -44,6 +44,7 @@ class Page {
   virtual Behind behind() const { return Behind::named; }
   virtual std::shared_ptr<const ui::Scene> backdrop() const { return nullptr; }   // instead of the usual moving background
   virtual bool european() const { return false; }                                 // ui::PageHead::european
+  virtual const scene::Scene* stage() const { return nullptr; }      // in three dimensions behind what it draws (MenuWindow::stage); with Behind::own
 };
 
 // A page with a head of its own, which may bring its background with it; without one it has the game's name.
@@ -98,6 +99,7 @@ class Pages {
   // While pages or dialogs come and go, nothing is taken: what is pressed then is lost, as in the original.
   void act(const MenuInput& in, uint32_t now);
   ui::DrawList draw(uint32_t now) const;
+  const scene::Scene* stage() const { return stack_.empty() ? nullptr : stack_[lowest(stack_)]->stage(); }   // of the page that is open
 
  private:
   using Stack = std::vector<std::shared_ptr<Page>>;

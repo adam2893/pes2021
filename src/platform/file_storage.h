@@ -1,8 +1,8 @@
-// storage::Storage over one folder of a POSIX system (macOS is built and tested; Linux, Android and iOS have the same calls, untested).
+// storage::Storage over one folder. macOS and Windows are built and tested; Linux, Android and iOS have the calls of macOS, untested.
 //
 // write: the bytes go to "<name>.tmp", are flushed to the disk and the file is renamed over <name>, then the folder is flushed. The rename
 // is atomic, so a crash of the program leaves the old or the new file. A power cut is covered as far as the disk honours the flush
-// (F_FULLFSYNC on Apple systems, fsync elsewhere). One program at a time per folder: two writers of the same name share the ".tmp" file.
+// (F_FULLFSYNC on Apple systems, FlushFileBuffers and a rename written through on Windows, fsync elsewhere). One program at a time per folder: two writers of the same name share the ".tmp" file.
 #pragma once
 #include <string>
 

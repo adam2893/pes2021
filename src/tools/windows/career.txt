@@ -1,0 +1,188 @@
+chance 20210102
+new 101
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+next
+answer 1
+check
+squad
+table
+offers
+save 1
+quit

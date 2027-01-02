@@ -16,17 +16,18 @@ against 7 real PES 2021 entries by comparing the DDS output hash with the oracle
 0x11 u8   nrt flag    (meaning unknown, ignored)
 0x12 u16  flags       (unknown, ignored)
 0x14 u32, 0x18 u32    (unknown, ignored)
-0x1c u32  texture type  bit 2 (value 4) = cube map; other bits (colour space) ignored. Seen 1, 3, 9.
+0x1c u32  texture type  bit 2 (value 4) = cube map; bit 4 (value 16) = an array of pictures (the fabrics of clothes); other bits (colour space) ignored.
 0x20 u8   .ftexs side-file count   non-zero = textures split across .ftexs files: NOT supported
 0x21 u8   unknown
-0x22 14 bytes padding, 0x30 two 8-byte hashes (ignored)
+0x22 u16  pictures of an array (with bit 4 above), else 0
+0x24 12 bytes padding, 0x30 two 8-byte hashes (ignored)
 ```
 Pixel format ids: 0 BGRA8 (A8R8G8B8), 1 R8, 2 BC1, 3 BC2, 4 BC3, 8 BC4, 9 BC5, 10 BC6H, 11 BC7,
 12 RGBA16F, 13 RGBA32F, 14 RGB10A2, 15 RG11B10F. Other ids are errors. Seen in data: 2, 4, 9, 11.
 Block size: 4x4 pixels for BC formats (8 bytes BC1/BC4, 16 otherwise), 1x1 for the rest.
 
 ## Mip table
-Directly after the header: `faces * mip count` records of 16 bytes (faces = 6 for a cube map, else 1),
+Directly after the header: `faces * mip count` records of 16 bytes (faces = 6 for a cube map, the number of pictures for an array, else 1),
 face-major. Record: u32 image offset (absolute, from file start), u32 uncompressed size,
 u32 compressed size, u8 mip index (must equal the level within its face), u8 ftexs number, u16 chunk count.
 
@@ -37,8 +38,8 @@ Level size = ceil(w/b) * ceil(h/b) * depth * bytes per block, each of w, h, dept
 - chunk count 0, compressed size 0: `uncompressed size` raw bytes.
 - chunk count 0, compressed size > 0: one zlib stream of `compressed size` bytes.
 - chunk count N: table of N 8-byte records at the image offset: u16 compressed size, u16 uncompressed
-  size, u32 offset (top bit masked off; relative to the image offset). A chunk is a zlib stream
-  when the two sizes differ, else stored. An uncompressed size of 0 means 65536 (u16 wrap; real data uses
+  size, u32 offset (relative to the image offset; its top bit marks a stored chunk). Without the mark it is a zlib
+  stream, also when both sizes are equal (2,356 of 782,792 chunks in the game's archives; none breaks the rule). An uncompressed size of 0 means 65536 (u16 wrap; real data uses
   64 KiB chunks). A zlib chunk must inflate to exactly that size, except the last, which is clamped to the level size. Chunks concatenate. (The writer side uses 16 KiB chunks.)
 Result is zero padded or truncated to the level size. All 7 test entries use the chunked form.
 

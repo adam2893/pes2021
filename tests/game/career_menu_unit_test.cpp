@@ -26,7 +26,7 @@ int main() {
 
   // A tab without an entry that can be taken is passed over, and so is such an entry.
   day = {};
-  CareerMenu menu(day, [](uint8_t id) { return id == CareerEntry::next || id == CareerEntry::squad_list || id == CareerEntry::player_status; },
+  CareerMenu menu(career_tabs(day), [](uint8_t id) { return id == CareerEntry::next || id == CareerEntry::squad_list || id == CareerEntry::player_status; },
                   [](uint8_t id) { return id == CareerEntry::messages; });
   CHECK(menu.tab() == 0 && !menu.entry() && !menu.panel());
   menu.focus_tab(1);
@@ -49,7 +49,7 @@ int main() {
   menu.focus_tab(0);
   CHECK(menu.tab() == 0 && !menu.panel());
 
-  CareerMenu nothing(day, no, yes);
+  CareerMenu nothing(career_tabs(day), no, yes);
   CHECK(!nothing.confirm() && !nothing.entry());
   std::printf(failures ? "career menu unit: FAILED\n" : "career menu unit: ok\n");
   return failures ? 1 : 0;

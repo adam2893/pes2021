@@ -16,19 +16,14 @@ constexpr size_t kMaxTeams = 48;  // +0x170 to +0x230
 
 }  // namespace
 
-std::vector<Regulation> build_creation_regulations(const std::vector<Regulation>& load, const competition::KickoffTable& kickoff,
-                                                   const std::map<int, std::vector<uint32_t>>& entry_keys,
-                                                   const std::map<uint32_t, uint32_t>& handle, const RegulationRules& rules) {
-  std::vector<Regulation> out;
-  for (const auto& r : load)
-    if (competition::ml_keeps_regulation(uint16_t(r.id), uint8_t(type_of(r)))) out.push_back(r);
-
+void fill_entry_lists(std::vector<Regulation>& table, const competition::KickoffTable& kickoff, const std::map<int, std::vector<uint32_t>>& entry_keys,
+                      const std::map<uint32_t, uint32_t>& handle) {
   // BuildEntryTables.
   auto append_key = [&](std::vector<uint32_t>& v, int key) {
     if (const auto it = entry_keys.find(key); it != entry_keys.end())
       for (uint32_t id : it->second) v.push_back(id >= 0x40000 ? 0xFFFFFFFFu : id << 14);
   };
-  for (auto& r : out) {
+  for (auto& r : table) {
     if (!(r.kind == 1 || r.kind == 5 || r.kind == 6) || !is_league_type(int(type_of(r)))) continue;
     const auto* row = kickoff.find(r.id);
     const int key = row ? row->key : 0x7B;
@@ -42,13 +37,23 @@ std::vector<Regulation> build_creation_regulations(const std::vector<Regulation>
   }
 
   // MapAllTeams: types 1, 6 and 11 (0x1414CF7E0, mask 0x842) keep their list with career handles; every other list is cleared.
-  for (auto& r : out) {
+  for (auto& r : table) {
     const uint32_t t = type_of(r);
     if (!(t < 12 && (0x842u >> t & 1))) { r.teams.clear(); continue; }
     for (auto& h : r.teams)
       if (h != 0xFFFFFFFFu)
         if (const auto it = handle.find(h >> 14); it != handle.end()) h = it->second;
   }
+  for (auto& r : table) r.w308 = (r.w308 & ~(0x7Fu << 16)) | uint32_t(r.teams.size() & 0x7F) << 16;
+}
+
+std::vector<Regulation> build_creation_regulations(const std::vector<Regulation>& load, const competition::KickoffTable& kickoff,
+                                                   const std::map<int, std::vector<uint32_t>>& entry_keys,
+                                                   const std::map<uint32_t, uint32_t>& handle, const RegulationRules& rules) {
+  std::vector<Regulation> out;
+  for (const auto& r : load)
+    if (competition::ml_keeps_regulation(uint16_t(r.id), uint8_t(type_of(r)))) out.push_back(r);
+  fill_entry_lists(out, kickoff, entry_keys, handle);
 
   // RebuildFromList.
   for (size_t i = 0; i < out.size(); ++i) {

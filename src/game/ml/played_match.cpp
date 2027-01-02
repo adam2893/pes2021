@@ -39,16 +39,18 @@ const Match* match_of_today(const World& w) {
   return nullptr;
 }
 
+PlayedMatch play_match_of_his(World& w, const MlTables& t, const Match& m, const pes::competition::Xorshift128& rng, const MlOptions& opt, std::vector<std::string>* issues) {
+  exhibition_side_match(w, t, m, issues);
+  const pes::match::Setup setup = match_setup(w, t.development, m, match_seed(rng, m));
+  PlayedMatch p{m.record, opt.play_match(setup)};
+  if (const std::string fault = pes::match::report_fault(setup, p.report); !fault.empty()) throw std::invalid_argument("the match report is refused: " + fault);
+  return p;
+}
+
 std::vector<PlayedMatch> play_matches_of_today(World& w, const MlTables& t, const pes::competition::Xorshift128& rng, const MlOptions& opt, std::vector<std::string>* issues) {
   std::vector<PlayedMatch> all;
-  for (const Match* m : detail::todays_matches(w)) {
-    if (!open_match_of_his(w, *m)) continue;
-    exhibition_side_match(w, t, *m, issues);
-    const pes::match::Setup setup = match_setup(w, t.development, *m, match_seed(rng, *m));
-    PlayedMatch p{m->record, opt.play_match(setup)};
-    if (const std::string fault = pes::match::report_fault(setup, p.report); !fault.empty()) throw std::invalid_argument("the match report is refused: " + fault);
-    all.push_back(std::move(p));
-  }
+  for (const Match* m : detail::todays_matches(w))
+    if (open_match_of_his(w, *m)) all.push_back(play_match_of_his(w, t, *m, rng, opt, issues));
   return all;
 }
 
@@ -77,14 +79,14 @@ void apply_played_match(World& w, const MlTables& t, Match& m, const pes::match:
       const auto& entries = r.players[side];
       const auto e = std::find_if(entries.begin(), entries.end(), [&](const pes::match::ReportPlayer& x) { return x.player == idx; });
       const bool played = e != entries.end() && e->played;
-      after_match_morale(w, t, idx, played, on_loan(p) ? -1 : int(rng.below(99)));
+      after_match_morale(w, t, idx, played, w.mode.kind != World::Mode::Kind::career || on_loan(p) ? -1 : int(rng.below(99)));
       after_match_loan(w, m, team, idx, played);
       if (!played) continue;
       add_popularity(p, 1);
       if (team.national) detail::add_cap(p);
       if (!team.user) continue;
-      p.stamina = pes::team::post_match_stamina(p.stamina, std::max(e->minutes, 1), w.dev[idx].f[0] == 0);
-      if (!e->harm) continue;  // the match does not know: no draw
+      if (w.mode.tires()) p.stamina = pes::team::post_match_stamina(p.stamina, std::max(e->minutes, 1), w.dev[idx].f[0] == 0);
+      if (!e->harm || !w.mode.hurts()) continue;  // the match does not know: no draw
       const int injured = int(std::count_if(team.roster.begin(), team.roster.end(), [&](uint32_t o) { return o != idx && w.players[o].days_out != 0; }));
       const auto hurt = match_injury(*e->harm, w.dev[idx].f[0x29], injured, rng);
       if (!hurt) continue;

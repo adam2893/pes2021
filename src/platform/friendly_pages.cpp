@@ -160,14 +160,6 @@ class FriendlyMatchPage : public MatchMenuPage {
 
 // ---- the teams
 
-// What lies below a question that has no page of its own: the background alone.
-class NothingPage : public Page {
- public:
-  void act(const MenuInput&, uint32_t) override {}
-  ui::DrawList draw(uint32_t, bool) const override { return {}; }
-  Behind behind() const override { return Behind::moving; }
-};
-
 class TeamChoicePage : public Page {
  public:
   TeamChoicePage(Shared f, uint32_t now) : f_(std::move(f)), groups_(team_groups(f_->pages, f_->session, ClubWheel{.nations = true, .match = true, .classics = plain(), .stored = plain()})), view_(f_->pages.lib()) {
@@ -248,7 +240,7 @@ class TeamChoicePage : public Page {
     }, now);
   }
   void bring(size_t side, int slot, uint32_t now) {
-    ml::TeamFiles files(f_->session.files);
+    ml::SlotFiles files(f_->session.files, ml::kTeamFiles);
     const ml::BroughtTeam b = ml::bring_team(f_->session.career.world, ml::load_slot(files, slot).world);
     if (b.refused != ml::BroughtTeam::Refused::no) { say(b.refused == ml::BroughtTeam::Refused::too_few ? kTooFewPlayers : kUnknownTeam, [](uint32_t) {}, now); return; }
     f_->teams[side] = b.team;
@@ -256,7 +248,7 @@ class TeamChoicePage : public Page {
     else load_stored(side + 1, now);
   }
   void say(uint32_t text, std::function<void(uint32_t)> then, uint32_t now) {   // over the background alone
-    f_->pages.open(std::make_shared<NothingPage>());
+    f_->pages.open(std::make_shared<EmptyPage>());
     f_->pages.ask({"", f_->pages.text(text), {{f_->pages.text(kOk)}}}, [f = f_, then = std::move(then)](size_t, uint32_t at) {
       f->pages.close_to(f->choice_depth, at);
       then(at);
@@ -341,7 +333,7 @@ class FriendlySidesPage : public SideChoicePage {
     };
     if (std::exchange(f_->asked, true)) { teams(now); return; }
     const size_t depth = pages.depth();
-    pages.open(std::make_shared<NothingPage>());
+    pages.open(std::make_shared<EmptyPage>());
     pages.ask({"", ui::pad_text(pages.text(kAskLiveUpdate)), {{pages.text(kNo)}, {pages.text(kYes)}}}, [this, teams, depth](size_t answer, uint32_t then) {
       goes_on_ = answer != kBack;
       const auto on = [this, teams, depth](size_t, uint32_t at) { f_->pages.close_to(depth, at); teams(at); };

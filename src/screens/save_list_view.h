@@ -13,7 +13,7 @@
 namespace pes::screens {
 
 struct SaveRow {
-  enum class Picture : uint8_t { career, team, none, fresh, broken };   // none: nothing to load here; fresh: a place for a new save
+  enum class Picture : uint8_t { career, league, cup, team, none, fresh, broken };   // none: nothing to load here; fresh: a place for a new save
   Picture picture = Picture::none;
   std::vector<std::string> lines;                                 // one to four
 };

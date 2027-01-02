@@ -45,6 +45,12 @@ class CompetitionListView {
   size_t focus() const { return at_.focus; }
   void league(const LeagueInfo& info);                                    // in place of the teams, where a league is chosen to play in
   void teams(std::vector<Team> list);                                     // of the competition with the focus; none: they are not known yet
+  struct Heads { uint32_t left, right; };                                 // texts of the game
+  static constexpr Heads kUsual{1638992, 19661338}, kLeagues{1638907, kLeagueInfoTitle}, kCups{1638992, 45875701};
+  void heads(Heads heads);                                                // called before the others; else kUsual
+  struct Cup { int teams = 0; bool groups = false, two_legs = false, final_two_legs = false, third_place = false; };
+  void cup(const Cup& rules);                                             // in place of the teams: how the cup with the focus is played
+  void told(std::string text);                                            // or a text alone
   // `covered`: a question lies over it.
   ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr, bool covered = false) const { return covered ? ui::draw_covered(scene_, now, report) : scene_.draw(now, report); }
 
@@ -54,6 +60,7 @@ class CompetitionListView {
   ui::Library& lib_;
   std::vector<CompetitionName> rows_;
   std::vector<Team> teams_;
+  Heads heads_ = kUsual;
   size_t page_ = 0;                                                       // of the teams
   ui::ListFocus at_;
   ui::Scene scene_;

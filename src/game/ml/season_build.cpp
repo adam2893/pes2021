@@ -154,6 +154,20 @@ std::vector<int> include_key_masters(int key) {
 }
 }  // namespace
 
+std::vector<uint32_t> season_detail::deal_pots(const std::vector<uint32_t>& sorted, size_t groups, Xorshift128& rng) {
+  if (groups == 0 || sorted.size() % groups != 0) return sorted;
+  std::vector<uint32_t> flat;
+  for (size_t i = 0; i < sorted.size(); i += groups) {
+    std::vector<uint32_t> pot(sorted.begin() + std::ptrdiff_t(i), sorted.begin() + std::ptrdiff_t(i + groups));
+    pes::competition::shuffle_teams(pot, rng);
+    flat.insert(flat.end(), pot.begin(), pot.end());
+  }
+  std::vector<uint32_t> dealt;
+  for (size_t g = 0; g < groups; ++g)
+    for (size_t r = 0; r < sorted.size() / groups; ++r) dealt.push_back(flat[r * groups + g]);
+  return dealt;
+}
+
 // FUN_14135E760 -> FUN_141556200 (the entrant picker) -> FUN_1415299b0 (the pot draw), read 2026-11-17; see season_build.h.
 std::vector<uint32_t> wc_qualifier_entrants(const World& w, int reg, Xorshift128& rng) {
   std::vector<uint32_t> out;
@@ -187,17 +201,7 @@ std::vector<uint32_t> wc_qualifier_entrants(const World& w, int reg, Xorshift128
   const size_t groups = rw->groups();
   if (groups == 0 || out.size() % groups != 0) return out;
   sort_by_nation_rank(w, out);
-  std::vector<uint32_t> flat;
-  for (size_t i = 0; i < out.size(); i += groups) {
-    std::vector<uint32_t> pot(out.begin() + std::ptrdiff_t(i), out.begin() + std::ptrdiff_t(i + groups));
-    pes::competition::shuffle_teams(pot, rng);
-    flat.insert(flat.end(), pot.begin(), pot.end());
-  }
-  const size_t per = out.size() / groups;
-  std::vector<uint32_t> dealt;
-  for (size_t g = 0; g < groups; ++g)
-    for (size_t r = 0; r < per; ++r) dealt.push_back(flat[r * groups + g]);
-  return dealt;
+  return season_detail::deal_pots(out, groups, rng);
 }
 
 WcBuildReport build_wc_qualifiers(World& w, const MlTables& t, int year, Xorshift128& rng, const std::map<int, std::vector<uint32_t>>& given) {
@@ -239,16 +243,14 @@ std::vector<uint32_t> national_friendlies(const World& w, const CompetitionTable
   return out;
 }
 
-namespace {
 // Competition_Regulation_SetEntrants and the round records of the fixture builder, for a regulation that is not held every season.
-void set_counts(World& w, int reg, size_t teams, size_t rounds) {
+void season_detail::set_counts(World& w, int reg, size_t teams, size_t rounds) {
   World::RegWords& r = w.reg_words.at(reg);
   r.w300 = (r.w300 & ~(0x3Fu << 19)) | uint32_t(rounds) << 19;
   r.w304 = (r.w304 & ~0x100u) | (teams ? 0x100u : 0);
   r.w308 = (r.w308 & ~(0x7Fu << 16)) | uint32_t(teams) << 16;
   for (auto& [id, n] : w.regs) if (id == reg) n = int(teams);
 }
-}  // namespace
 
 WcBuildReport build_include_keys(World& w, const MlTables& t, const std::vector<int>& keys, int year, Xorshift128& rng,
                                  const std::map<int, std::vector<uint32_t>>& given) {

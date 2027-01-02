@@ -32,6 +32,7 @@ struct ClubWheel {
   bool classics = false;                              // the classic teams after the nations
   bool stored = false;                                // at the end a group without clubs: one saved from a career
   bool new_career = false;                            // the leagues are explained: a new manager chooses
+  int league = -1;                                    // a regulation: only the clubs of this league, without the page before them
   std::function<bool(uint32_t club)> unavailable;     // may be missing
   std::function<void(uint32_t club, uint32_t now)> taken;
 };

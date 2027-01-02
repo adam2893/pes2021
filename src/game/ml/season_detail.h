@@ -23,6 +23,12 @@ uint32_t season_date(const World& w, int day, int calendar_year = 0, int roll_da
 bool is_feeder(const World::RegWords& c);
 std::vector<uint32_t> table_of(const World& w, int reg);
 bool contains(const std::vector<uint32_t>& v, uint32_t x);
+// The pot draw (FUN_1415299B0): the sorted list cut into pots of as many teams as there are groups, each pot shuffled; group g takes the g-th team of
+// every pot, and the groups follow each other. A list that does not divide comes back as it is.
+std::vector<uint32_t> deal_pots(const std::vector<uint32_t>& sorted, size_t groups, Xorshift128& rng);
+
+// Competition_Regulation_SetEntrants and the round records of the fixture builder, for a regulation that is not held every season.
+void set_counts(World& w, int reg, size_t teams, size_t rounds);
 
 // season_lists.cpp
 std::vector<int> fill_order(const World& w, const std::vector<int>& regs, bool calendar = false);

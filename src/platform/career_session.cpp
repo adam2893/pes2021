@@ -59,9 +59,10 @@ void CareerSession::chance(uint32_t number) {
   career.alt = pes::competition::XorshiftAlt::from_seed(uint32_t(lots()));
 }
 
-std::vector<std::string> CareerSession::load(int number, pes::ml::SlotFile which, pes::ml::SaveInfo* info) {
+std::vector<std::string> CareerSession::load(int number, pes::ml::SlotFile which, pes::ml::SaveInfo* info, Kind kind) {
   pes::ml::SaveInfo read;
-  pes::ml::WorldSave s = pes::ml::load_slot(files, number, which, &read);
+  pes::ml::WorldSave s = pes::ml::load_slot(slots(kind), number, which, &read);
+  if (s.world.mode.kind != kind) throw std::runtime_error("slot " + std::to_string(number) + " holds a game of another mode");
   if (open) pes::ml::keep_process_state(career.world, s.world);
   career.world = std::move(s.world);
   career.reports.reset();
@@ -83,13 +84,14 @@ std::vector<std::string> CareerSession::load(int number, pes::ml::SlotFile which
 }
 
 void CareerSession::save(int number) {
-  pes::ml::save_slot(files, number, career.world, manager, int64_t(std::time(nullptr)));
+  pes::ml::save_slot(slots(career.world.mode.kind), number, career.world, manager, int64_t(std::time(nullptr)));
   slot = number;
   unsaved = false;
 }
 
 bool CareerSession::save_itself() {
-  if (!pes::ml::saves_itself(career.world)) return false;
+  const bool mode = career.world.mode.kind != Kind::career;   // it stops only where its menu comes back
+  if (!(mode ? career.world.auto_save : pes::ml::saves_itself(career.world))) return false;
   save(slot);
   return true;
 }

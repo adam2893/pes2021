@@ -89,8 +89,8 @@ void calendar_prune_row(CalendarRow& row, uint32_t today) {
 }
 
 // Puts a date's events into its row where they are missing.
-static void add_events(CalendarRow& row, const CompetitionTables& t, uint32_t date, int user_class, bool own_fake_slots) {
-  const std::vector<CompetitionTables::CalendarEvent> list = events_for_date(t, date, user_class, own_fake_slots);
+static void add_events(CalendarRow& row, const CompetitionTables& t, uint32_t date, int user_class, bool own_fake_slots, const World::Mode& mode) {
+  const std::vector<CompetitionTables::CalendarEvent> list = events_for_date(t, date, user_class, own_fake_slots, mode);
   for (size_t k = 0; k < list.size() && k < 9; ++k) {
     const int type = list[k].type;
     if (type == kCalendarFreeSlot) continue;
@@ -109,7 +109,7 @@ void fill_calendar(World& w, const CompetitionTables& t, uint32_t today, int sta
     calendar_prune_row(row, today);
     for (CalendarSlot& s : row)
       if (s.param == kRankKept && !in_current_season(s.date, today, w.season_month)) s.param = kRankHidden;
-    add_events(row, t, date, user_class, own_fake_slots);
+    add_events(row, t, date, user_class, own_fake_slots, w.mode);
     date = next_day(date);
   };
   for (int r = start; r < int(kCalendarRows); ++r) fill_row(w.calendar[size_t(r)]);
@@ -131,7 +131,7 @@ void calendar_new_club(World& w, const CompetitionTables& t) {
             }))
           s = CalendarSlot{};
     calendar_prune_row(row, w.date);
-    add_events(row, t, date, cls, w.own_fake_slots);
+    add_events(row, t, date, cls, w.own_fake_slots, w.mode);
     day = next_day(day);
   }
 }

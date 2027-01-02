@@ -14,7 +14,7 @@ namespace {
 using screens::GroupView;
 using screens::RankingView;
 using screens::ResultsView;
-constexpr size_t kGroup = 6;   // teams: a table of no more is a group's and has its own page
+constexpr size_t kGroup = 6;   // teams: a group's table of no more has its own page
 constexpr uint32_t kNext = 0x1B0000, kConfirm = 0x6C0023, kReturn = 0x6C0029;   // texts of the game
 
 // A page that only shows: every press of its one button goes on.
@@ -140,7 +140,7 @@ void open_fixtures(Pages& pages, const CareerSession& session, const CareerScree
 
 bool open_table(Pages& pages, const CareerSession& session, const CareerScreens& contents, int competition, const screens::CompetitionName* shown) {
   const ml::view::TableView table = ml::view::table_view(session.career.world, competition);
-  if (table.rows.size() <= kGroup) return false;
+  if (table.rows.empty() || (table.rows.size() <= kGroup && !ml::view::group_stage(session.career.world, competition).groups.empty())) return false;
   open_list(pages, {RankingView(pages.lib(), contents.ranking(table))},
             shown ? screens::competition_head(pages.lib(), shown->competition, shown->name)
                   : screens::competition_head(pages.lib(), session.names.competition_picture(competition), session.names.competition(competition)));
@@ -180,7 +180,7 @@ void open_round(Pages& pages, const CareerSession& session, const CareerScreens&
     then = [&pages, head, picture = session.names.competition_picture(round.competition), shown = groups(session, contents, round.groups), own = round.groups.own, next = std::move(then)](uint32_t) {
       pages.open(std::make_shared<GroupsPage>(pages, head(pages.lib()), picture, shown, own, next));
     };
-  else if (round.table.rows.size() > kGroup)
+  else if (round.table.rows.size() > kGroup || (round.groups.groups.empty() && !round.table.rows.empty()))
     then = [&pages, head, rows = contents.ranking(round.table), next = std::move(then)](uint32_t) {
       pages.open(std::make_shared<TurnedPage<RankingView>>(pages, head(pages.lib()), RankingView(pages.lib(), rows), kConfirm, next));
     };

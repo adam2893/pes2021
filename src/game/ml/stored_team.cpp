@@ -8,12 +8,6 @@
 
 namespace pes::ml {
 
-std::vector<std::string> TeamFiles::names() {
-  std::vector<std::string> out;
-  for (const std::string& n : all_.names()) if (n.starts_with(kPrefix)) out.push_back(n.substr(kPrefix.size()));
-  return out;
-}
-
 // 0x1413FAAA0 (what is taken and reset), 0x140ACB650 (the checks), 0x141522C30 (into the match).
 BroughtTeam bring_team(World& w, const World& career) {
   using Refused = BroughtTeam::Refused;

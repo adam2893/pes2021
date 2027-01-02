@@ -55,40 +55,9 @@ constexpr uint32_t kFar = 1u << 24 | 1u << 16 | 9999u;   // 1 January 9999
 // Texts of the game.
 constexpr uint32_t kReturn = 0x6C0029, kNo = 0x6C0007, kYes = 0x6C0006, kConfirm = 0x6C0023, kSkipMatch = 0x1900FC, kLeaveQuestion = 0x12B0082, kAcceptOffers = 0xE301F7;
 constexpr uint32_t kImportNeedsServer = 0x104004F, kOk = 0x6C0019;
-constexpr uint32_t kSavesItself = 17694839, kSavesNotItself = 17694840, kDisable = 1900777, kEnable = 1900735, kSaveToEnable = 16187522;
 constexpr uint32_t kEndDay = 0x1110122, kTransfersLeft = 0x11602A1, kRenewalsLeft = 0x11602A2;
 
 // Nothing but the background, for a window without a page of its own.
-class EmptyPage : public Page {
- public:
-  void act(const MenuInput&, uint32_t) override {}
-  ui::DrawList draw(uint32_t, bool) const override { return {}; }
-  Behind behind() const override { return Behind::moving; }
-};
-
-// Before the menu comes back after a stop: nothing but the folder, while a career that does so by itself is saved. The original's times, as filmed on
-// 1 January 2027 (FINDINGS "a career is saved"); ours is written at once.
-class SavesItselfPage : public EmptyPage {
- public:
-  SavesItselfPage(Pages& pages, std::function<void(uint32_t)> then) : pages_(pages), then_(std::move(then)) {}
-  void act(const MenuInput&, uint32_t now) override {
-    if (now < comes_ + kStays) return;
-    const auto then = then_;   // closing ends this page
-    pages_.close(now);
-    then(now);
-  }
-  void arrives(uint32_t at) override {
-    comes_ = at;
-    pages_.writes(at, at + kWrites);
-  }
-
- private:
-  static constexpr uint32_t kStays = 17, kWrites = 41;
-  Pages& pages_;
-  std::function<void(uint32_t)> then_;
-  uint32_t comes_ = 0;
-};
-
 class CareerPage : public Page {
  public:
   CareerPage(Pages& pages, CareerSession& session, SettingsMenu settings, uint32_t now) : pages_(pages), s_(session), settings_(std::move(settings)), contents_(session) {
@@ -123,7 +92,7 @@ class CareerPage : public Page {
     const int id = ml::career_scene(s_.career, s_.tables);
     if (id < 0) {
       build(now);
-      if (std::exchange(arrived_, false) && s_.save_itself()) pages_.open(std::make_shared<SavesItselfPage>(pages_, [this](uint32_t then) { explain(then); }));
+      if (std::exchange(arrived_, false) && s_.save_itself()) show_saving(pages_, [this](uint32_t then) { explain(then); });
       else explain(now);
       return;
     }
@@ -175,7 +144,7 @@ class CareerPage : public Page {
 
  private:
   void build(uint32_t now) {
-    menu_.emplace(contents_.day(), [this](uint8_t entry) { return available(entry); }, [this](uint8_t entry) { return is_new(entry); });
+    menu_.emplace(menu::career_tabs(contents_.day()), [this](uint8_t entry) { return available(entry); }, [this](uint8_t entry) { return is_new(entry); });
     view_.emplace(pages_.lib(), *menu_, contents_.menu(), now);
   }
 
@@ -277,7 +246,7 @@ class CareerPage : public Page {
         pages_.ask({"", pages_.text(kImportNeedsServer), {{pages_.text(kOk)}}}, [this](size_t, uint32_t then) { pages_.close_to(depth_, then); }, std::nullopt, now);
         return;
       case CareerEntry::save: open_save_page(pages_, s_, now); return;
-      case CareerEntry::auto_save: ask_auto_save(now); return;
+      case CareerEntry::auto_save: open_auto_save(pages_, s_, now); return;
       case CareerEntry::save_team: open_team_save_page(pages_, s_, now); return;
       case CareerEntry::national_teams: open_national_teams(pages_, [this](uint8_t e) { return available(e); }, [this](uint8_t e) { return is_new(e); }, [this](uint8_t e, uint32_t then) { take({.entry = e}, then); }, now); return;
       case CareerEntry::club_team: open_club_team(pages_, [this](uint8_t e) { return available(e); }, [this](uint8_t e) { return is_new(e); }, [this](uint8_t e, uint32_t then) { take({.entry = e}, then); }, now); return;
@@ -346,34 +315,18 @@ class CareerPage : public Page {
 
   // kick_off: from the menu before his match, which is then shown; without it the match is skipped.
   void go_on(uint32_t now, std::optional<menu::KickOff> kick_off = std::nullopt) {
-    // The round of his match is looked at as the day's step ends: the same call may go on into the next season, where its matches are gone.
-    const auto match = ml::view::calendar_view(s_.career.world).match;
-    std::optional<ml::view::RoundView> round;
     std::optional<ml::view::SeasonTurn> turn;
     int eleven = -1;
     if (contents_.day().kind == menu::CareerDay::Kind::season_end && s_.career.world.manager_club != ml::view::kNoTeam)
       turn = ml::view::season_turn(s_.career.world, s_.tables.competitions, s_.career.world.manager_club);
     const uint32_t from = s_.career.world.date;
-    PlayedMatch played;
-    const auto usual = s_.career.play_match;
-    const auto after = std::shared_ptr<void>(nullptr, [&](void*) { s_.career.play_match = usual; });
-    if (kick_off) {
-      const ml::Match& m = *ml::match_of_today(s_.career.world);
-      played.clubs = {contents_.club(m.home), contents_.club(m.away)};
-      ml::keep_own_ground(s_.career.world, m, {uint8_t(kick_off->grass), uint8_t(kick_off->pitch)});
-      s_.career.play_match = [&](match::Setup x) {
-        if (played.setup) return usual(x);   // a second match of the day has no menu
-        settle_into(x, *kick_off);
-        played.setup = std::make_shared<const match::Setup>(std::move(x));
-        return played.report = usual(*played.setup);
-      };
-    }
-    const ml::RunReport r = ml::career_next(s_.career, s_.tables, kFar, [&](const ml::RunEvent& e, const ml::World& w, const auto&) {
-      if (e.stage != ml::RunStage::AfterDay) return;
-      if (match && !round) round = ml::view::round_view(w, match->match);
-      if (e.step_from == from && eleven < 0) eleven = ml::view::season_eleven_due(w, w.manager_club, from);
+    WentOn went = platform::go_on(s_, contents_, kick_off, [&](const ml::RunObserver& observe) {
+      return ml::career_next(s_.career, s_.tables, kFar, [&](const ml::RunEvent& e, const ml::World& w, const auto& rng) {
+        observe(e, w, rng);
+        if (e.stage == ml::RunStage::AfterDay && e.step_from == from && eleven < 0) eleven = ml::view::season_eleven_due(w, w.manager_club, from);
+      });
     });
-    if (r.steps) s_.unsaved = true;
+    const ml::RunReport& r = went.run;
     const auto end_season = [this, r, from, turn](uint32_t then) {
       if (!turn) { arrive(r, from, then); return; }
       build(then);
@@ -384,34 +337,14 @@ class CareerPage : public Page {
       build(then);
       announce_season_eleven(pages_, s_, contents_, eleven, end_season);
     };
-    const auto its_round = [this, round, next](uint32_t then) {
+    const auto its_round = [this, round = went.round, next](uint32_t then) {
       if (!round || !round->over) { next(then); return; }
       build(then);
       open_round(pages_, s_, contents_, *round, next, then);
     };
-    if (!played.setup) { its_round(now); return; }
+    if (!went.played.setup) { its_round(now); return; }
     const size_t here = pages_.depth();
-    open_full_time(pages_, s_, std::move(played), {.leave = [this, here, its_round](uint32_t then) { pages_.close_to(here, then); its_round(then); }}, now);
-  }
-
-  // Common/AutoSave: to switch it on is to save the career, in the place it goes on using.
-  void ask_auto_save(uint32_t now) {
-    pages_.open(std::make_shared<EmptyPage>());
-    const auto back = [this](uint32_t then) { pages_.close_to(depth_, then); };
-    if (s_.career.world.auto_save) {
-      pages_.ask({"", pages_.text(kSavesItself), {{pages_.text(kNo)}, {pages_.text(kYes)}}}, [this, back](size_t answer, uint32_t then) {
-        if (answer == 1) ml::set_auto_save(s_.career.world, false), s_.unsaved = true;
-        back(then);
-      }, 0, now);
-      return;
-    }
-    pages_.ask({"", pages_.text(kSavesNotItself), {{pages_.text(kDisable)}, {pages_.text(kEnable)}}}, [this, back](size_t answer, uint32_t then) {
-      if (answer != 1) { back(then); return; }
-      pages_.ask({"", pages_.text(kSaveToEnable), {{pages_.text(kOk)}}}, [this, back](size_t, uint32_t after) {
-        back(after);
-        open_save_page(pages_, s_, after, true);
-      }, 0, then);
-    }, 0, now);
+    open_full_time(pages_, s_, std::move(went.played), {.leave = [this, here, its_round](uint32_t then) { pages_.close_to(here, then); its_round(then); }}, now);
   }
 
   // `from`: the day of the stop before. A stop on the same day comes without the calendar, and so does the season's first day (0x1412F3230).

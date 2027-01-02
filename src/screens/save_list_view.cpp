@@ -18,6 +18,8 @@ std::string place(size_t i) { return kPage + "/choice_" + std::to_string(i); }
 const char* file_of(SaveRow::Picture p) {
   switch (p) {
     case SaveRow::Picture::career: return "ml";
+    case SaveRow::Picture::league: return "league";
+    case SaveRow::Picture::cup: return "cup";
     case SaveRow::Picture::team: return "team";
     case SaveRow::Picture::fresh: return "new";
     case SaveRow::Picture::broken: return "broken";

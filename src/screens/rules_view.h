@@ -17,8 +17,10 @@ class RulesView {
     std::string yellow, red;   // instead of `text`: what cautions and dismissals lead to
     bool cards = false;
   };
-  RulesView(ui::Library& lib, std::vector<Topic> topics, uint32_t now);
+  static constexpr uint32_t kRegulations = 42008621, kTypes = 1639004;   // texts of the game: the head over the list, "Regulations" or "Select Type"
+  RulesView(ui::Library& lib, std::vector<Topic> topics, uint32_t now, uint32_t title = kRegulations);
   bool move(ui::Step step, uint32_t now);
+  size_t focus() const { return at_.focus; }
   ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr) const { return scene_.draw(now, report); }
 
  private:

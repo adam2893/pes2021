@@ -34,6 +34,10 @@
 
 namespace pes::ml {
 
+// Who takes part in each league and cup of a fresh table (BuildEntryTables, then MapAllTeams): the files' entry lists, with the career's handles.
+void fill_entry_lists(std::vector<Regulation>& table, const competition::KickoffTable& kickoff, const std::map<int, std::vector<uint32_t>>& entry_keys,
+                      const std::map<uint32_t, uint32_t>& handle);
+
 // load: the load-time table (build_regulation_table). entry_keys: entry-table key -> Team.bin ids (the creation's table, K5a).
 // handle: Team.bin id -> career handle (build_teams); a listed team without one keeps id << 14.
 std::vector<Regulation> build_creation_regulations(const std::vector<Regulation>& load, const competition::KickoffTable& kickoff,

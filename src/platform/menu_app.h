@@ -42,7 +42,6 @@ class MenuApp {
  private:
   class MainPage;
   CareerSession& session();
-  std::optional<int> last_saved();   // slot of the newest save that can be loaded
   enum class From : uint8_t { title, questions, menu, languages };   // languages: of the system settings, over the main menu
   void begin(From from, uint32_t now);
   void open_menu(bool settings, uint32_t now);

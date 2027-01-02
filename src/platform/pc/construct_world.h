@@ -110,6 +110,9 @@ struct CareerSettings {
   }
 };
 
+// The game's competitions as its files and its program give them (ml/regulation_table.h), before any mode has chosen among them.
+std::vector<pes::ml::Regulation> load_regulations(const pes::vfs::Vfs& vfs, const std::string& exe);
+
 // The game before a career: its clubs and players as the files give them, nobody's club, every line-up in the order of its squad. For the pages a career is
 // begun with; no day of it can be played.
 pes::ml::World world_before_career(const pes::vfs::Vfs& vfs, const std::string& exe);

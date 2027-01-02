@@ -32,7 +32,7 @@ int main() {
     const MatchState& state = seen.state();
     for (int p = 0; p < kPlayers; ++p) {
       const auto* bones = match.bones_of(p);
-      CHECK(bones && bones->size() == rig.skeleton().bones.size());
+      CHECK(bones && bones->size() == rig.bones());
       if (!bones) continue;
       const PlayerBody& body = state.bodies[size_t(p)];
       const Stance& s = body.stance;   // the engine's own, which its rules use

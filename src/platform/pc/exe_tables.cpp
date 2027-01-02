@@ -28,15 +28,16 @@ std::vector<int32_t> read_slot_table(const std::string& exe, unsigned n) {
   return t;
 }
 
-std::vector<std::string> read_clip_names(const std::string& exe) {
-  constexpr size_t kClips = 4389, kLongest = 128;
-  const std::string table = pe_read(exe, 0x14351E590, 8 * kClips);
-  if (table.size() != 8 * kClips) return {};
+// A table of pointers to names that lie together; empty when one cannot be read.
+static std::vector<std::string> read_names(const std::string& exe, uint64_t table_at, size_t count) {
+  constexpr size_t kLongest = 128;
+  const std::string table = pe_read(exe, table_at, 8 * count);
+  if (table.size() != 8 * count) return {};
   std::vector<uint64_t> at;
-  for (size_t i = 0; i < kClips; ++i) at.push_back(pe_u32(table, 8 * i) | static_cast<uint64_t>(pe_u32(table, 8 * i + 4)) << 32);
+  for (size_t i = 0; i < count; ++i) at.push_back(pe_u32(table, 8 * i) | static_cast<uint64_t>(pe_u32(table, 8 * i + 4)) << 32);
   const auto [first, last] = std::minmax_element(at.begin(), at.end());
   if (*last - *first > 1u << 20) return {};
-  const std::string text = pe_read(exe, *first, *last - *first + kLongest);  // the names lie together
+  const std::string text = pe_read(exe, *first, *last - *first + kLongest);
   std::vector<std::string> names;
   for (const uint64_t a : at) {
     const size_t from = a - *first, to = text.find('\0', from);
@@ -44,6 +45,12 @@ std::vector<std::string> read_clip_names(const std::string& exe) {
     names.push_back(text.substr(from, to - from));
   }
   return names;
+}
+
+std::vector<std::string> read_clip_names(const std::string& exe) { return read_names(exe, 0x14351E590, 4389); }
+
+GestureNames read_gesture_names(const std::string& exe) {
+  return {read_names(exe, 0x143527940, 162), read_names(exe, 0x143527410, 166), read_names(exe, 0x143527390, 15)};
 }
 
 std::vector<pes::competition::RivalPair> read_rival_pairs(const std::string& exe) {

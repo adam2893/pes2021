@@ -70,6 +70,13 @@ Confirmed where a test or the capture is named. Addresses are of the pinned Wind
    0x14195CA70). Weight counts against the usual for the height (0x14195C580).
 6. Height and weight come from `Player.bin`, the sliders from bytes 4 to 10 of the player's row in `PlayerAppearance.bin`, four bits each, 7 in the middle (0x141AD98B0).
 
+7. Fingers: 162 clips, each one still pose (`common/anime/FoxAnim/Hand`, 20 bones of a left hand; the right hand is its mirror image across z, which the two skeletons of the models confirm to 0.06 degrees).
+   Which pose shows when stands in the tables of `common/anime/FHSequence/bin` (loaded in 0x141ED48F0), by body clip and time; some clips take shared sequences in turn (0x141EB9FC0, 0x141EBA1D0,
+   0x141EBA3C0); clips without an entry, such as standing and running, go through general sequences by the player's mood (0x141EB9A30, 0x1406F82F0). Neighbouring poses cross-fade, a new body clip
+   comes in within 0.275 s (0x141EB7930), a mirrored clip exchanges the hands' tables. Code: `scene/gestures.h`, `scene/hands.h`; tests `gestures_unit`, `gestures_golden`. Confirmed by reading;
+   not yet compared with captured fingers.
+8. Faces: the same tables and 166 clips of a base and 15 additions with masks, 31 bones. Read, not built yet.
+
 Check against a captured match (capture 142802, three men with all bones): height, weight and the eleven sliders that the picture shows were first solved from the bones alone; afterwards exactly
 these numbers were found in the two files (196 cm, 97 kg: one player of the game; the other two builds are shared by four and by three players). Helper bones of the three: 0.0001 to 0.002 off, except one
 piece of a sleeve of one man (0.0046, near a threshold of its rule; not looked into).

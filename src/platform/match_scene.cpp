@@ -6,6 +6,7 @@
 
 #include "formats/pesdb/pesdb.h"
 #include "match/pitch_math.h"
+#include "pc/exe_tables.h"
 #include "scene/stadium.h"
 #include "vfs/mods.h"
 
@@ -33,6 +34,12 @@ MatchScene::MatchScene(const std::string& data_dir, const std::string& mods_dir,
   files_.mount_game(data_dir);
   if (!mods_dir.empty()) vfs::mount_mods(files_, mods_dir);
   rig_ = std::make_unique<const scene::Rig>(assets_);
+  hands_ = std::make_unique<const scene::Hands>(assets_, *rig_, read_gesture_names(data_dir + "/../PES2021.exe").hands);
+  const auto steps = [&](const char* name) { return fpk::plain(files_.read(std::string("common/anime/FHSequence/bin/") + name + ".bin")); };
+  sequences_ = [&] {
+    const auto adds = steps("Faceadd"), faces = steps("Facebase"), left = steps("Handlbase"), right = steps("Handrbase"), hits = steps("Hitframes"), about = steps("Sequenceinfo");
+    return std::make_unique<const scene::Sequences>(scene::Sequences::Files{adds, faces, left, right, hits, about});
+  }();
   auto [stadium, occasion] = scene::ground_of(ground);
   occasion.home = int(kTeams[0]);
   scene_.instances = scene::stadium(files_, assets_, stadium, occasion).instances;
@@ -77,12 +84,30 @@ const std::vector<scene::Affine>* MatchScene::bones_of(int player) const {
   return i ? &scene_.instances[i].bones : nullptr;
 }
 
+// What his fingers do goes by the clip that the rules count with, as in the original (0x1406F82F0), which also knows moods outside play and of a player who is
+// worn out: placeholder PH-G3.
+void MatchScene::follow_hands(const Practice& practice, size_t n, std::vector<scene::Affine>& bones) {
+  const MatchState& state = practice.state();
+  const PlayerBody& body = state.bodies[n];
+  const PlayerMovement& motion = state.motion[n];
+  const Performer him = practice.performer(int(n));
+  const Vec3 to_ball = state.ball.now.position - motion.position;
+  const bool near = to_ball.x * to_ball.x + to_ball.y * to_ball.y + to_ball.z * to_ball.z < 100;
+  scene::Gestures& his = gestures_[n];
+  if (plays(body, motion.clip, him))
+    his.follow(*sequences_, motion.clip, seconds_played(body, motion.clip, him), motion.mirrored, near ? scene::Gestures::near_ball : scene::Gestures::calm, float(frames_passed_) / him.rate);
+  hands_->bend(bones, his.hand(*sequences_, false), his.hand(*sequences_, true));
+}
+
 const scene::Scene& MatchScene::of(const Practice& practice, bool near) {
   const MatchState& state = practice.state();
   const Vec3& ball = state.ball.now.position;
   const auto& turned = state.ball.now.rotation;
   scene_.instances[ball_].bones = {scene::affine({turned.x, turned.y, turned.z, turned.w}, {ball.x, ball.y, ball.z})};
   scene_.instances.resize(first_player_);
+  if (state.frame < frame_) gestures_ = {};  // another match
+  frames_passed_ = state.frame < frame_ ? 0 : state.frame - frame_;
+  frame_ = state.frame;
   for (size_t n = 0; n < kPlayers; ++n) {
     instance_[n] = 0;
     if (!practice.plays(int(n))) continue;
@@ -95,6 +120,7 @@ const scene::Scene& MatchScene::of(const Practice& practice, bool near) {
     heads_[n] = {above.x, above.y, above.z};
     figures_[n].size = him.body;
     scene_.instances.push_back({players_[n], rig_->bend(joints, {shown.at.x, shown.at.y, shown.at.z}, shown.facing, figures_[n])});
+    follow_hands(practice, n, scene_.instances.back().bones);
   }
   look_at(ball, practice.ground().pitch, near);
   return scene_;

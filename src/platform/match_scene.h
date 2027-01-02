@@ -7,6 +7,8 @@
 #include <vector>
 
 #include "practice.h"
+#include "scene/gestures.h"
+#include "scene/hands.h"
 #include "scene/player.h"
 
 namespace pes::platform {
@@ -29,17 +31,22 @@ class MatchScene {
   const scene::Point& head_of(int player) const { return heads_.at(size_t(player)); }
 
  private:
+  void follow_hands(const Practice& practice, size_t player, std::vector<scene::Affine>& bones);
   void look_at(const Vec3& ball, const PitchMeasures& pitch, bool near);
 
   vfs::Vfs files_;
   scene::Assets assets_;
   std::unique_ptr<const scene::Rig> rig_;
+  std::unique_ptr<const scene::Hands> hands_;
+  std::unique_ptr<const scene::Sequences> sequences_;
   std::array<std::shared_ptr<const scene::Model>, kPlayers> players_;
   std::array<scene::Figure, kPlayers> figures_;
   scene::Scene scene_;
   size_t ball_ = 0, first_player_ = 0;   // instances
   std::array<size_t, kPlayers> instance_{};  // of each player in the last scene; 0: none
   std::array<scene::Point, kPlayers> heads_{};
+  std::array<scene::Gestures, kPlayers> gestures_{};
+  uint32_t frame_ = 0, frames_passed_ = 0;   // of the match, at the last scene and since the one before
   bool was_near_ = false;
 };
 

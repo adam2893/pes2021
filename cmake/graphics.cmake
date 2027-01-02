@@ -1,5 +1,6 @@
 # The match in three dimensions: readers of the original models, the scene, and its renderer. Plan and criteria: docs/gfx/plan.md.
 target_sources(pes_engine PRIVATE
+  src/engine/formats/anim/part_clip.cpp
   src/engine/formats/fmdl/fmdl.cpp
   src/engine/formats/fox2/fox2.cpp
   src/engine/formats/fpk/fpk.cpp
@@ -8,6 +9,8 @@ target_sources(pes_engine PRIVATE
   src/engine/formats/skl/skl.cpp
   src/engine/scene/assets.cpp
   src/engine/scene/body_build.cpp
+  src/engine/scene/gestures.cpp
+  src/engine/scene/hands.cpp
   src/engine/scene/helper_bones.cpp
   src/engine/scene/letters.cpp
   src/engine/scene/marking.cpp
@@ -32,6 +35,8 @@ pes_test(model_golden tests/engine/model_golden_test.cpp LIBS pes_engine DATA TI
 pes_command_test(model_stadiums_golden DATA TIMEOUT 600 COMMAND model_golden_test stadiums)
 pes_test(helper_bones_golden tests/engine/helper_bones_golden_test.cpp LIBS pes_engine DATA TIMEOUT 60)
 pes_test(player_joints_golden tests/engine/player_joints_golden_test.cpp LIBS pes_engine DATA TIMEOUT 60)
+pes_test(gestures_unit tests/engine/gestures_unit_test.cpp LIBS pes_engine)
+pes_test(gestures_golden tests/engine/gestures_golden_test.cpp LIBS pes_engine DATA TIMEOUT 60)
 pes_test(kit_unit tests/engine/kit_unit_test.cpp LIBS pes_engine)
 pes_test(kit_golden tests/engine/kit_golden_test.cpp LIBS pes_engine DATA TIMEOUT 120)
 pes_test(fox2_unit tests/engine/fox2_unit_test.cpp LIBS pes_engine)

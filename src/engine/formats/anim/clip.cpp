@@ -265,4 +265,20 @@ Skeleton read_skeleton(std::span<const uint8_t> file) {
   return skeleton;
 }
 
+int frames_of(std::span<const uint8_t> clip) {
+  const uint32_t frames = u32(clip, kMotion + 12);
+  if (frames > 100000) throw Error("clip: wrong number of frames");
+  return static_cast<int>(frames);
+}
+Track<Rotation> turns_of(std::span<const uint8_t> clip, int wanted) {
+  const Channel found = channel(clip, wanted);
+  return found.bits == 0 ? Track<Rotation>{} : rotations(found, frames_of(clip));
+}
+Track<Point> places_of(std::span<const uint8_t> clip, int wanted) {
+  const Channel found = channel(clip, wanted);
+  return found.bits == 0 ? Track<Point>{} : positions(found, frames_of(clip));
+}
+Rotation value_at(const Track<Rotation>& track, float frame) { return rotation_at(track, frame); }
+Point value_at(const Track<Point>& track, float frame) { return point_at(track, frame); }
+
 }  // namespace pes::anim

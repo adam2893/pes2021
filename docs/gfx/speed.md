@@ -36,7 +36,7 @@ First picture after the start: 2.5 to 3.6 s for reading models, then 0.4 to 0.7 
 - Levels of detail: the files have coarser models for distance, and we always draw the finest (724,000 triangles for 22 players). The original's own rule for choosing them has to be read first; then it is a gain in fidelity as well.
 - Shadows: what never moves is drawn into the sun's picture anew each time. The original's way is part of G7.
 - Shaders are translated while the user waits for the first picture. A view that says so, or keeping the result, comes with the joining to the career.
-- The match makes 54 pictures a second and the screen shows 60, so about every ninth is shown twice. How the original evens this out is not read.
+- The match makes 54 pictures a second and the screen shows 60, so about every ninth is shown twice. A lead for how the original evens this out: its drawing code takes two recorded match frames and a share between them (0x14217F380).
 - To repeat on a quiet machine.
 
 Tools: `private-reference/gfx-scope/perf/` (`bench.cpp` times of each part without a window, `cmpv.cpp` equality of pictures, `perf2.sh` and `hud.py` the window with the system's own measurement).

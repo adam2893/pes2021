@@ -18,6 +18,7 @@ constexpr const char* kUniform = "Asset/model/character/uniform/nocloth/#Win/";
 constexpr const char* kTeams = "common/character0/model/character/uniform/team/";
 constexpr const char* kSkin = "Asset/model/character/common/sourceimages/#windx11/";
 constexpr const char* kJoints = "common/anime/FoxAnim/Body/CharacterAssets/body_anim_skel.ask";
+constexpr const char* kHand = "common/anime/FoxAnim/Hand/CharacterAssets/hand_anim_skel.ask";
 constexpr const char* kAxes = "common/demo/anime/FoxAnim/FixDemo/CharacterAssets/body_render_skel.ask";
 
 // The joints of a clip in the order of its file (formats/anim/clip.h).
@@ -62,7 +63,8 @@ Rig::Rig(Assets& assets)
         return skl::parse(common->bytes(*file));
       }()),
       helpers_(body_),
-      joints_(anim::read_skeleton(fpk::plain(assets.files().read(kJoints)))) {
+      joints_(anim::read_skeleton(fpk::plain(assets.files().read(kJoints)))),
+      hand_(anim::read_part_skeleton(fpk::plain(assets.files().read(kHand)))) {
   // The same joints with the axes of the model's bones: where each is on the one before, and how it is turned at the pose at rest of the clips. 44 bytes a joint
   // from byte 8: nothing, way to the name, the one it hangs on, place, nothing, turn.
   const auto axes = fpk::plain(assets.files().read(kAxes));
@@ -73,6 +75,16 @@ Rig::Rig(Assets& assets)
     std::memcpy(&rest_[j].at, &axes[8 + 44 * j + 12], sizeof rest_[j].at);
     std::memcpy(&rest_[j].turned, &axes[8 + 44 * j + 28], sizeof rest_[j].turned);
   }
+}
+
+int Rig::find(std::string_view name) const {
+  if (const int bone = body_.find(std::string(name)); bone >= 0) return bone;
+  // The file has the bones of a left hand; the right hand's are named alike.
+  for (size_t i = 0; i < hand_.bones.size(); ++i) {
+    const std::string& its = hand_.bones[i].name;
+    if (its.size() == name.size() && its.compare(0, its.size() - 1, name, 0, name.size() - 1) == 0 && (name.back() == 'l' || name.back() == 'r')) return int(first_of_hand(name.back() == 'r') + i);
+  }
+  return -1;
 }
 
 void Rig::lift(std::span<Stance> bones, const Figure& figure, float ground, bool right) const {
@@ -131,6 +143,7 @@ std::vector<Affine> Rig::bend(const Joints& joints, const Point& at, float facin
     for (auto& row : own) row[0] *= bones[b].scale.x, row[1] *= bones[b].scale.y, row[2] *= bones[b].scale.z;
     out.push_back(after(stands, after(own, inverse(body_.bones[b].rest))));
   }
+  for (const size_t on : {hand_l, hand_r}) out.insert(out.end(), hand_.bones.size(), Affine(out[size_t(bone_of_joint_[on])]));
   return out;
 }
 
@@ -163,7 +176,7 @@ std::shared_ptr<const Model> player(Assets& assets, const Rig& rig, const Wardro
   const auto made = kit::parse(wardrobe.records().find(record));
   if (!made) throw std::runtime_error("no kit " + record);
   auto model = std::make_shared<Model>();
-  model->bones = rig.skeleton().bones.size();
+  model->bones = rig.bones();
   const std::string skin = std::to_string(look.skin), folder = "Asset/model/character/uniform/texture/#windx11/";
   const auto of_kit = [&](const std::string& name) { return name.empty() ? nullptr : assets.picture(folder + name + ".ftex"); };
   const Picture colours = of_kit(made->colours), gloss = of_kit(made->colours + "_srm");
@@ -212,10 +225,9 @@ std::shared_ptr<const Model> player(Assets& assets, const Rig& rig, const Wardro
     fmdl::Model from = fmdl::parse(bytes);
     std::vector<uint16_t> bones;
     for (const fmdl::Bone& b : from.bones) {
-      // Fingers, jaw and the like are bones of their own skeletons: they stay as they are on the hand and the head (placeholder PH-G3).
-      const bool right = ends(b.name, "_r"), finger = b.name.rfind("skh_", 0) == 0;
-      const int known = rig.skeleton().find(b.name);
-      bones.push_back(uint16_t(known >= 0 ? known : rig.bone_of_joint(finger ? (right ? hand_r : hand_l) : head)));
+      // Jaw, eyes and the like are bones of their own skeleton: they stay as they are on the head (placeholder PH-G3).
+      const int known = rig.find(b.name);
+      bones.push_back(uint16_t(known >= 0 ? known : rig.bone_of_joint(head)));
     }
     if (made_on) take_over(from, bones, *made_on, rig.skeleton());
     assets.add(*model, from, bones, [&](const fmdl::Model&, const fmdl::Mesh& mesh, Surface& s) {

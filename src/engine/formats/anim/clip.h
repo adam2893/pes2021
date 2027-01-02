@@ -104,4 +104,11 @@ std::vector<Clip> read_clips(std::span<const uint8_t> archive);
 Mask read_mask(std::span<const uint8_t> rig, std::string_view name);
 Skeleton read_skeleton(std::span<const uint8_t> file);
 
+// For clips with other bones than the body's (part_clip.h): one channel of a clip, and its value at a frame. Empty when the clip has no such channel.
+int frames_of(std::span<const uint8_t> clip);
+Track<Rotation> turns_of(std::span<const uint8_t> clip, int channel);
+Track<Point> places_of(std::span<const uint8_t> clip, int channel);
+Rotation value_at(const Track<Rotation>& track, float frame);
+Point value_at(const Track<Point>& track, float frame);
+
 }  // namespace pes::anim

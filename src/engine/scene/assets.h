@@ -27,6 +27,8 @@ class Assets {
 
   // The original's shader for a material. Without a program where the tables have none.
   Shading shading(const fmdl::Material& material);
+  // One of the original's programs by its name, for passes that no material asks for. Null when there is none.
+  std::shared_ptr<const shaders::Program> program(const std::string& name);
 
   // Adds the finest level of the meshes of `from` to `to`. `bone`: the number in `to` of each bone of `from`. `change` may change what the file says, and
   // leaves a mesh out by returning false.
@@ -39,9 +41,11 @@ class Assets {
     shaders::Tables tables;
     std::map<std::string, std::shared_ptr<const shaders::Program>> used;  // one for all materials that have it
   };
+  Shaders& shaders();
+
   const vfs::Vfs& files_;
   std::map<std::string, Picture> pictures_;
-  std::optional<Shaders> shaders_;  // read when the first material asks
+  std::optional<Shaders> shaders_;  // read when the first asks
   std::map<std::string, std::shared_ptr<const fpk::Package>> packages_;
 };
 

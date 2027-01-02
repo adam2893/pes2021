@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "material_ways.h"
+#include "screen_passes.h"
 #include "scene/scene.h"
 
 namespace pes::platform {
@@ -52,15 +53,19 @@ class SceneRenderer {
   Texture upload(SDL_GPUCopyPass* pass, const ftex::Texture& picture, pes::shaders::Shape shape);
   SDL_GPUBuffer* upload(SDL_GPUCopyPass* pass, const void* data, size_t size, SDL_GPUBufferUsageFlags usage);
   void match_size(uint32_t width, uint32_t height);
+  void finish(SDL_GPUCommandBuffer* commands, const scene::Finish& how, SDL_GPUTexture* target);
   void draw_parts(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass* pass, const scene::Scene& scene, const Eye& eye, const Eye& before, scene::Layer layer, bool shadows);
 
   SDL_GPUDevice* device_;
   MaterialWays ways_;
   SDL_GPUGraphicsPipeline *compose_ = nullptr, *shade_ = nullptr, *final_ = nullptr, *stamp_ = nullptr;
+  SDL_GPUTextureFormat format_;
   std::array<SDL_GPUSampler*, 8> fixed_{};  // and by what they are for:
   SDL_GPUSampler *round_ = nullptr, *printed_ = nullptr, *clamped_ = nullptr, *nearer_ = nullptr, *points_ = nullptr, *points_clamped_ = nullptr;
   SDL_GPUTexture *shadow_ = nullptr, *empty_[3] = {}, *clear_air_ = nullptr, *white_ = nullptr, *pattern_ = nullptr;  // empty: one for each shape of picture
   SDL_GPUTexture *five_[5] = {}, *depth_ = nullptr, *light_ = nullptr;
+  SDL_GPUTexture *small_ = nullptr, *glow_[3] = {};   // a quarter of the size each way: the picture, two to blur from one to the other, and the glow
+  std::unique_ptr<ScreenPasses> passes_;
   uint32_t width_ = 0, height_ = 0;
   std::map<std::weak_ptr<const ftex::Texture>, Texture, std::owner_less<>> pictures_;
   std::map<std::weak_ptr<const scene::Marking>, Texture, std::owner_less<>> markings_;

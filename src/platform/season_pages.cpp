@@ -30,7 +30,10 @@ class PromotionPage : public Page {
   std::vector<ui::ButtonHint> hints() const override {
     return over_ ? std::vector<ui::ButtonHint>{{ui::kConfirmButton, pages_.text(kConfirm)}} : std::vector<ui::ButtonHint>{};
   }
-  void arrives(uint32_t at) override { view_.emplace(pages_.lib(), divisions_, at); }   // the clubs change places from then on
+  void arrives(uint32_t at) override {
+    view_.emplace(pages_.lib(), divisions_, at);
+    pages_.sound(kDivisionsChange, at + screens::PromotionView::kWaits);   // 0x140AFEC80
+  }   // the clubs change places from then on
 
  private:
   Pages& pages_;

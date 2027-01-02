@@ -49,6 +49,9 @@ class SchedulePage : public Page {
 
 }  // namespace
 
-void open_schedule(Pages& pages, const CareerSession& session, const CareerScreens& contents) { pages.open(std::make_shared<SchedulePage>(pages, session, contents)); }
+void open_schedule(Pages& pages, const CareerSession& session, const CareerScreens& contents) {
+  pages.open(std::make_shared<SchedulePage>(pages, session, contents));
+  pages.play(session.music_of_next_match());
+}
 
 }  // namespace pes::platform

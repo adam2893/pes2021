@@ -1,0 +1,57 @@
+0x140e510a0	SoundManager_TakeSoundBack	probable	no	clears the mark again; a page does so before it asks for a sound of its own; Windows assembly, 2 and 3 January 2027
+0x140e51240	SoundManager_PlayOneSong	probable	no	a song by itself, kind 36 meanwhile; the Soundtrack page's "Play"; Windows assembly, 2 and 3 January 2027
+0x140e51550	SoundManager_StopMusic	probable	no	with a song by itself: that one dies away in the given time; otherwise asks for kind 36; Windows assembly, 2 and 3 January 2027
+0x141480c60	Sound_StartCueByNumber	probable	no	start of a cue from the table of 172 names; Windows assembly, 2 and 3 January 2027
+0x141484950	Music_SetWantedKind	probable	no	only stores the kind; Windows assembly, 2 and 3 January 2027
+0x141484a80	Music_Step	probable	no	waits or starts; the same kind asked for again does nothing; Windows assembly, 2 and 3 January 2027
+0x141484d30	Music_RuleOfChange	probable	no	which of nine cases a change of list, cue and silence is; Windows assembly, 2 and 3 January 2027
+0x14148e010	SongList_Start	probable	no	list and fade in; an empty list is not started; Windows assembly, 2 and 3 January 2027
+0x14148e0c0	SongList_Stop	probable	no	with a fade; Windows assembly, 2 and 3 January 2027
+0x141494a00	SongPlayer_Step	probable	no	seven states; a song ends when what is left is less than its "remaining" value; agrees with the PS4 twin; Windows assembly, 2 and 3 January 2027
+0x141494d70	SongPlayer_DrawOrder	probable	no	order of a round by lot, no song twice and none after itself; agrees with the PS4 twin; Windows assembly, 2 and 3 January 2027
+0x141494e90	SongPlayer_TellTitle	probable	no	the song whose name is to be shown, once it is heard; Windows assembly, 2 and 3 January 2027
+0x140e41880	UIFocus_ReplaceSound	probable	no	takes the sounds of the buttons back and asks for the given one; Windows assembly, 2 and 3 January 2027
+0x140e3c0b5	UIFocus_CursorMoved	probable	no	plays the number in the focus data, 5 unless a page has set another; Windows assembly, 2 and 3 January 2027
+0x140e41230	UIFocus_SetCursorSound	probable	no	that number; Windows assembly, 2 and 3 January 2027
+0x140b20700	OptionAudio_Apply	probable	no	a volume of 0 to 15 divided by 15; Windows assembly, 2 and 3 January 2027
+0x1414811e0	Sound_SetCategoryVolume	probable	no	volume 0 to 1 of a category by its place in the table of names; Windows assembly, 2 and 3 January 2027
+0x142315ccc	AtomCue_RunCommands	probable	no	interpreter of the commands of a cue (the sound library's own code); Windows assembly, 2 and 3 January 2027
+0x14231221c	AtomCue_RunEvents	probable	no	play, wait, loop and note off of a track; Windows assembly, 2 and 3 January 2027
+0x140e9fe70	Music_KindOfCompetition	probable	no	the word +0x68 of the competition's row in the table of kick-offs; 0 without a row; Windows assembly, 2 and 3 January 2027
+0x140e9ff20	Music_KindOfMode	probable	no	by the mode, today's competition or that of the next match; Windows assembly, 2 and 3 January 2027
+0x140aafe10	TopModeSelect_Open	probable	no	asks for the music kind 0; Windows assembly, 2 and 3 January 2027
+0x140e7e7e0	SoundTitle_Construct	probable	no	the strip with the song's name; twin 0x116A180 of the PS4 program; Windows assembly, 2 and 3 January 2027
+0x140e7e960	SoundTitle_Update	probable	no	stands 2,417 thousandths of a second, then goes; Windows assembly, 2 and 3 January 2027
+0x140e7ec00	SoundTitle_Hide	probable	no	the Soundtrack page does so when it is left; Windows assembly, 2 and 3 January 2027
+0x140e7ed50	SoundTitle_Ask	probable	no	a cue name; at once or with the song; Windows assembly, 2 and 3 January 2027
+0x140b244a0	OptionSoundTrack_Construct	probable	no	with the number of the list; Windows assembly, 2 and 3 January 2027
+0x140b24e30	OptionSoundTrack_OnConfirm	probable	no	sets or takes the tick, sound 13; Windows assembly, 2 and 3 January 2027
+0x140b24f20	OptionSoundTrack_OnLeave	probable	no	writes the ticks; music silent, strip gone, then kind 0; Windows assembly, 2 and 3 January 2027
+0x140b26d20	OptionSoundTrack_FirstUpdate	probable	no	the music becomes silent in 1,000 thousandths of a second; Windows assembly, 2 and 3 January 2027
+0x140cb8bd0	OptionSoundTrack_OnReset	probable	no	the question about all ticks; Windows assembly, 2 and 3 January 2027
+0x140cb8c40	OptionSoundTrack_OnPlay	probable	no	the Start button: plays the song in focus, or stops it when it is the one that plays; Windows assembly, 2 and 3 January 2027
+0x140cb8cc0	OptionSoundTrack_PlayFocused	probable	no	the one before dies away in 500; the strip is shown at once; Windows assembly, 2 and 3 January 2027
+0x140cb87d0	OptionSoundTrack_OnFocusMoved	probable	no	the hint says "Stop" on the song played last, also when it has been stopped; Windows assembly, 2 and 3 January 2027
+0x140b87040	MainMenuML_OnY	probable	no	opens the messages; sound 169 when they carry the mark of something new; Windows assembly, 2 and 3 January 2027
+0x140cd3bf0	MainMenuMode_OnEntry	probable	no	an entry that carries such a mark is opened with sound 169; Windows assembly, 2 and 3 January 2027
+0x140b33e20	Tournament_OnShuffle	probable	no	the draw of a knockout anew, sound 70; Windows assembly, 2 and 3 January 2027
+0x140abead0	SelectSides_Construct	probable	no	sound 59 when it is opened; Windows assembly, 2 and 3 January 2027
+0x140acedd0	PDSelectCompetition_OnEdit	probable	no	sound 61; Windows assembly, 2 and 3 January 2027
+0x140acee20	PDSelectLeague_OnEdit	probable	no	sound 61; Windows assembly, 2 and 3 January 2027
+0x140b541c0	NegociationList_OnSort	probable	no	sound 3; Windows assembly, 2 and 3 January 2027
+0x140b90890	MLCoachHallOfFame_OnDelete	probable	no	sound 3; Windows assembly, 2 and 3 January 2027
+0x140b903e7	MLCoachHallOfFame_Open	probable	no	sound 136; takes the marks of new favourite players away; Windows assembly, 2 and 3 January 2027
+0x140b00a60	ScheduleProgress_Open	probable	no	sound 85; Windows assembly, 2 and 3 January 2027
+0x140b03b80	MenuModeMonthlySchedule_Open	probable	no	sound 8; Windows assembly, 2 and 3 January 2027
+0x140e3e0a0	UIPage_IsComeBackTo	probable	no	a mark of the page's place, given when it is made; Windows assembly, 2 and 3 January 2027
+0x141484f90	SoundBanks_OpenForPhase	probable	no	six phases of the program, each opens its banks; phase 0 SE_System and DP, phase 1 SE_Mode, MA_Scenario and DP_Mode; Windows assembly, 3 January 2027
+0x1414874b0	SoundBanks_OpenModeBanks	probable	no	three rows of the table of banks: SE_Mode, MA_Scenario, DP_Mode, from common/sound/menu; Windows assembly, 3 January 2027
+0x141487740	SoundBanks_OpenSystemBanks	probable	no	two rows of the table of banks: SE_System, DP, from common/sound/menu; Windows assembly, 3 January 2027
+0x141b7ee70	SoundEngine_FindBankOfCue	probable	no	walks the list of open banks from its end and takes the first that has the name; Windows assembly, 3 January 2027
+0x141b7ef80	SoundEngine_InsertBank	probable	no	gives the bank a number and puts it behind all of equal or lower priority; Windows assembly, 3 January 2027
+0x1423413fc	SoundEngine_DesignBand	probable	no	Butterworth band of the first order from two cut-offs by the bilinear transform; Windows assembly and run in isolation, 3 January 2027
+0x14233ed1c	SoundEngine_SetVoiceBand	probable	no	cut-offs and rate of a voice into the filter's numbers; Windows assembly, 3 January 2027
+0x142302a74	SoundEngine_CutoffHz	probable	no	24 times 1000 to the power of the value, 24 Hz to 24 kHz; Windows assembly, 3 January 2027
+0x14233959c	SoundEngine_SurroundProcess	probable	no	copies the front channels and adds the delayed signal to the rear ones; Windows assembly, 3 January 2027
+0x14233978c	SoundEngine_SurroundSettings	probable	no	way, delay in thousandths of a second and loudness of the surround effect; Windows assembly, 3 January 2027
+0x140cd9780	StaffLetter_ChooseSound	probable	no	number of the sound a letter of the staff comes with, 10 or 32 to 37 by its kind and its lines; Windows decompile, 3 January 2027

@@ -108,11 +108,12 @@ class FavouritePage : public Page {
   void act(const MenuInput& in, uint32_t now) override {
     if (in.step) view_.move(*in.step);
     else if (in.turn && players_.size() > 1) at_ = (at_ + (in.turn > 0 ? 1 : players_.size() - 1)) % players_.size(), show();
-    else if (in.x) forget(now);
+    else if (in.x) pages_.own_sound(kPopUp), forget(now);
     else if (in.back) pages_.close(now);
   }
   ui::DrawList draw(uint32_t now, bool) const override { return view_.draw(now); }
   const menu::HelpTopic* help() const override { return &menu::page_help::kFavouritePlayers; }
+  std::optional<int> comes_with() const override { return kFavouritesCome; }
   std::vector<ui::ButtonHint> hints() const override { return {{ui::kReturnButton, pages_.text(kReturn)}, {ui::kXButton, pages_.text(kDelete)}}; }
   Behind behind() const override { return Behind::own; }
 

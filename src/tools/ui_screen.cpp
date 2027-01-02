@@ -1049,6 +1049,7 @@ DrawList walk(const char* data, const std::string& saves, const std::string& key
     else if (k == "x") in.x = true;
     else if (k == "erase") in.erase = true;
     else if (k == "help") in.help = true;
+    else if (k == "menu") in.menu = true;
     else if (k.starts_with("type:")) in.typed = k.substr(5);
     else if (k != "wait") in.step = Step{k == "up" ? Direction::up : k == "down" ? Direction::down : k == "left" ? Direction::left : k == "right" ? Direction::right : throw std::runtime_error("no such key: " + k), true};
     in.held = held;

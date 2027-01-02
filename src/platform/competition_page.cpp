@@ -122,10 +122,12 @@ void open_competition(Pages& pages, const CareerSession& session, const CareerSc
 
 void open_competitions(Pages& pages, const CareerSession& session, const CareerScreens& contents, uint32_t now) {
   pages.open(std::make_shared<CategoryPage>(pages, session, contents, now));
+  pages.play(session.music_of_next_match());
 }
 
 void open_own_competitions(Pages& pages, const CareerSession& session, const CareerScreens& contents, uint32_t now) {
   pages.open(std::make_shared<CompetitionPage>(pages, session, contents, view::own_competitions(session.career.world), now));
+  pages.play(session.music_of_next_match());
 }
 
 }  // namespace pes::platform

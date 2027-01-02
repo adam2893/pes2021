@@ -61,6 +61,7 @@ class NegotiationListPage : public Page {
     if (in.turn) { const size_t n = negotiation_pages(list_); page_ = (page_ + (in.turn > 0 ? 1 : n - 1)) % n; panel(); return; }
     if (in.back) { seen(view_.focus()); pages_.close(now); return; }
     if (in.x) {
+      pages_.own_sound(kPopUp);
       open_sorting(pages_, sorting_, [this](Sorting chosen, uint32_t then) {
         sorting_ = chosen;
         sorted_ = true;

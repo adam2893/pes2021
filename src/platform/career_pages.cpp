@@ -70,7 +70,7 @@ class CareerPage : public Page {
     view_->run_news(now);
     if (in.step && view_->move(*in.step, now)) return;
     if (in.flick && !menu_->entry() && menu_->panel() == menu::CareerMenu::Panel::news && view_->turn_news(in.flick < 0, now)) return;
-    if (in.y && !menu_->entry()) { open_mailbox(pages_, s_, contents_, now); return; }
+    if (in.y && !menu_->entry()) { sound_of(CareerEntry::messages); open_mailbox(pages_, s_, contents_, now); return; }
     if (in.help && view_->explains()) { open_help(pages_, menu::kMasterLeagueHelp, now); return; }
     if (in.back && !view_->back(now)) { leave(now); return; }
     if (!in.confirm) return;
@@ -86,6 +86,7 @@ class CareerPage : public Page {
   std::pair<std::vector<ui::ButtonHint>, float> footer(uint32_t now) const override { return view_->footer(now); }
   uint32_t ends_itself(uint32_t now) const override { return view_->list_closed(now) ? view_->kListGone : 0; }
   Behind behind() const override { return Behind::moving; }
+  std::optional<int> comes_with() const override { return kModeOpens; }   // 0x140CD1EA0
 
   // Shows the scenes of this stop one by one. A plain question in the place of the original's film and conversation (placeholder PH-7).
   void scenes(uint32_t now) {
@@ -135,6 +136,7 @@ class CareerPage : public Page {
         }, std::nullopt, after);
       });
     }, asks ? std::nullopt : std::optional<size_t>(0), now);
+    pages_.sound(asks ? kChoiceComes : kTextComes, now);   // 0x140BAA2C0, 0x140CB24D0
   }
 
   // What the career's menu has to explain, one letter after the other.
@@ -186,6 +188,7 @@ class CareerPage : public Page {
     }
   }
 
+  void sound_of(uint8_t entry) { if (is_new(entry)) pages_.own_sound(kNewThing); }   // 0x140B87040, 0x140CD3BF0
   void take(const menu::CareerMenu::Taken& t, uint32_t now) {
     depth_ = pages_.depth();
     if (t.panel) {
@@ -193,6 +196,7 @@ class CareerPage : public Page {
       if (t.panel != menu::CareerMenu::Panel::ranking || !league || !open_table(pages_, s_, contents_, *league)) pages_.missing("this page");
       return;
     }
+    sound_of(t.entry);
     switch (t.entry) {
       case CareerEntry::next: case CareerEntry::next_season:
         ask_first(ml::GoingOn::day, [this](uint32_t then) { if (s_.career.world.deadline_hours) end_deadline_day(then); else go_on(then); }, now);
@@ -240,6 +244,7 @@ class CareerPage : public Page {
           ml::change_settings(s_.career.world, changed);
           s_.unsaved = true;
         }, nullptr}, now);
+        pages_.play(s_.music_of_next_match());
         return;
       case CareerEntry::import_player:   // what the original says without its server
         pages_.open(std::make_shared<EmptyPage>());

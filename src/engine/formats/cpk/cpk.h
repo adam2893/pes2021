@@ -29,6 +29,8 @@ class Archive {
   // Reads only this entry's bytes; decompresses CRILAYLA when stored != extracted.
   // Not thread-safe: all reads share one stream (seek + read). Serialise calls externally.
   std::vector<uint8_t> extract(const Entry& e) const;
+  // A part of it; only an entry that is stored as it is is not read whole for that.
+  std::vector<uint8_t> extract(const Entry& e, uint64_t from, uint64_t size) const;
 
  private:
   std::unique_ptr<std::istream> in_;

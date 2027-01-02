@@ -30,8 +30,8 @@ std::optional<std::string> attribute(std::string_view element, std::string_view 
   return plain(element.substr(from, to - from));
 }
 
-std::optional<int> number(std::string_view element) {
-  const auto text = attribute(element, "Id");
+std::optional<int> number(std::string_view element, std::string_view name = "Id") {
+  const auto text = attribute(element, name);
   int v = 0;
   if (!text || std::from_chars(text->data(), text->data() + text->size(), v).ec != std::errc{}) return std::nullopt;
   return v;
@@ -58,11 +58,13 @@ Playlist parse(std::string_view xml) {
     const std::string_view element = xml.substr(from, to - from);
     if (element.starts_with("<CueList")) in_songs = true;
     else if (element.starts_with("</CueList")) in_songs = false;
-    else if (element.starts_with("<List ")) { in_list = true; out.lists.push_back({attribute(element, "ListName").value_or(""), {}}); }
+    else if (element.starts_with("<List ")) { in_list = true; out.lists.push_back({attribute(element, "ListName").value_or(""), {}, number(element, "OffsetStart").value_or(0) != 0}); }
     else if (element.starts_with("</List")) in_list = false;
     else if (element.starts_with("<Label"))
       if (const auto id = number(element)) {
-        if (in_songs) out.songs.push_back({*id, attribute(element, "Title").value_or(""), attribute(element, "Artist").value_or("")});
+        const auto ms = [&](std::string_view name) { return uint32_t(std::max(0, number(element, name).value_or(0))); };
+        if (in_songs) out.songs.push_back({*id, attribute(element, "Title").value_or(""), attribute(element, "Artist").value_or(""), attribute(element, "CueName").value_or(""),
+                                           ms("Offset"), ms("RemainTimeForFadeoutStart"), ms("FadeoutTime"), ms("FadeoutWaitTime")});
         else if (in_list) out.lists.back().ids.push_back(*id);
       }
     from = to < xml.size() ? xml.find('<', to) : std::string_view::npos;

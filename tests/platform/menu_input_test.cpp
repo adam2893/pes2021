@@ -146,6 +146,10 @@ int main() {
     CHECK(b.next(0).help && !b.next(16).help);
     b.take(button(SDL_GAMEPAD_BUTTON_BACK, true));
     CHECK(b.next(32).help && !b.next(48).help);
+    b.take(key(SDL_SCANCODE_M, true));
+    CHECK(b.next(64).menu && !b.next(80).menu);
+    b.take(button(SDL_GAMEPAD_BUTTON_START, true));
+    CHECK(b.next(96).menu && !b.next(112).menu);
   }
   {  // the cross, and the stick: half way counts, and it has to come well back before it counts anew
     MenuButtons b;

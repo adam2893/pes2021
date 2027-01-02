@@ -15,6 +15,7 @@ class SideChoicePage : public Page {
   void again(uint32_t now) override;
   ui::DrawList draw(uint32_t now, bool covered) const override { return view_.draw(now, nullptr, covered); }
   Behind behind() const override { return Behind::moving; }
+  std::optional<int> comes_with() const override { return kSidesCome; }   // 0x140ABEAD0
   std::vector<ui::ButtonHint> hints() const override;
 
  protected:

@@ -50,6 +50,7 @@ class OfferPage : public Page {
       if (!left && in.step->direction != ui::Direction::right) { view_.move(*in.step, now); return; }
       const OfferRow* row = item ? sheet_.row(*item) : nullptr;
       if (!row || row->kind == OfferRow::Kind::box) return;
+      pages_.own_sound(kValue);
       int at = row->at + (left ? -1 : 1);
       if (row->kind == OfferRow::Kind::choice) at = (at + row->last + 1) % (row->last + 1);   // the lengths go round, the bars do not
       if (ml::set_row(sheet_, *item, at)) show(now);
@@ -188,6 +189,7 @@ class OfferPage : public Page {
     }
     if (!done) { pages_.notice(issues.empty() ? "this is not possible now" : issues.back()); return; }
     s_.unsaved = true;
+    if (!sheet_.later) pages_.own_sound(kTalksBegin);   // 0x140B9F110
     const std::string message = sheet_.later ? text(kWaitingAgain) : (sheet_.mode == Mode::renew ? text(kUnderWay) + "\n" : "") + text(kWaiting);
     // The page is gone when its message has been read: nothing of it is used from there on.
     pages_.ask({"", message, {{pages_.text(kOk)}}}, [&pages = pages_, &s = s_, calls = calls_, id = command()](size_t, uint32_t then) {

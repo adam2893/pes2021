@@ -39,6 +39,9 @@ class Vfs {
   // Not thread-safe: archives share one stream each (see cpk::Archive::extract).
   std::vector<uint8_t> read(const std::string& path) const;
   std::vector<uint8_t> read_game(const std::string& path) const;   // without mods; throws as read
+  // For files too large to be read whole: the size, and a part. Both throw as read.
+  uint64_t size(const std::string& path) const;
+  std::vector<uint8_t> read_part(const std::string& path, uint64_t from, uint64_t size) const;
   // Label of the source that serves path, or "" if absent.
   std::string source(const std::string& path) const;
   bool from_mod(const std::string& path) const;

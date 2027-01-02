@@ -4,6 +4,7 @@
 #include <ctime>
 #include <exception>
 
+#include "audio_output.h"
 #include "menu_app.h"
 #include "menu_window.h"
 #include "mods_report.h"
@@ -17,9 +18,11 @@ int run_menu(const MenuProgram& p) try {
   if (p.frames < 0) {
     o.background = {.footballer = int(std::time(nullptr) % screens::Background{}.footballers()), .colours = int(std::time(nullptr) / 4 % 2)};
     o.title = true;
+    o.sound = uint32_t(std::time(nullptr));
   }
   MenuApp app(o);
   tell_mods(app.mods(), p.mods_dir);
+  const auto loudspeaker = app.sound() ? open_audio_output([mixer = &app.sound()->mixer()](float* stereo, size_t samples) { mixer->render(stereo, samples); }) : nullptr;   // goes before the mixer
   MenuWindow w;
   w.frames = p.frames;
   w.snapshot = p.snapshot;

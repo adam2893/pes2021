@@ -28,6 +28,7 @@ class ChoicesPage : public Page {
       if (view_.move(*in.step, now)) { over_rows(); return; }
       const int by = in.step->direction == ui::Direction::right ? 1 : in.step->direction == ui::Direction::left ? -1 : 0;
       if (!by || on_button() || !p_.rows[row].turn) return;
+      pages_.own_sound(kValue);
       p_.rows[row].turn(by);
       again(now);
     } else if (in.confirm && on_button()) {

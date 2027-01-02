@@ -43,6 +43,7 @@ class TrainingPage : public Page {
       int& points = points_[view_.focus()];
       const int more = points + (in.step->direction == ui::Direction::right ? 1 : -1);
       if (more < 0 || (more > points && left() == 0)) return;
+      pages_.own_sound(kValue);
       points = more;
       view_.points(points_, now);
       abilities();

@@ -107,6 +107,16 @@ void CareerSession::begin(uint32_t club, const CareerSettings& settings, std::st
   opened();
 }
 
+int CareerSession::music_of(int competition) const {
+  const auto* row = tables.competitions.kickoff.find(competition);
+  return row ? row->music : 0;
+}
+
+int CareerSession::music_of_next_match() const {
+  const auto ahead = ml::view::manager_matches(career.world, false);
+  return ahead.empty() ? 0 : music_of(int(ahead.front().competition));
+}
+
 void CareerSession::opened() {
   open = true;
   unsaved = false;

@@ -363,6 +363,7 @@ pes::competition::KickoffTable read_kickoff_table(const std::string& exe) {
     row.id = int(uint8_t(tab[o]) | uint8_t(tab[o + 1]) << 8);
     row.share = pe_u32(tab, o + 0x100);
     row.key = int(pe_u32(tab, o + 4));
+    row.music = int(pe_u32(tab, o + 0x68));
     row.in_cup = tab[o + 0x28] != 0;
     row.awards = tab[o + 0x29] != 0;
     row.promoted = int(pe_u32(tab, o + 0x30));
@@ -442,6 +443,27 @@ std::vector<std::pair<uint32_t, uint32_t>> read_game_tips(const std::string& exe
   std::vector<std::pair<uint32_t, uint32_t>> out;
   for (size_t at = 0; at + kTip <= raw.size(); at += kTip) out.push_back({pe_u32(raw, at), pe_u32(raw, at + 4)});
   return out;
+}
+
+SoundTables read_sound_tables(const std::string& exe) {
+  const auto text = [&](const std::string& raw, size_t at) {
+    const std::string s = pe_read(exe, uint64_t(pe_u32(raw, at)) | uint64_t(pe_u32(raw, at + 4)) << 32, 64);
+    return s.substr(0, s.find('\0'));
+  };
+  SoundTables t;
+  constexpr size_t kCues = 172, kKinds = 37, kRow = 16;
+  const std::string cues = pe_read(exe, 0x1427B6660, kCues * kRow), kinds = pe_read(exe, 0x1434FB0C0, kKinds * kRow);
+  if (cues.size() != kCues * kRow || kinds.size() != kKinds * kRow) return t;
+  for (size_t i = 0; i < kCues; ++i) t.cues.push_back(text(cues, i * kRow));
+  size_t lists = 0;
+  for (size_t i = 0; i < kKinds; ++i) {
+    using Way = pes::audio::MusicKind::Way;
+    const uint32_t way = pe_u32(kinds, i * kRow + 8);
+    if (way == 1) t.music.push_back({Way::list, lists++, ""});
+    else if (way == 2) t.music.push_back({Way::cue, 0, text(kinds, i * kRow)});
+    else t.music.push_back({});
+  }
+  return t;
 }
 
 pes::ml::WeatherTables read_weather_tables(const std::string& exe) {

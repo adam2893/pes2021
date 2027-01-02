@@ -48,7 +48,7 @@ void MatchMenuPage::act(const MenuInput& in, uint32_t now) {
   switch (Entry(view_.focus())) {
     case strip: open_match_strips(pages_, strips_, now); break;
     case stadium: open_match_place(pages_, match_.place, now); break;
-    case kick_off: play(now); break;
+    case kick_off: pages_.own_sound(kKickOff); play(now); break;
     case game_plan: open_plan(now); break;
     case general: if (match_.rules) open_match_rules(pages_, *match_.rules, now); break;
     case camera: edits_ = true; open_setting_page(pages_, settings_.user.values, menu::SettingPage::cameras, now); break;

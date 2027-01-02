@@ -55,7 +55,7 @@ UtfTable parse_utf_table(const uint8_t* p, size_t n) {
   const uint64_t body = be(p + 4, 4);
   if (body + 8 > n) throw Error("utf: body length past end of table");
   n = size_t(body + 8);
-  const uint64_t rows_off = be(p + 8, 4) + 8, str_off = be(p + 12, 4) + 8, data_off = be(p + 16, 4) + 8;
+  const uint64_t rows_off = be(p + 10, 2) + 8, str_off = be(p + 12, 4) + 8, data_off = be(p + 16, 4) + 8;
   const uint64_t name_off = be(p + 20, 4);
   const size_t ncols = size_t(be(p + 24, 2)), row_len = size_t(be(p + 26, 2)), nrows = size_t(be(p + 28, 4));
   if (rows_off > n || str_off > n || data_off > n) throw Error("utf: section offset past end of table");

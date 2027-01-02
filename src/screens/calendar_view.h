@@ -42,6 +42,7 @@ class CalendarView {
 
   void go(uint32_t now);                  // to be called with every picture; may also come later
   bool over() const { return step_ == Step::over; }
+  size_t days() const { return done_; }   // that have passed so far
   ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr) const;
 
  private:

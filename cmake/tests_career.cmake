@@ -22,7 +22,7 @@ pes_test(main_menu_view_golden tests/game/main_menu_view_golden_test.cpp LIBS pe
 pes_test(calendar_view tests/game/calendar_view_test.cpp LIBS pes_screens DATA)
 if(TARGET menu_drawing)   # with SDL3
   pes_test(menu_input tests/platform/menu_input_test.cpp LIBS menu_drawing)
-  add_executable(menu_window_test tests/platform/menu_window_test.cpp src/platform/menu_cli.cpp)
+  add_executable(menu_window_test tests/platform/menu_window_test.cpp src/platform/menu_cli.cpp src/platform/audio_output_none.cpp)  # silent
   target_link_libraries(menu_window_test PRIVATE menu_drawing menu_program)
   pes_command_test(menu_window DATA TIMEOUT 120 COMMAND sh -c "[ -n \"$PES_DATA\" ] || exit 77; \"$0\" > menu_window.txt || exit $?; cat menu_window.txt; grep -q 'is not available in this program yet' menu_window.txt && ! grep -q '^3600 pictures' menu_window.txt" $<TARGET_FILE:menu_window_test>)
   pes_test(menu_renderer tests/platform/menu_renderer_test.cpp LIBS menu_drawing pes_screens DATA TIMEOUT 600)
@@ -79,6 +79,9 @@ pes_command_test(menu_game_plan DATA TIMEOUT 300 COMMAND sh ${CMAKE_SOURCE_DIR}/
 add_executable(menu_start_test tests/platform/menu_start_test.cpp)
 target_link_libraries(menu_start_test PRIVATE menu_program)
 pes_command_test(menu_start DATA TIMEOUT 300 COMMAND sh ${CMAKE_SOURCE_DIR}/tests/platform/menu_career.sh $<TARGET_FILE:pes_host> $<TARGET_FILE:menu_start_test> menu_start_files)
+add_executable(menu_sound_test tests/platform/menu_sound_test.cpp)
+target_link_libraries(menu_sound_test PRIVATE menu_program)
+pes_command_test(menu_sound DATA TIMEOUT 120 COMMAND $<TARGET_FILE:menu_sound_test> menu_sound_files)
 add_executable(menu_local_match_test tests/platform/menu_local_match_test.cpp)
 target_link_libraries(menu_local_match_test PRIVATE menu_program)
 add_executable(random_selection_test tests/platform/random_selection_test.cpp)

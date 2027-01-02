@@ -2,7 +2,8 @@
 
 Asked for by the project owner on 2 January 2027: original menu music, menu sounds, file formats, rules of playback, an architecture for all
 platforms, and which parts do not need the match engine. The project owner approved building part 1 (the menus) on the same
-day: after the handover of Local Match to the integration and the acceptance of UI-11, and before UI-12. Nothing is built yet.
+day: after the handover of Local Match to the integration and the acceptance of UI-11, and before UI-12. **Part 1 was built on 3 January 2027**
+(branch `menu-audio`, section 6); sections 1 to 5 are the study as it stood before.
 Confidence is given per statement: confirmed, probable or guess.
 
 ## 1. What the original uses
@@ -89,4 +90,24 @@ Estimate for part 1, work of this session only: 8 to 14 hours. Basis: three file
 through the existing pages. The widest uncertainty is the comparison with a recording (filter, surround effect, exact loudness).
 Parts 2 and 3 are not estimated: their banks were not looked at.
 
-**Open obligations kept in the register:** milestone AU, the soundtrack ticks without effect (UI-A11), the two calendar sounds.
+## 6. Part 1 as built (3 January 2027)
+
+| Piece | Where | Knows nothing about |
+|---|---|---|
+| Readers of banks, streamed waves, project file and waves | `src/engine/formats/acb`, `src/engine/formats/hca` (format note `docs/formats/acb.md`) | playing |
+| Mixer: cues in, blocks of samples out; volumes and reactions of categories | `src/engine/audio/mixer` | files, clock, loudspeaker, menus |
+| Music: lists of songs, kinds, changes | `src/engine/audio/music` | pages, file names |
+| Tables of the program file (numbers of sounds, kinds of music, music of a competition) | `src/platform/pc/exe_tables.cpp` | |
+| Sound of the menus: joins the above with the files and the user's settings | `src/platform/menu_sound` | SDL |
+| Loudspeaker | `src/platform/audio_output.h`, one implementation with SDL3, one empty | what is played |
+| What a page wants to be heard: numbers only | `Pages::sound`, `own_sound`, `play` in `src/platform/menu_pages.h` | files and playing |
+
+Crowd, commentary, stadium and the sounds of play can use readers, mixer and loudspeaker as they are; each needs its banks, its triggers and, for places
+on the pitch, pan and distance in the mixer.
+
+**Mods.** All files are read through the layers of the mods, so a bank, a stream, the playlist or the project file can be replaced. A bank that cannot be read is named
+when the program starts and its sounds stay silent; a damaged song is passed over. The sound archive of FootballLife 2027 was tried on 3 January 2027: all its 21 songs play, no named sound is missing. Other sound mods have not been tried.
+A songs mod may have any number of songs; the original's limit is 32.
+
+**Placeholders and gaps (register row UI-P9):** the surround effect of the music, a faint echo for the rear speakers only, is left out, and whether the original mixes it in with two speakers is not known; no recording of the original exists to compare
+loudness with, because the test machine has no sound device; cues of the scenes wait for the scenes.

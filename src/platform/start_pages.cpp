@@ -69,8 +69,9 @@ class TitlePage : public Page {
       if (now >= begins_) show_title(begins_ = now);
       return;
     }
-    const bool any = in.step || in.confirm || in.back || in.x || in.y || in.help || in.turn || in.trigger || in.stick_pressed;
+    const bool any = in.step || in.confirm || in.back || in.x || in.y || in.help || in.turn || in.trigger || in.stick_pressed || in.menu;
     if (!leaves_ && any) {
+      pages_.sound(kTitleLeft);
       view_->leave(now);
       leaves_ = now + screens::TitleView::kLeaves;
     } else if (leaves_ && !gone_ && now >= *leaves_) {
@@ -89,6 +90,7 @@ class TitlePage : public Page {
   void show_title(uint32_t now) {
     view_.emplace(pages_.lib(), background_, pages_.text(kVersion) + " 1.01.00" + kSpace + pages_.text(kDataPack) + " 1.00", now);
     pages_.stand_before(view_->scene());
+    pages_.play(kMusicOfTitle);   // 0x140A98F00
   }
 
   Pages& pages_;

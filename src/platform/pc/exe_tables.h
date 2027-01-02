@@ -1,5 +1,6 @@
 // Tables read straight from the installed PES2021.exe on disk (host side only; exe addresses live here).
 #pragma once
+#include "audio/music.h"
 #include "ml/entry_table.h"
 #include "ml/regulation_table.h"
 #include <array>
@@ -88,6 +89,11 @@ pes::competition::KickoffTable read_kickoff_table(const std::string& exe);
 
 // The tips of the loading page: the texts of a headline and of what it says, in the program's order. Empty when they cannot be read.
 std::vector<std::pair<uint32_t, uint32_t>> read_game_tips(const std::string& exe);
+
+// The names the program has for its menus' sounds, by the number a page asks with, and for its kinds of music (0x1427B6660, 0x1434FB0C0). Empty when they
+// cannot be read.
+struct SoundTables { std::vector<std::string> cues; std::vector<pes::audio::MusicKind> music; };
+SoundTables read_sound_tables(const std::string& exe);
 
 pes::ml::WeatherTables read_weather_tables(const std::string& exe);   // without the grounds
 

@@ -69,6 +69,7 @@ class ModePage : public Page {
   std::shared_ptr<const ui::Scene> backdrop() const override { return view_->backdrop(); }
   std::vector<ui::ButtonHint> hints() const override { return {{ui::kConfirmButton, pages_.text(kConfirm)}, {ui::kReturnButton, pages_.text(kReturn)}}; }
   Behind behind() const override { return Behind::moving; }
+  std::optional<int> comes_with() const override { return kModeOpens; }   // 0x140CD1EA0
 
  private:
   const ml::World& world() const { return s_.career.world; }
@@ -153,6 +154,7 @@ class ModePage : public Page {
     const Mode& m = world().mode;
     open_mode_settings(pages_, {.people = m.people.size(), .most_people = m.people.size(), .league = !cup(), .injuries = m.injuries, .fatigue = m.fatigue, .general = ml::general_settings(world())},
                        {.changed = [this](const ModeSettings& changed) { ml::change_settings(s_.career.world, changed.general), s_.unsaved = true; }, .begins = nullptr}, now);
+    pages_.play(s_.music_of(competition()));
   }
 
   menu::SideChoice& sides() {

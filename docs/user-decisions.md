@@ -2,6 +2,8 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- **Rules for the computer approved and merged** (2027-01-02, user, after the crash of that day; `docs/incidents/2027-01-02-crash.md`): the checkpoint timer runs every 30 minutes and its snapshots stay apart from the verified history; the limits on temporary folders hold in all
+  sessions; all tools that are used again are also backed up to the user's server; the merge only after the full checks have passed. The exact replacements of mathematical functions for the Windows build are checked against the original and on both platforms before they count as equal.
 - Session 149, **roadmap of the whole interface approved, UI-7 to UI-12** (2027-01-01, user; two pasted texts, "I approve merging the interface audit into master" and "I approve all three additions"):
   - The audit is merged and published; its table stays as a living register of coverage (`docs/interface-audit.tsv`), with full, partly, missing and blocked kept apart.
   - **UI-7 to UI-12 may begin without another approval.** Merging and closing a stage still need a green full pass, the user's play test where one applies, and the user's explicit word. While a stage waits, the next goes on in a branch of its own, without doubled work.

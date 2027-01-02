@@ -37,6 +37,10 @@ add_executable(pes_host MACOSX_BUNDLE
   src/platform/season_cli.cpp
   src/platform/session_log.cpp)
 target_link_libraries(pes_host PRIVATE menu_program line_input)
+if(WIN32)
+  enable_language(RC)
+  target_sources(pes_host PRIVATE src/platform/windows/pes_host.rc)
+endif()
 if(PES_WINDOW AND TARGET SDL3::SDL3)
   target_sources(pes_host PRIVATE src/platform/sdl/window.cpp src/platform/sdl/practice_view.cpp)
   target_compile_definitions(pes_host PRIVATE PES_WINDOW)

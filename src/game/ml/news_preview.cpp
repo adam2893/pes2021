@@ -2,6 +2,8 @@
 // process::InfoNewsAfterMatch). Stories 263 to 279, by the league, how its clubs stand in the ranking and who plays for his own.
 #include <algorithm>
 #include <array>
+#include <cstdlib>
+#include <iterator>
 
 #include "ml/career_view.h"
 #include "ml/date.h"

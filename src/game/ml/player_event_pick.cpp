@@ -1,6 +1,7 @@
 #include "ml/player_event_pick.h"
 
 #include <algorithm>
+#include <cmath>
 
 #include "competition/club_ranking.h"
 #include "ml/career_values.h"

@@ -8,6 +8,7 @@
 #include "competition/season_select.h"
 #include "ml/date.h"
 #include "ml/regulation_queries.h"
+#include "ml/season_creation.h"
 #include "ml/season_build.h"
 #include "ml/season_detail.h"
 #include "ml/standings_world.h"
@@ -44,9 +45,14 @@ std::vector<int> groups_of(const World& w, int parent) {
   return out;
 }
 
-int entrants_regulation(const World::Mode& m) { return m.kind == Kind::league ? kKonamiLeagueTable : m.format == Format::knockout ? kKonamiKnockout : kKonamiGroups; }
+int entrants_regulation(const World::Mode& m) {
+  if (m.kind == Kind::league) return kKonamiLeagueTable;
+  if (own_rules(m)) return m.format == Format::knockout ? kKonamiKnockout : kKonamiGroups;
+  const auto cup = std::find_if(kCups.begin(), kCups.end(), [&](const CupOf& c) { return c.competition == m.competition; });
+  return cup == kCups.end() ? -1 : cup->regulation;
+}
 
-std::vector<Regulation> mode_regulations(const std::vector<Regulation>& load, const World::Mode& mode) {
+std::vector<Regulation> mode_regulations(const std::vector<Regulation>& load, const pes::competition::KickoffTable& kickoff, const World::Mode& mode) {
   std::vector<Regulation> out;
   const auto take = [&](int id) { for (const Regulation& r : load) if (r.id == id) out.push_back(r); };
   if (mode.kind == Kind::league && own_rules(mode)) {
@@ -72,21 +78,30 @@ std::vector<Regulation> mode_regulations(const std::vector<Regulation>& load, co
       if (mode.people.size() > 1) r.link = r.below = -1;
       if ((r.kind == 1 && r.parent == -1) || r.kind == 5 || r.kind == 6) r.w304 |= 0x100;
     }
-  } else if (mode.kind == Kind::cup && own_rules(mode)) {
-    take(kKonamiKnockout);
-    if (mode.format == Format::groups) {
-      take(kKonamiGroups);
-      for (size_t g = 1; g <= mode.teams / kGroupSize; ++g) take(int(g << 10) | kKonamiGroups);
+  } else if (mode.kind == Kind::cup) {
+    if (own_rules(mode)) {
+      take(kKonamiKnockout);
+      if (mode.format == Format::groups) {
+        take(kKonamiGroups);
+        for (size_t g = 1; g <= mode.teams / kGroupSize; ++g) take(int(g << 10) | kKonamiGroups);
+      }
+      for (Regulation& r : out) {
+        r.w2f4 = mode.cards;
+        put(r.w304, 9, 1, mode.third_place);
+        put(r.w300, 29, 3, mode.two_legs);
+        put(r.w308, 29, 3, mode.two_legs ? 2 : 1);
+        if (r.id == kKonamiGroups) put(r.w304, 24, 6, uint32_t(mode.teams / kGroupSize));
+      }
+    } else {   // each stage of the kick-off table, its groups after it (0x1414FDDE0)
+      for (const auto& row : kickoff.rows) {
+        const auto r = std::find_if(load.begin(), load.end(), [&](const Regulation& x) { return x.id == row.id; });
+        if (!row.in_cup || r == load.end() || r->comp != mode.competition || left_out(*r)) continue;
+        out.push_back(*r);
+        for (const auto& a : kickoff.aliases) if (a.id == row.id) for (int group : a.members) take(group);
+      }
     }
-    for (Regulation& r : out) {
-      r.w2f4 = mode.cards;
-      put(r.w304, 9, 1, mode.third_place);
-      put(r.w300, 29, 3, mode.two_legs);
-      put(r.w308, 29, 3, mode.two_legs ? 2 : 1);
-      if (r.id == kKonamiGroups) put(r.w304, 24, 6, uint32_t(mode.teams / kGroupSize));
-      const bool after_another = std::any_of(out.begin(), out.end(), [&](const Regulation& o) { return o.id == r.prev; });
-      if (!after_another) r.w304 |= 0x100;
-    }
+    for (Regulation& r : out)
+      if (std::none_of(out.begin(), out.end(), [&](const Regulation& o) { return o.id == r.prev; })) r.w304 |= 0x100;
   }
   return out;
 }
@@ -104,16 +119,21 @@ CupRules cup_rules(const std::vector<Regulation>& load, int competition) {
   return out;
 }
 
-std::vector<int> konami_entry_keys(const std::vector<Regulation>& load, const pes::competition::KickoffTable& kickoff) {
+std::vector<int> league_entry_keys(const std::vector<Regulation>& load, const pes::competition::KickoffTable& kickoff, std::optional<int> confederation) {
   constexpr int kNone = 0x7B;
   std::vector<int> keys;
   for (const auto& row : kickoff.rows) {
     if (row.key == kNone || std::count(keys.begin(), keys.end(), row.key)) continue;
     const auto r = std::find_if(load.begin(), load.end(), [&](const Regulation& x) { return x.id == row.id; });
-    if (r == load.end()) continue;
+    if (r == load.end() || (confederation && int(r->w300 >> 25 & 0xF) != *confederation)) continue;
     const int period = period_of(*r);
     if (period == 1 || period == 6 || period == 11) keys.push_back(row.key);   // the cups' periods, 37 to 48, are none of them
   }
+  return keys;
+}
+
+std::vector<int> konami_entry_keys(const std::vector<Regulation>& load, const pes::competition::KickoffTable& kickoff) {
+  std::vector<int> keys = league_entry_keys(load, kickoff);
   keys.insert(keys.end(), {69, 73, 30, 70, 0, 1, 2, 3, 4, 5, 6});   // 0x14297EB90, 0x14297EBA0 (the nations), 0x14297EBB8
   return keys;
 }
@@ -169,8 +189,7 @@ void set_people(World& w, const std::vector<uint32_t>& teams) {
 void set_entrants(World& w, const std::vector<uint32_t>& teams) {
   const int reg = entrants_regulation(w.mode);
   set_teams(w, reg, teams);
-  if (reg != kKonamiGroups) return;
-  const auto groups = groups_of(w, reg);
+  const auto groups = groups_of(w, reg);   // none of a knockout
   for (size_t g = 0; g < groups.size(); ++g) {
     const size_t from = std::min(g * kGroupSize, teams.size()), to = std::min(from + kGroupSize, teams.size());
     set_teams(w, groups[g], {teams.begin() + std::ptrdiff_t(from), teams.begin() + std::ptrdiff_t(to)});
@@ -182,6 +201,13 @@ std::vector<uint32_t> entrants_of(const World& w) {
   return it == w.reg_teams.end() ? std::vector<uint32_t>{} : it->second;
 }
 
+std::vector<int> mode_event_keys(const World& w, const CompetitionTables& t) {
+  if (w.mode.kind != Kind::cup) return creation_event_keys(t, w.day, w.year);
+  std::vector<int> keys;
+  for (const auto& e : t.season_events) if (e.day == w.day) keys.push_back(e.key);
+  return keys;
+}
+
 size_t build_own_fixtures(World& w, const MlTables& t, const std::vector<int>& keys, Xorshift128& rng) {
   std::vector<int> due;
   for (const auto& [id, n] : w.regs)
@@ -191,6 +217,8 @@ size_t build_own_fixtures(World& w, const MlTables& t, const std::vector<int>& k
       due.push_back(id);
   for (int r : due) season_detail::free_records(w, r);
   clear_competition_slots(w, due);
+  const bool cup = w.mode.kind == Kind::cup;
+  const int year = !cup ? 0 : date_year(w.date) + (w.day > 0);
   std::vector<std::vector<uint32_t>> filed;
   for (int r : due) {
     std::vector<uint32_t> teams = w.reg_teams.count(r) ? w.reg_teams.at(r) : std::vector<uint32_t>{};
@@ -199,7 +227,7 @@ size_t build_own_fixtures(World& w, const MlTables& t, const std::vector<int>& k
       enter_competition(w, r, teams);
       continue;
     }
-    filed.push_back(refile_regulation(w, t.competitions, r, teams, rng, false, nullptr, w.mode.kind == Kind::cup ? date_year(w.date) : 0));
+    filed.push_back(refile_regulation(w, t.competitions, r, teams, rng, false, nullptr, year, cup ? w.day : 0));
   }
   size_t n = 0;
   for (const auto& records : filed)   // the hours and the grounds are drawn when every match is there

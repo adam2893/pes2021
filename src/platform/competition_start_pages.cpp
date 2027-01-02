@@ -43,10 +43,6 @@ constexpr uint32_t kOwnLeague = 14745675, kOwnCup = 18219302;   // what the list
 constexpr std::array<uint32_t, 7> kTypes{327694, 327695, 327696, 327697, 327698, 327738, 327749};   // "Type 1" to "Type 7"
 constexpr uint8_t kMostPeople = 32;
 
-// The cups in the order of the page, each with a regulation of its own, by which the names are found.
-struct CupOf { int competition, regulation; };
-constexpr std::array<CupOf, 10> kCups{{{33, 41}, {2, 3}, {3, 5}, {5, 9}, {8, 15}, {27, 34}, {36, 46}, {34, 43}, {35, 44}, {ml::kKonamiCup, ml::kKonamiKnockout}}};
-
 // How many teams a KONAMI League and a KONAMI Cup may have (the tables of 0x140ABB720).
 const std::vector<uint8_t>& sizes(const Mode& m) {
   static const std::vector<uint8_t> kLeague{3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20}, kGroups{8, 12, 16, 20, 24, 28, 32},
@@ -71,7 +67,7 @@ struct Start {
 
   ml::World& world() const { return session.career.world; }
   bool own_rules() const { return ml::own_rules(mode); }
-  bool groups() const { return mode.kind == Mode::Kind::cup && mode.format == Mode::Format::groups; }
+  bool groups() const { return !ml::groups_of(world(), ml::entrants_regulation(mode)).empty(); }
   ui::PageHead head() const {
     const int regulation = ml::entrants_regulation(mode);
     return screens::competition_head(pages.lib(), session.names.competition_picture(regulation), session.names.whole_competition(regulation));
@@ -95,9 +91,9 @@ struct Start {
     world() = world_of_competition(session.vfs, session.exe, before, mode);
     ml::change_settings(world(), settings.general);
   }
-  void draw() { draw_teams(session.vfs, session.exe, world(), session.tables, session.career.rng); }
+  void draw(bool by_lot) { draw_teams(session.vfs, session.exe, before, world(), session.tables, session.career.rng, by_lot); }
   void begin(uint32_t now) {
-    const auto issues = begin_competition(session.exe, world(), session.tables, session.career.rng);
+    const auto issues = begin_competition(session.vfs, session.exe, before, world(), session.tables, session.career.rng);
     if (!issues.empty()) throw std::runtime_error("the game cannot be begun: " + issues.front());
     if (!ml::match_of_today(world())) ml::competition_next(session.career, session.tables, ml::make_date(9999, 1, 1));   // the menu stands on the first match day
     session.opened();
@@ -127,7 +123,7 @@ class DrawPage : public HeadedPage {
         s->pages.close(then);
       }, 0, now);
     } else if (in.x) {
-      s_->draw();
+      s_->draw(true);
       show(now);
     } else if (view_->on_button()) {
       if (in.confirm) s_->begin(now);
@@ -269,8 +265,8 @@ void open_own_rules(Shared s, uint32_t now) {   // 0x140ABB720
 // The teams of the people are settled: the game is made, and where the rules are one's own the teams take their places.
 void people_chosen(Shared s, std::vector<uint32_t> teams, std::vector<uint8_t> presets, uint32_t now) {
   s->build(std::move(teams), std::move(presets));
-  if (!s->own_rules()) { s->begin(now); return; }
-  s->draw();
+  if (s->mode.kind == Mode::Kind::league && !s->own_rules()) { s->begin(now); return; }
+  s->draw(false);
   s->pages.open(std::make_shared<DrawPage>(s, now));
   if (s->mode.kind == Mode::Kind::cup) tell(s->pages, s->groups() ? kGroupsAreFree : kDrawIsFree, now);
 }
@@ -429,7 +425,7 @@ class CompetitionChoicePage : public Page {
       return out;
     }
     const auto load = load_regulations(s.session.vfs, s.session.exe);
-    for (const auto& [competition, regulation] : kCups) {
+    for (const auto& [competition, regulation] : ml::kCups) {
       const ml::CupRules r = ml::cup_rules(load, competition);
       out.push_back({.competition = competition, .regulation = regulation, .clubs = {}, .cup = {.teams = r.teams, .groups = r.groups, .two_legs = r.two_legs, .final_two_legs = r.final_two_legs, .third_place = r.third_place}});
     }

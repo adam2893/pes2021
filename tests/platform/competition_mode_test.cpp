@@ -36,8 +36,8 @@ struct Game {
   Game(const platform::CareerSession& session, const ml::World& base, const Mode& mode, uint32_t seed) : s(session) {
     c.world = platform::world_of_competition(s.vfs, s.exe, base, mode);
     c.rng = ml::creation_generator(seed);
-    if (ml::own_rules(mode)) platform::draw_teams(s.vfs, s.exe, c.world, s.tables, c.rng);
-    trouble = platform::begin_competition(s.exe, c.world, s.tables, c.rng);
+    if (ml::own_rules(mode)) platform::draw_teams(s.vfs, s.exe, base, c.world, s.tables, c.rng, true);
+    trouble = platform::begin_competition(s.vfs, s.exe, base, c.world, s.tables, c.rng);
     for (const auto& x : platform::validate_world(c.world)) trouble.push_back(x);
   }
   void on(uint32_t until = ml::make_date(2030, 1, 1)) {

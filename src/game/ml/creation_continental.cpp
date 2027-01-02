@@ -74,27 +74,6 @@ std::pair<int, int> tier_keys(int type) {
   return group_of(type) == 1 ? std::pair{26, 28} : std::pair{30, -1};
 }
 
-// Competition_NextList_Helper53890 (0x141553890): true when a list holding `n` clubs of association `a` may take no further one. The tables (association
-// code, limit) are exe data: type 0 0x142988D00 (less one outside game kind 7), type 2 0x142988D30, type 3 0x142988D80, type 7 0x142988D90.
-// Type 1 counts from the clubs present, so only its cap of four remains. The "+1 association" list of the slot picks is empty for group 0.
-// shortcut: the tables are copied from the exe as constants; move them to MlTables when the platform layer exposes them.
-bool assoc_limit_reached(int type, int32_t a, int n) {
-  struct Row { int32_t assoc, limit; };
-  auto find = [&](std::initializer_list<Row> rows, int def) {
-    for (const Row& r : rows) if (r.assoc == (a & 0xFFFF)) return r.limit;
-    return def;
-  };
-  switch (type) {
-    case 0: return n >= find({{0xCC, 4}, {0xEC, 4}, {0xD2, 4}, {0xFFFE, 4}, {0xD7, 3}, {0xE4, 3}}, 2) - 1;
-    case 2:
-      return n >= find({{0xCC, 4}, {0xEC, 4}, {0xD2, 4}, {0xFFFE, 5}, {0xD7, 4}, {0xE4, 5}, {0xD0, 5}, {0xE0, 5}, {0xE6, 4}, {0xEF, 4}}, 3);
-    case 3: return n >= find({{0x92, 4}, {0x90, 4}}, 2);
-    case 4: return n >= 1;
-    case 7: return n >= find({{0xF0, 3}, {0xA2, 2}, {0x24, 2}}, 4);
-    default: return n >= 4;
-  }
-}
-
 // Competition_NextList_IsAlreadyPlaced (0x1413541F0): the lists this build has stored for the group's regulations.
 bool already_placed(const Ctx& c, int group, uint32_t h) {
   for (int reg : group == 0 ? std::initializer_list<int>{3, 2, 5} : group == 1 ? std::initializer_list<int>{9, 8} : std::initializer_list<int>{15}) {
@@ -129,7 +108,7 @@ List tiered(const Ctx& c, int type, List cands, size_t count, const List& list, 
     if ((tiers && c.user_skipped(h)) || already_placed(c, group, h)) continue;
     if (limit) {
       const int32_t a = c.assoc(h);
-      if (assoc_limit_reached(type, a, int(std::count_if(counted.begin(), counted.end(), [&](uint32_t p) { return c.assoc(p) == a; })))) continue;
+      if (association_limit_reached(type, a, int(std::count_if(counted.begin(), counted.end(), [&](uint32_t p) { return c.assoc(p) == a; })))) continue;
     }
     if (has(list, h) || has(out, h)) continue;
     out.push_back(h);
@@ -200,6 +179,34 @@ void fill_from_leagues(const Ctx& c, int type, List& list) {
 
 }  // namespace
 
+// The tables (association code, limit) are exe data: type 0 0x142988D00 (less one outside game kind 7), type 2 0x142988D30, type 3 0x142988D80, type 7
+// 0x142988D90. Type 1 counts from the clubs present, so only its cap of four remains. The "+1 association" list of the slot picks is empty for group 0.
+// shortcut: the tables are copied from the exe as constants; move them to MlTables when the platform layer exposes them.
+bool association_limit_reached(int type, int32_t a, int n, bool career) {
+  struct Row { int32_t assoc, limit; };
+  auto find = [&](std::initializer_list<Row> rows, int def) {
+    for (const Row& r : rows) if (r.assoc == (a & 0xFFFF)) return r.limit;
+    return def;
+  };
+  switch (type) {
+    case 0: return n >= find({{0xCC, 4}, {0xEC, 4}, {0xD2, 4}, {0xFFFE, 4}, {0xD7, 3}, {0xE4, 3}}, 2) - int(career);
+    case 2:
+      return n >= find({{0xCC, 4}, {0xEC, 4}, {0xD2, 4}, {0xFFFE, 5}, {0xD7, 4}, {0xE4, 5}, {0xD0, 5}, {0xE0, 5}, {0xE6, 4}, {0xEF, 4}}, 3);
+    case 3: return n >= find({{0x92, 4}, {0x90, 4}}, 2);
+    case 4: return n >= 1;
+    case 7: return n >= find({{0xF0, 3}, {0xA2, 2}, {0x24, 2}}, 4);
+    default: return n >= 4;
+  }
+}
+
+// shortcut: the two code tables (exe data at 0x142987B78, eight codes, and 0x142987B98, five) are copied as constants. 0xFFFC, the fictional Asian league,
+// joins the western half but for a career whose own league is in the eastern one (kinds 9 and 10); that test is not ported.
+bool in_asian_half(int half, int32_t association) {
+  static constexpr int32_t kEast[] = {0xD, 0x10, 7, 0xA2, 0x24, 0x20, 0x26, 8}, kWest[] = {0xFFFC, 0x1F, 0x1E, 0xB, 0x25, 0xF0};
+  const int32_t a = association & 0xFFFF;
+  return half == 0 ? std::find(std::begin(kEast), std::end(kEast), a) != std::end(kEast) : half == 1 && std::find(std::begin(kWest), std::end(kWest), a) != std::end(kWest);
+}
+
 void complete_continental_list(const World& w, const MlTables& t, int type, bool tiers, const std::map<int, std::vector<uint32_t>>& step,
                                std::vector<uint32_t>& list) {
   const Ctx c(w, t, step);
@@ -253,21 +260,10 @@ std::map<int, List> split_children(const World& w, int reg, const List& l) {
 
 namespace {
 
-// FUN_141554CF0 (the association filter): the clubs of `l` whose association key is in `assoc` (list order).
-// The tables are exe data at 0x142987B78 (k = 0: eight codes) and 0x142987B98 (k = 1: 0xFFFC, the fictional Asian league, then five codes);
-// k = 2 selects nothing (its table is never filled). 0xFFFC joins k = 1 when the game mode is not 9 / 10 with a listed value (iVar15).
-// shortcut: the two code tables are copied as constants and the game-mode test is taken as "k = 1 gets 0xFFFC" (a Master League build);
-// move the tables into MlTables with the platform reader if another mode must be built.
+// The clubs of `l` in one half of Asia, in the list's order (0x141554CF0). k = 2 selects nothing (its table is never filled).
 List assoc_filter(const Ctx& c, const List& l, int k) {
-  static const int32_t kFirst[] = {0xD, 0x10, 7, 0xA2, 0x24, 0x20, 0x26, 8};
-  static const int32_t kSecond[] = {0xFFFC, 0x1F, 0x1E, 0xB, 0x25, 0xF0};
   List out;
-  for (uint32_t h : l) {
-    const int32_t a = int32_t(c.assoc(h) & 0xFFFF);
-    const bool in = k == 0 ? std::find(std::begin(kFirst), std::end(kFirst), a) != std::end(kFirst)
-                           : k == 1 && std::find(std::begin(kSecond), std::end(kSecond), a) != std::end(kSecond);
-    if (in) out.push_back(h);
-  }
+  for (uint32_t h : l) if (in_asian_half(k, c.assoc(h))) out.push_back(h);
   return out;
 }
 

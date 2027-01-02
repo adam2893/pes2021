@@ -41,7 +41,7 @@ struct TeamSheet {
   std::array<uint8_t, 7> instructions{};     // ShapeSight has these four
   std::array<uint8_t, 5> numbers{};
   std::array<AdvancedInstruction, 4> advanced;
-  bool anchor = false;
+  bool fluid = false;                        // a formation of its own for each phase
   std::array<SheetMan, kShapeMen> men;
 };
 struct TeamTuning {

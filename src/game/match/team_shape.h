@@ -183,7 +183,7 @@ struct ShapeTuning {
   float midfield_share_box = 0;     // +224
   float line_step = 0;              // +252
   bool plain_rows = false;          // +264: rows as in the formation, without the men's duties
-  bool anchor_counts = false;       // +265
+  bool fluid_counts = false;        // +265
   bool leans = false;               // +266: the men inside a row lean to the ball
   float lean_far = 0, lean_near = 0;          // +268, +272: metres between ball and row
   float lean_fades = 0, lean_from = 0;        // +276, +280: metres to the side of the ball
@@ -272,7 +272,7 @@ struct ShapeSight {
   int32_t front_tier = 4;                                   // 0 to 4: hundreds of +41620
   bool secures_result = false;                              // +47267
   bool follows_ball = false;                                // the front row does not stay behind the ball (+42300, +42348)
-  bool anchor = false;                                      // the game plan has a man who stays before the defence (0x1408C5900)
+  bool fluid = false;                                       // the game plan has a formation of its own for each phase (0x1408C5900)
   bool long_kick_out = false;                               // the last touch is of kind 3 with detail 3
   uint32_t since_kick_off = 0xFFFFFFFF;                     // frames; of another restart, or out of play: the largest number
   int32_t restart_detail = 0;                               // +4564

@@ -127,7 +127,7 @@ ShapeSight TeamsInFrame::look(size_t side, const TeamSheet& sheet, const TeamTun
   s.receiver = board_.next, s.holder = board_.owner, s.in_hands = is_player(board_.owner) && state_.control.held_by(board_.owner);
   s.real_ball = board_.ball.point(0).position, s.ball_height = state_.ball.now.position.y, s.ball = board_.next_place, s.ball_soon = ball_soon(state_, board_);
   s.ball_velocity = match_.ball_velocity;
-  s.front_tier = match_.level[side] / 100, s.anchor = sheet.anchor, s.plan = sheet.plan, s.plan_forwards = sheet.plan_forwards;
+  s.front_tier = match_.level[side] / 100, s.fluid = sheet.fluid, s.plan = sheet.plan, s.plan_forwards = sheet.plan_forwards;
   s.long_kick_out = state_.control.touch_kind == kPassTouch && state_.history.touches[0].cross != 0;
   if (s.in_play && s.restart == Restart::kick_off) s.since_kick_off = static_cast<uint32_t>(match_.phase_frames);
   s.only_restarted = state_.control.touch_kind == kRestartTouch;

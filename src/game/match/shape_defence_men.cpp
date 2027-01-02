@@ -83,7 +83,7 @@ float Gaps::missing(int i, int other, int way) const {
   off = ramp_up(off, least, most);
 
   const float across = his.z * s.up - wanted.z, apart = before[at(i)].z - wanted.z, reach = std::fmin(1.0f, strength(row) + 0.15f);
-  const bool same_spot = s.anchor && std::fabs(apart) < 0.1f;
+  const bool same_spot = s.fluid && std::fabs(apart) < 0.1f;
   float away = 0.0f;
   if ((same_spot && way < 0 && across < 0.0f) || (same_spot && way > 0 && across >= 0.0f) || (across < 0.0f ? -1.0f : 1.0f) != sign(apart))
     away = ramp_up(std::fabs(across), 0.5f, reach * gap[at(row)]);
@@ -104,7 +104,7 @@ float Gaps::beside(int i, int other, int way, float from, float shift, bool may_
   // The original compares a place seen along the attack with the ball as it lies on the pitch.
   if (sign(z - ball) != sign(was - ball) && std::fabs(s.ball.z) > 8.0f && std::fabs(s.ball.z - z) < 3.5f && (!may_stay || std::fabs(z) > std::fabs(was) || sign(z) != sign(was)))
     z = sign(z - s.ball.z) * 3.5f + ball;
-  if (s.anchor && std::fabs(shift) > 0.0f) {
+  if (s.fluid && std::fabs(shift) > 0.0f) {
     const float apart = was - before[at(other)].z, least = std::fabs(apart) * strength(rows.now[at(i)].row);
     if (sign(z - his) == sign(shift) || least > std::fabs(z - his)) z = sign(apart) * least + his;
   }

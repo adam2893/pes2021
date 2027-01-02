@@ -106,31 +106,7 @@ std::array<int, 6> ability_graph(const DevelopmentTables& t, const PlayerView& p
   return out;
 }
 
-int inspire_stars(const PlayerView& p, Inspires what) {   // 0x141513A50
-  const auto has = [&](int field) { return p.fields[field] != 0; };
-  const int at = int(p.position);
-  int needed = 83, value = 0;
-  switch (what) {
-    case Inspires::dribbling: {
-      const int dribbling = p.fields[17], speed = p.fields[33], balance = p.fields[37];
-      value = int(float(dribbling + speed + balance) / 3.0f + 0.5f);
-      if (dribbling < 82 || speed < 82) value -= 2;
-      int skills = 0;
-      for (const int f : {67, 68, 69, 99, 104, 105}) skills += has(f);
-      value += std::min(skills, 3);
-      break;
-    }
-    case Inspires::low_pass:
-      if (at <= 3 || at > 8) needed = 82;
-      value = p.fields[21] + 3 * has(107) + 2 * has(79) + has(95);
-      break;
-    case Inspires::lofted_pass:
-      if (at <= 1 || at > 8) needed = 82;
-      value = p.fields[22] + 2 * has(80) + 2 * has(81) + has(84);
-      break;
-  }
-  return value < needed ? 0 : value >= 88 ? 2 : 1;
-}
+int inspire_stars(const PlayerView& p, Inspires what) { return pes::team::inspire_stars(p.fields, int(p.position), what); }
 
 int ability_class(Field f, int value) {   // 0x1434C3320; `value` as written_ability gives it
   static constexpr int kLimits[4][4] = {{74, 84, 94, 99}, {1, 4, 7, 8}, {1, 2, 3, 4}, {1, 2, 2, 3}};

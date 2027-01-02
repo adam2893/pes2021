@@ -44,7 +44,8 @@ CommandKind kick_kind(const HolderOrder& order) {
 Abilities abilities_of(const PlayerTraits& t) {
   const KickAbilities& k = t.kicking;
   return {.dribbling = t.with_ball.dribbling, .finishing = k.finishing, .low_pass = k.low_pass, .lofted_pass = k.lofted_pass, .speed = t.with_ball.speed, .physical = k.strength, .kicking_power = k.kicking_power,
-          .jump = t.jump, .height = static_cast<int32_t>(t.height), .weak_foot = k.weak_foot, .left_footed = k.left_footed, .skills = k.skills};
+          .jump = t.jump, .height = static_cast<int32_t>(t.height), .weak_foot = k.weak_foot, .left_footed = k.left_footed, .skills = k.skills,
+          .playing_style = t.playing_style, .computer_styles = t.computer_styles};
 }
 
 // The computer thinks better of a kick that waits. 0x140930FA0

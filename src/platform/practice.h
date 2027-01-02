@@ -15,6 +15,7 @@
 #include "match/player_frame.h"
 #include "match/ball_plans.h"
 #include "match/possession.h"
+#include "match/setup_teams.h"
 #include "match/team_play.h"
 #include "vfs/vfs.h"
 
@@ -37,8 +38,8 @@ class Tuning {
 // placeholder: no club's own; until the match gets the game plans of a career.
 std::array<TeamSheet, 2> trial_sheets();
 
-// The game's measures of a pitch of 105 by 68 metres (seen in a running match; where it keeps them is not established).
-inline constexpr PitchMeasures kPitch{{52.56f, 3.66f, 2.44f, 0.12f, 0.12f}, 34.06f, 47.06f, 9.16f, 36.14f, 20.12f, 2.5f, 54.32031f, 54.43359f, 9.15f, 41.56f};
+// The game's measures of a pitch of 105 by 68 metres to the last digit (read in a running match; where it keeps them is not established).
+inline constexpr PitchMeasures kPitch{{52.5599976f, 3.66f, 2.44f, 0.12f, 0.12f}, 34.0599976f, 47.0599976f, 9.16f, 36.14f, 20.1199989f, 2.5f, 54.3203125f, 54.4335938f, 9.15f, 41.5599976f};
 
 KickTuning kick_tuning(const Tuning& match, const Tuning& player);
 
@@ -90,6 +91,8 @@ class Practice {
   // Everybody on his place in the shape of his team, the ball in the middle of the pitch. `user`: somebody plays the first side; or else the computer plays both.
   // placeholder: all play as well as `traits` says, and the ball is simply there; until the match gets the teams of a career and a kick-off.
   void place_teams(const std::array<TeamSheet, 2>& sheets, const PlayerTraits& traits, const PlayerTraits& keeper, bool user);
+  // The same with the teams of a match. Nobody stands on a place that the match leaves empty.
+  void place_teams(const MatchTeams& teams, bool user);
   bool has_teams() const { return sheets_.has_value(); }
   // The player waits at the penalty mark for the user's kick, and the goalkeeper, if there is one, on his line. From the touch on it is play as always.
   void place_penalty();
@@ -126,7 +129,9 @@ class Practice {
   const TeamTuning team_;
   Ground ground_;
   std::optional<std::array<TeamSheet, 2>> sheets_;   // none: no teams
+  std::array<bool, kPlayers> named_{};    // who belongs to the teams
   bool user_ = true;                      // somebody plays the first side
+  int32_t level_ = kLevel;                // of the computer
   PlayerSetting setting_;                 // its builds change with the players
   MoveMatch match_;                       // what never changes; the frame is the state's
   const std::unique_ptr<MatchState> state_;

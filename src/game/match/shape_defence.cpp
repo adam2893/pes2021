@@ -92,7 +92,7 @@ class Block {
   float deepest_midfield = -100000.0f, deepest_attack = -100000.0f;   // of the men who do not stand at the back of their row
   int foremost = kNoMan;                                    // the forward who stays up front
 
-  bool anchored() const { return s.anchor && s.tuning.anchor_counts; }
+  bool fluid() const { return s.fluid && s.tuning.fluid_counts; }
   bool plays(int i) const { return s.men[at(i)].on_pitch && s.roles[at(i)] != Role::none; }
   bool on_left() const { return s.up * s.ball.z >= 0.0f; }
   const RowList& list_of(int i, int32_t row) const { return late && (late->men >> i & 1) != 0 ? late->row : lists[at(row)]; }
@@ -103,7 +103,7 @@ class Block {
   void find_foremost();
   float inner_share(int n, int count) const;
   float depth_of(int i, int32_t row, int n, int count) const;
-  float depth_beside_anchor(int i, int32_t row, int n, float x) const;
+  float fluid_depth(int i, int32_t row, int n, float x) const;
   float across_of(const RowList& list, int32_t row, int n, const Vec3& place) const;
   float lean(int count, int n, const Vec3& place) const;
 };
@@ -178,8 +178,8 @@ float Block::depth_of(int i, int32_t row, int n, int count) const {
 }
 
 // With a man who stays before the defence, the others of the row keep the depth they have in the formation.
-float Block::depth_beside_anchor(int i, int32_t row, int n, float x) const {
-  if (!anchored() || !as_planned(row) || row == 0 || s.told(15, s.player(i))) return x;
+float Block::fluid_depth(int i, int32_t row, int n, float x) const {
+  if (!fluid() || !as_planned(row) || row == 0 || s.told(15, s.player(i))) return x;
   const Extent& planned_row = s.extents[at(row)];
   const float length = std::fabs(planned_row.front - planned_row.back), back = depth.back[at(row)];
   if (length <= 2.5f) return x;
@@ -217,7 +217,7 @@ void Block::place() {
   drop_before_dribbler(s, shape, depth);
   by_level = ramp_up(static_cast<float>(s.attack_level), 0.0f, 4.0f);
   late = without_late_defenders(s, lists[0].count);
-  if (anchored()) sort_planned(), find_deepest();
+  if (fluid()) sort_planned(), find_deepest();
   find_foremost();
 
   const Extent& all = s.extents[kShapeRows];
@@ -229,11 +229,11 @@ void Block::place() {
     const int n = place_in(list, i);
     if (n == kNoMan) continue;
     Vec3& place = places[at(i)];
-    place.x = s.tuning.plain_rows ? depth.back[0] - (all.back - place.x) * stretch : depth_beside_anchor(i, row, n, depth_of(i, row, n, list.count));
+    place.x = s.tuning.plain_rows ? depth.back[0] - (all.back - place.x) * stretch : fluid_depth(i, row, n, depth_of(i, row, n, list.count));
     shape.seats[0][at(i)] = {row, static_cast<int8_t>(n)};
     place.z = across_of(list, row, n, place);
     if (row <= 1) place.z = lean(list.count, n, place);
-    if (!anchored() || late || !as_planned(row)) continue;
+    if (!fluid() || late || !as_planned(row)) continue;
     const Extent& planned_row = s.extents[at(row)];
     const float planned_width = planned_row.right - planned_row.left, width = list.right - list.left;
     if (planned_width * 0.5f <= 0.0f || !(width * 0.5f > 0.0f)) continue;
@@ -276,7 +276,7 @@ void set_row_width(const ShapeSight& s, ShapeRow which, int defenders, RowList& 
       list.left = -((((half_width * 0.55f - width) * (aside * 100.0f)) / 100.0f) + width);
       list.right = list.left + width;
     } else {
-      const float least = s.anchor && t.anchor_counts && s.in_play ? std::fmin((s.extents[2].right - s.extents[2].left) * 0.5f, 40.0f) : 7.0f;
+      const float least = s.fluid && t.fluid_counts && s.in_play ? std::fmin((s.extents[2].right - s.extents[2].left) * 0.5f, 40.0f) : 7.0f;
       const float half = std::fmax(static_cast<float>(n - 1) * t.gap_least, least);
       list.left = -((((half_width * 0.7f - half) * (aside * 100.0f)) / 100.0f) + half);
       list.right = (half + half) + list.left;

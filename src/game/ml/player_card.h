@@ -12,6 +12,7 @@
 
 #include "ml/career_view.h"
 #include "ml/ml_tables.h"
+#include "team/inspire.h"
 
 namespace pes::ml::view {
 
@@ -43,7 +44,7 @@ std::vector<PlayerCard> squad_cards(const World& w, const MlTables& t, uint32_t 
 enum class Corner { shooting, passing, strength, defending, speed, dribbling };
 std::array<int, 6> ability_graph(const DevelopmentTables& t, const PlayerView& p);
 // What a player "inspires" his team mates to do: 0, 1 or 2 stars.
-enum class Inspires { dribbling, low_pass, lofted_pass };
+using pes::team::Inspires;
 int inspire_stars(const PlayerView& p, Inspires what);
 // How good a value is, for its colour: 0 to 3.
 int ability_class(Field f, int value);

@@ -118,8 +118,13 @@ void Practice::place_penalty() {
 }
 
 void Practice::place_teams(const std::array<TeamSheet, 2>& sheets, const PlayerTraits& traits, const PlayerTraits& keeper, bool user) {
-  sheets_ = sheets, user_ = user;
-  for (size_t player = 0; player < traits_.size(); ++player) traits_[player] = player % kShapeMen == 0 ? keeper : traits;
+  MatchTeams teams{.sheets = sheets, .level = kLevel};
+  for (size_t player = 0; player < teams.traits.size(); ++player) teams.traits[player] = player % kShapeMen == 0 ? keeper : traits, teams.plays[player] = true;
+  place_teams(teams, user);
+}
+
+void Practice::place_teams(const MatchTeams& teams, bool user) {
+  sheets_ = teams.sheets, traits_ = teams.traits, named_ = teams.plays, level_ = teams.level, user_ = user;
   begin_play();
 }
 
@@ -128,7 +133,9 @@ void Practice::begin_play() {
   const std::array<MatchRandom, kPlayers> random = state_->random;
   *state_ = {};
   state_->frame = frame, state_->random = random;
+  present_ = {}, match_.goalkeepers = MoveMatch{}.goalkeepers;
   for (int player = 0; player < kPlayers; ++player) {
+    if (!named_[static_cast<size_t>(player)]) continue;
     const size_t side = static_cast<size_t>(team_of(player)), man = static_cast<size_t>(player % kShapeMen);
     const float up = attack_sign(player);
     const Vec3& there = (*sheets_)[side].plan[static_cast<size_t>(PlanPhase::kick_off)].places[man];
@@ -153,7 +160,7 @@ PlayerFrame Practice::frame_for_one(const Pad& pad, PlayerOrder* order) {
 MoveMatch Practice::match_now(const std::array<const Pad*, 2>& users) const {
   MoveMatch match = match_;
   match.frame = match.phase_frames = static_cast<int32_t>(state_->frame);
-  for (size_t side = 0; side < 2; ++side) match.level[side] = users[side] ? 0 : kLevel, match.user_setting[side] = users[side] ? MoveMatch::kUsualSetting : MoveMatch::kNoUser;
+  for (size_t side = 0; side < 2; ++side) match.level[side] = users[side] ? 0 : level_, match.user_setting[side] = users[side] ? MoveMatch::kUsualSetting : MoveMatch::kNoUser;
   if (const int32_t does = state_->actions[kPlayer].kind; does == kWaitsAtPenalty || (does == kPenalty && state_->control.touch_player != kPlayer))
     match.phase = 3, match.restart = kPenaltyRestart, match.restart_side = 0, match.taker = kPlayer;
   else if (state_->control.touch_restart != 0) match.phase_frames = match.frame - state_->control.touch_frame + 1;   // play began with that touch

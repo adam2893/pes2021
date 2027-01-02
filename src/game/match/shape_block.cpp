@@ -176,15 +176,15 @@ void place_rows_defending(const ShapeSight& s, TeamShape& shape) {
   const bool short_goal_kick = s.restart == Restart::goal_kick && s.restart_kind == 0;
   if (short_goal_kick) share = std::fmin(30.0f, share);
   share = (share + held * t.midfield_by_level) - (ramp_down(ball, 2.0f - box, 8.0f - box) * t.midfield_share_box) * held;
-  const bool anchored = s.anchor && t.anchor_counts;
+  const bool fluid = s.fluid && t.fluid_counts;
   const float spread = ramp_up(length_of(s.extents[1]), 5.0f, 12.0f);
-  if (anchored) share += spread * 10.0f;
+  if (fluid) share += spread * 10.0f;
   const float middle = between(line, front, share), behind = middle - t.row_overlap;
   midfield.front = middle;
   defence.front = std::fmin(between(line, behind, 50.0f), line + 3.0f);
   const float gap = std::fabs(defence.front - behind);
   float flat = ramp_down(seen, offside + 20.0f, offside + 40.0f) * t.midfield_flat;
-  if (anchored) flat = spread * 0.65f + flat;
+  if (fluid) flat = spread * 0.65f + flat;
   float back = behind - std::fmax(ramp_up(std::fabs(s.ball.z), 10.0f, 22.0f) * 0.06f, flat) * gap;
   const float apart = presses ? 2.0f : short_goal_kick ? 5.0f : between(t.rows_apart, t.rows_apart_level, held * 100.0f);
   const float least = apart + line;
@@ -263,7 +263,7 @@ ShapeTuning decode_shape_tuning(std::span<const uint8_t> section) {
   real(544, t.front_by_press), real(548, t.front_defending), real(552, t.block_length), real(580, t.side_margin), real(584, t.line_behind_ball), real(608, t.midfield_flat);
   real(620, t.midfield_home), real(632, t.rows_apart), real(636, t.rows_apart_level), real(640, t.front_apart), real(676, t.widening_from), field(708).read(t.overlap_steps);
   field(736).read(t.side_shift_steps), real(740, t.side_shift), real(836, t.width_throw_in);
-  real(40, t.width_goal_kick), field(176).read_flags(t.late_defenders), field(264).read_flags(t.plain_rows, t.anchor_counts, t.leans), real(268, t.lean_far), real(272, t.lean_near);
+  real(40, t.width_goal_kick), field(176).read_flags(t.late_defenders), field(264).read_flags(t.plain_rows, t.fluid_counts, t.leans), real(268, t.lean_far), real(272, t.lean_near);
   bool unused[2] = {};
   real(276, t.lean_fades), real(280, t.lean_from), real(284, t.lean), field(308).read_flags(unused[0], unused[1], t.even_seats), real(340, t.width_share), real(352, t.width_of_three);
   real(356, t.width_of_four), real(360, t.width_of_five), real(536, t.width_near_line), real(644, t.gap_least), real(648, t.gap_goal_kick), real(652, t.gap_most);

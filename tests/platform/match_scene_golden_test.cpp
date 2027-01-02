@@ -52,6 +52,7 @@ int main() {
         if (off > 0.001f && foot) {
           const auto& sole = rig.skeleton().bones[size_t(rig.bone_of_joint(foot))].rest;
           const float up = scene::moved((*bones)[size_t(rig.bone_of_joint(foot))], {sole[0][3], sole[1][3], sole[2][3]}).y - (body.shown.at.y + (foot == 4 ? s.left_foot : s.right_foot).y);
+          if (!(up > 0 && up < 0.15f)) std::printf("frame %d, man %d, joint %d: %.3f up, %.3f off, clip %d\n", n, p, int(joint), up, off, int(state.motion[size_t(p)].clip));
           CHECK(up > 0 && up < 0.15f);
           ++lifted;
         } else if (!std::isfinite(off)) CHECK(!"a place that is no number"); else worst = std::max(worst, off);

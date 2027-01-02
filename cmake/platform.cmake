@@ -7,6 +7,7 @@ add_library(pes_platform STATIC
   src/platform/pc/career_files.cpp
   src/platform/pc/career_names.cpp
   src/platform/pc/construct_world.cpp
+  src/platform/pc/construct_competition.cpp
   src/platform/pc/editdata.cpp
   src/platform/pc/exe_tables.cpp
   src/platform/pc/languages.cpp

@@ -75,6 +75,10 @@ std::vector<uint32_t> refile_regulation(World& w, const CompetitionTables& t, in
   // BuildFixturesAndEnter's builders succeed whenever the regulation exists (season_creation.cpp), then OnCompetitionEntered gives the
   // live list its competition slots; the slots do not depend on the fixtures, so they are taken here.
   enter_competition(w, reg, list);
+  // The number of entrants, which decides the dates of some leagues. In a career every regulation has it from its creation on; in the mode League the parts
+  // of a two-part league have no clubs before their first year (0x14126FF30 gives them none).
+  if (const auto it = w.reg_words.find(reg); w.mode.kind == World::Mode::Kind::league && it != w.reg_words.end() && it->second.live_teams() == 0)
+    it->second.w308 = (it->second.w308 & ~(0x7Fu << 16)) | uint32_t(list.size() & 0x7F) << 16;
   std::vector<Match> fresh;
   if (rw && list.size() >= 2) {
     const auto dates = date_list(w, t, reg);

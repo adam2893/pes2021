@@ -25,6 +25,9 @@ struct ListedCompetition {
 std::vector<ListedCompetition> competitions_of(const World& w, int category);
 std::vector<ListedCompetition> category_preview(const World& w, int category);   // the same in the order the page of categories shows: that of the game's table
 std::vector<ListedCompetition> own_competitions(const World& w);   // of the manager's club; empty without one
+// The competition a game of the modes League and Cup bears in its menu and its save: the cup, the KONAMI League, or the league of the manager's club
+// (which also plays in cups, and may have gone up or down).
+int game_competition(const World& w);
 // Where the figures of a match are counted (0x140B0BE00): with its league, and the league that a split round belongs to; those of a cup with the whole competition.
 std::vector<ListedCompetition> counted_in(const World& w, int regulation);
 void sort_competitions(const World& w, std::vector<ListedCompetition>& list);   // as the pages list them (0x140EAE260)

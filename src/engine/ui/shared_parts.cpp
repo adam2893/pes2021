@@ -163,6 +163,17 @@ Scene information_bar(Library& lib, const std::string& date, const std::vector<B
   return s;
 }
 
+Scene team_bar(Library& lib, const std::string& emblem, const std::string& name) {
+  constexpr float kRightEdge = 1842;   // captured
+  Scene s = information_bar(lib, "", {});
+  const std::string team = "group/groupSideChange/d_teamName";
+  s.part(team).visible = true;
+  s.part(team + "/emblem").file = emblem;
+  s.part(team + "/item").text = name;
+  s.part(team).move.first = kRightEdge - s.boxes(0).at(team + "/rect").x1;
+  return s;
+}
+
 constexpr float kHeadWidth = 1421.92f, kTitle = 1374.21f;   // the layout's own headline and its title
 
 void headline(Scene& s, const std::string& part, std::string title, float width, bool centred) {

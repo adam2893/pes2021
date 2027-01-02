@@ -23,6 +23,19 @@ ui::Library& with(ui::Library& lib, const std::string& package, const std::strin
 
 std::string choice(size_t i) { return kPage + "/choice_" + std::to_string(i); }
 
+// The pages the AFC Champions League has for itself.
+ui::Scene asian_scene(ui::Library& lib, const std::string& page) {
+  lib.open("common/menu/licence/licenceTextureAcl.bin");
+  return {with(lib, page, "licence"), page};
+}
+void asian_page_switch(ui::Scene& s, const std::string& headline, size_t page, size_t pages) {
+  const std::string at = headline + "/LR";
+  s.part(at).visible = pages > 1;
+  s.part(at + "/text_L1").text = "\xEE\x83\x98";
+  s.part(at + "/text_R1").text = "\xEE\x83\x99";
+  s.part(at + "/pageDisp").text = std::to_string(page) + "/" + std::to_string(pages);
+}
+
 // The original's table of the backgrounds that belong to a competition (0x1434C0FF0); all others have the usual one.
 std::shared_ptr<const ui::Scene> background(ui::Library& lib, uint32_t competition) {
   const auto own = [](ui::Scene s) { return std::make_shared<const ui::Scene>(std::move(s)); };
@@ -55,45 +68,60 @@ ui::Scene team_header(ui::Library& lib, uint32_t team, std::string name) {
   return s;
 }
 
-ResultsView::ResultsView(ui::Library& lib, std::string title, const std::vector<Match>& matches, std::optional<Turned> turned) : scene_(with(lib, "matchList"), "matchList") {
+ResultsView::ResultsView(ui::Library& lib, std::string title, const std::vector<Match>& matches, std::optional<Turned> turned, bool asian)
+    : scene_(asian ? asian_scene(lib, "matchListAcl") : ui::Scene(with(lib, "matchList"), "matchList")) {
   const size_t n = std::min(matches.size(), kMost);
-  ui::headline(scene_, "main/window/headline", std::move(title), kWidth, true);
-  if (turned) ui::page_switch(scene_, "main/window/headline", kWidth, turned->page, turned->pages);
+  const std::string headline = asian ? kPage + "/headline" : "main/window/headline";
+  if (asian) {
+    scene_.part(headline + "/compeName").text = std::move(title);
+    asian_page_switch(scene_, headline, turned ? turned->page : 1, turned ? turned->pages : 1);
+    // Its script brings the strip with the round's name and then plate after plate, each 61 frames after the one before.
+    constexpr uint32_t kApart = 61;
+    scene_.part("main").label = "frameIn_tournament";
+    const auto comes = [&](const std::string& part, uint32_t place) { scene_.part(part).label = "_frameIn", scene_.part(part).since = 1 + place * kApart; };
+    comes(headline, 0);
+    for (size_t i = 0; i < n; ++i) comes(choice(i), uint32_t(i) + 1);
+  } else {
+    ui::headline(scene_, headline, std::move(title), kWidth, true);
+    if (turned) ui::page_switch(scene_, headline, kWidth, turned->page, turned->pages);
+    ui::choice_plates(scene_, kPage, int(kMost), 1);
+  }
   scene_.part(kPage).label = "matches_" + std::to_string(std::max<size_t>(n, 1));
-  ui::choice_plates(scene_, kPage, int(kMost), 1);
   for (size_t i = 0; i < kMost; ++i) {
-    const std::string c = choice(i);
+    const std::string c = choice(i), info = c + "/matchInfo", names = asian ? info : c;
+    // A number of the result: the usual page keeps them in groups, the other one side by side.
+    const auto text = [&](const char* group, const char* name, std::string value) { scene_.part(info + (asian ? "" : group) + "/" + name).text = std::move(value); };
     scene_.part(c).visible = i < n;
     if (i >= n) continue;
     const Match& m = matches[i];
     scene_.part(c + "/emblem_home").file = team_emblem(lib, m.home, kMatchEmblem, Ground::light);
     scene_.part(c + "/emblem_away").file = team_emblem(lib, m.away, kMatchEmblem, Ground::light);
-    scene_.part(c + "/teamName_home").text = m.home_name;
-    scene_.part(c + "/teamName_away").text = m.away_name;
-    mark_own(scene_, c + "/iconUserHighlight_home", m.own[0]);
-    mark_own(scene_, c + "/iconUserHighlight_away", m.own[1]);
-    const std::string info = c + "/matchInfo";
+    scene_.part(names + "/teamName_home").text = m.home_name;
+    scene_.part(names + "/teamName_away").text = m.away_name;
+    if (!asian) {
+      mark_own(scene_, c + "/iconUserHighlight_home", m.own[0]);
+      mark_own(scene_, c + "/iconUserHighlight_away", m.own[1]);
+      scene_.part(info + "/point_hyphen_str_fix").text = "-";
+    }
     const std::string end = m.penalties ? "ex_pk" : m.extra_time ? "ex" : "normal";
     scene_.part(info).label = !m.goals ? "result_none" : !m.two_legs ? "result_" + end : m.legs.size() < 2 ? "result_ha_1st" : "result_ha_" + end + (m.ahead >= 0 && !m.penalties ? "_ag" : "");
-    scene_.part(info + "/point_hyphen_str_fix").text = "-";
     if (!m.goals) continue;
-    if (m.extra_time || m.penalties) scene_.part(info + "/point_1_center_ex_str_fix").text = std::string(lib.text(0x1A00A7).value_or(""));
+    if (m.extra_time || m.penalties) text("", "point_1_center_ex_str_fix", std::string(lib.text(0x1A00A7).value_or("")));
     if (m.penalties) {
-      scene_.part(info + "/point_2/point_2_center_pk_str_fix").text = std::string(lib.text(0x430000).value_or(""));
-      scene_.part(info + "/point_2/point_2_h_str").text = (*m.penalties)[0];
-      scene_.part(info + "/point_2/point_2_a_str").text = (*m.penalties)[1];
+      text("/point_2", "point_2_center_pk_str_fix", std::string(lib.text(0x430000).value_or("")));
+      text("/point_2", "point_2_h_str", (*m.penalties)[0]);
+      text("/point_2", "point_2_a_str", (*m.penalties)[1]);
     }
-    scene_.part(c + "/matchInfo/point_total/point_total_center_str_fix").text = "-";
-    scene_.part(c + "/matchInfo/point_total/point_total_h_str").text = (*m.goals)[0];
-    scene_.part(c + "/matchInfo/point_total/point_total_a_str").text = (*m.goals)[1];
+    text("/point_total", "point_total_center_str_fix", "-");
+    text("/point_total", "point_total_h_str", (*m.goals)[0]);
+    text("/point_total", "point_total_a_str", (*m.goals)[1]);
     for (size_t leg = 0; leg < m.legs.size(); ++leg) {
-      const std::string points = info + (leg ? "/point_2nd/point_2nd" : "/point_1st/point_1st");
-      scene_.part(points + "_h_str").text = m.legs[leg][0];
-      scene_.part(points + "_a_str").text = m.legs[leg][1];
+      text(leg ? "/point_2nd" : "/point_1st", leg ? "point_2nd_h_str" : "point_1st_h_str", m.legs[leg][0]);
+      text(leg ? "/point_2nd" : "/point_1st", leg ? "point_2nd_a_str" : "point_1st_a_str", m.legs[leg][1]);
     }
     if (m.ahead < 0) continue;
     scene_.part(info + "/awayGoalBar").label = m.ahead == 0 ? "ag_line_left" : "ag_line_right";
-    scene_.part(info + "/awayGoalBar/point_total_center_ag_str_fix").text = std::string(lib.text(0x1A00A8).value_or(""));
+    text("/awayGoalBar", "point_total_center_ag_str_fix", std::string(lib.text(0x1A00A8).value_or("")));
   }
 }
 
@@ -144,14 +172,11 @@ bool GroupView::asian(uint32_t competition, size_t teams) { return competition =
 GroupView GroupView::asian(ui::Library& lib, std::string title, const std::vector<RankingView::Row>& rows, size_t page, size_t pages) {
   static const std::array<const char*, 7> numbers{"p", "win", "draw", "lose", "gs", "gc", "point"};
   const std::string plate = "main/mainPlate", window = plate + "/window/page";
-  lib.open("common/menu/licence/licenceTextureAcl.bin");
-  ui::Scene s(with(lib, "rankingGroupLeagueAcl", "licence"), "rankingGroupLeagueAcl");
+  ui::Scene s = asian_scene(lib, "rankingGroupLeagueAcl");
   for (const char* p : {"/headline/headline_textCenter", "/headline/headline_teamLeft", "/headline/headline_teamRight"}) s.part(plate + p).visible = false;
   s.part(plate + "/subhead/subhead").text = std::move(title);
   s.part(plate + "/subhead").label = pages > 1 ? "lr_on" : "lr_off";
-  s.part(plate + "/subhead/LR/text_L1").text = "\xEE\x83\x98";
-  s.part(plate + "/subhead/LR/text_R1").text = "\xEE\x83\x99";
-  s.part(plate + "/subhead/LR/pageDisp").text = std::to_string(page) + "/" + std::to_string(pages);
+  asian_page_switch(s, plate + "/subhead", page, pages);
   for (size_t i = 0; i < rows.size(); ++i) {
     const std::string c = window + "/choice_" + std::to_string(i);
     s.part(c + "/emblem").file = team_emblem(lib, rows[i].team, kAsianEmblem);

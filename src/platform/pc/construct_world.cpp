@@ -90,16 +90,24 @@ struct Load {
     return out;
   }
 };
+}  // namespace
+
+std::vector<pes::ml::Regulation> load_regulations(const pes::vfs::Vfs& vfs, const std::string& exe) {
+  const auto rd = [&](const char* n) { return vfs.read(std::string("common/etc/pesdb/") + n); };
+  const auto rb = rd("CompetitionRegulation.bin"), cb = rd("Competition.bin"), kb = rd("CompetitionKind.bin"), eb = rd("CompetitionEntry.bin");
+  return pes::ml::build_regulation_table(pesdb::parse_regulations(rb.data(), rb.size()), pesdb::parse_competitions(cb.data(), cb.size()),
+                                         pesdb::parse_kinds(kb.data(), kb.size()), pesdb::parse_entries(eb.data(), eb.size()),
+                                         read_regulation_rules(exe, vfs));
+}
+
+namespace {
 Load load_files(const pes::vfs::Vfs& vfs, const std::string& exe, uint32_t club, const CareerSettings& settings, pes::ml::World& w, bool for_matches = false) {
   auto clubs = career_clubs(vfs, exe, club);
   auto tf = career_team_files(vfs, exe, clubs, club, for_matches);
   w.entry_keys = tf.key_teams;
   auto stadiums = stadium_list(vfs);
   auto rd = [&](const char* n) { return vfs.read(std::string("common/etc/pesdb/") + n); };
-  const auto rb = rd("CompetitionRegulation.bin"), cb = rd("Competition.bin"), kb = rd("CompetitionKind.bin"), eb = rd("CompetitionEntry.bin");
-  auto regulations = pes::ml::build_regulation_table(pesdb::parse_regulations(rb.data(), rb.size()), pesdb::parse_competitions(cb.data(), cb.size()),
-                                                     pesdb::parse_kinds(kb.data(), kb.size()), pesdb::parse_entries(eb.data(), eb.size()),
-                                                     read_regulation_rules(exe, vfs));
+  auto regulations = load_regulations(vfs, exe);
   const auto sb = rd("Stadium.bin"), wb = rd("StadiumWeight.bin");
   w.venue = pes::ml::build_venue_table(pesdb::unwrap(sb.data(), sb.size()), pesdb::unwrap(wb.data(), wb.size()), stadiums);
   // The user club's league regulation and region (ml::user_region, on the load-time table the user club is set against), then the
@@ -663,7 +671,9 @@ std::vector<std::string> validate_world(const pes::ml::World& w) {
       if (h != pes::competition::kInvalidTeamHandle && !w.team_of(h)) bad("match " + std::to_string(m.record) + ": unknown team handle");
   for (const auto& r : w.squad_meter.rows)
     if (r.player != pes::ml::SquadMeter::Row{}.player && r.player >= w.players.size()) bad("squad meter: player index out of range");
-  if (!w.user_team()) bad("no user team");
+  if (w.mode.kind == pes::ml::World::Mode::Kind::career && !w.user_team()) bad("no user team");
+  for (uint32_t h : w.mode.people)   // League and Cup: a person may lead a national team, which is not a career's club
+    if (const auto* t = w.team_of(h); !t || !t->user) bad("a participant's team is not marked as one");
   return out;
 }
 

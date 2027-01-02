@@ -19,10 +19,12 @@ namespace pes::ml {
 // regulation is 99, then 0.
 int user_calendar_class(const World& w, const CompetitionTables& t, uint32_t user_team);
 
-// The events of one date (Calendar_EventsForDate, game kind 9): every table row of the date's month and day whose class is 4 or
+// The events of one date (Calendar_EventsForDate): every table row of the date's month and day whose class is 4 or
 // `user_class`, filtered by the setup flags (own_fake_slots: EditData +0x1789466), and in years with (year & 3) == 1 without types 0x15
-// and 0x16 in May and June; sorted by the row's value (MSVC std::sort; at most 32 rows is its stable insertion sort).
-std::vector<CompetitionTables::CalendarEvent> events_for_date(const CompetitionTables& t, uint32_t date, int user_class, bool own_fake_slots);
+// and 0x16 in May and June. The mode League has none of the rows marked for the career alone (flag8: the transfer windows and the like), and the KONAMI
+// League or a league of several people none of the types 0x21 to 0x28 (the lists of entrants of the continental cups). Sorted by the row's value (MSVC std::sort; at most 32 rows is its stable insertion sort).
+std::vector<CompetitionTables::CalendarEvent> events_for_date(const CompetitionTables& t, uint32_t date, int user_class, bool own_fake_slots,
+                                                              const World::Mode& mode = {});
 
 // The creation date and the fill. `august`: Calendar_IsAugustStart for the user league (creation_contract_setup): the date is 1 July 2020
 // (day 181) when true, else 1 January 2020 (day 0, the day index the setup finds). The fill walks the 365 rows from today's to the last,

@@ -14,10 +14,10 @@ GAME = ROOT / "src/game"
 FREE = ("ml/world_save.cpp",)
 OWNERS = {
     "teams": "ml/national_squads.cpp ml/player_moves.cpp ml/stored_team.cpp",  # stored_team: a club taken into a match outside a career; players between teams; a national squad is loans of players
-    "players": "ml/manager_posts.cpp ml/ml_day.cpp ml/national_squads.cpp ml/player_moves.cpp ml/season_switch.cpp ml/shirt_numbers.cpp ml/user_commands.cpp ml/winter_switch.cpp ml/stored_team.cpp",  # national_squads: the number in the national team; player_moves: club, contract, loan; ml_day: condition, morale; shirt_numbers: the number, matches; season_switch and winter_switch: age, new players; the manager's orders; his posts
+    "players": "ml/competition_day.cpp ml/day_players.cpp ml/manager_posts.cpp ml/ml_day.cpp ml/national_squads.cpp ml/player_moves.cpp ml/season_switch.cpp ml/shirt_numbers.cpp ml/stored_team.cpp ml/user_commands.cpp ml/winter_switch.cpp",  # national_squads: the number in the national team; player_moves: club, contract, loan; ml_day: condition, morale; shirt_numbers: the number, matches; season_switch and winter_switch: age, new players; the manager's orders; his posts; competition_day: how tired they are, in the modes League and Cup
     "club_team_lineup": "",
     "cpu_club_budgets": "",
-    "manager_club": "ml/manager_posts.cpp",
+    "manager_club": "ml/competition_day.cpp ml/competition_mode.cpp ml/manager_posts.cpp",  # League and Cup: the one of several people who plays next; the people chosen before it begins
     "club_job": "ml/manager_posts.cpp",
     "national_job": "ml/manager_posts.cpp",
     "dev": "ml/ml_day.cpp ml/player_moves.cpp ml/season_switch.cpp ml/user_training.cpp ml/winter_switch.cpp ml/stored_team.cpp",  # growth and age: the day, the two switches, the manager's training; a move resets a player's values of the year
@@ -41,7 +41,7 @@ OWNERS = {
     "coach_moves": "ml/coaches.cpp",
     "coach_of_year": "ml/coaches.cpp",
     "squad_meter": "ml/manager_posts.cpp ml/season_switch.cpp ml/squad_meter.cpp ml/user_commands.cpp ml/user_training.cpp",  # the squad's mood by its own rules (squad_meter.cpp); a new club, the season's switch, a signing and a departure add or remove players
-    "reg_teams": "ml/competition_rules.cpp ml/day_competitions.cpp ml/regulation_setup.cpp ml/season_build.cpp ml/season_creation.cpp ml/season_refile.cpp",  # the competitions: who is entered, at creation and at each build of the season
+    "reg_teams": "ml/competition_mode.cpp ml/competition_rules.cpp ml/day_competitions.cpp ml/regulation_setup.cpp ml/season_build.cpp ml/season_creation.cpp ml/season_refile.cpp",  # the competitions: who is entered, at creation and at each build of the season; the places of a KONAMI League and Cup
     "league_keys": "ml/regulation_setup.cpp ml/season_creation.cpp",  # the competitions as a career begins
     "finance": "ml/general_settings.cpp ml/ml_day.cpp ml/user_finance.cpp",  # user_finance.cpp; the manager's setting of the budgets; the month's settlement is a step of ml_day.cpp
     "training": "ml/career_growth.cpp ml/manager_posts.cpp ml/rating_course.cpp ml/user_training.cpp",  # user_training.cpp; the ratings of the half years: rating_course.cpp; a new club empties it, a World from a capture gets its table in career_growth.cpp
@@ -59,7 +59,8 @@ OWNERS = {
     "simple_plan": "ml/game_plan.cpp",
     "preferences": "ml/general_settings.cpp",
     "auto_save": "ml/general_settings.cpp",
-    "match_weather": "ml/ml_day.cpp",
+    "match_weather": "ml/day_players.cpp",  # where his match of the day is prepared
+    "mode": "ml/competition_mode.cpp",  # the people, until it has begun
     "own_ground": "ml/match_weather.cpp",
     "season_managers": "ml/awards.cpp",
     "transfer_news": "ml/transfer_news.cpp",
@@ -86,8 +87,8 @@ OWNERS = {
     "renew_thr": "ml/renewal.cpp",
     "renew_thr_set": "ml/renewal.cpp",
     "date": "ml/ml_day.cpp ml/world_calendar.cpp",  # world_calendar.cpp (set_date); the day step moves the date before it moves the day
-    "duty_from": "ml/deadline_day.cpp ml/ml_day.cpp",  # the day step, and the last hours of the window
-    "august_start": "ml/ml_day.cpp",
+    "duty_from": "ml/competition_day.cpp ml/deadline_day.cpp ml/ml_day.cpp",  # the day step, and the last hours of the window; the day of the modes League and Cup
+    "august_start": "ml/competition_day.cpp ml/ml_day.cpp",  # the day of a career, and of the mode League
     "season_month": "ml/calendar_fill.cpp ml/manager_posts.cpp",  # calendar_fill.cpp at creation; a new club has the season of its league
     "year": "ml/world_calendar.cpp",
     "day": "ml/world_calendar.cpp",

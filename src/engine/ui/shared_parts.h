@@ -40,6 +40,9 @@ Scene header(Library& lib);
 // The bar at the top right of a career's page (movie cmnInformationParts): the date where there is one, then at most three amounts, the last one at the right edge.
 struct BarItem { std::string label, value; };
 Scene information_bar(Library& lib, const std::string& date, const std::vector<BarItem>& items);
+// The same bar with a team alone: the one that is being put in another place. emblem: a picture of the game, for a place kTeamBarEmblem wide.
+inline constexpr float kTeamBarEmblem = 39;
+Scene team_bar(Library& lib, const std::string& emblem, const std::string& name);
 
 // The head of a window, `width` stage pixels wide: its layout is 1422 wide and only the plate and the title's room follow the window.
 void headline(Scene& s, const std::string& part, std::string title, float width, bool centred = false);

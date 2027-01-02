@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "ml/world_save.h"
@@ -49,7 +50,23 @@ void save_slot(storage::Storage& s, int slot, const World& w, const std::string&
 WorldSave load_slot(storage::Storage& s, int slot, SlotFile which = SlotFile::Current, SaveInfo* info = nullptr);
 
 std::vector<SlotEntry> list_slots(storage::Storage& s);  // by slot number; reads and checks every file
+std::optional<int> newest_slot(storage::Storage& s);      // the one written last that can be read: what "Continue" goes on with
 
 void remove_slot(storage::Storage& s, int slot);  // both files
+
+// The slots of something else beside the careers in the same storage: their files have `prefix` before their names.
+class SlotFiles : public storage::Storage {
+ public:
+  SlotFiles(storage::Storage& all, std::string prefix) : all_(all), prefix_(std::move(prefix)) {}
+  std::vector<std::string> names() override;
+  std::optional<std::vector<uint8_t>> read(const std::string& name) override { return all_.read(prefix_ + name); }
+  void write(const std::string& name, const std::vector<uint8_t>& bytes) override { all_.write(prefix_ + name, bytes); }
+  void remove(const std::string& name) override { all_.remove(prefix_ + name); }
+
+ private:
+  storage::Storage& all_;
+  std::string prefix_;
+};
+inline constexpr const char *kTeamFiles = "team_", *kLeagueFiles = "league_", *kCupFiles = "cup_";
 
 }  // namespace pes::ml

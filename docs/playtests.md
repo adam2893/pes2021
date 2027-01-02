@@ -11,6 +11,40 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
+## UI-11: League and Cup (done by the user 2 January 2027; all eleven tasks passed)
+
+- **Milestone:** UI-11 (`docs/ui11-plan.md`). About 25 to 30 minutes; the tasks can be done in any order.
+- **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-11/play.sh`. Its own folder `saves` holds one league (place 1: English League, Arsenal, before the last match of the season) and one cup (place 1: AFC Champions League, Beijing Guoan, before the second leg of the round of 16). Your other careers and the game's own folder are not touched.
+- **What it is:** "Kick Off", "League" and "Cup": a league season or a cup without a career around it, from the choice to the champion. **The match itself is still decided by a stand-in, at once after the page with a tip; the top of the window says so.** To be judged are the pages, the order of things and the rules of the competitions, not the results.
+
+Buttons everywhere:
+
+| | Controller (Xbox names) | Keyboard |
+|---|---|---|
+| move | cross or left stick | arrow keys |
+| take (Confirm) | A | Enter |
+| back (Return) | B | Escape |
+| X button, Y button | X, Y | A key, W key |
+| LB / RB | LB / RB | Q / E |
+
+| # | Task | Where to look, what to expect |
+|---|---|---|
+| 1 | Main menu, first tile "Kick Off", "League", "New". Move down through the list | left the leagues with their badges, the KONAMI League last; right the clubs of the league you stand on |
+| 2 | Take the English League, leave "General Settings" with "OK", choose a club | only clubs of that league; then the league's own menu with its badge and the first match day at the top left |
+| 3 | "Forward Time", "To Next Match", "Kick Off", then "Next" until the menu is there again | result, results of the match day with a controller sign beside your club, the table, then at once the menu on the next match day; no calendar and no mails |
+| 4 | In the same league look at "Game Plan", "My Team Info", "Database" | your eleven can be changed; schedule, squad, entered competitions, tables; no transfers, no money |
+| 5 | "System", "Save" on place 2. Back to the main menu (back, "Yes"). "Kick Off", "League", "Load", place 1 (Arsenal, English League, 23/5/2021). Play the last match, then "Go to Next Season" | the saved leagues only, no careers and no cups; after the last match "Season Completed"; then the clubs that go up and down, a window about the new season, and the menu with the first match in August, which can be a cup match (here the European Super Cup on 11/8/2021) |
+| 6 | "League", "New", the KONAMI League (press up once from the top of the list). On "Regulations" set the number of teams to 4; then "General Settings", a club, and the page "Participating Teams": press X; take a team, then another one | X brings new teams; taking two teams one after the other exchanges them; Y on a team opens the choice of another one. "Next" begins |
+| 7 | "Cup", "New", the KONAMI Cup: 8 teams, "Knockout System", third place "On". Then the draw page "Tournament Draw" as in task 6 | the tree with both halves, final and match for the third place at the right |
+| 8 | Play that cup to its end | after each match the results and the tree with the winners' lines coloured; at the end your place in the menu, and "Forward Time" is grey |
+| 9 | "Cup", "Load", place 1: play the next match | pages in the blue and gold of the AFC Champions League; the results; if your club goes on, a page "Quarter-finals" with four pairs, then the menu with your next opponent |
+| 10 | "League", "New", English League; in "General Settings" set "Number of Users" to 2. For each: a preset, then a club. Then play the first match day | the second person cannot take the first one's club; the first one's match, the menu at once for the second one, and only after the second match results and table, with two controller signs |
+| 11 | Look at one more cup of your choice up to its menu, for example UEFA EURO 2020 or the European Masters Cup | its own colours and badge; only teams that may play in it |
+
+- **Known limits, please ignore:** level, minutes and the kind of card rules have no effect before the match engine plays the match; both people of task 10 play with any controller, and when their teams meet both sides belong to the same one; the film before the EURO's menu is missing; no sound; no 3D figures.
+- **Please note:** a button that does nothing or leads to the wrong page, a team that does not belong in a competition, a table or tree that is wrong, and pages that look other than in the original, with a screenshot.
+- **Verdict (user, 2 January 2027): all eleven tasks passed.** No unexpected navigation, no error in the rules of a competition, no problem with saving or loading, nothing noticeable in the presentation. The limits named above were left out of the judgement. Tried on commit 990e2d66. This is the play verdict only; the full pass and the word for the merge are separate.
+
 ## UI-10: matches outside the career, and the match day of a career (done by the user 2 January 2027; all ten tasks passed)
 
 - **Milestone:** UI-10 (`docs/ui10-plan.md`). About 25 minutes; the tasks can be done in any order, but 7 needs 6.
@@ -43,6 +77,7 @@ Buttons everywhere:
 
 - **Known limits, please ignore:** the two players beside the clubs, the strips and stadiums in 3D; settings have no effect on the stand-in's match; at "Full Time" only the players' marks, not the other four pages; no sound; several controllers can be set but not played with; "Edit Personal Preset" values have no effect; a page with a tip stands for three seconds.
 - **Please note:** a button that does nothing or leads to the wrong page, a team or player that does not belong there, and pages that look other than in the original, with a screenshot.
+- **Verdict (user, 2 January 2027): all ten tasks passed without unexpected behaviour.** Merged and closed the same day.
 
 ## UI-9b: the news report (done by the user 2 January 2027; passed; one observation was a fault of these instructions, its retest passed the same day)
 

@@ -168,6 +168,17 @@ struct DayCtx {
   }
 };
 
+// The players' part of a day (day_players.cpp), shared with the competitions outside a career.
+void match_over(DayCtx& ctx, Match& m);                                   // the match is played: its places in the competition, the return leg's goals
+void simulate_match(DayCtx& ctx, Match& m, bool his_match);               // MatchSim: the result and what it does to both squads
+void rest_opponent(World& w, const Match& m);                             // after a match of a person: the computer's side is fresh again
+void tire_players(World& w, const Match& m);                              // the stamina a simulated match takes from a person's side
+void injuries_day(DayCtx& ctx, int days, uint32_t reached);               // Player_InjuryCountdown with its roll of fatigue
+const Match* match_of_his(const World& w, uint32_t date);                 // the first match of a person's side on that date
+void condition_day(DayCtx& ctx, uint32_t date);                           // ML_Condition_UpdateDay for the sides of that date
+void opponent_stamina(World& w, const Match& m, uint32_t date);
+void prepare_match(DayCtx& ctx, const Match& m, uint32_t date);           // ML_UserMatch_Prepare
+
 // PlayerEvent_DailyStep_ML's roll dated `date`; `deadline_hours`: the hours left on the transfer deadline day (ml/deadline_day.h), else 0.
 void day_player_events(DayCtx& ctx, uint32_t date, int deadline_hours);
 

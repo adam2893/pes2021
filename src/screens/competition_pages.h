@@ -35,7 +35,8 @@ class ResultsView {
   static constexpr size_t kMost = 8;              // matches on one page
   static constexpr size_t kMostTurned = 4;        // and on one of several that are turned
   struct Turned { size_t page = 1, pages = 1; };
-  ResultsView(ui::Library& lib, std::string title, const std::vector<Match>& matches, std::optional<Turned> turned = {});   // at most kMost
+  // At most kMost matches. asian: the page in the look of the AFC Champions League, which marks no team of the manager.
+  ResultsView(ui::Library& lib, std::string title, const std::vector<Match>& matches, std::optional<Turned> turned = {}, bool asian = false);
   ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr) const { return scene_.draw(now, report); }
 
  private:

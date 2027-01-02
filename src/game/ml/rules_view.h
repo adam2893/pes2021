@@ -25,6 +25,11 @@ struct RuleTopic {
   uint32_t yellow = 0, red = 0;     // texts of the game: what cautions and dismissals lead to, told under two headings of their own instead of `texts`
   bool operator==(const RuleTopic&) const = default;
 };
+// What the types mean that a person chooses by their numbers, from 1: the order of clubs level on points (0: none has it), and what cards lead to.
+uint32_t standings_order_text(uint32_t type);
+inline constexpr int kCardTypes = 7;
+RuleTopic card_rules_of_type(size_t type);
+
 std::vector<RuleTopic> competition_rules(const World& w, const MlTables& t, const ListedCompetition& c);
 
 }  // namespace pes::ml::view

@@ -54,12 +54,25 @@ std::vector<CareerTab> career_tabs(const CareerDay& day) {
   return out;
 }
 
-CareerMenu::CareerMenu(const CareerDay& day, Of available, Of is_new) : tabs_(career_tabs(day)), available_(std::move(available)), is_new_(std::move(is_new)) {
+std::vector<CareerTab> mode_tabs(const ModeDay& day) {
+  const auto tab = [](CareerEntry title, std::initializer_list<uint8_t> ids) {
+    CareerTab t{title, {}};
+    for (const uint8_t id : ids) t.entries.push_back(id == 76 ? CareerEntry{76, 33357976} : entry_of(id));   // "Player Results" has another text here
+    return t;
+  };
+  const CareerTab plan = tab(entry_of(18), {}), system = tab(entry_of(8), {64, 65, 67});
+  if (day.cup) return {tab(entry_of(2), {9, 10}), plan, tab({7, 7078109}, {60, 61}), system};
+  const bool end = day.season_end, ranking = !day.own_rules && !day.several;
+  const CareerTab time = end ? tab(entry_of(14), {}) : day.match || day.own_rules ? tab(entry_of(2), {9, 10}) : tab(entry_of(2), {12});
+  return {time, plan, tab(entry_of(4), {39, 38, 74, 76}), ranking ? tab(entry_of(7), {60, 61, 88}) : tab(entry_of(7), {60, 61}), system};
+}
+
+CareerMenu::CareerMenu(std::vector<CareerTab> tabs, Of available, Of is_new) : tabs_(std::move(tabs)), available_(std::move(available)), is_new_(std::move(is_new)) {
   while (tab_ + 1 < tabs_.size() && !this->available(tabs_[tab_])) ++tab_;
 }
 
-bool CareerMenu::available(const CareerTab& t) const { return std::ranges::any_of(t.entries, [&](const CareerEntry& e) { return available_(e.id); }); }
-bool CareerMenu::is_new(const CareerTab& t) const { return std::ranges::any_of(t.entries, [&](const CareerEntry& e) { return is_new_(e.id); }); }
+bool CareerMenu::available(const CareerTab& t) const { return t.entries.empty() ? available_(t.title.id) : std::ranges::any_of(t.entries, [&](const CareerEntry& e) { return available_(e.id); }); }
+bool CareerMenu::is_new(const CareerTab& t) const { return t.entries.empty() ? is_new_(t.title.id) : std::ranges::any_of(t.entries, [&](const CareerEntry& e) { return is_new_(e.id); }); }
 
 void CareerMenu::focus_tab(size_t tab) {
   if (entry_ || tab >= tabs_.size() || !available(tabs_[tab])) return;
@@ -78,6 +91,7 @@ std::optional<CareerMenu::Taken> CareerMenu::confirm() {
   if (panel_) return Taken{panel_, 0};
   const auto& all = tabs_[tab_].entries;
   if (entry_) return Taken{std::nullopt, all[*entry_].id};
+  if (all.empty()) return Taken{std::nullopt, tabs_[tab_].title.id};
   const auto first = std::ranges::find_if(all, [&](const CareerEntry& e) { return available(e); });
   if (first != all.end()) entry_ = size_t(first - all.begin());
   return std::nullopt;

@@ -5,6 +5,8 @@
 #include <span>
 #include <unordered_map>
 
+#include "ml/competition_mode.h"
+
 namespace pes::ml {
 
 const World::RegWords* reg_of(const World& w, int reg) {
@@ -223,7 +225,11 @@ int calendar_type(const World& w, const CompetitionTables& t, int reg) {
   return reg == 99 || (r && is_league_type(period_of(*r))) ? regulation_zone(w, t, reg) : 5;
 }
 
+// The KONAMI League counts as a league of two calendar years whatever its clubs are (EditData +0x1787B58 == 0x56).
+static bool in_konami_league(const World& w) { return w.mode.kind == World::Mode::Kind::league && own_rules(w.mode); }
+
 bool icc_zone(const World& w, const CompetitionTables& t, int reg) {
+  if (in_konami_league(w)) return true;
   const World::RegWords* r = reg_of(w, reg);
   if (!r) return false;
   const int a = area_of(*r);
@@ -234,6 +240,7 @@ bool icc_zone(const World& w, const CompetitionTables& t, int reg) {
 }
 
 bool icc_eligible(const World& w, const CompetitionTables& t, uint32_t team) {
+  if (in_konami_league(w)) return true;
   const int league = first_league_regulation(w, team);
   return league >= 0 && icc_zone(w, t, league);
 }

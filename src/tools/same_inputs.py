@@ -60,10 +60,12 @@ def capture_folders(texts, root):
     top = {d for d in os.listdir(root) if os.path.isdir(f'{root}/{d}') and not d.startswith('.')}
     named = re.compile(r"""(?:["']/?|private-reference/)([\w-]+(?:/[\w.+-]+)*)""")   # after a quote, whichever quote it is: no pairs to lose count of
     stem = re.compile(r"""["']/?([a-z]{3,})["']""")                                  # "/probe" + number
+    key = re.compile(r"""\[(["'])\w+\1\]|(["'])\w+\2:""")                            # s['me'] and {'me': 1} are keys, no folder (3 January 2027, pass s169a)
     use = set()
     for text in texts:
         for line in text.split('\n'):
             if line.lstrip().startswith(('//', '#include')): continue
+            line = key.sub(' ', line)
             for word in stem.findall(line): use |= {d for d in top if re.fullmatch(word + r'\d+\w*', d)}
             for name in named.findall(line):
                 part = name.split('/')
@@ -125,6 +127,8 @@ def self_test():
         assert capture_folders(['x("/probe1/out/a.bin")', '// "unused/x"\ny("me/ball/one/f_" + n)'], t) == ['me/ball/one', 'probe1/out']
         assert capture_folders(['x("/probe1/out/a.bin"); y("/probe1/" + n)'], t) == ['probe1']  # named in part: all of it
         assert capture_folders(['x("/probe" + n)'], t) == ['probe1']
+        assert capture_folders(["a = s['me'], {'me': 1}\nb = P + '/me/ball/one/' + s['me']"], t) == ['me/ball/one']  # a key beside a place
+        assert capture_folders(["x(b ? 'probe1' : 'y')", "y(P, 'me')"], t) == ['me', 'probe1']
         assert capture_folders(['x(p + "/" + d, f), g(p + "/me/ball/game_" + n + ".txt")'], t) == ['me/ball']  # a one-character string before it
         p = f'{t}/f'; open(p, 'w').write('one'); h = Hasher(None); first = h(p); open(p, 'w').write('two!'); assert h(p) != first
     base = {'program': {'a': '1'}, 'names': {'n': '1'}}

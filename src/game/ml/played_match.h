@@ -23,6 +23,8 @@ const Match* match_of_today(const World& w);
 // only change to the career: the Old Boys get the squad they come with (exhibition_side_match).
 // Throws std::invalid_argument for a report that cannot be taken; what `play` throws goes through.
 std::vector<PlayedMatch> play_matches_of_today(World& w, const MlTables& t, const pes::competition::Xorshift128& rng, const MlOptions& opt, std::vector<std::string>* issues);
+// The same for one of them.
+PlayedMatch play_match_of_his(World& w, const MlTables& t, const Match& m, const pes::competition::Xorshift128& rng, const MlOptions& opt, std::vector<std::string>* issues = nullptr);
 
 // What the match did to its players (MatchSim_UserMatchPost 0x14134AA50): the report goes into the record; then side by side, player by player, morale of both
 // squads (one draw each, none for players on loan), appearances and caps of those who played, and for the manager's side the loss of stamina by minutes

@@ -61,6 +61,8 @@
 #include "team/tactics.h"
 #include "team/weekly_roll.h"
 
+namespace pes::competition { struct GroupDrawTeam; }
+
 namespace pes::ml {
 
 // Team-record fields the search reads that ml::Team does not hold (loaded by the platform, one per team record, in w.teams order): +0x63C raw,
@@ -569,6 +571,24 @@ struct World {
     bool operator==(const TransferNews&) const = default;
   };
   std::vector<TransferNews> transfer_news;
+  // What is played in this world: a career, or a League or a Cup of its own (ml/competition_mode.h). Not in the state baseline (world_state.h).
+  struct Mode {
+    enum class Kind : uint8_t { career, league, cup };
+    enum class Format : uint8_t { groups, knockout };
+    Kind kind = Kind::career;
+    int competition = 0;                       // its number (RegWords::kind); the KONAMI League and the KONAMI Cup are the two with rules of one's own
+    std::vector<uint32_t> people;              // the team of each person, in their order
+    std::vector<uint8_t> presets;              // with several people: the number of each one's personal preset
+    bool injuries = true, fatigue = false;
+    Format format = Format::groups;            // the rules of one's own from here on
+    uint8_t teams = 0, two_legs = 0;           // two_legs: 0 single matches, 1 home and away but for the final, 2 home and away
+    uint8_t cards = 1, standings = 1;          // the numbers of the types the pages offer
+    bool third_place = false;
+    std::vector<uint32_t> further;             // a European cup played without the other: the eight clubs that join its knockout (ml/cup_draw.h)
+    bool tires() const { return kind == Kind::career || fatigue; }
+    bool hurts() const { return kind == Kind::career || injuries; }
+    bool operator==(const Mode&) const = default;
+  } mode;
   // Of the manager's match today (ml/match_weather.h); what an older save does not have is fine weather.
   struct MatchWeather {
     enum Sky : uint8_t { fine, rain, snow };
@@ -731,6 +751,8 @@ struct PlayoffRow { uint32_t team = 0; int points = 0; bool has_parent = false; 
 // Competition_Team_AssociationKey (see ml_day.cpp): the first league-type regulation holding the club maps its area to a
 // country code, else the club's own country.
 int32_t association_key(const World& w, uint32_t h);
+// A club as the group draw looks at it, with the place the caller gives it in the order of strength.
+pes::competition::GroupDrawTeam group_draw_team(const World& w, uint32_t h, uint32_t rank);
 
 // Record builders of the next-season continental competitions (run_day uses them on 31 December and in February).
 // make_group_stage: children (k << 10) | base of a 4(k-1)..4k-1 split of `order` (base 9 or 15), 12 matches each on the
@@ -909,6 +931,7 @@ struct DayReport {
   size_t continental_builds = 0;         // 31 Dec build (regs 8 and 15 records) and 11 Feb completion (reg 9 records) done
   size_t cwc_created = 0;                // Club World Cup (reg 1) filed
   size_t bracket_fills = 0;              // knockout rounds whose winners went into the next round
+  size_t records_filed = 0;              // matches of a season that begins at this step (competition_day.h; a career's seasons are run_until's)
   size_t contracts_released = 0;         // players whose contract ran out at this step (1 Sep / 1 Feb)
   size_t cond_teams = 0, cond_players = 0;
   std::vector<PlayerEventPost> player_events;  // events posted by the daily roll (Block::Transfer)

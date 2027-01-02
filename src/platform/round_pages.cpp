@@ -14,8 +14,18 @@ namespace {
 using screens::GroupView;
 using screens::RankingView;
 using screens::ResultsView;
-constexpr size_t kGroup = 6;   // teams: a table of no more is a group's and has its own page
+constexpr size_t kGroup = 6;   // teams: a group's table of no more has its own page
 constexpr uint32_t kNext = 0x1B0000, kConfirm = 0x6C0023, kReturn = 0x6C0029;   // texts of the game
+
+constexpr uint32_t kAsianChampions = 8;   // the competition whose lists of matches have a look of their own
+
+uint32_t round_competition(const CareerSession& session, const ml::view::RoundView& round) { return session.names.competition_picture(round.competition); }
+
+// The pages in the look of the AFC Champions League carry its sign themselves. Seen on the page of a group; for the lists of matches taken from it.
+ui::PageHead without_name(ui::PageHead head) {
+  head.scene.part("main").visible = false;
+  return head;
+}
 
 // A page that only shows: every press of its one button goes on.
 template <class View>
@@ -42,8 +52,8 @@ class TurnedPage : public HeadedPage {
 
 class FixturesPage : public HeadedPage {
  public:
-  FixturesPage(Pages& pages, ui::PageHead head, std::string title, std::vector<ResultsView::Match> matches)
-      : HeadedPage(std::move(head)), pages_(pages), title_(std::move(title)), matches_(std::move(matches)) { show(); }
+  FixturesPage(Pages& pages, ui::PageHead head, std::string title, std::vector<ResultsView::Match> matches, bool asian)
+      : HeadedPage(asian ? without_name(std::move(head)) : std::move(head)), pages_(pages), title_(std::move(title)), matches_(std::move(matches)), asian_(asian) { show(); }
 
   void act(const MenuInput& in, uint32_t now) override {
     if (in.back) { pages_.close(now); return; }
@@ -60,12 +70,13 @@ class FixturesPage : public HeadedPage {
     const auto first = matches_.begin() + long(page_ * kMost);
     std::optional<ResultsView::Turned> turned;
     if (count() > 1) turned = {page_ + 1, count()};
-    view_.emplace(pages_.lib(), title_, std::vector<ResultsView::Match>(first, first + long(std::min(kMost, matches_.size() - page_ * kMost))), turned);
+    view_.emplace(pages_.lib(), title_, std::vector<ResultsView::Match>(first, first + long(std::min(kMost, matches_.size() - page_ * kMost))), turned, asian_);
   }
 
   Pages& pages_;
   std::string title_;
   std::vector<ResultsView::Match> matches_;
+  bool asian_;
   size_t page_ = 0;
   std::optional<ResultsView> view_;
 };
@@ -94,10 +105,6 @@ class GroupsPage : public HeadedPage {
   }
 
  private:
-  static ui::PageHead without_name(ui::PageHead head) {
-    head.scene.part("main").visible = false;
-    return head;
-  }
   void show() {
     const Group& g = groups_[page_];
     view_.emplace(GroupView::asian(competition_, g.rows.size()) ? GroupView::asian(pages_.lib(), g.title, g.rows, page_ + 1, groups_.size())
@@ -135,12 +142,19 @@ bool open_groups(Pages& pages, const CareerSession& session, const CareerScreens
 
 void open_fixtures(Pages& pages, const CareerSession& session, const CareerScreens& contents, const ml::view::RoundView& round) {
   pages.open(std::make_shared<FixturesPage>(pages, screens::competition_head(pages.lib(), session.names.competition_picture(round.competition), session.names.competition(round.competition)),
-                                            session.names.line(session.career.world, round.title, session.manager), contents.results(round.ties)));
+                                            session.names.line(session.career.world, round.title, session.manager), contents.results(round.ties),
+                                            round_competition(session, round) == kAsianChampions));
+}
+
+void open_draw(Pages& pages, const CareerSession& session, const CareerScreens& contents, const ml::view::RoundView& round, std::function<void(uint32_t)> done) {
+  pages.open(std::make_shared<TurnedPage<ResultsView>>(pages, without_name(screens::competition_head(pages.lib(), round_competition(session, round), session.names.competition(round.competition))),
+                                                       ResultsView(pages.lib(), session.names.line(session.career.world, round.title, session.manager), contents.results(round.ties), {}, true), kNext,
+                                                       std::move(done)));
 }
 
 bool open_table(Pages& pages, const CareerSession& session, const CareerScreens& contents, int competition, const screens::CompetitionName* shown) {
   const ml::view::TableView table = ml::view::table_view(session.career.world, competition);
-  if (table.rows.size() <= kGroup) return false;
+  if (table.rows.empty() || (table.rows.size() <= kGroup && !ml::view::group_stage(session.career.world, competition).groups.empty())) return false;
   open_list(pages, {RankingView(pages.lib(), contents.ranking(table))},
             shown ? screens::competition_head(pages.lib(), shown->competition, shown->name)
                   : screens::competition_head(pages.lib(), session.names.competition_picture(competition), session.names.competition(competition)));
@@ -171,6 +185,11 @@ void open_scorers(Pages& pages, const CareerSession& session, const CareerScreen
   open_list(pages, {screens::ScorersView(pages.lib(), assists, std::move(rows))}, screens::competition_head(pages.lib(), shown.competition, shown.name));
 }
 
+void open_last_table(Pages& pages, const CareerSession& session, const CareerScreens& contents, const ml::view::TableView& table, int competition, std::function<void(uint32_t)> done) {
+  pages.open(std::make_shared<TurnedPage<RankingView>>(pages, screens::competition_head(pages.lib(), session.names.competition_picture(competition), session.names.competition(competition)),
+                                                       RankingView(pages.lib(), contents.ranking(table)), kConfirm, std::move(done)));
+}
+
 void open_round(Pages& pages, const CareerSession& session, const CareerScreens& contents, const ml::view::RoundView& round, std::function<void(uint32_t)> done, uint32_t now) {
   const auto head = [&session, competition = round.competition](ui::Library& l) {
     return screens::competition_head(l, session.names.competition_picture(competition), session.names.competition(competition));
@@ -180,17 +199,18 @@ void open_round(Pages& pages, const CareerSession& session, const CareerScreens&
     then = [&pages, head, picture = session.names.competition_picture(round.competition), shown = groups(session, contents, round.groups), own = round.groups.own, next = std::move(then)](uint32_t) {
       pages.open(std::make_shared<GroupsPage>(pages, head(pages.lib()), picture, shown, own, next));
     };
-  else if (round.table.rows.size() > kGroup)
+  else if (round.table.rows.size() > kGroup || (round.groups.groups.empty() && !round.table.rows.empty()))
     then = [&pages, head, rows = contents.ranking(round.table), next = std::move(then)](uint32_t) {
       pages.open(std::make_shared<TurnedPage<RankingView>>(pages, head(pages.lib()), RankingView(pages.lib(), rows), kConfirm, next));
     };
   const auto matches = contents.results(round.ties);
   const std::string title = session.names.line(session.career.world, round.title, session.manager);
+  const bool asian = session.career.world.mode.kind == ml::World::Mode::Kind::cup && session.career.world.mode.competition == kAsianChampions;   // not in a career: 0x140CA3B51
   // More than eight matches: page after page, as the pages of a knockout round in "Database" do. Not seen on this page of the original (UI-P12).
   for (size_t first = (std::max<size_t>(matches.size(), 1) - 1) / ResultsView::kMost * ResultsView::kMost;; first -= ResultsView::kMost) {
     const std::vector<ResultsView::Match> some(matches.begin() + long(first), matches.begin() + long(std::min(matches.size(), first + ResultsView::kMost)));
-    then = [&pages, head, title, some, next = std::move(then)](uint32_t) {
-      pages.open(std::make_shared<TurnedPage<ResultsView>>(pages, head(pages.lib()), ResultsView(pages.lib(), title, some), kNext, next));
+    then = [&pages, head, title, some, asian, next = std::move(then)](uint32_t) {
+      pages.open(std::make_shared<TurnedPage<ResultsView>>(pages, asian ? without_name(head(pages.lib())) : head(pages.lib()), ResultsView(pages.lib(), title, some, {}, asian), kNext, next));
     };
     if (first == 0) break;
   }

@@ -2,9 +2,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
 #include <optional>
 
 #include "material_ways.h"
+#include "shader_translation.h"
 
 namespace pes::platform {
 namespace {
@@ -12,7 +14,7 @@ namespace {
 using gpu::need;
 
 constexpr uint32_t kNear = 1024, kFar = 4096;
-constexpr SDL_GPUTextureFormat kSoft = SDL_GPU_TEXTUREFORMAT_R32G32_FLOAT, kShare = SDL_GPU_TEXTUREFORMAT_R8_UNORM;
+constexpr SDL_GPUTextureFormat kSoft = SDL_GPU_TEXTUREFORMAT_R32G32_FLOAT, kShare = SDL_GPU_TEXTUREFORMAT_R8_UNORM, kFour = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
 constexpr SDL_GPUTextureUsageFlags kDrawn = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER, kDeep = SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER;
 
 // A pass on whole pictures. `keeps`: what is there already stays.
@@ -61,14 +63,17 @@ template <class T> std::span<const std::byte> bytes_of(const T& one) { return st
 }  // namespace
 
 LightPasses::~LightPasses() {
-  for (SDL_GPUTexture* t : {near_, far_, mirrored_, shadow_}) SDL_ReleaseGPUTexture(device_, t);
+  for (SDL_GPUTexture* t : {near_, far_, mirrored_, shadow_, on_pitch_, on_pitch_soft_}) SDL_ReleaseGPUTexture(device_, t);
+  for (const PitchLamp& l : pitch_ways_) for (SDL_GPUGraphicsPipeline* p : {l.bends, l.stiff}) SDL_ReleaseGPUGraphicsPipeline(device_, p);
 }
 
 void LightPasses::match_size(uint32_t width, uint32_t height) {
   if (width == width_ && height == height_) return;
-  for (SDL_GPUTexture* t : {mirrored_, shadow_}) SDL_ReleaseGPUTexture(device_, t);
+  for (SDL_GPUTexture* t : {mirrored_, shadow_, on_pitch_, on_pitch_soft_}) SDL_ReleaseGPUTexture(device_, t);
   mirrored_ = make_texture(device_, kFive[4], kDrawn, width, height);
   shadow_ = make_texture(device_, kShare, kDrawn, width, height);
+  on_pitch_ = make_texture(device_, kFour, kDrawn, width, height);
+  on_pitch_soft_ = make_texture(device_, kFour, kDrawn, width, height);
   width_ = width;
   height_ = height;
 }
@@ -122,6 +127,56 @@ void LightPasses::shade_near(SDL_GPUCommandBuffer* commands, const scene::Lighti
     SDL_SetGPUViewport(pass, &part);
     moving(pass, near_boxes_[i]);
   }
+  SDL_EndGPURenderPass(pass);
+}
+
+SDL_GPUGraphicsPipeline* LightPasses::pitch_way(const ScreenPasses::Program& program, uint32_t channel) const {
+  const std::vector<SDL_GPUVertexAttribute> attributes = attributes_of(pes::shaders::needs(program->vertex));
+  const auto release = [this](SDL_GPUShader* s) { SDL_ReleaseGPUShader(device_, s); };
+  const std::unique_ptr<SDL_GPUShader, decltype(release)> corner(original_shader(device_, program->vertex, true).shader, release), pixel(original_shader(device_, program->pixel, false).shader, release);
+  SDL_GPUColorTargetDescription target{};
+  target.format = kFour;
+  auto& blend = target.blend_state;
+  blend.enable_blend = blend.enable_color_write_mask = true;
+  blend.src_color_blendfactor = blend.dst_color_blendfactor = blend.src_alpha_blendfactor = blend.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
+  blend.color_blend_op = blend.alpha_blend_op = SDL_GPU_BLENDOP_MAX;
+  blend.color_write_mask = SDL_GPUColorComponentFlags(1u << channel);
+  SDL_GPUGraphicsPipelineCreateInfo info{};
+  info.vertex_shader = corner.get();
+  info.fragment_shader = pixel.get();
+  info.vertex_input_state = {&kCorners, 1, attributes.data(), uint32_t(attributes.size())};
+  info.target_info.color_target_descriptions = &target;
+  info.target_info.num_color_targets = 1;
+  return need(SDL_CreateGPUGraphicsPipeline(device_, &info), "drawing state");
+}
+
+void LightPasses::shade_pitch(SDL_GPUCommandBuffer* commands, const scene::Lighting::OnPitch& how, const SDL_GPUViewport& part, uint32_t width, uint32_t height, SDL_GPUTexture* share, const DrawOnPitch& moving) {
+  match_size(width, height);
+  const Target sharp{on_pitch_, kFour};
+  SDL_GPURenderPass* pass = begin(commands, {&sharp, 1}, part);
+  ObjectBlock object{};
+  object.local[0] = {1.2f, 0.5f, 0.25f, 0};  // how dark a shadow is, and how fast it fades with the way from what throws it
+  const SDL_GPUTextureSamplerBinding picture{share, passes_.sampler(11)};
+  for (uint32_t i = 0; i < 4; ++i) {
+    PitchLamp& lamp = pitch_ways_[i];
+    if (!lamp.bends) lamp = {pitch_way(how.bends, i), pitch_way(how.stiff, i), {}};
+    lamp.local = {object.local[0], {0.2f, 1, 0, 0}, {how.lamps[i].x, how.lamps[i].y, how.lamps[i].z, 1}};
+    SDL_BindGPUFragmentSamplers(pass, 0, &picture, 1);
+    SDL_PushGPUFragmentUniformData(commands, 0, &object, sizeof object);
+    moving(pass, lamp);
+  }
+  SDL_EndGPURenderPass(pass);
+  SystemBlock system{};
+  system.info = {float(width - 1), float(height - 1), 0, 0};
+  system.size = {float(width), float(height), 1 / float(width), 1 / float(height)};
+  object.local[0] = {0.5f, 0, 0, 0};
+  ScreenPasses::Feed feed;
+  feed.blocks[0] = bytes_of(system);
+  feed.blocks[5] = bytes_of(object);
+  feed.pictures[0] = on_pitch_;
+  const Target soft{on_pitch_soft_, kFour};
+  pass = begin(commands, {&soft, 1}, part);
+  passes_.draw(commands, pass, how.blur, {&kFour, 1}, ScreenPasses::Mix::replaces, feed);
   SDL_EndGPURenderPass(pass);
 }
 

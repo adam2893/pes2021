@@ -20,6 +20,7 @@ inline constexpr SDL_GPUTextureFormat kFive[] = {SDL_GPU_TEXTUREFORMAT_B8G8R8A8_
 inline constexpr SDL_GPUTextureFormat kDepth = SDL_GPU_TEXTUREFORMAT_D32_FLOAT, kLight = SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;
 inline constexpr SDL_GPUVertexBufferDescription kCorners{0, sizeof(fmdl::Vertex), SDL_GPU_VERTEXINPUTRATE_VERTEX, 0};
 std::vector<SDL_GPUVertexAttribute> own_attributes();
+std::vector<SDL_GPUVertexAttribute> attributes_of(const pes::shaders::Needs& corner);  // what a shader of the original asks of a corner; throws
 // The drawing state for one layer; `adds`: a sticker that only adds light. The shaders stay the caller's.
 SDL_GPUGraphicsPipeline* material_pipeline(SDL_GPUDevice* device, SDL_GPUShader* corner, SDL_GPUShader* pixel, std::span<const SDL_GPUVertexBufferDescription> buffers,
                                            const std::vector<SDL_GPUVertexAttribute>& attributes, scene::Layer layer, bool both_sides, bool adds);

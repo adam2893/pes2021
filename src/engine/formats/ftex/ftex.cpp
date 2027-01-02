@@ -124,7 +124,9 @@ Texture parse(const uint8_t* data, size_t size) {
   if (t.mip_count == 0) throw Error("ftex: zero mip count");
   t.cube = (t.texture_type & 4) != 0;
   if (t.cube && t.depth > 1) throw Error("ftex: cube map with depth");
-  const uint32_t faces = t.cube ? 6 : 1;
+  if (t.texture_type & 0x10) t.layers = std::max<uint32_t>(1, in.u16(34));
+  if (t.layers > 1 && (t.cube || t.depth > 1)) throw Error("ftex: layers of cubes or of depth");
+  const uint32_t faces = t.cube ? 6 : t.layers;
   const uint32_t depth = t.cube || t.depth < 1 ? 1 : t.depth;
   if (t.depth == 0) t.depth = 1;
 
@@ -187,7 +189,7 @@ std::vector<uint8_t> to_dds(const Texture& t) {
   pad(44);
   w32(32); w32(pfFlags); w32(fourcc); w32(bits); for (uint32_t m : masks) w32(m);
   w32(caps1); w32(caps2); pad(12);
-  if (dxgi) { w32(dxgi); w32(dim); w32(cube ? 4 : 0); w32(1); w32(0); }
+  if (dxgi) { w32(dxgi); w32(dim); w32(cube ? 4 : 0); w32(t.layers); w32(0); }
   for (const auto& m : t.mips) o.insert(o.end(), m.begin(), m.end());
   return o;
 }

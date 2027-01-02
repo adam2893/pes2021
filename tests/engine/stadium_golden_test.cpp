@@ -30,8 +30,8 @@ int main() {
       size_t pitches = 0, boards = 0;
       for (const auto& one : day.instances) {
         for (const auto& p : one.model->parts) {
-          bare += !p.surface.base;
-          const bool turf = p.surface.kind == scene::Kind::turf, board = p.surface.technique.find("_Bill") != std::string::npos;
+          bare += !p.surface.base();
+          const bool turf = p.surface.material.technique.find("Pitch") != std::string::npos, board = p.surface.material.technique.find("_Bill") != std::string::npos;
           if (!turf && !board) continue;
           scene::Point low{1e9f, 1e9f, 1e9f}, high{-1e9f, -1e9f, -1e9f};
           for (uint32_t i = p.first; i < p.first + p.count; ++i) {

@@ -4,6 +4,16 @@
 
 namespace pes::scene {
 
+Picture Surface::base() const {
+  for (const char* role : {"Base_Tex_SRGB", "Base_Tex_2_SRGB", "Base_Tex_SRGB_1", "Base_Tex_LIN", "Mask_Tex_LIN"}) if (auto p = picture(role)) return p;  // turf, boards, glass, lamps
+  return nullptr;
+}
+
+void Surface::set(std::string_view name, const fmdl::Float4& value) {
+  for (fmdl::Parameter& p : material.parameters) if (p.name == name) { p.value = value; return; }
+  material.parameters.push_back({std::string(name), value});
+}
+
 Affine affine(const anim::Rotation& r, const Point& at) {
   return {{{1 - 2 * (r.y * r.y + r.z * r.z), 2 * (r.x * r.y - r.z * r.w), 2 * (r.x * r.z + r.y * r.w), at.x},
            {2 * (r.x * r.y + r.z * r.w), 1 - 2 * (r.x * r.x + r.z * r.z), 2 * (r.y * r.z - r.x * r.w), at.y},

@@ -17,10 +17,10 @@ static int failures = 0;
 
 static float way(const Point& a, const Point& b) { return std::sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) + (a.z - b.z) * (a.z - b.z)); }
 static Point place_of(const scene::Affine& a) { return {a[0][3], a[1][3], a[2][3]}; }
-static Point bent(const fmdl::Vertex& v, const std::vector<scene::Affine>& bones) {
+static Point bent(const fmdl::Vertex& v, const scene::Part& part, const std::vector<scene::Affine>& bones) {
   Point sum{0, 0, 0};
   for (size_t k = 0; k < 4; ++k) {
-    const Point p = scene::moved(bones[v.bones[k]], {v.at[0], v.at[1], v.at[2]});
+    const Point p = scene::moved(bones[part.bones.empty() ? 0 : part.bones[v.bones[k]]], {v.at[0], v.at[1], v.at[2]});
     const float w = float(v.weights[k]) / 255;
     sum.x += p.x * w, sum.y += p.y * w, sum.z += p.z * w;
   }
@@ -39,11 +39,19 @@ int main() {
   CHECK(rig.skeleton().bones.size() == 175);
   CHECK(model->bones == 175);
   size_t unpainted = 0;
-  for (const auto& m : {model, ground.instances.at(0).model}) for (const auto& p : m->parts) unpainted += !p.surface.base;
+  for (const auto& m : {model, ground.instances.at(0).model}) for (const auto& p : m->parts) {
+    if (p.surface.base() || p.surface.picture("Mask_Tex_LIN") || p.surface.material.technique == "pes3DDC_Adjust_100") continue;  // the last changes what is under it, without a picture
+    ++unpainted;
+    std::printf("no picture: %s\n", p.surface.material.technique.c_str());
+  }
   CHECK(unpainted == 0);
   std::printf("player: %zu parts, %zu vertices, %zu triangles; pitch: %zu parts, %zu triangles\n", model->parts.size(), model->vertices.size(), model->indices.size() / 3, ground.instances[0].model->parts.size(),
               ground.instances[0].model->indices.size() / 3);
-  for (const auto& p : model->parts) std::printf("  %-24s %6u %s%s%s\n", p.surface.technique.c_str(), p.count / 3, p.surface.normal ? "n" : "-", p.surface.cut_out ? " cut" : "", p.surface.blended ? " blend" : "");
+  for (const auto& p : model->parts) {
+    const auto& s = p.surface;
+    std::printf("  %-28s %6u triangles, %2zu bones, layer %d%s%s\n", s.material.technique.c_str(), p.count / 3, p.bones.size(), int(s.shading.layer), s.cut_out ? ", cut" : "", s.shading.program ? "" : ", NO SHADER");
+    CHECK(s.shading.program);
+  }
 
   const auto data = anim::load_animation_data(files, platform::read_clip_names(std::string(game) + "/../PES2021.exe"));
   const auto& rest = rig.skeleton().bones;
@@ -64,8 +72,8 @@ int main() {
       ++poses;
       // An edge of the drawn body never becomes longer than a hand: no part is left behind. Of every 40th clip, as each has 40,000 edges.
       if (c % 40 == 0 && frame == data.clips[c].frames / 2)
-        for (size_t i = 0; i < model->indices.size(); i += 3) {
-          const Point p = bent(model->vertices[model->indices[i]], bones), q = bent(model->vertices[model->indices[i + 1]], bones);
+        for (const auto& part : model->parts) for (size_t i = part.first; i < part.first + part.count; i += 3) {
+          const Point p = bent(model->vertices[model->indices[i]], part, bones), q = bent(model->vertices[model->indices[i + 1]], part, bones);
           CHECK(std::isfinite(p.x + p.y + p.z));
           longest = std::max(longest, way(p, q));
         }

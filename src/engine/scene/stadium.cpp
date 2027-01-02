@@ -68,7 +68,7 @@ struct Maker {
     const fmdl::Model from = fmdl::parse(package.bytes(*f));
     const std::vector<uint16_t> still(from.bones.size(), 0);
     assets.add(*model, from, still, [&](const fmdl::Model&, const fmdl::Mesh&, Surface& s) {
-      if (!occasion.rain && s.technique.find("Puddle") != std::string::npos) return false;
+      if (!occasion.rain && s.material.technique.find("Puddle") != std::string::npos) return false;
       if (mode == kShadowOnly) s.seen = false;
       if (mode == kDisableShadow) s.casts = false;
       return true;

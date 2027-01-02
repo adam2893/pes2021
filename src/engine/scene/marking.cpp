@@ -109,20 +109,20 @@ float over(float a, float b) { return b == 0 ? 0.0001f : a / b; }
 
 std::shared_ptr<const Marking> shirt_marking(const kit::Kit& kit, const Sheets& sheets, int number, const std::vector<const Letter*>& name) {
   auto m = std::make_shared<Marking>();
-  m->width = 1600, m->height = 256, m->shirt = true;
+  m->width = 1600, m->height = 256;
   if (!name.empty() && kit.name.shape <= 3) {
     const int wide = stamp_name(*m, sheets, name, kit.name.shape);
     constexpr std::array<float, 4> kLower{0, -0.002f, -0.016f, -0.019f};  // a bent name sits a little elsewhere
     const float size = std::max(kit.name.size, 0.0001f), share = std::min(1.0f, float(wide / 2) / 512), y = kLower[size_t(kit.name.shape)] + kit.name.y;
     const float widest = share * size <= 1 ? size : 1 / std::max(share, 0.0001f), across = 4 / (widest * kit.name.stretch);
-    m->name = {across, 16 / size, 0.5f - 0.5f * across, 0.5f - 16 / size * y};
+    m->places.push_back({"NameScaleXParam", {across, 16 / size, 0.5f - 16 / size * y, 0}});
   }
   stamp(*m, sheets.back, number, kit.spacing, kit.two_digits, {0.64f, 0, 0.24f, 1}, 0, false);
   stamp(*m, sheets.chest, number, kit.spacing, kit.two_digits, {0.88f, 0, 0.12f, 0.5f}, 26, false);
   const float back = -(20 - kit.back.size * 12);  // below zero: the back of the shirt lies upside down
-  m->back = {back * 0.5f, back * 0.627451003f, 0.5f - 0.25f * back, -((0.275573f - kit.back.y * 0.1f) * back)};
+  m->places.push_back({"BNumberScaleXParam", {back * 0.5f, back, -((0.275573f - kit.back.y * 0.1f) * back), 0}});
   const float chest = over(16, kit.chest.size);
-  m->chest = {chest, chest, 0.5f - chest * kit.chest.x, 0.5f - chest * kit.chest.y};
+  m->places.push_back({"FNumberScaleXParam", {chest, chest, 0.5f - chest * kit.chest.x, 0.5f - chest * kit.chest.y}});
   return m;
 }
 
@@ -132,7 +132,7 @@ std::shared_ptr<const Marking> shorts_marking(const kit::Kit& kit, const Sheets&
   m->width = m->height = 128;
   stamp(*m, sheets.leg, number, kit.spacing, kit.two_digits, {0, 0, 1, 1}, 26, true);
   const float size = over(16, kit.leg.x > 0.5f ? -kit.leg.size : kit.leg.size);
-  m->chest = {size, size, 0.5f - size * kit.leg.x, 0.5f - size * kit.leg.y};
+  m->places.push_back({"NumberScaleXParam", {size, size, 0.5f - size * kit.leg.x, 0.5f - size * kit.leg.y}});
   return m;
 }
 

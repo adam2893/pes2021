@@ -36,7 +36,7 @@ static std::shared_ptr<scene::Model> square(scene::Picture colour, bool lies = f
   }
   m->indices = {0, 2, 1, 0, 3, 2};  // clockwise from the front, as in the original's files
   m->parts.resize(1);
-  m->parts[0].surface.base = std::move(colour);
+  m->parts[0].surface.pictures["Base_Tex_SRGB"] = std::move(colour);
   m->parts[0].count = 6;
   return m;
 }
@@ -59,7 +59,7 @@ int main() {
   auto p = draw(s);
   std::printf("middle %d %d %d\n", at(p, 32, 32).r, at(p, 32, 32).g, at(p, 32, 32).b);
   CHECK(red(at(p, 32, 32)));
-  CHECK(green(at(p, 50, 32)));       // beside the near one the far one shows
+  CHECK(green(at(p, 48, 32)));       // beside the near one the far one shows
   CHECK(!red(at(p, 2, 32)) && !green(at(p, 2, 32)));
   std::swap(s.instances[0], s.instances[1]);
   CHECK(red(at(draw(s), 32, 32)));   // whatever the order
@@ -76,28 +76,6 @@ int main() {
   hole->parts[0].surface.cut_out = true;
   s.instances = {{hole, {scene::kStill}}, {greens, {behind}}};
   CHECK(green(at(draw(s), 40, 32)));
-
-  // Printed on: a blue piece in the middle of the number's place on shorts, and the part of a shirt's picture where the chest number is.
-  auto cloth = square(plain(200, 200, 200));
-  auto print = std::make_shared<scene::Marking>();
-  print->width = print->height = 64;
-  print->stamps = {{plain(20, 20, 220), {{{0.25f, 0, 0, 0}, {0.75f, 0, 1, 0}, {0.25f, 1, 0, 1}, {0.75f, 1, 1, 1}}}}};
-  print->chest = {1, 1, 0, 0};
-  for (size_t i = 0; i < 4; ++i) cloth->vertices[i].uv[0] = {i == 1 || i == 2 ? 1.0f : 0.0f, i < 2 ? 1.0f : 0.0f};
-  cloth->parts[0].surface.marking = print;
-  s.instances = {{cloth, {scene::kStill}}};
-  const auto blue = [](const Colour& c) { return c.b > 60 && c.b > 2 * c.r; };
-  p = draw(s);
-  std::printf("printed %d %d %d, beside it %d %d %d\n", at(p, 32, 32).r, at(p, 32, 32).g, at(p, 32, 32).b, at(p, 18, 32).r, at(p, 18, 32).g, at(p, 18, 32).b);
-  CHECK(blue(at(p, 32, 32)) && !blue(at(p, 18, 32)) && !blue(at(p, 46, 32)));
-  auto whole = std::make_shared<scene::Marking>(*print);
-  whole->shirt = true;
-  whole->stamps[0].corners = {{{0.88f, 0, 0, 0}, {1, 0, 1, 0}, {0.88f, 0.25f, 0, 1}, {1, 0.25f, 1, 1}}};   // the upper half of that place
-  cloth = std::make_shared<scene::Model>(*cloth);
-  cloth->parts[0].surface.marking = whole;
-  s.instances = {{cloth, {scene::kStill}}};
-  p = draw(s);
-  CHECK(blue(at(p, 32, 24)) && !blue(at(p, 32, 42)));
 
   // From above: a small square over a large one, and the sun from the side.
   s.camera.eye = {0, 8, 0.01f}, s.camera.target = {0, 0, 0}, s.camera.angle = 15;
@@ -124,10 +102,38 @@ int main() {
     scene::Assets assets(files);
     const scene::Rig rig(assets);
     Scene match;
-    match.camera.eye = {4, 1.5f, 3}, match.camera.target = {0, 1, 0};
+    match.camera.eye = {3, 1.5f, -2}, match.camera.target = {0, 1, 0};
     match.instances = scene::stadium(files, assets, "st002").instances;
-    match.instances.push_back({scene::player(assets, rig, scene::Wardrobe(assets), {.number = 10, .name = "ORIGINAL"}), rig.bend(anim::Pose{}, {}, 0)});
+    const scene::Wardrobe wardrobe(assets);
+    const auto his = rig.bend(anim::Pose{}, {}, 0);
+    match.instances.push_back({scene::player(assets, rig, wardrobe, {.number = 10, .name = "ORIGINAL"}), his});
+    // Camera and man moved over the pitch together: the same picture, for everything that is drawn where its bones are.
+    const auto alone = [&](const scene::Point& place) {
+      Scene one;
+      one.camera.eye = {place.x + 3, 1.5f, place.z - 2}, one.camera.target = {place.x, 1, place.z};
+      one.instances = {{match.instances.back().model, rig.bend(anim::Pose{}, place, 0)}};
+      return platform::scene_picture(device, one, 320, 180);
+    };
+    const auto here = alone({}), there = alone({32, 0, -16});
+    size_t his_points = 0, moved = 0;
+    for (size_t i = 0; i < here.size(); i += 4) {
+      his_points += std::abs(here[i] - here[0]) + std::abs(here[i + 1] - here[1]) > 40;
+      moved += std::abs(here[i] - there[i]) + std::abs(here[i + 1] - there[i + 1]) > 40;
+    }
+    std::printf("he covers %zu points; %zu differ when he stands elsewhere\n", his_points, moved);
+    CHECK(his_points > 2000 && moved < his_points / 10);  // the edges of his shadow fall otherwise on its picture
     platform::SceneRenderer renderer(device, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
+    const auto first = std::chrono::steady_clock::now();
+    const auto picture = [&] { return platform::gpu::picture_of(device, 640, 360, [&](SDL_GPUCommandBuffer* c, SDL_GPUTexture* t) { renderer.draw(c, match, t, 640, 360); }); };
+    const auto with = picture();
+    std::printf("the first picture after %.1f s\n", std::chrono::duration<double>(std::chrono::steady_clock::now() - first).count());
+    for (const auto& [technique, why] : renderer.stood_in()) std::printf("  not with the original's shader: %s (%s)\n", technique.c_str(), why.c_str());
+    match.instances.back().model = scene::player(assets, rig, wardrobe, {});
+    const auto without = picture();
+    size_t changed = 0;
+    for (size_t i = 0; i < with.size(); i += 4) changed += std::abs(with[i] - without[i]) + std::abs(with[i + 1] - without[i + 1]) + std::abs(with[i + 2] - without[i + 2]) > 60;
+    std::printf("%zu points show what is printed on him\n", changed);
+    CHECK(changed > 100 && changed < 5000);
     for (const auto& [w, h] : {std::pair{1280u, 720u}, {2560u, 1440u}}) {
       const auto one = [&] { return platform::gpu::picture_of(device, w, h, [&, w = w, h = h](SDL_GPUCommandBuffer* c, SDL_GPUTexture* t) { renderer.draw(c, match, t, w, h); }); };
       one();

@@ -4,6 +4,7 @@ target_sources(pes_engine PRIVATE
   src/engine/formats/fox2/fox2.cpp
   src/engine/formats/fpk/fpk.cpp
   src/engine/formats/kit/kit.cpp
+  src/engine/formats/shaders/shaders.cpp
   src/engine/formats/skl/skl.cpp
   src/engine/scene/assets.cpp
   src/engine/scene/letters.cpp
@@ -12,10 +13,16 @@ target_sources(pes_engine PRIVATE
   src/engine/scene/scene.cpp
   src/engine/scene/stadium.cpp)
 if(TARGET menu_drawing)   # with SDL3
-  add_library(scene_drawing STATIC src/platform/sdl/scene_renderer.cpp)
-  target_link_libraries(scene_drawing PUBLIC menu_drawing)
+  include(${CMAKE_CURRENT_LIST_DIR}/shader_translation.cmake)
+  add_library(scene_drawing STATIC src/platform/sdl/material_ways.cpp src/platform/sdl/scene_renderer.cpp src/platform/sdl/shader_translation.cpp)
+  target_link_libraries(scene_drawing PUBLIC menu_drawing PRIVATE shader_translators)
   target_sources(pes_host PRIVATE src/platform/match_scene.cpp src/platform/sdl/match_picture.cpp src/platform/sdl/scene_view.cpp)
   target_link_libraries(pes_host PRIVATE scene_drawing)
+  pes_test(shader_translation tests/platform/shader_translation_test.cpp LIBS scene_drawing DATA ARGS 0 6 TIMEOUT 300)
+  foreach(part 1 2 3 4 5)
+    pes_command_test(shader_translation_${part} DATA TIMEOUT 300 COMMAND shader_translation_test ${part} 6)
+  endforeach()
+  pes_test(shader_replay tests/platform/shader_replay_test.cpp LIBS scene_drawing DATA TIMEOUT 120)
   pes_test(scene_renderer tests/platform/scene_renderer_test.cpp LIBS scene_drawing)
 endif()
 pes_test(model_unit tests/engine/model_unit_test.cpp LIBS pes_engine)
@@ -24,6 +31,8 @@ pes_command_test(model_stadiums_golden DATA TIMEOUT 600 COMMAND model_golden_tes
 pes_test(kit_unit tests/engine/kit_unit_test.cpp LIBS pes_engine)
 pes_test(kit_golden tests/engine/kit_golden_test.cpp LIBS pes_engine DATA TIMEOUT 120)
 pes_test(fox2_unit tests/engine/fox2_unit_test.cpp LIBS pes_engine)
+pes_test(shaders_unit tests/engine/shaders_unit_test.cpp LIBS pes_engine)
+pes_test(shaders_golden tests/engine/shaders_golden_test.cpp LIBS pes_engine DATA TIMEOUT 120)
 pes_test(stadium_golden tests/engine/stadium_golden_test.cpp LIBS pes_engine DATA TIMEOUT 300)
 pes_test(scene_unit tests/engine/scene_unit_test.cpp LIBS pes_engine)
 pes_test(scene_golden tests/platform/scene_golden_test.cpp DATA TIMEOUT 600)

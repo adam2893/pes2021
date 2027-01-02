@@ -1,6 +1,8 @@
 #include "scene/assets.h"
 
+#include <algorithm>
 #include <stdexcept>
+#include <utility>
 
 namespace pes::scene {
 namespace {
@@ -8,15 +10,6 @@ namespace {
 constexpr const char* kFolder = "/Assets/pes16/";
 
 bool begins(const std::string& s, const char* with) { return s.rfind(with, 0) == 0; }
-
-Kind kind_of(const std::string& technique) {
-  if (technique.find("Skin") != std::string::npos) return Kind::skin;
-  if (technique.find("Hair") != std::string::npos) return Kind::hair;
-  if (technique.find("Pitch") != std::string::npos) return Kind::turf;
-  if (technique.find("Constant") != std::string::npos) return Kind::glow;
-  for (const char* cloth : {"Shirt", "Pants", "Sleeve", "Collar", "Uniform", "Cloth"}) if (technique.find(cloth) != std::string::npos) return Kind::cloth;
-  return Kind::plain;
-}
 
 }  // namespace
 
@@ -40,40 +33,72 @@ std::shared_ptr<const fpk::Package> Assets::package(const std::string& path) {
   return p;
 }
 
+Shading Assets::shading(const fmdl::Material& material) {
+  if (!shaders_) {
+    shaders_.emplace();
+    for (const std::string& path : files_.paths("shaders/dx11/")) {
+      const auto bytes = path.ends_with(".fsop") || path.ends_with("NoLnm_dx11.lua") ? files_.read(path) : std::vector<uint8_t>{};
+      if (path.ends_with(".fsop")) shaders::read_programs(bytes, shaders_->programs);
+      else if (!bytes.empty()) shaders::read_tables({reinterpret_cast<const char*>(bytes.data()), bytes.size()}, shaders_->tables);
+    }
+  }
+  Shading s;
+  const std::string& technique = shaders_->tables.used(material);
+  for (const auto& [pass, layer] : {std::pair{"Deferred", Layer::solid}, {"Deferred_Decal", Layer::sticker}, {"Forward", Layer::clear}}) {
+    const std::string* name = shaders_->tables.program(technique, pass);
+    const auto at = name ? shaders_->programs.find(*name) : shaders_->programs.end();
+    if (at == shaders_->programs.end()) continue;
+    auto& program = shaders_->used[*name];
+    if (!program) program = std::make_shared<shaders::Program>(at->second);
+    s.program = program;
+    s.layer = layer;
+    break;
+  }
+  if (const auto packing = shaders_->tables.techniques.find(technique); packing != shaders_->tables.techniques.end()) {
+    s.numbers = shaders::numbers(packing->second, material);
+    s.roles = packing->second.textures;
+  }
+  return s;
+}
+
 void Assets::add(Model& to, const fmdl::Model& from, const std::vector<uint16_t>& bone, const Change& change) {
   for (const fmdl::Mesh& mesh : from.meshes) {
     if (mesh.indices.empty()) continue;
-    const fmdl::Material& m = from.materials[mesh.material];
-    const auto picture_of = [&](const char* role) {
-      const fmdl::Texture* t = m.texture(role);
-      return t && !t->file.empty() ? picture(texture_path(t->directory, t->file)) : nullptr;
-    };
-    const auto number = [&](const char* name) { const auto* p = m.parameter(name); return p ? (*p)[0] : 1.0f; };
     Surface s;
-    s.technique = m.technique;
-    s.kind = kind_of(m.technique);
-    s.base = picture_of(s.kind == Kind::turf ? "Base_Tex_2_SRGB" : "Base_Tex_SRGB");
-    for (const char* other : {"Base_Tex_SRGB_1", "Base_Tex_LIN", "Mask_Tex_LIN"}) if (!s.base) s.base = picture_of(other);  // boards, glass, lamps
-    for (const char* name : {"SelfColor", "TempolaryBaseColor"}) if (const auto* c = m.parameter(name)) s.tint = {(*c)[0], (*c)[1], (*c)[2]};
-    s.normal = picture_of("NormalMap_Tex_NRM");
-    s.gloss = picture_of("SpecularMap_Tex_LIN");
-    if (s.kind == Kind::turf) s.grain = picture_of("Grain_Tex_LIN");
-    if (s.kind == Kind::turf) s.repeat = {number("URepeat_UV"), number("VRepeat_UV")};  // hair has these too, but not for this picture
+    s.material = from.materials[mesh.material];
+    for (const fmdl::Texture& t : s.material.textures) if (!t.file.empty()) if (auto p = picture(texture_path(t.directory, t.file))) s.pictures.emplace(t.role, std::move(p));
+    const std::string& technique = s.material.technique;
+    const bool turf = technique.find("Pitch") != std::string::npos;
     s.two_sided = mesh.two_sided();
-    s.cut_out = mesh.cut_out() && s.kind != Kind::turf;  // the opacity of the turf's picture is not one
-    const bool over = m.technique.find("3DDC") != std::string::npos, late = m.technique.find("3DFW") != std::string::npos && mesh.laid_over();  // a sticker; glass or a lamp
-    s.blended = mesh.net || over || late;  // laid over what is there
-    s.casts = !s.blended && s.kind != Kind::turf;
+    s.cut_out = mesh.cut_out() && !turf;  // the opacity of the turf's picture is not one
+    s.casts = !turf;
     if (change && !change(from, mesh, s)) continue;
+    s.shading = shading(s.material);
+    if (mesh.net) s.shading.program = nullptr;  // the original's shader divides the net's triangles; not done yet (placeholder PH-G1)
+    if (!s.shading.program) s.shading.layer = mesh.net ? Layer::clear : technique.find("3DDC") != std::string::npos ? Layer::sticker : technique.find("3DFW") != std::string::npos ? Layer::clear : Layer::solid;
+    s.faint = mesh.laid_over();
+    s.casts &= s.shading.layer == Layer::solid;
 
+    Part part{std::move(s), uint32_t(to.indices.size()), 0, {}};
+    const auto here = [&](uint16_t of_model) {
+      const auto at = std::ranges::find(part.bones, of_model);
+      if (at == part.bones.end()) {
+        if (part.bones.size() == kPartBones) throw std::runtime_error("a part of a model with too many bones");
+        part.bones.push_back(of_model);
+        return uint16_t(part.bones.size() - 1);
+      }
+      return uint16_t(at - part.bones.begin());
+    };
+    const bool bends = mesh.skinned && to.bones > 1;
     const auto first_vertex = uint32_t(to.vertices.size());
     for (fmdl::Vertex v : mesh.vertices) {
-      if (mesh.skinned) for (size_t k = 0; k < 4; ++k) v.bones[k] = v.weights[k] ? bone.at(v.bones[k]) : 0;
-      else v.bones = {}, v.weights = {255, 0, 0, 0};
+      for (size_t k = 0; k < 4; ++k) v.bones[k] = bends && v.weights[k] ? here(bone.at(v.bones[k])) : 0;
+      if (!bends) v.weights = {255, 0, 0, 0};
       to.vertices.push_back(v);
     }
     const fmdl::Slice finest = mesh.levels.empty() ? fmdl::Slice{0, uint32_t(mesh.indices.size())} : mesh.levels[0];
-    to.parts.push_back({std::move(s), uint32_t(to.indices.size()), finest.count});
+    part.count = finest.count;
+    to.parts.push_back(std::move(part));
     for (uint32_t k = 0; k < finest.count; ++k) to.indices.push_back(first_vertex + mesh.indices[finest.first + k]);
   }
 }

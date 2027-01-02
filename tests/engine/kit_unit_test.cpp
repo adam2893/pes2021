@@ -81,20 +81,22 @@ int main() {
   plain_kit.two_digits = true;
   CHECK(digits(7).size() == 2 && near(digits(7)[0].corners[0].u, 0));
   const auto shirt = shirt_marking(plain_kit, sheets, 23, letters.of("Aa", 1, false));
-  CHECK(shirt->shirt && shirt->stamps.size() == 6 && near(shirt->stamps[4].corners[0].v, 2 * 0.0996094f));  // the chest's sheet stands
+  const auto place = [](const auto& m, std::string_view name) { for (const auto& [n, p] : m->places) if (name == n) return p; return fmdl::Float4{}; };
+  const auto back = place(shirt, "BNumberScaleXParam"), name = place(shirt, "NameScaleXParam"), chest = place(shirt, "FNumberScaleXParam");
+  CHECK(shirt->places.size() == 3 && shirt->stamps.size() == 6 && near(shirt->stamps[4].corners[0].v, 2 * 0.0996094f));  // the chest's sheet stands
   // The first letter lies on the right, upside down: so is the back of the shirt in its picture.
   CHECK(shirt->stamps[0].corners[0].x > shirt->stamps[1].corners[0].x && shirt->stamps[0].corners[0].u > shirt->stamps[0].corners[2].u);
   CHECK(shirt->stamps[0].corners[0].y > shirt->stamps[0].corners[1].y && shirt->stamps[0].corners[0].v < shirt->stamps[0].corners[1].v);
-  CHECK(near(shirt->back[0], -7) && near(shirt->back[1], -14 * 0.627451f) && near(shirt->name[1], 16));
-  CHECK(near(0.5f * shirt->name[0] + shirt->name[2], 0.5f) && near(0.8f * shirt->name[1] + shirt->name[3], 0.5f));   // the name's middle at its place
-  CHECK(near(0.5f * shirt->chest[0] + shirt->chest[2], 0.5f) && near(0.7f * shirt->chest[1] + shirt->chest[3], 0.5f));
+  CHECK(near(back[0], -7) && near(back[1], -14) && near(name[1], 16));
+  CHECK(near(0.8f * name[1] + name[2], 0.5f));   // the name's middle at its place
+  CHECK(near(0.5f * chest[0] + chest[2], 0.5f) && near(0.7f * chest[1] + chest[3], 0.5f));
   plain_kit.name.shape = 1;   // bent: the outer letters turn
   const auto bent = shirt_marking(plain_kit, sheets, 0, letters.of("AAAAA", 1, false));
   CHECK(bent->stamps.size() == 5 && near(bent->stamps[2].corners[0].y, bent->stamps[2].corners[2].y) && std::abs(bent->stamps[0].corners[0].y - bent->stamps[0].corners[2].y) > 0.01f);
   plain_kit.name.shape = 5;
   CHECK(shirt_marking(plain_kit, sheets, 0, letters.of("A", 1, false))->stamps.empty());
   const auto shorts = shorts_marking(plain_kit, sheets, 8);
-  CHECK(shorts && shorts->width == 128 && shorts->stamps.size() == 2 && near(0.2f * shorts->chest[0] + shorts->chest[2], 0.5f));
+  CHECK(shorts && shorts->width == 128 && shorts->stamps.size() == 2 && near(0.2f * place(shorts, "NumberScaleXParam")[0] + place(shorts, "NumberScaleXParam")[2], 0.5f));
   CHECK(shorts->stamps[0].corners[0].v == 1 && shorts->stamps[0].corners[1].v == 0);   // on their side
   CHECK(!shorts_marking(plain_kit, {}, 8));
   std::printf("%s\n", failures ? "kit_unit: failed" : "kit_unit: ok");

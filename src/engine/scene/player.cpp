@@ -2,6 +2,8 @@
 
 #include <array>
 #include <cstring>
+#include <functional>
+#include <optional>
 #include <stdexcept>
 #include <string_view>
 
@@ -42,15 +44,16 @@ size_t on_side(size_t joint, bool right) {  // the same joint of the other side
 }
 
 // Boots are made on straight legs, his body with the legs apart: brings corners from the one pose at rest to the other, so that one matrix serves both.
-void take_over(std::span<fmdl::Vertex> corners, const skl::Skeleton& made_on, const skl::Skeleton& body) {
+// `bone`: the number in the body of each bone of the model.
+void take_over(fmdl::Model& model, const std::vector<uint16_t>& bone, const skl::Skeleton& made_on, const skl::Skeleton& body) {
   std::vector<Affine> way(body.bones.size(), kStill);
   for (const skl::Bone& b : made_on.bones) if (const int to = body.find(b.name); to >= 0) way[size_t(to)] = after(body.bones[size_t(to)].rest, inverse(b.rest));
-  for (fmdl::Vertex& v : corners) {
+  for (fmdl::Mesh& mesh : model.meshes) for (fmdl::Vertex& v : mesh.vertices) {
     const auto turned = [&](const fmdl::Float3& p, bool place) {
       fmdl::Float3 sum{};
       for (size_t k = 0; k < 4; ++k)
-        for (size_t i = 0; i < 3; ++i) {
-          const auto& r = way[v.bones[k]][i];
+        for (size_t i = 0; i < 3 && v.weights[k]; ++i) {
+          const auto& r = way[bone.at(v.bones[k])][i];
           sum[i] += float(v.weights[k]) / 255 * (r[0] * p[0] + r[1] * p[1] + r[2] * p[2] + (place ? r[3] : 0.0f));
         }
       return sum;
@@ -161,8 +164,43 @@ std::shared_ptr<const Model> player(Assets& assets, const Rig& rig, const Wardro
   const Picture arms = assets.picture(kSkin + ("arm_" + skin) + "_bsm.ftex");
   if (!colours) throw std::runtime_error("no kit " + made->colours);
 
-  const auto add = [&](std::span<const uint8_t> bytes, const Picture& base, const Picture& shine, const std::shared_ptr<const Marking>& marking = nullptr) {
-    const fmdl::Model from = fmdl::parse(bytes);
+  const Picture stain = assets.picture(std::string(kSkin) + "uni_stain_g.ftex"), stain_mask = assets.picture(std::string(kSkin) + "uni_stain_mask_g.ftex");
+  const Picture folds = assets.picture(std::string(kSkin) + (made->tight ? "shirts_tight_normal.ftex" : "shirts_normal.ftex"));
+
+  // What the original changes in the materials of cloth, as read from its drawing calls (docs/formats/kit.md, "Materials").
+  const auto dress = [&](Surface& s, const std::shared_ptr<const Marking>& marking) {
+    const std::string& technique = s.material.technique;
+    const auto is = [&](const char* part) { return technique.find(part) != std::string::npos; };
+    if (is("Skin") || is("SleeveInner")) { s.pictures["Base_Tex_SRGB"] = arms; return; }
+    s.pictures["Base_Tex_SRGB"] = colours;
+    if (gloss) s.pictures["SpecularMap_Tex_LIN"] = gloss;
+    else s.pictures.erase("SpecularMap_Tex_LIN");
+    s.pictures["Stain_Tex_LIN"] = stain;
+    s.pictures["StainMask_Tex_LIN"] = stain_mask;
+    s.set("Stain", {0.001f, 0.001f, 0.001f, 0.001f});
+    const float pattern = float(made->pattern);
+    if (is("Pants")) {
+      s.set("MatParamIndex_0", {148 + pattern, 0, 0, 0});
+      s.set("RepetitionParam", {35, 0, 7, 0});
+      s.set("BlendNormalXParam", {});
+    } else if (is("Uniform")) {
+      s.set("RepetitionParam", {50, 0, 8, 0});
+    } else {
+      s.pictures["NormalMap_Tex_NRM"] = folds;
+      s.set("MatParamIndex_0", {150 + pattern, 0, 0, 0});
+      s.set("RepetitionParam", {25, 50, pattern, 0});
+      s.set("BlendNormalXParam", {0, 2, 0, 0});  // which folds show follows his movement in the original (placeholder PH-G3)
+    }
+    if (!marking) return;
+    s.marking = marking;
+    for (const auto& [name, place] : marking->places) s.set(name, place);
+  };
+  using Dress = std::function<void(Surface&)>;
+  const Dress cloth = [&](Surface& s) { dress(s, nullptr); }, on_shirt = [&](Surface& s) { dress(s, shirt); }, on_shorts = [&](Surface& s) { dress(s, shorts); }, as_it_is = [](Surface&) {};
+  const auto of_skin = [](const Picture& base) { return [base](Surface& s) { s.pictures["Base_Tex_SRGB"] = base; }; };
+
+  const auto add = [&](std::span<const uint8_t> bytes, const Dress& change, const skl::Skeleton* made_on = nullptr) {
+    fmdl::Model from = fmdl::parse(bytes);
     std::vector<uint16_t> bones;
     for (const fmdl::Bone& b : from.bones) {
       // Fingers, jaw and the like are bones of their own skeletons: they stay as they are on the hand and the head (placeholder PH-G3).
@@ -170,54 +208,54 @@ std::shared_ptr<const Model> player(Assets& assets, const Rig& rig, const Wardro
       const int known = rig.skeleton().find(b.name);
       bones.push_back(uint16_t(known >= 0 ? known : rig.bone_of_joint(finger ? (right ? hand_r : hand_l) : head)));
     }
+    if (made_on) take_over(from, bones, *made_on, rig.skeleton());
     assets.add(*model, from, bones, [&](const fmdl::Model&, const fmdl::Mesh& mesh, Surface& s) {
       if (from.groups[mesh.group].name == "MESH_dirt") return false;  // the same skin again, for mud: later
-      // Wet eyes, the shade round them and under the collar: later. Of what is laid over, only the eyelashes stay.
-      if (s.technique.rfind("pes3DDC", 0) == 0 || s.technique.find("3DFW") != std::string::npos) return false;
-      if (base) s.base = base;
-      if (shine) s.gloss = shine;
-      s.marking = marking;
-      return s.base != nullptr;
+      change(s);
+      return true;
     });
   };
   const auto common = assets.package(kCommon);
-  const auto part = [&](const std::string& name, const Picture& base, const Picture& shine, const std::shared_ptr<const Marking>& marking = nullptr) {
+  const auto part = [&](const std::string& name, const Dress& change) {
     const fpk::File* f = common->find(name + ".fmdl");
     if (!f) throw std::runtime_error("no part " + name);
-    add(common->bytes(*f), base, shine, marking);
+    add(common->bytes(*f), change);
   };
-  const auto uniform = [&](const std::string& name, const std::shared_ptr<const Marking>& marking = nullptr) {
-    add(fpk::plain(assets.files().read(kUniform + name + ".fmdl")), colours, gloss, marking);
-  };
+  const auto uniform = [&](const std::string& name, const Dress& change) { add(fpk::plain(assets.files().read(kUniform + name + ".fmdl")), change); };
   const std::string tight = made->tight ? "_tight" : "";
   const auto three = [](int n) { return std::string(n < 10 ? "_00" : n < 100 ? "_0" : "_") + std::to_string(n); };
   const auto sleeve = [&](const kit::Sleeve& s) {
     constexpr std::array<const char*, 4> kKinds{"sleeve_short", "sleeve_long", "sleeve_half", "s_inner"};
-    uniform(kKinds[size_t(s.kind)] + tight + three(s.number));
+    uniform(kKinds[size_t(s.kind)] + tight + three(s.number), cloth);
   };
   // Bare arms only where no sleeve covers them. That the original chooses so is a guess from the names and shapes of the parts (placeholder PH-G4), as are the shorts' parts below.
   const kit::Sleeve& worn = look.long_sleeves ? made->long_sleeve : made->short_sleeve;
-  if (worn.kind == kit::SleeveKind::half) part("arm_half", arms, {});
-  else if (worn.kind == kit::SleeveKind::short_one) part("arm", arms, {});
-  part("hand_l", arms, {});
-  part("hand_r", arms, {});
-  part("thigh_" + look.socks, assets.picture(kSkin + ("thigh_" + skin) + "_bsm.ftex"), {});
-  part("socks_" + look.socks, colours, gloss);
-  part(look.tucked ? "pants_in_sub" : made->tight ? "pants_out_sub_tight" : "pants_out_sub", colours, gloss, shorts);  // the shorts down to their hem, which is a part of its own
-  part("eye_new", {}, {});
-  uniform((look.tucked ? "shirt_in" : "shirt_out") + tight, shirt);
-  uniform("collar" + three(look.long_sleeves ? made->long_collar : made->short_collar));
+  if (worn.kind == kit::SleeveKind::half) part("arm_half", of_skin(arms));
+  else if (worn.kind == kit::SleeveKind::short_one) part("arm", of_skin(arms));
+  part("hand_l", of_skin(arms));
+  part("hand_r", of_skin(arms));
+  part("thigh_" + look.socks, of_skin(assets.picture(kSkin + ("thigh_" + skin) + "_bsm.ftex")));
+  part("socks_" + look.socks, cloth);
+  part(look.tucked ? "pants_in_sub" : made->tight ? "pants_out_sub_tight" : "pants_out_sub", on_shorts);  // the shorts down to their hem, which is a part of its own
+  part("eye_new", as_it_is);
+  const std::string collar = "collar" + three(look.long_sleeves ? made->long_collar : made->short_collar);
+  uniform((look.tucked ? "shirt_in" : "shirt_out") + tight, on_shirt);
+  uniform(collar, on_shirt);
   sleeve(worn);
   if (worn.kind == kit::SleeveKind::inner) sleeve(made->short_sleeve);
-  uniform("pants" + three(made->shorts), shorts);
+  uniform("pants" + three(made->shorts), on_shorts);
+  const Picture under_collar = assets.picture("Asset/model/character/uniform/nocloth/#windx11/" + collar + "_alp.ftex");
+  const Dress of_his_own = [&](Surface& s) {
+    if (s.material.name == "collar_ao") s.pictures["Base_Tex_SRGB"] = under_collar;  // the shade it throws on the neck
+  };
   const auto package = [&](const std::string& path) {
     const auto p = assets.package(path);
     for (const fpk::File& f : p->files()) {
       if (!ends(f.path, ".fmdl") || ends(f.path, "oral.fmdl")) continue;
-      const size_t first = model->vertices.size(), name = f.path.rfind('/') + 1;
-      add(p->bytes(f), {}, {});
+      const size_t name = f.path.rfind('/') + 1;
       const fpk::File* own = p->find(f.path.substr(name, f.path.size() - name - 4) + "skl");
-      if (own) take_over(std::span(model->vertices).subspan(first), skl::parse(p->bytes(*own)), rig.skeleton());
+      const auto made_on = own ? std::optional(skl::parse(p->bytes(*own))) : std::nullopt;
+      add(p->bytes(f), of_his_own, made_on ? &*made_on : nullptr);
     }
   };
   package("Asset/model/character/face/real/" + std::to_string(look.face) + "/#Win/face.fpk");

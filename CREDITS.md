@@ -11,3 +11,6 @@
   `src/game/math/crt_math.cpp` and its tables follow the algorithms and constants of this published source of the Windows maths library.
   The notice is in `src/game/math/crt_math.h`. The power function is not in that source and is written from our own reading.
 - pt-pc, MIT licence, Copyright (c) 2026 LoreanXavier. Table layout of the FMDL models in `src/engine/formats/fmdl/` after its format note (`docs/formats/fmdl.md`); written anew in C++, no code copied.
+- dxbc-spirv (Philip Rebohle and contributors, github.com/doitsujin/dxbc-spirv), MIT licence. Downloaded by the build and linked (`cmake/shader_translation.cmake`); translates the
+  original's shaders while the program runs.
+- SPIRV-Cross (The Khronos Group and contributors, github.com/KhronosGroup/SPIRV-Cross), Apache licence 2.0. Downloaded by the build and linked on Apple systems only, for the same purpose.

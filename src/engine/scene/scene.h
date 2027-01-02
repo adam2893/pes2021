@@ -4,13 +4,17 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 #include "formats/anim/rotation.h"
 #include "formats/fmdl/fmdl.h"
 #include "formats/ftex/ftex.h"
+#include "formats/shaders/shaders.h"
 
 namespace pes::scene {
 
@@ -37,26 +41,40 @@ struct Stamp {
 struct Marking {
   uint32_t width = 0, height = 0;
   std::vector<Stamp> stamps;
-  bool shirt = false;                   // with the four pieces of a shirt (marking.h), else one number
-  std::array<float, 4> back{}, name{}, chest{};
+  std::vector<std::pair<const char*, fmdl::Float4>> places;  // the numbers of the material that say where it lies
 };
 
-// How a part is shaded. The renderer has one shader of its own for all of them until the original's are read (placeholder PH-G1).
-enum class Kind { plain, skin, cloth, hair, turf, glow };  // glow: shines by itself, as lit boards and screens
-struct Surface {
-  std::string technique;            // the original's shader
-  Kind kind = Kind::plain;
-  Picture base, normal, gloss;      // null: white, flat, dull
-  Picture grain;                    // of the turf: which way the grass lies
-  std::shared_ptr<const Marking> marking;  // null: nothing printed
-  std::array<float, 2> repeat{1, 1};
-  std::array<float, 3> tint{1, 1, 1};
-  bool two_sided = false, cut_out = false, blended = false;
-  bool seen = true, casts = true;   // whether it is drawn, and whether it throws a shadow
+// How a part is laid into the picture. The original draws what is solid and what sticks to it with its properties into five pictures, lights them together, and lays
+// what one can look through over the result.
+enum class Layer { solid, sticker, clear };
+// The original's own shader for a material, and what the material hands to it (formats/shaders/shaders.h).
+struct Shading {
+  std::shared_ptr<const shaders::Program> program;  // null: there is none, as with made-up models; the renderer has a plain one of its own
+  Layer layer = Layer::solid;
+  std::vector<float> numbers;
+  std::vector<std::string> roles;                   // of the pictures, in the order of its slots
 };
+struct Surface {
+  fmdl::Material material;                 // the technique and its numbers, as the file says or as they were changed
+  std::map<std::string, Picture, std::less<>> pictures;  // by role; what is missing counts as empty
+  std::shared_ptr<const Marking> marking;  // takes the role Marking_Tex_LIN or Number_Tex_LIN; null: nothing printed
+  Shading shading;
+  bool two_sided = false, cut_out = false;
+  bool faint = false;                      // laid over what is there: whatever has some opacity counts
+  bool seen = true, casts = true;          // whether it is drawn, and whether it throws a shadow
+
+  Picture picture(std::string_view role) const {
+    const auto at = pictures.find(role);
+    return at == pictures.end() ? nullptr : at->second;
+  }
+  Picture base() const;                    // what shows its colours
+  void set(std::string_view name, const fmdl::Float4& value);
+};
+inline constexpr size_t kPartBones = 32;  // as many as the original's shaders take
 struct Part {
   Surface surface;
   uint32_t first = 0, count = 0;    // indices of the model
+  std::vector<uint16_t> bones;      // of the model: what the numbers in the corners stand for. Empty: it does not bend and goes with the first bone
 };
 struct Model {
   std::vector<fmdl::Vertex> vertices;
@@ -77,6 +95,7 @@ struct Camera {
 struct Light {                      // one sun and a plain sky (placeholder PH-G2)
   Point to_sun{0.45f, 0.8f, 0.4f};
   std::array<float, 3> sun{3.1f, 2.95f, 2.7f}, sky{0.75f, 0.9f, 1.15f}, ground{0.28f, 0.32f, 0.2f};
+  float unit = 0.0001f;             // what one unit of the brightness in the original's files counts here; by day
 };
 struct Scene {
   Camera camera;

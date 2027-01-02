@@ -1,7 +1,7 @@
 // The man whom his team sends at the one with the ball: whether he presses or delays him, and the order that he gets for it.
 // Source: PES2021.exe 1.01.00, 0x14092A340 (the last choice of a man's work) and 0x1405141F0 (the part that all decisions of a player share).
 // fidelity: what he chooses and how he does it are exact for what they are told (first_defender.h, press.h, delay.h); that comes from the match state here, and where it knows less than the original, a
-// fixed value stands for it: whom of the others a man closes the way to, who closes the sides round the ball (PH-11), and the minute of the match.
+// fixed value stands for it: who closes the sides round the ball (PH-11), and the minute of the match.
 // placeholder (PH-10): what he wants to do with a ball that he wins is not decided before he has it.
 #include <algorithm>
 #include <numeric>
@@ -21,17 +21,20 @@ constexpr size_t at(int32_t n) { return static_cast<size_t>(n); }
 
 const CloserSight& TeamsInFrame::closing(size_t side) {
   std::optional<Defence>& known = defences_[side];
-  if (known) return known->closer;
+  if (!known) look_at_defence(side, walks_[side], state_.teams[side].formed.of_phase[0], state_.teams[1 - side].orders, state_.teams[side].has_ball != 0, known.emplace());
+  return known->closer;
+}
+
+void TeamsInFrame::look_at_defence(size_t side, const WalkSight& around, const ShapePlaces& homes, const TeamOrders& others_told, bool has_ball, Defence& d) const {
   const TeamPlay& team = state_.teams[side];
-  const ShapeSight& t = sights_[side];
-  Defence& d = known.emplace();
-  d.marks = marks_of(side, walks_[side], team.formed.of_phase[0], state_.teams[1 - side].orders, team.has_ball != 0);
+  const ShapeSight& t = *around.team;
+  d.marks = marks_of(side, around, homes, others_told, has_ball);
   DefenderSight& men = d.men;
   men.marks = &d.marks, men.memory = &team.marks, men.markers = &team.markers, men.level = match_.level[side], men.user_waits = match_.user_plays(side, 1);
   men.outnumbered = state_.defence.numbers.outnumbered[side] != 0, men.ball_lies = state_.defence.ball_lies, men.gets_ball = state_.next_play.player, men.touch_restart = state_.control.touch_restart;
   men.ball_height = state_.ball.now.position.y, men.ball_in_tenth = board_.ball.point(5).position;
   CloserSight& c = d.closer;
-  c.defenders = &men, c.path = &state_.ball_path.published, c.pressing = &setting_.pressing, c.last_toucher = state_.control.touch_player, c.keeper_claims = state_.keepers[side].claims != 0;
+  c.defenders = &men, c.path = &state_.ball_path.published, c.pressing = &setting_.pressing, c.covering = &tuning_.cover, c.last_toucher = state_.control.touch_player, c.keeper_claims = state_.keepers[side].claims != 0;
   c.user_help = match_.user_setting[side] == MoveMatch::kNoUser ? kNobodyInShape : match_.user_setting[side], c.ball_way = match_.ball_way;
   for (size_t p = 0; p < men.men.size(); ++p) {
     const BallPlan& plan = state_.plans[p];
@@ -39,15 +42,15 @@ const CloserSight& TeamsInFrame::closing(size_t side) {
     const ManPlay& his = state_.teams[p / kShapeMen].men[p % kShapeMen];
     c.players[p] = {.sends_to = state_.motion[p].way, .bends = his.bends != 0, .way_pace = his.way.pace_now(), .aggression = traits_[p].aggression,
                     .speed = traits_[p].runner.speed, .steered = traits_[p].help.by_user, .has_style_0 = sights_[p / kShapeMen].men[p % kShapeMen].has_style(0), .style = his.move.style};
+    c.looks_at[p] = board_.players[p].looks_at;
   }
   for (size_t n = 0; n < c.next_places.size(); ++n) c.next_places[n] = team.orders[n].next_place;
-  c.ball_deep = state_.defence.ball_deep[side] != 0;
+  c.ball_deep = state_.defence.ball_deep[side] != 0, c.shuts_out = team.shuts_out;
   std::array<int32_t, kShapeMen> others;
   std::iota(others.begin(), others.end(), kShapeMen - t.player(0));
   const auto far = [&](int32_t p) { return pitch_.players[at(p)].takes_part ? level_squared(board_.players[at(p)].place, board_.next_place) : 1e9f; };
   std::ranges::stable_sort(others, {}, far);
   std::ranges::copy_n(others.begin(), 3, c.nearest_others.begin());
-  return c;
 }
 
 int32_t TeamsInFrame::work_at_ball(int32_t player) {

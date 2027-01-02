@@ -24,6 +24,7 @@ class TrapFrame {
   // Afterwards, when he has moved: whether the ball takes his touch in this frame.
   bool meets_ball();
   bool may_leave(int32_t action) const;
+  const TrapView& view() const { return view_; }
   // The trap ends because something else begins. Returns MoveSituation::speed_class for it.
   int32_t end() const;
 

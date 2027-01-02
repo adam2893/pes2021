@@ -41,7 +41,7 @@ MarkTuning decode_mark_tuning(std::span<const uint8_t> section) {
   field(8).read(t.angle_at_start), field(20).read(t.allows_offside), field(24).read(t.way_margin), field(56).read(t.user_keeps), field(60).read(t.user_keeps_ball_man), field(88).read(t.goal_margin);
   field(96).read(t.near_line), field(100).read(t.near_line_any_way), field(104).read(t.at_line), field(120).read(t.angle_kept), field(124).read(t.ahead_kept), field(128).read(t.side_kept);
   field(180).read(t.free_ball), field(200).read(t.angle), field(208).read(t.past_line), field(212).read(t.helper_ahead), field(216).read(t.past_mean), field(224).read(t.nearer_angle);
-  field(244).read(t.reach), field(248).read(t.reach_ball_man), field(260).read(t.side_deep), field(272).read(t.past_mean_free);
+  field(244).read(t.reach), field(248).read(t.reach_ball_man), field(260).read(t.side_deep), field(272).read(t.past_mean_free), field(284).read_flags(t.covers_meanwhile);
   return t;
 }
 

@@ -26,5 +26,7 @@ static_assert(sizeof(DelayMemory) == 32);
 
 // One frame of it. `memory`: as new, but for line_way, when he had another work in the frame before.
 CloserOrder delay(const CloserSight& sight, int man, DelayMemory& memory);
+// The place between the ball and the own goal, so many metres from the ball, where he would stand against that one. 0x140697560
+Vec3 place_on_line(const CloserSight& sight, int man, int32_t whom, float metres);
 
 }  // namespace pes::match

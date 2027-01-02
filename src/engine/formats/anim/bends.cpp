@@ -3,12 +3,14 @@
 #include <cmath>
 #include <numbers>
 
+#include "math/crt_math.h"
+
 namespace pes::anim {
 namespace {
 
 Rotation about(const Point& axis, float degrees) {
-  const float half = degrees * std::numbers::pi_v<float> / 360.0f, s = std::sin(half);
-  return {s * axis.x, s * axis.y, s * axis.z, std::cos(half)};
+  const float half = degrees * std::numbers::pi_v<float> / 360.0f, s = math::crt_sin(half);
+  return {s * axis.x, s * axis.y, s * axis.z, math::crt_cos(half)};
 }
 
 }  // namespace

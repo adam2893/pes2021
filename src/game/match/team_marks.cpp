@@ -1,13 +1,14 @@
-// What a team tells each of its men once its shape is settled: who looks after whom, who goes at the ball, and where a marker stands.
+// What a team tells each of its men once its shape is settled: who looks after whom, who goes at the ball, who covers him, who closes the ways of a pass, and where a marker stands.
 // Source: PES2021.exe 1.01.00, 0x140535C60 (the order of it) and 0x140536210 (who goes at the ball).
 // fidelity: marking.h and mark_place.h are exact for what they are told; that comes from the match state here, and where that knows less than the original, a fixed value stands for it.
-// placeholder (PH-11): the rest of 0x140535C60, above all who else presses the man with the ball (0x140634470, 0x140536690, 0x140536FC0) and who supports him (0x140635AB0, 0x1406315B0).
+// placeholder (PH-11): the rest of 0x140535C60, above all who else presses the man with the ball (0x140634470, 0x140536690, 0x140536FC0) and who guards the goal (0x1406377F0).
 // placeholder (PH-18): nobody knows more or less of the plan than others, nobody has a mark given by it, no captain, wall, restart or press comes in, and everybody sees all around him.
 #include <algorithm>
 
 #include "match/action_groups.h"
 #include "match/ball_frame.h"
 #include "match/match_state.h"
+#include "match/pass_lanes.h"
 #include "match/player_frame.h"
 #include "match/team_play.h"
 
@@ -63,6 +64,9 @@ void TeamsInFrame::give_tasks(size_t side, const WalkSight& around, const ShapeP
       if (his.task == Task::to_ball) his.clear(frame);
   };
   if (!has_ball || thinks) {
+    Defence before;
+    look_at_defence(side, around, homes, others_told, has_ball, before);
+    if (!has_ball && (frame & 3) == 1) cover_first_man(before.closer, team.cover, orders);
     if (has_ball) drop_first_man();
     MarkSight s = marks_of(side, around, homes, others_told, has_ball);
     MarkerSight m{.marks = &s, .followed = team.marks.follows, .level = match_.level[side], .thinks_since = match_.phase_frames, .attack_level = t.attack_level, .ball_in_tenth = board_.ball.point(5).position};
@@ -72,9 +76,10 @@ void TeamsInFrame::give_tasks(size_t side, const WalkSight& around, const ShapeP
     }
     assign_marks(s, team.marks);
     order_markers(s, team.marks, orders);
-    if (!has_ball) drop_first_man(), send_first_man(side, team.marks, orders);
+    if (!has_ball) close_lanes(before.closer, team.marks, team.markers, team.shuts_out, orders), drop_first_man(), send_first_man(side, team.marks, orders);
     for (size_t n = 0; n < s.men.size(); ++n) s.men[n].task = orders[n].task;
     place_markers(m, team.marks, team.markers, orders);
+    if (has_ball) close_lanes(before.closer, team.marks, team.markers, team.shuts_out, orders);
   }
   for (ManOrders& his : orders) his.written[at(his.newest)].until = frame;
 }

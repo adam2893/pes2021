@@ -6,6 +6,7 @@
 
 #include "match/kick_motion.h"
 #include "match/player_move_rules.h"
+#include "math/crt_math.h"
 
 namespace pes::match {
 namespace {
@@ -69,7 +70,7 @@ Trunk trunk_at(const anim::Joint& belly, float size, const Vec3& place, float fa
   constexpr anim::Rotation kTurned{-0.4695180058479309f, -0.5287280082702637f, -0.4695180058479309f, 0.5287280082702637f};
   const anim::Point at = anim::turned(belly.turned, kOffset);
   const float half = facing / kDegrees / 2;
-  return {place + math::turned({size * belly.at.x + at.x, size * belly.at.y + at.y, size * belly.at.z + at.z}, facing), anim::after({0, std::sin(half), 0, std::cos(half)}, anim::after(belly.turned, kTurned))};
+  return {place + math::turned({size * belly.at.x + at.x, size * belly.at.y + at.y, size * belly.at.z + at.z}, facing), anim::after({0, math::crt_sin(half), 0, math::crt_cos(half)}, anim::after(belly.turned, kTurned))};
 }
 
 Rod rod(const Trunk& trunk) {

@@ -112,7 +112,9 @@ add_library(pes_game STATIC
   src/game/match/possession.cpp
   src/game/match/gait.cpp
   src/game/match/next_play.cpp
-  src/game/match/press.cpp src/game/match/closing_in.cpp src/game/match/closer_sight.cpp src/game/match/delay.cpp src/game/match/follow_opponent.cpp
+  src/game/match/wait_to_react.cpp src/game/match/get_ball.cpp src/game/match/get_ball_path.cpp src/game/match/get_ball_routes.cpp src/game/match/get_ball_run.cpp src/game/match/ball_ahead.cpp
+  src/game/match/press.cpp src/game/match/closing_in.cpp src/game/match/closer_sight.cpp src/game/match/cover.cpp src/game/match/stand_behind.cpp src/game/match/pass_lanes.cpp
+  src/game/match/delay.cpp src/game/match/follow_opponent.cpp
   src/game/match/pitch_lines.cpp
   src/game/match/block_choice.cpp
   src/game/match/restart_aim.cpp
@@ -147,7 +149,7 @@ add_library(pes_game STATIC
   src/game/match/shape_duties.cpp
   src/game/match/shape_frame.cpp
   src/game/match/shape_team.cpp
-  src/game/match/team_ball_man.cpp src/game/match/team_defence.cpp src/game/match/team_marks.cpp src/game/match/team_play.cpp
+  src/game/match/team_ball_man.cpp src/game/match/team_defence.cpp src/game/match/team_gets_ball.cpp src/game/match/team_marks.cpp src/game/match/team_play.cpp
   src/game/match/shape_turnover.cpp
   src/game/match/keeper_ready.cpp
   src/game/match/keeper_run.cpp
@@ -224,7 +226,6 @@ add_library(pes_game STATIC
   src/game/match/trap_tables.cpp
   src/game/match/trap_touch.cpp
   src/game/math/angle.cpp
-  src/game/math/crt_math.cpp
   src/game/menu/career_menu.cpp
   src/game/menu/system_settings.cpp
   src/game/menu/pad_commands.cpp
@@ -358,7 +359,7 @@ add_library(pes_game STATIC
   src/game/transfer/club_money.cpp
   src/game/transfer/transfer_model.cpp)
 target_include_directories(pes_game PUBLIC src/game src/engine)
-target_link_libraries(pes_game PUBLIC ZLIB::ZLIB)  # the save files (ml/save_slots.cpp)
+target_link_libraries(pes_game PUBLIC pes_engine ZLIB::ZLIB)  # the engine: clips, limbs and the exact maths; zlib: the save files (ml/save_slots.cpp)
 
 # The original's screens: the interface's drawing (pes_engine) joined to what a menu means (pes_game). No renderer, no window.
 add_library(pes_screens STATIC src/screens/brightness_view.cpp src/screens/command_views.cpp src/screens/credits_view.cpp src/screens/option_views.cpp src/screens/theme_background.cpp src/screens/title_view.cpp src/screens/calendar_view.cpp src/screens/career_menu_view.cpp src/screens/club_pages_view.cpp src/screens/dialog_view.cpp src/screens/help_view.cpp src/screens/list_dialog_view.cpp src/screens/emblems.cpp src/screens/game_plan_view.cpp src/screens/offer_view.cpp src/screens/policy_view.cpp src/screens/role_view.cpp src/screens/staff_report_view.cpp src/screens/mail_view.cpp src/screens/negotiation_view.cpp src/screens/tiles_view.cpp src/screens/training_view.cpp src/screens/main_menu_view.cpp src/screens/save_list_view.cpp src/screens/settings_view.cpp src/screens/money_view.cpp src/screens/management_view.cpp src/screens/manager_info_view.cpp src/screens/offers_view.cpp src/screens/scouting_view.cpp src/screens/search_dialogs.cpp src/screens/team_wheel_view.cpp src/screens/schedule_view.cpp src/screens/lineup_type_view.cpp src/screens/long_lists.cpp src/screens/award_pages.cpp src/screens/rules_view.cpp src/screens/manager_list_view.cpp src/screens/manager_settings_view.cpp src/screens/competition_lists.cpp src/screens/competition_pages.cpp src/screens/tournament_view.cpp src/screens/promotion_view.cpp src/screens/player_list_view.cpp src/screens/player_panel_view.cpp src/screens/player_parts.cpp src/screens/player_search_view.cpp src/screens/sort_dialog_view.cpp src/screens/submenu_view.cpp)

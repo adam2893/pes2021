@@ -93,6 +93,7 @@ enum class Skill : uint8_t {
   LongThrow = 19,
   LongKeeperThrow = 20,
   AcrobaticClear = 24,     // technique 5 and 6 with clip request 8
+  Interception = 36,       // the name is probable: defenders have it, and it shortens their reaction to a pass to the man whom they look after
   FightingSpirit = 27,     // headers of technique 1 below the knee
   NoLookPass = 28,
   PenaltySpecialist = 29,

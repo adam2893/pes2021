@@ -1,0 +1,94 @@
+# Integration of the three development streams
+
+Who keeps it: the graphics session (agreed by all three, 2 January 2027). Requirement: the project owner, 2 January 2027. Branch `integration`, worktree `.claude/worktrees/integration`. It is for joint tests only: nothing goes from it into master. Each stream goes into master by itself, after its full pass, its play test and the project owner's word.
+
+## How it is kept
+
+- Taken in whenever a stream pushes a state that builds and passes its own tests; the heads stand in the table below. A conflict that is more than both sides added is solved by the owner of the file.
+- After each taking-in: build, `src/tools/light_checks.sh`, the joint tests below. One heavy job at a time. The full pass is not run here.
+- Each stream takes master into its branch after every merge into master.
+- One program: `pes_host` of this worktree (`build-opt/pes_host`).
+
+## What it holds (2 January 2027, evening)
+
+| Stream | Branch | Commit | State |
+|---|---|---|---|
+| master | `master` | `f084de38` | accepted; interface up to UI-10, match engine slices A to C, no graphics |
+| interface | `ui-11` | `c96dd4f9` | League and Cup; not accepted. Known fault: a licensed cup with groups ends after its groups (fixed there, commit to come) |
+| match engine | `worktree-me-slice-d` | `afe9d225` | two whole teams, computer players; not accepted |
+| graphics | `graphics` | `8dca07fd` | players, kits, faces, stadiums, television camera; demonstrations A and B passed, not merged |
+| Windows | `windows-fixes` | `6f0d814e` | preliminary |
+| resource guard | `guard-budgets` | `c8117955` | not installed yet |
+
+What each stream has of the accepted master in its own branch:
+
+| Branch | Newest master in it | Missing |
+|---|---|---|
+| `graphics` | `69600327`, merge of UI-10 | only the record of a pass (`f084de38`) |
+| `ui-11` | `109f9c1b`, the last commit of UI-10 itself | only the merge and that record |
+| `worktree-me-slice-d` | `035f8b73`, merge of UI-8 | UI-9, UI-9b and UI-10, and so Local Match and its setup (IN-11) |
+
+None of the three has unaccepted work of another; that meets only here.
+
+## The shared joints
+
+| From | To | Joint | State |
+|---|---|---|---|
+| interface | match engine | `match::Setup` (`src/game/match/match_interface.h`) | filled by Local Match, League, Cup and careers. To come (interface): kits, ball, grass, who sits at which controller, coach, injuries on or off |
+| match engine | interface and career | `match::Report`, checked by `report_fault` | given by the stand-in only. Cards have no field yet |
+| `match::Setup` | match engine | abilities by `traits_of`; `TeamSheet` from formation and tactics | abilities work; the sheet is the match engine's next piece of work. Until then two fixed line-ups with one set of abilities |
+| `match::Setup` | graphics | `lineup_of` (`src/platform/match_scene.h`) | clubs, players, stadium, hour and weather; kits once the setup has them |
+| match engine | graphics | `Practice`, read only | works: every frame is drawn from the match's own state |
+| graphics | the window of the menus | a page's `stage()`, a `scene::Scene` | being tested |
+| interface | the running match | `CareerSession::shown_match`, option `--unfinished-match` | the interface's next commit |
+
+Rule: no stream keeps players, teams, kits or match data of its own beside these. The number of a man is 11 times his side plus his place in the formation.
+
+## What works together and what does not
+
+Each row is one step of the whole way of a match.
+
+| Step | State |
+|---|---|
+| Choose teams, rules, stadium, time and weather in the original's pages | works |
+| A complete setup of the match | works, without kits, ball and controllers |
+| The engine plays the chosen teams | not joined: it plays two fixed line-ups |
+| The picture shows the chosen teams | joined on graphics; 226 of 648 teams have only painted kits and cannot be drawn yet |
+| The match runs inside the menus' window | being tested |
+| Kick-off, throw-ins, goal kicks, corners, fouls, cards, score, clock, half time, end | not built (match engine, slice E) |
+| A report of a real match; career, League and Cup go on with it | only with the stand-in |
+| Menus during a match, pause, substitutions | not built |
+| Sound | not built |
+
+Until slice E the demonstration is called unfinished on its page and gives no report. It is offered only with the option; careers, League and Cup never use it.
+
+## Dependencies, incompatibilities and who solves them
+
+| Id | What | Who | When |
+|---|---|---|---|
+| IN-1 | Both teams, formations, tactics and the abilities of all 22 men from the setup | match engine | after its commit on overlapping runs |
+| IN-2 | Local Match hands its setup to the demonstration; kits, ball, grass, controllers and coach in the setup | interface | next commit |
+| IN-3 | The page with the running match; the window draws it behind the page | graphics | in work |
+| IN-4 | Kits painted from patterns and colours (PH-G7) | graphics | after IN-3 |
+| IN-5 | The chosen kit of each side, and the goalkeeper's | graphics | after IN-2 |
+| IN-6 | Rules of the match, clock, score and a real report | match engine | slice E |
+| IN-7 | League, Cup and careers use the real match | interface, with the match engine | after IN-6 |
+| IN-8 | The picture needs 3.3 to 4 GB while it runs; the cause is being looked for (GR-1) | graphics | in work |
+| IN-9 | Form, fitness, substitutes, weather on the pitch, length and level are in the setup and the match does not use them | match engine | slices D and E |
+| IN-10 | Loading a match stops the window for some seconds, as the work is done in the page's own step | graphics | with GR-1 |
+| IN-11 | Master with UI-9 to UI-10 in the match engine's branch | match engine | before IN-1 |
+
+## Joint tests
+
+| Test | What it shows | Last result |
+|---|---|---|
+| `menu_local_match` | Local Match by buttons, with the stand-in | see the log below |
+| `match_scene_golden` | the picture follows the engine's state and does not change it; a setup decides who is drawn | see the log below |
+| `match_demonstration_golden` | one setup, engine and picture in the menus' window | on graphics, being run |
+| Setup of Local Match, match engine, `report_fault` | the whole way back | waits for IN-6 |
+
+## Log
+
+| Date | What was taken in | Build and tests |
+|---|---|---|
+| 2 January 2027 | the six heads above; conflicts in the obligations, CLAUDE.md, the tests of the tools and the incident report, all of them both sides added | layers 1,217 files, 0 faults; names 3,248, 0 gaps; build running |

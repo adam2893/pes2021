@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Write|Edit|NotebookEdit",
+        "hooks": [{"type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/src/tools/temp_rule.py\" before", "timeout": 10}]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [{"type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/src/tools/temp_rule.py\" after", "timeout": 20}]
+      }
+    ]
+  }
+}

@@ -38,6 +38,29 @@ The ports of the Windows mathematics in `src/game/math/crt_math.h` exist so that
 
 Trial, not committed: the ports in `player_body`, `body_push`, `body_parts` (match) and `limb`, `bends`, `clip` (engine, animation). All nine recordings then end equal on both systems. The change alters the end states that the tests expect, so it belongs to the match engine's session, which has the patch.
 
+## Other sources
+
+Asked for by the project owner on 2 January 2027: sine and cosine need not be the only operations that depend on the system. The sources were searched, 1,218 files without `src/platform/sdl`; nothing of this was measured anew. "Seen" means that a comparison showed a difference.
+
+| Operation | Where | Judgement |
+|---|---|---|
+| `sin`, `cos`, `acos`, `atan2` of the library | `player_body`, `body_push`, `body_parts`; `clip`, `limb`, `bends` | **seen**, WIN-1 |
+| `hypot` of the library | `limb.cpp:57`, `bends.cpp:36`; both reach the match | equal in 4 million inputs, not guaranteed. The original has no such call there: what it calculates has to be read, not replaced by a port |
+| `exp`, `log`, `pow` in double precision | match: `pitch_math.h:59`, `match_random.cpp:21`; career: `development.cpp:132`, `club_money.cpp:25`, `random_selection.cpp:52` | `pow` and `log` equal in 4 million inputs after rounding to single precision; `exp` not compared. The 60 days of the career did not reach the year's change of the players, which uses `exp` |
+| `fmod`, `remainder`, `sqrt`, `floor`, `round` | many | exact by definition |
+| Fused multiply and add | whole program | switched off for clang and GCC (`-ffp-contract=off`), held by `fp_policy`, which passed on both systems. Microsoft's compiler never tried (WIN-3) |
+| Rounding, very small numbers | whole program | usual rounding, nothing set to zero, as in the original (F1-5 in `docs/me/f1-math-criteria.md`); nothing in the program changes that state |
+| Level of optimisation | Mac `-O2`, Windows `-O3` in the check | no fast mathematics anywhere, so the level may not change a result; the nine recordings agree with it |
+| A library function of a constant | `angle.cpp:18` and others | the compiler may calculate it with the library of the machine that builds. Goes away with the ports |
+| `fmin`, `fmax` | 252 places in the match | with 0 and -0 the result is free and differs between processors; rule 3 of F1-6 asks for `a < b ? a : b`. Not seen |
+| Number out of range, or no number, to an integer | more than 1,000 conversions in the match, most of them of small whole numbers | Intel gives 0x80000000, Apple Silicon the nearest limit; rule 2 of F1-6. Not seen |
+| `std::sort` with equal entries | `match_day`, `player_frame`, `player_frame_kick`, career | both builds use the same library (libc++), so they agree. Another library sorts equal entries differently, and the original's is Microsoft's |
+| Order of `unordered_map` | `ml_squads.cpp:41` | as above: same library, same order |
+| Size of `long` | career and match | 4 bytes on Windows, used for positions in lists only |
+| Order of files in a folder | `vfs.cpp`, `mods.cpp`, `file_storage.cpp` | free in every system, but all three sort by name afterwards: no difference |
+
+Who settles them: WIN-6 in `docs/s1b-obligations.md`. The comparison of every frame (`src/tools/windows/README.md`) finds those that matter in the recordings; it proves nothing for matches that are not in them.
+
 ## Left open
 
-Rows WIN-1 to WIN-5 in `docs/s1b-obligations.md`, section 11.
+Rows WIN-1 to WIN-7 in `docs/s1b-obligations.md`, section 11. The project owner accepted this check on 2 January 2027 as a preliminary one, not as the acceptance of Windows.

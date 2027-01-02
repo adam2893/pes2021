@@ -16,6 +16,7 @@ namespace {
 
 // Placeholder PH-G4: two clubs in their first kits, until the match gets the teams of a career. Their own players with names and numbers, in the order of the squads.
 constexpr std::array<uint32_t, 2> kTeams{101, 108};
+constexpr std::array<const char*, 4> kStrips{"1st", "2nd", "3rd", "4th"};   // the names of the records, in the order that UniColor.bin counts
 const scene::Affine kOtherEnd = scene::affine({0, 1, 0, 0}, {0, 0, 0});  // half a turn: the files have the goal at -x
 
 std::shared_ptr<scene::Model> model_of(scene::Assets& assets, const std::string& package, const std::string& file) {
@@ -48,6 +49,7 @@ Lineup lineup_of(const Setup& setup, const std::function<Lineup::Man(size_t side
   for (size_t side = 0; side < 2; ++side) {
     const SetupSide& from = setup.sides[side];
     lineup.sides[side].team = from.id;
+    lineup.sides[side].strip = from.strip.value_or(0);
     for (size_t place = 0; place < kShapeMen; ++place)
       if (from.places[place] >= 0) lineup.sides[side].men[place] = man(side, from.squad.at(size_t(from.places[place])));
   }
@@ -95,7 +97,7 @@ MatchScene::MatchScene(const std::string& data_dir, const std::string& mods_dir,
     const auto him = std::ranges::find(all, man.id, &pesdb::Player::id);
     scene::Look look;
     look.team = side.team;
-    look.kit = keeper ? "GK1st" : "1st";
+    look.kit = keeper ? "GK1st" : kStrips.at(size_t(side.strip));
     look.number = man.shirt;
     look.name = !man.name.empty() || him == all.end() ? man.name : him->names[1];
     const scene::Appearance seen = scene::appearance_of(assets_, man.id);

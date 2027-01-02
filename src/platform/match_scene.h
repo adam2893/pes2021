@@ -21,12 +21,12 @@ namespace pes::platform {
 // Whom the picture shows, and where. Nothing of it reaches the rules of the match.
 struct Lineup {
   struct Man { uint32_t id = 0; int shirt = 0; std::string name; };   // number in Player.bin; 0: nobody
-  struct Side { uint32_t team = 0; std::array<Man, kShapeMen> men; };  // number in Team.bin; the men by their places, the goalkeeper first
+  struct Side { uint32_t team = 0; std::array<Man, kShapeMen> men; int strip = 0; };  // number in Team.bin; the men by their places, the goalkeeper first; 0 the first kit, 1 the second, ...
   std::array<Side, 2> sides;
   std::string ground = "st002";   // which stadium, and when (scene/stadium.h, ground_of)
 };
 // From what a career or the menus hand over. `man`: shirt and name of a player of a side, which a setup does not carry.
-// placeholder PH-G4: everybody wears the first kit of his club, until a setup says which kits were chosen.
+// Without a choice everybody wears the first kit of his club. Goalkeepers have no choice in the setup.
 Lineup lineup_of(const Setup& setup, const std::function<Lineup::Man(size_t side, const SetupPlayer&)>& man);
 
 class MatchScene {

@@ -25,6 +25,7 @@ class MenuApp {
     std::optional<uint32_t> chance;        // for tests: what everything left to chance in a career comes from
     std::string mods_dir;                  // the folder of the user's mods (vfs/mods.h); empty or not there: none
     std::function<void(const std::string&)> tell_of_mod_file;   // a sentence about a file of a mod that cannot be used as it is
+    std::function<void(Pages&, const CareerSession&, std::shared_ptr<const match::Setup>, uint32_t now)> show_match;   // what shows a match that the user plays outside a career; empty: the stand-in decides it
     bool title = false;                    // begins with the title, and with the questions of a first start; otherwise with the main menu
   };
   // Throws std::runtime_error when the game's files cannot be used.

@@ -19,6 +19,7 @@
 #include "match_cli.h"
 #include "menu_cli.h"
 #include "ml_cli.h"
+#include "match_demonstration.h"
 #include "mods_report.h"
 #include "practice_view.h"
 #include "scene_view.h"
@@ -31,7 +32,7 @@ int main(int argc, char** argv) {
     const char *data_dir = nullptr, *show = nullptr, *snap_path = nullptr, *season = nullptr, *keys = nullptr, *groups = nullptr, *records = nullptr, *knockouts = nullptr, *continental = nullptr, *kick = nullptr, *control = nullptr, *start = nullptr, *record = nullptr, *saves = nullptr, *script = nullptr, *language = nullptr;
     const char *mods = nullptr, *clip = nullptr, *ground = nullptr;
     int camera = 0;
-    bool career = false, practice = false, menu = false, check_mods = false, player = false, original = false;
+    bool career = false, practice = false, menu = false, check_mods = false, player = false, original = false, unfinished = false;
     for (int i = 1; i + 1 < argc; ++i) {
         if (std::strcmp(argv[i], "--frames") == 0) max_frames = std::strtol(argv[i + 1], nullptr, 10);
         if (std::strcmp(argv[i], "--data") == 0) data_dir = argv[i + 1];
@@ -61,6 +62,7 @@ int main(int argc, char** argv) {
         original = original || std::strcmp(argv[i], "--3d") == 0;
         player = player || std::strcmp(argv[i], "--player") == 0;
         menu = menu || std::strcmp(argv[i], "--menu") == 0;
+        unfinished = unfinished || std::strcmp(argv[i], "--unfinished-match") == 0;  // with --menu: matches outside a career open the match engine's demonstration (PH-G10)
         check_mods = check_mods || std::strcmp(argv[i], "--check-mods") == 0;
     }
     // The user's mods lie in the folder "mods" beside the careers, or where --mods says (docs/modding.md). The checks against captures never see them.
@@ -82,7 +84,11 @@ int main(int argc, char** argv) {
             std::fprintf(stderr, "no folder for the saves; name one with --saves <dir>\n");
             return 1;
         }
-        return pes::platform::run_menu({data_dir, own, language ? language : "", max_frames, snap_path ? snap_path : "", mods_folder(own)});
+        pes::platform::MenuProgram program{data_dir, own, language ? language : "", max_frames, snap_path ? snap_path : "", mods_folder(own)};
+        if (unfinished) program.show_match = [mods = program.mods_dir](pes::platform::Pages& pages, const pes::platform::CareerSession& session, std::shared_ptr<const pes::match::Setup> setup, uint32_t now) {
+            pes::platform::open_demonstration(pages, session, mods, std::move(setup), now);
+        };
+        return pes::platform::run_menu(program);
     }
     if (career) {  // a career in the terminal (docs/career-program.md): no window
         if (!data_dir) {

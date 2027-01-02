@@ -15,6 +15,7 @@ target_sources(pes_engine PRIVATE
   src/engine/scene/helper_bones.cpp
   src/engine/scene/letters.cpp
   src/engine/scene/marking.cpp
+  src/engine/scene/built_head.cpp
   src/engine/scene/painted_kit.cpp
   src/engine/scene/player.cpp
   src/engine/scene/scene.cpp
@@ -42,6 +43,8 @@ pes_test(player_joints_golden tests/engine/player_joints_golden_test.cpp LIBS pe
 pes_test(gestures_unit tests/engine/gestures_unit_test.cpp LIBS pes_engine)
 pes_test(gestures_golden tests/engine/gestures_golden_test.cpp LIBS pes_engine DATA TIMEOUT 60)
 pes_test(kit_unit tests/engine/kit_unit_test.cpp LIBS pes_engine)
+pes_test(built_head_unit tests/engine/built_head_unit_test.cpp LIBS pes_engine)
+pes_command_test(built_head_golden DATA TIMEOUT 120 COMMAND $<TARGET_FILE:built_head_unit_test> files)
 pes_test(kit_golden tests/engine/kit_golden_test.cpp LIBS pes_engine DATA TIMEOUT 120)
 pes_test(fox2_unit tests/engine/fox2_unit_test.cpp LIBS pes_engine)
 pes_test(shaders_unit tests/engine/shaders_unit_test.cpp LIBS pes_engine)

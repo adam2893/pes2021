@@ -55,3 +55,6 @@
 0x14233959c	SoundEngine_SurroundProcess	probable	no	copies the front channels and adds the delayed signal to the rear ones; Windows assembly, 3 January 2027
 0x14233978c	SoundEngine_SurroundSettings	probable	no	way, delay in thousandths of a second and loudness of the surround effect; Windows assembly, 3 January 2027
 0x140cd9780	StaffLetter_ChooseSound	probable	no	number of the sound a letter of the staff comes with, 10 or 32 to 37 by its kind and its lines; Windows decompile, 3 January 2027
+0x140c8d630	ModeMenuPanel_Construct	probable	no	panels of the menu of League and Cup; asks for the music of today's competition; Windows assembly, 3 January 2027
+0x140b6af20	ManagerCareerMenu_Construct	probable	no	asks for the songs of the menus; class name MenuModeMLCoachMenu; Windows assembly, 3 January 2027
+0x140b1c990	CupChoicePage_Enter	probable	no	the list of cups; asks for the songs of the menus; class name MenuModeCupSelect; Windows assembly, 3 January 2027

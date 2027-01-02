@@ -52,6 +52,7 @@ class ModePage : public Page {
   ModePage(Pages& pages, CareerSession& session, SettingsMenu settings, uint32_t now) : pages_(pages), s_(session), settings_(std::move(settings)), contents_(session) {
     settings_.speak = [&pages](const std::string&) { pages.notice("the language is changed from the main menu, not from a game in progress"); };
     build(now);
+    today_ = next_competition().value_or(competition());
     const ui::PageHead design = screens::competition_head(pages.lib(), s_.names.competition_picture(competition()), "");   // of the cup, before all its pages
     pages.stand_before(design.backdrop, design.european);
   }
@@ -70,6 +71,7 @@ class ModePage : public Page {
   std::vector<ui::ButtonHint> hints() const override { return {{ui::kConfirmButton, pages_.text(kConfirm)}, {ui::kReturnButton, pages_.text(kReturn)}}; }
   Behind behind() const override { return Behind::moving; }
   std::optional<int> comes_with() const override { return kModeOpens; }   // 0x140CD1EA0
+  void stands() { pages_.play(s_.music_of(today_)); }                     // 0x140C8D630: asked by the menu when nothing comes before it any more
 
  private:
   const ml::World& world() const { return s_.career.world; }
@@ -122,6 +124,11 @@ class ModePage : public Page {
     return text ? pages_.text(text) : "";
   }
   int competition() const { return ml::view::game_competition(world()); }
+  // The one that gives the music (0x1412F1CC0). In a league it may be a cup that the club plays in.
+  std::optional<int> next_competition() const {
+    const auto ahead = cup() ? std::vector<ml::view::MatchView>{} : ml::view::manager_matches(world(), false);
+    return ahead.empty() ? std::nullopt : std::optional(int(ahead.front().competition));
+  }
 
   void take(uint8_t entry, uint32_t now) {
     switch (entry) {
@@ -154,7 +161,7 @@ class ModePage : public Page {
     const Mode& m = world().mode;
     open_mode_settings(pages_, {.people = m.people.size(), .most_people = m.people.size(), .league = !cup(), .injuries = m.injuries, .fatigue = m.fatigue, .general = ml::general_settings(world())},
                        {.changed = [this](const ModeSettings& changed) { ml::change_settings(s_.career.world, changed.general), s_.unsaved = true; }, .begins = nullptr}, now);
-    pages_.play(s_.music_of(competition()));
+    if (cup()) pages_.play(s_.music_of(today_));   // 0x140AACCB0: not in a league
   }
 
   menu::SideChoice& sides() {
@@ -171,6 +178,8 @@ class ModePage : public Page {
   }
 
   void go_on(uint32_t now, std::optional<menu::KickOff> kick_off = std::nullopt) {
+    music.reset();   // what the pages in between ask for goes on until the menu stands again
+    const auto stands = [this](uint32_t) { this->stands(); };
     std::optional<ml::view::SeasonTurn> turn;
     std::optional<ml::view::TableView> last;   // of several people's league (0x1412FC6B0)
     const int league = competition();
@@ -182,38 +191,41 @@ class ModePage : public Page {
     const int reg = first ? first->reg : 0;
     const uint32_t day = world().date;
     WentOn went = platform::go_on(s_, contents_, kick_off, [this](const ml::RunObserver& observe) { return ml::competition_next(s_.career, s_.tables, kFar, observe); });
-    const auto draw = [this, drawn = cup() && world().date != day ? ml::view::drawn_today(world()) : went.drawn](uint32_t) {
-      if (drawn) open_draw(pages_, s_, contents_, *drawn, [](uint32_t) {});
+    today_ = !cup() && went.drawn ? int(went.drawn->competition) : next_competition().value_or(today_);
+    const auto draw = [this, stands, drawn = cup() && world().date != day ? ml::view::drawn_today(world()) : went.drawn](uint32_t then) {
+      if (drawn) open_draw(pages_, s_, contents_, *drawn, stands);
+      else stands(then);
     };
     s_.unsaved = true;
     if (s_.save_itself()) pages_.writes(now, now + kWrites);
     build(now);
     if (turn) {
-      const auto on = [this, turn](uint32_t then) { open_season_turn(pages_, s_, contents_, *turn, [](uint32_t) {}, then); };
+      const auto on = [this, turn, stands](uint32_t then) { open_season_turn(pages_, s_, contents_, *turn, stands, then); };
       if (last && !last->rows.empty()) open_last_table(pages_, s_, contents_, *last, league, on);
       else on(now);
       return;
     }
-    const auto its_round = [this, draw, round = went.round, goes_on = world().date == day && ml::person_plays_on(world(), reg, day)](uint32_t then) {
-      if (goes_on) return;   // results and table come after the last person's match of the day
+    const auto its_round = [this, draw, stands, round = went.round, goes_on = world().date == day && ml::person_plays_on(world(), reg, day)](uint32_t then) {
+      if (goes_on) { stands(then); return; }   // results and table come after the last person's match of the day
       if (!round || !round->over) { draw(then); return; }
       const bool table = !round->table.rows.empty() || !round->groups.groups.empty();
-      open_round(pages_, s_, contents_, *round, [this, draw, table, competition = round->competition](uint32_t after) { if (table) draw(after); else tree(competition, draw); }, then);
+      open_round(pages_, s_, contents_, *round, [this, draw, table, competition = round->competition](uint32_t after) { if (table) draw(after); else tree(competition, draw, after); }, then);
     };
     if (!went.played.setup) { its_round(now); return; }
     const size_t here = pages_.depth();
     open_full_time(pages_, s_, std::move(went.played), {.leave = [this, here, its_round](uint32_t then) { pages_.close_to(here, then); its_round(then); }}, now);
   }
-  // After a knockout match, how the cup stands now.
-  void tree(int competition, std::function<void(uint32_t)> done) {
+  // After a knockout match, how the cup stands now; a cup that is not shown as a tree yet has no such page.
+  void tree(int competition, const std::function<void(uint32_t)>& done, uint32_t now) {
     const ml::view::ListedCompetition c{competition, false};
-    open_knockout(pages_, s_, contents_, c, contents_.competitions({c}).front(), std::move(done));
+    if (!open_knockout(pages_, s_, contents_, c, contents_.competitions({c}).front(), done)) done(now);
   }
 
   Pages& pages_;
   CareerSession& s_;
   SettingsMenu settings_;
   CareerScreens contents_;
+  int today_ = 0;                                                      // next_competition(), kept while there is none
   std::optional<std::pair<match::MatchId, menu::SideChoice>> sides_;   // of the match of that day
   std::optional<menu::CareerMenu> menu_;
   std::optional<screens::ModeMenuView> view_;
@@ -221,6 +233,10 @@ class ModePage : public Page {
 
 }  // namespace
 
-void open_competition_mode(Pages& pages, CareerSession& session, SettingsMenu settings, uint32_t now) { pages.open(std::make_shared<ModePage>(pages, session, std::move(settings), now)); }
+void open_competition_mode(Pages& pages, CareerSession& session, SettingsMenu settings, uint32_t now) {
+  const auto page = std::make_shared<ModePage>(pages, session, std::move(settings), now);
+  pages.open(page);
+  page->stands();
+}
 
 }  // namespace pes::platform

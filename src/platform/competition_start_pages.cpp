@@ -401,6 +401,7 @@ void open_settings(Shared s, uint32_t now) {
     s->pages.open(std::make_shared<PeoplePage>(s, then));
     tell(s->pages, kTeamForEach, then);
   }}, now);
+  if (s->mode.kind == Mode::Kind::cup) s->pages.play(s->session.music_of(ml::entrants_regulation(s->mode)));   // 0x140AACCB0: not for a league
 }
 
 // ---- the competition
@@ -475,6 +476,7 @@ void open_competition_start(Pages& pages, CareerSession& session, const UserSett
   s->before = session.career.world;
   s->mode.kind = kind;
   pages.open(std::make_shared<CompetitionChoicePage>(s, now));
+  pages.play(kSongsOfMenus);   // 0x140B1C990: also when one comes back from a cup's settings
   tell(pages, kind == Mode::Kind::league ? kChooseLeague : kChooseCup, now);
 }
 

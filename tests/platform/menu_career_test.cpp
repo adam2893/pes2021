@@ -218,6 +218,7 @@ struct Player : ButtonPlayer {
     using namespace pes::ml;
     press({Key::right, Key::right, Key::right, Key::take, Key::down, Key::take});
     if (app.depth() != kCareer + 1) throw std::runtime_error("the manager's career was not opened");
+    if (app.music() != 0) throw std::runtime_error("the manager's career has not the songs of the menus");
     press({Key::take});
     if (app.depth() != kCareer + 2) throw std::runtime_error("the titles were not opened");
     press({Key::back, Key::down, Key::take});
@@ -387,7 +388,8 @@ int main(int argc, char** argv) {
   if (!competitions_as_captured(*p.app.career())) { std::printf("the competitions are not the captured ones\n"); return 1; }
   p.go_through();
   const int64_t first = day(p), last = pes::ml::day_number(pes::ml::make_date(y, m, d));
-  int stops = 0, matches = 0;
+  constexpr int kSilence = 36;   // a kind of music
+  int stops = 0, matches = 0, silent = 0;
   std::set<int64_t> stopped_on{first};
   bool kept = false;
   while (day(p) < last) {
@@ -427,9 +429,11 @@ int main(int argc, char** argv) {
       p.press({take, down, take, right, take});   // Next, and yes
     } else {
       p.press({take, take});   // Next
+      silent += p.app.music() == kSilence;   // while the calendar's days pass
     }
     p.typed << "next\n";
     p.go_through();
+    if (p.app.music() != p.app.career()->music_of_next_match()) { std::printf("the menu has not the music of the next match\n"); return 1; }
     if (p.career().world.auto_save || p.saved) p.check_auto_save();
     if (p.saved == 3 && p.career().world.auto_save) p.switch_auto_save(false);
     stopped_on.insert(day(p));
@@ -444,5 +448,6 @@ int main(int argc, char** argv) {
   }
   if (kept_days == 0) { std::printf("the schedule does not keep the days of the stops\n"); return 1; }
   std::printf("by buttons: %d days, %d stops, %d matches, %d answers, %d looks at the schedule, %d at the competitions, %d at teams, %d at the mailbox, saved and loaded: %s, saved by itself on %d stops and not on %d, %d pictures\n", int(day(p) - first), stops, matches, p.answers, p.looks, p.competitions, p.teams, p.letters, kept ? "yes" : "no", p.saved, p.not_saved, p.drawn);
-  return matches > 0 && p.answers > 0 && p.letters > 0 && p.squads > 0 && p.teams > 0 && p.numbers == 2 && p.clubs == 2 && p.helps == 1 && p.moneys > 0 && p.reports > 0 && p.managers == 2 && p.given_up == 1 && kept && p.saved == 3 && p.not_saved > 0 ? 0 : 1;
+  std::printf("silent while days passed: %d times\n", silent);
+  return matches > 0 && silent > 0 && p.answers > 0 && p.letters > 0 && p.squads > 0 && p.teams > 0 && p.numbers == 2 && p.clubs == 2 && p.helps == 1 && p.moneys > 0 && p.reports > 0 && p.managers == 2 && p.given_up == 1 && kept && p.saved == 3 && p.not_saved > 0 ? 0 : 1;
 }

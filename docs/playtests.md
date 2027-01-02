@@ -24,16 +24,18 @@ Buttons: as in the last play tests. New: the **Start button** of the controller 
 |---|---|---|
 | 1 | Start the program and stay on the title for a few seconds, then press A (Enter) | the title is silent: the game's files name a piece of music for it that they do not contain. **Please say so if you know music there from the original.** The press has its own sound, and then a song begins |
 | 2 | Main menu: wait for the strip at the bottom right | a loudspeaker sign, title and artist, for about three seconds, once for each song |
-| 3 | Move over the tiles, open one, move inside, go back | four different sounds: moving above, opening, moving below, going back; B on the top row is silent. **If you have the original beside it: press A there on an entry that cannot be chosen (grey). Do you hear a sound?** By its files it should be silent there, and ours is |
+| 3 | Move over the tiles, open one, move inside, go back | four different sounds: moving above, opening, moving below, going back; B on the top row is silent |
 | 4 | Settings, "Options", "Soundtrack" | the music dies away. On a song press Start (M): it plays alone, the strip names it, the button now says "Stop". Again: it stops |
 | 5 | Take the tick from a few songs (A), leave the page | a sound for each tick; the music of the menus begins again and never plays a song without its tick |
 | 6 | Settings, "System Settings", "Audio": move "Menu Music" and "Menu SFX" down to 0 and back | the change is heard at once, each only on its own part |
-| 7 | "Master League", "Load", place 1: move through the menu, open "Messages" (Y), then an entry with a mark of something new | the menu opens with a sound of its own; what is new opens with a different sound from what is not |
-| 8 | "Advance Time", "Next" a few times | a sound when the calendar comes, one for each day, one for a letter of the staff |
-| 9 | Play a match day: "Proceed to Match", "Kick Off", and on to the results | the kick-off has its own sound; the results have music of their own; afterwards the songs again |
-| 10 | "Cup", "Load", place 1, and look at its tables | the competition's own music where the original plays it |
-| 11 | "Cup", "New", KONAMI Cup, up to the draw: press X several times | the draw has a sound of its own |
+| 7 | "Master League", "Load", place 1, confirm the notice. Go to "Manager's Office" and open "Messages" (it has a blue mark), go back, open "Management Career" | the career's menu opens with a sound of its own; the entry with the mark opens with a sound different from the others. The music may be that of the European cup: the next match belongs to it. Under "Management Career" the songs of the menus play |
+| 8 | "Forward Time", "Next", answer "Yes" (it is the last day of transfers) | the music dies away when the calendar comes; a sound for the calendar and one for each day; a question of a reporter still in silence; then the menu with its music again |
+| 9 | "Forward Time", then on to "Kick Off", and through the results back to the menu | the kick-off has its own sound; the results have music of their own; in the menu the music belongs to the next match again |
+| 10 | Main menu, tile "Kick Off", "Cup", "Load", place 1. Play the match and go on with A | the AFC Champions League's music in its menu, the music of the results, then, if your club gets through, **the page with the draw of the quarter-finals (it was missing in the last build)**, and the cup's music again |
+| 11 | Main menu, tile "Kick Off", "Cup", "New", KONAMI Cup, up to the draw: press X several times | the draw has a sound of its own |
 | 12 | Leave the program running on the main menu for the length of two songs | the next song begins by itself after a short pause, with its strip |
+
+**One question, only if the original is at hand.** In the original, choose Kick Off, Local Match, two teams, and in the menu before the match stand on the grey entry "General Settings" and press A. Do you hear a sound? By its files it should be silent there, and ours is.
 
 ## UI-11: League and Cup (done by the user 2 January 2027; all eleven tasks passed)
 

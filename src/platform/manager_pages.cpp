@@ -208,6 +208,9 @@ class ManagementPage : public Page {
 
 }  // namespace
 
-void open_management(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t now) { pages.open(std::make_shared<ManagementPage>(pages, session, contents, now)); }
+void open_management(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t now) {
+  pages.open(std::make_shared<ManagementPage>(pages, session, contents, now));
+  pages.play(kSongsOfMenus);   // 0x140B6AF20
+}
 
 }  // namespace pes::platform

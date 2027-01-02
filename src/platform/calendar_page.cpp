@@ -41,6 +41,7 @@ class CalendarPage : public Page {
 
 void open_calendar(Pages& pages, screens::CalendarContent content, std::function<void(uint32_t)> done, uint32_t now) {
   pages.open(std::make_shared<CalendarPage>(pages, std::move(content), std::move(done), now));
+  pages.play(kSilence);   // 0x140AFFF60
 }
 
 }  // namespace pes::platform

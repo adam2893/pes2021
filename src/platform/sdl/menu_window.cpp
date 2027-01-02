@@ -4,12 +4,14 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <memory>
 #include <stdexcept>
 #include <utility>
 #include <vector>
 
 #include "menu_input.h"
 #include "menu_renderer.h"
+#include "scene_renderer.h"
 
 namespace pes::platform {
 namespace {
@@ -37,8 +39,11 @@ struct Screen {
   Screen& operator=(const Screen&) = delete;
 };
 
-void save(SDL_GPUDevice* device, const ui::DrawList& list, uint32_t width, uint32_t height, const std::string& path) {
-  const std::vector<uint8_t> rgba = menu_picture(device, list, width, height);
+void save(SDL_GPUDevice* device, const ui::DrawList& list, uint32_t width, uint32_t height, const scene::Scene* stage, const std::string& path) {
+  std::unique_ptr<SceneRenderer> scenes;
+  const MenuRenderer::Below below = [&](SDL_GPUCommandBuffer* commands, SDL_GPUTexture* target, uint32_t w, uint32_t h) { scenes->draw(commands, *stage, target, w, h); };
+  if (stage) scenes = std::make_unique<SceneRenderer>(device, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
+  const std::vector<uint8_t> rgba = menu_picture(device, list, width, height, stage ? below : MenuRenderer::Below{});
   SDL_Surface* s = SDL_CreateSurfaceFrom(int(width), int(height), SDL_PIXELFORMAT_RGBA32, const_cast<uint8_t*>(rgba.data()), int(width * 4));
   const bool written = s && SDL_SaveBMP(s, path.c_str());
   SDL_DestroySurface(s);
@@ -52,6 +57,9 @@ int run_menu_window(const MenuWindow& w) {
   Screen screen;
   std::printf("graphics: %s\n", SDL_GetGPUDeviceDriver(screen.device));
   MenuRenderer renderer(screen.device, SDL_GetGPUSwapchainTextureFormat(screen.device, screen.window));
+  std::unique_ptr<SceneRenderer> scenes;   // as long as there is a stage: its models fill the card
+  const scene::Scene* stage = nullptr;
+  const MenuRenderer::Below below = [&](SDL_GPUCommandBuffer* commands, SDL_GPUTexture* target, uint32_t w, uint32_t h) { scenes->draw(commands, *stage, target, w, h); };
   MenuButtons buttons;
   PictureClock clock;
   std::vector<double> own, between;   // milliseconds: our work for a picture, from picture to picture
@@ -84,7 +92,10 @@ int run_menu_window(const MenuWindow& w) {
     if (w.title && w.title() != title) SDL_SetWindowTitle(screen.window, (title = w.title()).c_str());
     if (target) {   // none while the window is minimised
       list = w.draw(now);
-      renderer.draw(commands, list, target, width, height);
+      stage = w.stage ? w.stage() : nullptr;
+      if (!stage) scenes.reset();
+      else if (!scenes) scenes = std::make_unique<SceneRenderer>(screen.device, SDL_GetGPUSwapchainTextureFormat(screen.device, screen.window));
+      renderer.draw(commands, list, target, width, height, stage ? below : MenuRenderer::Below{});
       ++shown;
     }
     if (!SDL_SubmitGPUCommandBuffer(commands)) fail("drawing");
@@ -100,7 +111,7 @@ int run_menu_window(const MenuWindow& w) {
                 shown, width, height, seconds, double(shown) / seconds, at(own, 0.5), at(own, 0.99), own.back(), at(between, 0.5), at(between, 0.99));
     std::printf("pictures on the card: %zu MB\n", renderer.picture_bytes() >> 20);
   }
-  if (!w.snapshot.empty() && !list.empty()) save(screen.device, list, width, height, w.snapshot);
+  if (!w.snapshot.empty() && !list.empty()) save(screen.device, list, width, height, stage, w.snapshot);
   return 0;
 }
 

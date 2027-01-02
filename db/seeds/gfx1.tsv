@@ -36,3 +36,8 @@
 0x141a7a5d0	Eye_SetColour	probable	no	picture eye_color_sub_<number> by word 13 bits 0 to 3 of the row; the ten colours in a captured match agree
 0x141a029c0	MontageHair_Dye	probable	no	three colours for each of eight dyes of the hair
 0x141a86ca0	Skin_SetIncidence	probable	no	light at a flat angle by the colour of the skin, three sets; the values agree with a captured match
+0x14191c040	TimeOfDay_BuildSlotMapper	probable	no	assembly read: for each TimeSpan the end of its name (_day, _night, _day_s, _day_w, _night_s, _night_w) sets which of four slots (+0x28 day summer, +0x2C day winter, +0x30 night summer, +0x34 night winter) has its index; +8 the TimeAdvanceMode
+0x14191c800	TimeOfDay_ChooseSpan	probable	no	assembly read: request 0 day, 1 night, 2 hour and minute given; season 0 summer, 1 winter; by night, and with a given hour in mode 1, one span further when +0x18 of the match state is above 2
+0x1419554b0	Atmosphere_PlaceSunAndMoon	probable	no	decompiled: longitude, latitude, date and time zone of the settings through the two functions below into the directions of sun and moon
+0x141953b50	Astronomy_SunAndMoonAt	probable	no	decompiled, and run in the emulator for three stadiums: height and compass direction within 0.3 degrees of an almanac
+0x1419543e0	Astronomy_TurnToStadium	probable	no	decompiled: turns both directions about the upright axis by northAngle; the fourth number says whether they rise or set

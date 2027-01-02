@@ -13,12 +13,12 @@ namespace pes::scene {
 
 // The match a stadium is made ready for; the boards depend on who plays for what.
 struct Occasion {
-  bool night = false, rain = false, snow = false;
+  bool night = false, rain = false, snow = false, winter = false;
   int competition = -1, home = -1;
   bool people = true;  // the stewards' and cameramen's places round the pitch
 };
 
-// From words as a user gives them: "st002", "st002:night", "st002:night:rain". Throws on any other word.
+// From words as a user gives them: "st002", "st002:night", "st002:night:rain:winter". Throws on any other word.
 std::pair<std::string, Occasion> ground_of(const std::string& words);
 
 struct Stadium {

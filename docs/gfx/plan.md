@@ -14,6 +14,7 @@ Rules: SDL3 GPU behind plain scene data; original files through the layered file
 | G6 | Stadiums: stands, boards, flags at the corners, surroundings | all 54 archives load or are reported; one community stadium works | built 2027-01-02 (`docs/formats/stadium.md`, `fox2_unit`, `stadium_golden`): 53 stadiums by day and by night in the rain with nothing missing, st058 is empty in the game itself; Anfield of SP Football Life works as a mod unchanged. At most 9 ms a picture at 1280 x 720 and 280 MB on the card. Open: PH-G2 (sky, light), PH-G9 (crowd, seats, staff, changing boards) |
 | G3 | The original's own shaders and tables, translated when the program runs; five pictures as the original draws them | inputs and each picture within written limits of the capture | built 2027-01-02 (`docs/formats/shaders.md`): 777 of 780 draws of a captured match by night, 99.6 % or more of the points of each picture within the limits, crowd left out (`shader_replay`); on a Mac. Open: PH-G1, and a whole picture beside the original's, which needs its light (G7) |
 | G4 | The whole player: helper bones, build, hands, face, hair, boots, cloth | bone matrices equal the capture's | in work. Done 2027-01-02: helper bones (157,500 bones in 900 poses equal to the program's own code), build and places of the joints (1,000 players), compared with three men of a captured match. Done 2027-01-03: the faces that the original builds from parts for everybody without a model of his own (shape and movable places equal to the program's own code for 61 players, shape and hair equal to ten men of a captured match, `docs/formats/montage.md`) |
+| G7 | Light: the original's hours, colours, glow, sun, shadows, lamps, sky | each pass against captures by day and by night | in work. Done 2027-01-03: hour, colour tables and glow (`docs/formats/light.md`, `light_golden`, `scene_renderer`). Open: sun, indirect light, shadow of the stadium, sky, lamps, exposure (PH-G2) |
 
 Time: begun 2027-01-01 22:31 (Melbourne), G2 committed 23:33: about 1 hour for G0 to G2 (estimated: 5 to 8.5 hours).
 
@@ -78,7 +79,7 @@ Confirmed where a test or the capture is named. Addresses are of the pinned Wind
 8. Faces (built 2027-01-02, `scene/faces.h`): the same tables and 166 clips of a base and 15 additions with masks, 31 bones. The clips are made for a general face; each player's own (`face_diff.bin`) adds
    its offset to every bone, and the angles at which his lids are open. Blinking is a rule of its own with a table of 22 times. Open: the gaze, lids that follow it, wrinkles (PH-G3).
 
-Check against a captured match (capture 142802, three men with all bones): height, weight and the eleven sliders that the picture shows were first solved from the bones alone; afterwards exactly
+Check against a captured match (capture 142802, a repeated scene by night, three men with all bones): height, weight and the eleven sliders that the picture shows were first solved from the bones alone; afterwards exactly
 these numbers were found in the two files (196 cm, 97 kg: one player of the game; the other two builds are shared by four and by three players). Helper bones of the three: 0.0001 to 0.002 off, except one
 piece of a sleeve of one man (0.0046, near a threshold of its rule; not looked into).
 

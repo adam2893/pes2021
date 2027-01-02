@@ -98,6 +98,8 @@ screens::TeamWheel::Card team_card(const CareerSession& s, const CareerScreens& 
 
 void open_club_wheel(Pages& pages, const CareerSession& s, const CareerScreens& contents, ClubWheel wheel, uint32_t now) {
   TeamGroups found = team_groups(pages, s, wheel);
+  const auto only = std::find_if(found.groups.begin(), found.groups.end(), [&](const view::ClubGroup& g) { return wheel.league >= 0 && g.regulation == wheel.league; });
+  const size_t alone = size_t(only - found.groups.begin());
   const auto groups = std::make_shared<const std::vector<view::ClubGroup>>(std::move(found.groups));
   Wheel w{.title = kSelectTeam, .cards = std::move(found.cards)};
   if (wheel.new_career)
@@ -106,7 +108,7 @@ void open_club_wheel(Pages& pages, const CareerSession& s, const CareerScreens& 
       if (g.regulation >= 0) v.league(league_info(s, g.regulation));
       else v.help(pages.text(kNoLeague) + "\n" + pages.text(leagues_of(g.part)));
     };
-  w.taken = [&pages, &s, &contents, wheel = std::move(wheel), groups, names = w.cards](size_t i, uint32_t then) {
+  auto clubs_of = [&pages, &s, &contents, wheel = std::move(wheel), groups, names = w.cards](size_t i, uint32_t then) {
     const view::ClubGroup& g = groups->at(i);
     Wheel in{.title = kSelectTeam, .above = names[i].name};
     for (const uint32_t team : g.clubs) in.cards.push_back(team_card(s, contents, team, wheel.unavailable && wheel.unavailable(team)));
@@ -114,6 +116,8 @@ void open_club_wheel(Pages& pages, const CareerSession& s, const CareerScreens& 
     in.taken = [taken = wheel.taken, groups, i](size_t card, uint32_t at) { taken(groups->at(i).clubs[card], at); };
     open_wheel(pages, s, std::move(in), then);
   };
+  if (alone < groups->size()) { clubs_of(alone, now); return; }
+  w.taken = std::move(clubs_of);
   open_wheel(pages, s, std::move(w), now);
 }
 

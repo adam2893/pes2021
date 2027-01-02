@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "ui/scene.h"
@@ -35,6 +36,7 @@ class TournamentView {
   static std::vector<int> places(size_t teams);   // of the 32 of the layout, where so many teams stand; empty: it has none for them
   TournamentView(ui::Library& lib, const Contents& c);   // throws std::invalid_argument if it does not fit
   ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr) const { return scene_.draw(now, report); }
+  ui::Scene take() && { return std::move(scene_); }   // for a page that lets its teams be chosen (screens/draw_view.h)
 
  private:
   ui::Scene scene_;

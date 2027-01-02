@@ -9,9 +9,15 @@
 
 #include "career_screens.h"
 #include "file_window.h"
+#include "ml/calendar.h"
+#include "ml/career_texts.h"
 #include "ml/career_view.h"
+#include "ml/competition_day.h"
+#include "ml/competition_mode.h"
+#include "ml/competition_view.h"
 #include "ml/general_settings.h"
-#include "ml/stored_team.h"
+#include "ml/played_match.h"
+#include "ml/save_slots.h"
 #include "screens/save_list_view.h"
 
 namespace pes::platform {
@@ -22,16 +28,17 @@ constexpr int kPlaces = 20;   // of the original; a slot of ours beyond them mak
 // Texts of the game.
 constexpr uint32_t kLoad = 0x6D0004, kSave = 0x6D0005, kNothing = 0xF90022, kDamaged = 0xF70041, kFresh = 0x280002, kOverwrite = 0xF00025, kNo = 0x6C0007, kYes = 0x6C0006;
 
-constexpr uint32_t kCareerFile = 0x780025, kTeamFile = 7078161, kSystemFile = 0x3500C9, kWrites = 0xF90029, kReads = 0xF90001;
+constexpr uint32_t kCareerFile = 0x780025, kTeamFile = 7078161, kLeagueFile = 19660802, kCupFile = 19660804, kAllPlayed = 1638483, kSystemFile = 0x3500C9, kWrites = 0xF90029, kReads = 0xF90001;
 constexpr uint32_t kEmpty = 23;   // pictures, as filmed on 1 January 2027 (FINDINGS "a career is saved")
 
 class SavesPage : public Page {
  public:
-  enum class Of : uint8_t { careers, teams };
+  enum class Of : uint8_t { careers, leagues, cups, teams };
+  static Of of(CareerSession::Kind kind) { return kind == CareerSession::Kind::league ? Of::leagues : kind == CareerSession::Kind::cup ? Of::cups : Of::careers; }
   using Loaded = std::function<void(int slot, uint32_t now)>;
   // `loaded` empty: the page saves.
   SavesPage(Pages& pages, CareerSession& session, Of of, Loaded loaded, uint32_t now, bool automatic = false)
-      : pages_(pages), s_(session), contents_(session), of_(of), loaded_(std::move(loaded)), automatic_(automatic) { show(of_ == Of::careers ? size_t(std::max(s_.slot, 1)) - 1 : 0, now); }
+      : pages_(pages), s_(session), contents_(session), of_(of), loaded_(std::move(loaded)), automatic_(automatic) { show(of_ == Of::careers || s_.open ? size_t(std::max(s_.slot, 1)) - 1 : 0, now); }
 
   void act(const MenuInput& in, uint32_t now) override {
     if (leaves_) {
@@ -41,7 +48,7 @@ class SavesPage : public Page {
         pages_.close(now);
         loaded(slot, now);
       } else if (!loaded_ && of_ == Of::teams && gone(now)) pages_.close(now);
-      else if (!loaded_ && of_ == Of::careers && now >= *leaves_ + kEmpty) names(pages_.text(kSystemFile), now, now, [this](uint32_t then) { pages_.close(then); });
+      else if (!loaded_ && of_ != Of::teams && now >= *leaves_ + kEmpty) names(pages_.text(kSystemFile), now, now, [this](uint32_t then) { pages_.close(then); });
       return;
     }
     if (in.step && view_->move(*in.step, now)) return;
@@ -51,7 +58,7 @@ class SavesPage : public Page {
     const auto picture = rows_[row].picture;
     if (loaded_) {
       if (picture != filled()) return;
-      if (of_ == Of::careers) for (const std::string& note : s_.load(int(row) + 1)) std::printf("%s\n", note.c_str());
+      if (of_ != Of::teams) for (const std::string& note : s_.load(int(row) + 1, ml::SlotFile::Current, nullptr, kind())) std::printf("%s\n", note.c_str());
       over_the_list(row, now, now);
     } else if (picture == SaveRow::Picture::fresh) {
       save(row, now, now);
@@ -84,7 +91,7 @@ class SavesPage : public Page {
 
   void save(size_t row, uint32_t opens, uint32_t now) {
     if (automatic_) ml::set_auto_save(s_.career.world, true);
-    if (of_ == Of::careers) s_.save(int(row) + 1);
+    if (of_ != Of::teams) s_.save(int(row) + 1);
     else ml::save_slot(teams_, int(row) + 1, s_.career.world, s_.manager, int64_t(std::time(nullptr)));
     over_the_list(row, opens, now);
   }
@@ -94,7 +101,7 @@ class SavesPage : public Page {
   void over_the_list(size_t row, uint32_t opens, uint32_t now) {
     char number[16];
     std::snprintf(number, sizeof number, " %02d", int(row) + 1);
-    names(pages_.text(of_ == Of::careers ? kCareerFile : kTeamFile) + number, opens, now, [this](uint32_t then) { leaves_ = then + ui::movement_length(pages_.lib(), ui::Movement::back_out, true); });
+    names(pages_.text(file_name()) + number, opens, now, [this](uint32_t then) { leaves_ = then + ui::movement_length(pages_.lib(), ui::Movement::back_out, true); });
   }
 
   void show(size_t focus, uint32_t now) {
@@ -108,12 +115,18 @@ class SavesPage : public Page {
     view_.emplace(pages_.lib(), pages_.text(loaded_ ? kLoad : kSave), rows_, focus, now);
   }
 
-  SaveRow::Picture filled() const { return of_ == Of::careers ? SaveRow::Picture::career : SaveRow::Picture::team; }
-  storage::Storage& files() { return of_ == Of::careers ? static_cast<storage::Storage&>(s_.files) : teams_; }
+  CareerSession::Kind kind() const { return of_ == Of::leagues ? CareerSession::Kind::league : of_ == Of::cups ? CareerSession::Kind::cup : CareerSession::Kind::career; }
+  SaveRow::Picture filled() const {
+    using P = SaveRow::Picture;
+    return of_ == Of::careers ? P::career : of_ == Of::leagues ? P::league : of_ == Of::cups ? P::cup : P::team;
+  }
+  uint32_t file_name() const { return of_ == Of::careers ? kCareerFile : of_ == Of::leagues ? kLeagueFile : of_ == Of::cups ? kCupFile : kTeamFile; }
+  storage::Storage& files() { return of_ == Of::teams ? static_cast<storage::Storage&>(teams_) : s_.slots(kind()); }
 
   SaveRow row(const ml::SlotEntry& e) {
     try {
       const ml::WorldSave save = ml::load_slot(files(), e.slot);
+      if (of_ == Of::leagues || of_ == Of::cups) return {filled(), game_lines(save.world)};
       const ml::view::ManagerView m = ml::view::manager_view(save.world);
       const std::string league = m.league ? s_.names.whole_competition(*m.league) : "", team = contents_.club(m.club != ml::view::kNoTeam ? m.club : m.nation);
       // The third line: the competition of his next match, as seen in two careers (UI-P11); without a match to come, the league.
@@ -125,11 +138,21 @@ class SavesPage : public Page {
     }
   }
 
+  // A league: the team with the competition, and the date. A cup: the team, the competition, and how far it is.
+  std::vector<std::string> game_lines(const ml::World& w) const {
+    const ml::Match* today = ml::match_of_today(w);
+    const auto own = ml::view::own_competitions(w);
+    const std::string name = own.empty() ? "" : s_.names.whole_competition(own.front().competition);
+    const std::string team = contents_.club(w.manager_club), date = contents_.date(ml::view::day_of(w.date));
+    if (of_ == Of::leagues) return {team + " / " + name, date};
+    return {team, name, ml::cup_over(w) ? pages_.text(kAllPlayed) : today ? s_.names.line(w, ml::round_text(w, *today), s_.manager) : date};
+  }
+
   Pages& pages_;
   CareerSession& s_;
   CareerScreens contents_;
   Of of_;
-  ml::TeamFiles teams_{s_.files};
+  ml::SlotFiles teams_{s_.files, ml::kTeamFiles};
   Loaded loaded_;
   bool automatic_;
   std::vector<SaveRow> rows_;
@@ -137,13 +160,59 @@ class SavesPage : public Page {
   std::optional<uint32_t> leaves_;   // when the list goes: the career is saved or loaded
 };
 
+// Before the menu comes back after a stop: nothing but the folder, while a career that does so by itself is saved. The original's times, as filmed on
+// 1 January 2027 (FINDINGS "a career is saved"); ours is written at once.
+class SavesItselfPage : public EmptyPage {
+ public:
+  SavesItselfPage(Pages& pages, std::function<void(uint32_t)> then) : pages_(pages), then_(std::move(then)) {}
+  void act(const MenuInput&, uint32_t now) override {
+    if (now < comes_ + kStays) return;
+    const auto then = then_;   // closing ends this page
+    pages_.close(now);
+    then(now);
+  }
+  void arrives(uint32_t at) override {
+    comes_ = at;
+    pages_.writes(at, at + kWrites);
+  }
+
+ private:
+  static constexpr uint32_t kStays = 17, kWrites = 41;
+  Pages& pages_;
+  std::function<void(uint32_t)> then_;
+  uint32_t comes_ = 0;
+};
+
 }  // namespace
 
-void open_load_page(Pages& pages, CareerSession& session, std::function<void(uint32_t)> loaded, uint32_t now) {
-  pages.open(std::make_shared<SavesPage>(pages, session, SavesPage::Of::careers, [loaded = std::move(loaded)](int, uint32_t then) { loaded(then); }, now));
+void open_load_page(Pages& pages, CareerSession& session, CareerSession::Kind kind, std::function<void(uint32_t)> loaded, uint32_t now) {
+  pages.open(std::make_shared<SavesPage>(pages, session, SavesPage::of(kind), [loaded = std::move(loaded)](int, uint32_t then) { loaded(then); }, now));
 }
 
-void open_save_page(Pages& pages, CareerSession& session, uint32_t now, bool automatic) { pages.open(std::make_shared<SavesPage>(pages, session, SavesPage::Of::careers, nullptr, now, automatic)); }
+void open_save_page(Pages& pages, CareerSession& session, uint32_t now, bool automatic) { pages.open(std::make_shared<SavesPage>(pages, session, SavesPage::of(session.career.world.mode.kind), nullptr, now, automatic)); }
+
+// Common/AutoSave: to switch it on is to save the game, in the place it goes on using.
+void open_auto_save(Pages& pages, CareerSession& s, uint32_t now) {
+  constexpr uint32_t kSavesItself = 17694839, kSavesNotItself = 17694840, kDisable = 1900777, kEnable = 1900735, kSaveToEnable = 16187522, kOk = 0x6C0019;   // texts of the game
+  const auto back = [&pages, depth = pages.depth()](uint32_t then) { pages.close_to(depth, then); };
+  pages.open(std::make_shared<EmptyPage>());
+  if (s.career.world.auto_save) {
+    pages.ask({"", pages.text(kSavesItself), {{pages.text(kNo)}, {pages.text(kYes)}}}, [&s, back](size_t answer, uint32_t then) {
+      if (answer == 1) ml::set_auto_save(s.career.world, false), s.unsaved = true;
+      back(then);
+    }, 0, now);
+    return;
+  }
+  pages.ask({"", pages.text(kSavesNotItself), {{pages.text(kDisable)}, {pages.text(kEnable)}}}, [&pages, &s, back](size_t answer, uint32_t then) {
+    if (answer != 1) { back(then); return; }
+    pages.ask({"", pages.text(kSaveToEnable), {{pages.text(kOk)}}}, [&pages, &s, back](size_t, uint32_t after) {
+      back(after);
+      open_save_page(pages, s, after, true);
+    }, 0, then);
+  }, 0, now);
+}
+
+void show_saving(Pages& pages, std::function<void(uint32_t)> then) { pages.open(std::make_shared<SavesItselfPage>(pages, std::move(then))); }
 
 void open_team_save_page(Pages& pages, CareerSession& session, uint32_t now) { pages.open(std::make_shared<SavesPage>(pages, session, SavesPage::Of::teams, nullptr, now)); }
 

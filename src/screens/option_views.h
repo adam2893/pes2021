@@ -14,13 +14,14 @@
 
 namespace pes::screens {
 
-// Two columns of sixteen names with a box each; one is ticked.
+// Two columns of sixteen names with a box each; one is ticked. Where the people of a game choose theirs: without boxes, and those taken are weaker.
 class PresetListView {
  public:
   static constexpr size_t kPlaces = 32;
   PresetListView(ui::Library& lib, std::vector<std::string> names, size_t ticked, uint32_t now);   // thirty-two names
 
   void names(std::vector<std::string> names, size_t ticked, uint32_t now);
+  void taken(std::vector<bool> taken, uint32_t now);
   bool move(ui::Step step, uint32_t now);
   size_t focus() const { return focus_; }
   ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr, bool covered = false) const { return covered ? ui::draw_covered(scene_, now, report) : scene_.draw(now, report); }
@@ -30,6 +31,7 @@ class PresetListView {
 
   std::vector<std::string> names_;
   size_t ticked_ = 0, focus_ = 0;
+  std::vector<bool> taken_;
   ui::Scene scene_;
 };
 

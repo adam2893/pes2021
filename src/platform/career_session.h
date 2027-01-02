@@ -45,14 +45,21 @@ struct CareerSession {
   uint32_t chance_number = 0;
   std::mt19937 lots;
 
+  // The modes League and Cup are games of this session too (ml::World::mode), each with slots of its own.
+  using Kind = pes::ml::World::Mode::Kind;
+  pes::storage::Storage& slots(Kind kind) { return kind == Kind::league ? leagues_ : kind == Kind::cup ? static_cast<pes::storage::Storage&>(cups_) : files; }
+
   // Reads a slot and opens it. Returns what had to be completed in an older save. Throws std::runtime_error as load_slot; the open career then stands.
-  std::vector<std::string> load(int slot, pes::ml::SlotFile which = pes::ml::SlotFile::Current, pes::ml::SaveInfo* info = nullptr);
+  std::vector<std::string> load(int slot, pes::ml::SlotFile which = pes::ml::SlotFile::Current, pes::ml::SaveInfo* info = nullptr, Kind kind = Kind::career);
   void save(int slot);
   bool save_itself();              // "Auto-save": into the place of the open career, when it does so today; false when not
   // A new career in place of the open one: "New" of the menus and of the typed commands. Throws std::runtime_error when it cannot be; the open one then
   // stands. second_seed: of the program's second generator, which otherwise goes on.
   void begin(uint32_t club, const CareerSettings& settings, std::string manager_name, uint32_t seed, std::optional<uint32_t> second_seed = std::nullopt);
   void opened();                   // the world has just been loaded or built
+
+ private:
+  pes::ml::SlotFiles leagues_{files, pes::ml::kLeagueFiles}, cups_{files, pes::ml::kCupFiles};
 };
 
 }  // namespace pes::platform

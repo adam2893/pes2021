@@ -2,12 +2,16 @@
 #pragma once
 #include <cstdint>
 #include <functional>
+#include <optional>
 
 #include "career_screens.h"
 #include "career_session.h"
+#include "full_time_page.h"
 #include "menu/match_settings.h"
 #include "menu/side_choice.h"
 #include "menu_pages.h"
+#include "ml/career_view.h"
+#include "ml/season_run.h"
 #include "system_pages.h"
 
 namespace pes::platform {
@@ -17,5 +21,14 @@ namespace pes::platform {
 void open_career_match(Pages& pages, CareerSession& session, const CareerScreens& contents, const SettingsMenu& settings, const menu::SideChoice& sides,
                        std::function<void(const menu::KickOff&, uint32_t now)> kick_off, uint32_t now);
 void open_participants(Pages& pages, menu::SideChoice& sides, const UserSettings& user, uint32_t now);
+
+// The rules go on from a stop to the next one, and what the pages show of his match. kick_off: from the menu before it; without one it is skipped.
+// The round is looked at as the day's step ends: the same call may go on into the next season, where its matches are gone.
+struct WentOn {
+  ml::RunReport run;
+  std::optional<ml::view::RoundView> round;   // of his match, if there was one today
+  PlayedMatch played;                         // without a setup: none was played from a menu
+};
+WentOn go_on(CareerSession& session, const CareerScreens& contents, const std::optional<menu::KickOff>& kick_off, const std::function<ml::RunReport(const ml::RunObserver&)>& run);
 
 }  // namespace pes::platform

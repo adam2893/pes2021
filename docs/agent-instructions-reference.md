@@ -131,6 +131,7 @@ The original interface is the default presentation, not a limitation on communit
 - Investigate compatibility with existing CPK patches and Sider livecpk resource conventions.
 - Provide deterministic mod load ordering, dependency management, conflict reporting and version compatibility.
 - Expose stable, documented gameplay and UI extension APIs.
+- (2027-01-02) New menus and settings pages must be addable without changing unrelated original menus or repeating drawing and navigation; rules: `docs/interface-audit.md` section 10.
 - Investigate Lua scripting for custom screens, events and gameplay extensions.
 - Allow community modifications without requiring recompilation of the game.
 - Do not embed original proprietary assets into the distributed reconstruction.

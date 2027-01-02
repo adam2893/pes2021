@@ -2,6 +2,8 @@
 // step's DayCtx (ml_day_internal.h); run_day calls them in its order. So far: the season-end playoffs (day_playoffs).
 #include "ml/standings_world.h"
 #include "ml/calendar.h"
+#include "ml/competition_mode.h"
+#include "ml/season_detail.h"
 #include "ml/ml_day.h"
 #include "ml/ml_day_internal.h"
 #include "ml/squad.h"
@@ -540,8 +542,8 @@ void day_knockouts(DayCtx& c) {
   }
 
   // The knockouts of the national teams' final tournaments, on the day the last group match is played. World Cup: probe 47 dump 20 -> 21 (9 -> 10 July
-  // 2022). European championship: probe 42 (10 -> 11 July 2021). The other two are empty in every capture.
-  for (const auto& [groups, drawn] : {std::pair{34, 35}, {41, 42}, {44, 45}, {104, 43}}) {
+  // 2022). European championship: probe 42 (10 -> 11 July 2021). The other two are empty in every capture. And the KONAMI Cup, which no career has.
+  for (const auto& [groups, drawn] : {std::pair{34, 35}, {41, 42}, {44, 45}, {104, 43}, {kKonamiGroups, kKonamiKnockout}}) {
     const int ko = knockout_target(w, groups);
     if (!w.reg_words.count(ko)) continue;
     bool any = false, done = true, today_last = false, exists = false;
@@ -554,12 +556,13 @@ void day_knockouts(DayCtx& c) {
       }
     }
     if (!any || !done || !today_last || exists) continue;
-    const auto entrants = ko == drawn ? national_knockout_entrants(w, groups) : std::vector<uint32_t>{};
+    const auto entrants = ko != drawn ? std::vector<uint32_t>{} : groups == kKonamiGroups ? konami_knockout_entrants(w, c.t, c.rng) : national_knockout_entrants(w, groups);
     if (entrants.empty()) {
       R.unsupported.push_back("knockout draw: group regulation " + std::to_string(groups) + " -> " + std::to_string(ko) + " has no ported drawer");
       continue;
     }
     file_records(ko, refile_regulation(w, t, ko, entrants, c.rng, false, nullptr, date_year(w.date)));
+    if (ko == kKonamiKnockout) season_detail::set_counts(w, ko, entrants.size(), size_t(filed_rounds(w, ko)));
     ++R.knockouts_created;
   }
 }

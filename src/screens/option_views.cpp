@@ -54,6 +54,12 @@ void PresetListView::names(std::vector<std::string> names, size_t ticked, uint32
   show(now);
 }
 
+void PresetListView::taken(std::vector<bool> taken, uint32_t now) {
+  taken_ = std::move(taken);
+  taken_.resize(kPlaces);
+  show(now);
+}
+
 bool PresetListView::move(ui::Step step, uint32_t now) {
   std::vector<ui::Box> places;
   const auto boxes = scene_.boxes(now);
@@ -69,7 +75,8 @@ void PresetListView::show(uint32_t now) {
   for (size_t i = 0; i < kPlaces; ++i) {
     const std::string c = kPage + "/choice_" + std::to_string(i);
     ui::look(scene_, c + "/plate", i == focus_, now);
-    scene_.part(c).label = "mainPersonalDataVisible_on";
+    scene_.part(c).label = taken_.empty() ? "mainPersonalDataVisible_on" : "mainPersonalDataVisible_off";
+    scene_.part(c).alpha = !taken_.empty() && taken_[i] ? std::optional(ui::kUnavailable) : std::nullopt;
     scene_.part(c + "/dataNumber").visible = false;   // filled in other modes only
     show_text(scene_, c + "/dataName", names_[i], i == focus_);
     scene_.part(c + "/checkbox").picture = box(i == ticked_);

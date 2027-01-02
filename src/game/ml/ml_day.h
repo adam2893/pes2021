@@ -569,6 +569,23 @@ struct World {
     bool operator==(const TransferNews&) const = default;
   };
   std::vector<TransferNews> transfer_news;
+  // What is played in this world: a career, or a League or a Cup of its own (ml/competition_mode.h). Not in the state baseline (world_state.h).
+  struct Mode {
+    enum class Kind : uint8_t { career, league, cup };
+    enum class Format : uint8_t { groups, knockout };
+    Kind kind = Kind::career;
+    int competition = 0;                       // its number (RegWords::kind); the KONAMI League and the KONAMI Cup are the two with rules of one's own
+    std::vector<uint32_t> people;              // the team of each person, in their order
+    std::vector<uint8_t> presets;              // with several people: the number of each one's personal preset
+    bool injuries = true, fatigue = false;
+    Format format = Format::groups;            // the rules of one's own from here on
+    uint8_t teams = 0, two_legs = 0;           // two_legs: 0 single matches, 1 home and away but for the final, 2 home and away
+    uint8_t cards = 1, standings = 1;          // the numbers of the types the pages offer
+    bool third_place = false;
+    bool tires() const { return kind == Kind::career || fatigue; }
+    bool hurts() const { return kind == Kind::career || injuries; }
+    bool operator==(const Mode&) const = default;
+  } mode;
   // Of the manager's match today (ml/match_weather.h); what an older save does not have is fine weather.
   struct MatchWeather {
     enum Sky : uint8_t { fine, rain, snow };
@@ -909,6 +926,7 @@ struct DayReport {
   size_t continental_builds = 0;         // 31 Dec build (regs 8 and 15 records) and 11 Feb completion (reg 9 records) done
   size_t cwc_created = 0;                // Club World Cup (reg 1) filed
   size_t bracket_fills = 0;              // knockout rounds whose winners went into the next round
+  size_t records_filed = 0;              // matches of a season that begins at this step (competition_day.h; a career's seasons are run_until's)
   size_t contracts_released = 0;         // players whose contract ran out at this step (1 Sep / 1 Feb)
   size_t cond_teams = 0, cond_players = 0;
   std::vector<PlayerEventPost> player_events;  // events posted by the daily roll (Block::Transfer)

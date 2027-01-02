@@ -11,7 +11,7 @@ namespace {
 
 constexpr size_t kCategoryPlaces = 8, kCompetitionPlaces = 5, kTeamPlaces = 34;                       // of the layouts
 constexpr float kLeftWidth = 558, kRightWidth = 1134, kListEmblem = 141, kRowEmblem = 114, kTeamEmblem = 39;
-constexpr uint32_t kCategories = 33357995, kCompetitions = 33357882, kSelect = 1638992, kTeams = 19661338, kLeague = 1638907, kTeamsUnknown = 18153722;   // texts of the game
+constexpr uint32_t kCategories = 33357995, kCompetitions = 33357882, kLeague = 1638907, kTeamsUnknown = 18153722;   // texts of the game
 const std::string kLeft = "main/window/listSelect", kRight = "main/window/listInfo";
 
 ui::Library& with(ui::Library& lib, const char* package) {
@@ -82,7 +82,7 @@ void CategoryListView::competitions(const std::vector<CompetitionName>& list) {
 
 CompetitionListView::CompetitionListView(ui::Library& lib, std::vector<CompetitionName> rows, uint32_t now)
     : lib_(with(lib, "compeSelect")), rows_(std::move(rows)), scene_(lib, "compeSelect") {
-  ui::headline(scene_, kLeft + "/headline_left", text(lib, kSelect), kLeftWidth);
+  ui::headline(scene_, kLeft + "/headline_left", text(lib, heads_.left), kLeftWidth);
   scene_.part(kLeft + "/plate").label = "numChoices_" + std::to_string(std::clamp<size_t>(rows_.size(), 1, kCompetitionPlaces));
   ui::choice_plates(scene_, kLeft + "/p_listEmblem", int(kCompetitionPlaces), 1, "emblemList_");
   // The box (1142 x 225, its text 1070 wide) as large as its place in the layout, 1134 x 766. Its own script sets the text's place, which we do not read: the
@@ -139,6 +139,35 @@ void CompetitionListView::league(const LeagueInfo& info) {   // 0x140B3BB50
   }
 }
 
+void CompetitionListView::heads(Heads heads) {
+  heads_ = heads;
+  ui::headline(scene_, kLeft + "/headline_left", text(lib_, heads_.left), kLeftWidth);
+  ui::headline(scene_, kRight + "/headline_right", text(lib_, heads_.right), kRightWidth);
+  scene_.part(kRight + "/headline_right/lr").visible = false;
+}
+
+void CompetitionListView::cup(const Cup& rules) {
+  constexpr uint32_t kDrawSize = 1638993, kGroupStage = 1638591, kFormat = 1638994, kFinal = 60948509, kThirdPlace = 1638433, kSingle = 4915237, kTwoLegs = 4915235;
+  const std::string at = kRight + "/pageGroup_2/p_cupInfo/";
+  scene_.part(kRight).label = "switch_cupInfo";
+  const auto line = [&](const char* name, uint32_t title, std::string value) {
+    scene_.part(at + name + "_item").text = text(lib_, title);
+    scene_.part(at + name + "_value").text = std::move(value);
+  };
+  const auto legs = [this](bool two) { return text(lib_, two ? kTwoLegs : kSingle); };
+  const auto on = [this](bool is) { return text(lib_, is ? kPromotionOn : kPromotionOff); };
+  line("numTeams", kDrawSize, std::to_string(rules.teams));
+  line("groupStage", kGroupStage, on(rules.groups));
+  line("competitionFormat", kFormat, legs(rules.two_legs));
+  line("final", kFinal, legs(rules.final_two_legs));
+  line("third", kThirdPlace, on(rules.third_place));
+}
+
+void CompetitionListView::told(std::string text) {
+  scene_.part(kRight).label = "switch_regulation";
+  scene_.part(kRight + "/helpBox/helpBox/main/text").text = std::move(text);
+}
+
 void CompetitionListView::teams(std::vector<Team> list) {
   teams_ = std::move(list);
   page_ = 0;
@@ -156,7 +185,7 @@ bool CompetitionListView::turn(int by) {
 void CompetitionListView::show_teams() {
   const std::string head = kRight + "/headline_right", list = kRight + "/pageGroup_0/page/playerList/c_player_";
   scene_.part(kRight).label = teams_.empty() ? "switch_regulation" : "switch_team";
-  ui::headline(scene_, head, text(lib_, kTeams), kRightWidth);
+  ui::headline(scene_, head, text(lib_, heads_.right), kRightWidth);
   const size_t pages = (teams_.size() + kTeamPlaces - 1) / kTeamPlaces;
   scene_.part(head + "/lr").visible = pages > 1;
   if (pages > 1) ui::page_switch(scene_, head, kRightWidth, page_ + 1, pages);

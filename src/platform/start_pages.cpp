@@ -20,7 +20,7 @@ constexpr uint32_t kTested = 100;   // pictures the window of the test stands, a
 constexpr const char* kSpace = "    ";
 
 // Draws nothing: what lies behind the windows of the start, or between the title and the pages.
-class EmptyPage : public Page {
+class BlankPage : public Page {
  public:
   void act(const MenuInput&, uint32_t) override {}
   ui::DrawList draw(uint32_t, bool) const override { return {}; }
@@ -41,7 +41,7 @@ void ask_commands(Pages& pages, const Start& s, uint32_t now) {
   open_command_types(pages, values.presets[values.preset], true, !s.languages.empty(), [&pages, s, depth](uint32_t then) {
     open_first_brightness(pages, s.user.values, [&pages, s, depth](uint32_t later) {
       pages.close_to(depth, later);
-      pages.open(std::make_shared<EmptyPage>());
+      pages.open(std::make_shared<BlankPage>());
       message(pages, kSavesItself, [&pages, s](uint32_t last) {
         s.user.values.started = true;
         s.user.write();
@@ -109,13 +109,13 @@ void open_questions(Pages& pages, Start s, const screens::Background& background
   screens::TitleView title(pages.lib(), background, "", now);
   title.leave(now - std::min(now, screens::TitleView::kLeaves));
   pages.stand_before(title.scene());
-  pages.open(std::make_shared<EmptyPage>());
+  pages.open(std::make_shared<BlankPage>());
   ask_language(pages, s, now);
   ask_commands(pages, s, now);
 }
 
 void open_unreachable(Pages& pages, std::function<void(uint32_t)> back, uint32_t now) {
-  pages.open(std::make_shared<EmptyPage>());
+  pages.open(std::make_shared<BlankPage>());
   pages.open(std::make_shared<FileWindow>(pages, pages.text(kTests) + "\n" + pages.text(kNotRated), now + kTested, [&pages, back = std::move(back)](uint32_t then) {
     message(pages, kUnreachable, back, then, kNoServer);
   }, now));

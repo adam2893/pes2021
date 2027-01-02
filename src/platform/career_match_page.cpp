@@ -79,6 +79,29 @@ void open_career_match(Pages& pages, CareerSession& session, const CareerScreens
   pages.open(std::make_shared<CareerMatchPage>(pages, session, contents, settings, m, at == grounds.end() ? menu::Ground{.id = uint16_t(id)} : *at, sides, std::move(kick_off), now));
 }
 
+WentOn go_on(CareerSession& s, const CareerScreens& contents, const std::optional<menu::KickOff>& kick_off, const std::function<ml::RunReport(const ml::RunObserver&)>& run) {
+  const auto match = ml::view::calendar_view(s.career.world).match;
+  WentOn out;
+  const auto usual = s.career.play_match;
+  const auto after = std::shared_ptr<void>(nullptr, [&](void*) { s.career.play_match = usual; });
+  if (kick_off) {
+    const ml::Match& m = *ml::match_of_today(s.career.world);
+    out.played.clubs = {contents.club(m.home), contents.club(m.away)};
+    ml::keep_own_ground(s.career.world, m, {uint8_t(kick_off->grass), uint8_t(kick_off->pitch)});
+    s.career.play_match = [&](match::Setup x) {
+      if (out.played.setup) return usual(x);   // a second match of the day has no menu
+      settle_into(x, *kick_off);
+      out.played.setup = std::make_shared<const match::Setup>(std::move(x));
+      return out.played.report = usual(*out.played.setup);
+    };
+  }
+  out.run = run([&](const ml::RunEvent& e, const ml::World& w, const auto&) {
+    if (e.stage == ml::RunStage::AfterDay && match && !out.round) out.round = ml::view::round_view(w, match->match);
+  });
+  if (out.run.steps) s.unsaved = true;
+  return out;
+}
+
 void open_participants(Pages& pages, SideChoice& sides, const UserSettings& user, uint32_t now) { pages.open(std::make_shared<ParticipantsPage>(pages, sides, user, now)); }
 
 }  // namespace pes::platform

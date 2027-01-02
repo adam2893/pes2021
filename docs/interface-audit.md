@@ -223,6 +223,7 @@ If a page turns out to appear after all, it returns to the count.
 | **UI-13 Become a Legend** | **approved for study and planning only:** rules, fidelity criteria, measured estimate; then a separate decision. Its menus alone do not count as the mode | UI-9, UI-10 | the study names every rule of the mode, where it stands in the program, and what needs the played match | study 4 to 8; building to be estimated by it (24 to 38 was a guess) |
 | **UI-14 The interface of a match** (new, for what waits for the match engine) | pause, half time, penalties, result, statistics, displays; **Versus**, **Co-op** and Coach Mode with several people; **Skills Training and Free Training**; effect of keys, camera, speed and match screen | match engine E3; Free Training can begin after D3 | every entry of Kick Off plays to its end; 67 pages full | 22 to 35 |
 | **UI-15 The interface with picture and sound** (new) | looks, kits, signs, stadiums and banners in Edit, brightness, video, 3D figures on pages, films, volumes, soundtrack; **Replay Gallery** | graphics milestone and AU; the gallery also E3 and replay from commands (F4) | 106 pages full; a stored match is shown again | Edit 25 to 40 once a figure can be shown; the rest with those milestones |
+| **UI-16 Additions to the interface** (future, registered 2 January 2027) | menus, submenus, settings pages and controls the original does not have, looking and working like its own; section 10 | UI-7, UI-12; each page also needs the function it controls | section 10 | not estimated |
 | **UI-8 to UI-12 together** | | | | **71 to 105** |
 
 **Conditions of the approval (user, 1 January 2027):** UI-7 to UI-12 may begin without another word; each needs a green full pass, the user's play test and the user's word before it is merged and closed. While one waits, the next goes on in a branch of its own. UI-14 and UI-15 are assignments of work to milestones, not yet approved for building. Shared functions are built once and used by every mode where the original does so. **Before UI-12** the order of the original's data, mods, edit data and career saves is written down and approved (`docs/ui7-plan.md` begins it). Pages known from files only are seen in the running original before their fidelity is claimed. Until 4 January: UI-7, UI-8, UI-9, then UI-10; the match-engine session goes first for heavy runs.
@@ -255,3 +256,37 @@ Asked for by the user when UI-7 was closed: what is left of interface, graphics 
 - **Sound.** Nothing is built; no session works on it. It depends on neither engine nor graphics: music, its title strip and the menu's own sounds need only the sound files' format. It could run beside UI-11. Owner and time are open.
 - **Order.** Unchanged: UI-11, then UI-12. UI-13's study can run while a stage waits for its play test. If slice E3 comes earlier, UI-14 goes before UI-12, as approved.
 - **Risk.** Two branches of the match engine and the graphics grow beside this one. Files more than one of them touches are the match interface, the program's start and the presentation views; master is merged into the others after each stage.
+
+## 10. Additions to the interface: milestone UI-16 and the rule for the architecture (user, 2 January 2027)
+
+**Status: registered, not begun, not approved for building. UI-11 and the order of the stages stay as they are.** The pages of this milestone are not among the original's 572 and never count towards them.
+
+**Aim.** Menus, submenus, settings pages and controls that the original does not have can be added so that a player cannot tell them from the original's, in look or in use. Examples given by the user:
+- management of mods: on and off, order of loading, dependencies, report on compatibility;
+- graphics: ray tracing, DLSS, FSR, XeSS, MetalFX, HDR, frame generation and others;
+- optional changes to the play and additions to the Master League;
+- further settings for sound, camera and speed.
+
+**Rules for the architecture**
+1. An added page uses the original's layouts, fonts, pictures, controls, transitions, navigation, sounds and languages through the same code as the original's pages. Drawing and navigation are not written a second time.
+2. An addition names the menu it belongs to and its place there. The original menu is not edited for it, and no unrelated page changes.
+3. Entries, pages and settings have lasting names of their own, not positions. Names of a mod carry the mod's name, so that two mods cannot collide.
+4. A setting states its kind, its allowed values, its default, where it is stored, on which conditions it is shown or can be changed, and when it takes effect: at once, at the next match, after loading again, or after a restart. The page tells the player the last two.
+5. What the machine can do is asked through one narrow interface of the platform. Pages know no graphics library. A feature the machine lacks is hidden or grey with a reason.
+6. Settings are kept apart from careers. One that changes the rules of a career is stored with that career as well, so that the career stays repeatable.
+7. Texts come from tables of the addition, by language, with English where a language is missing. The original's tables are not changed.
+8. Without additions, and with every addition switched off, pages, play and careers are exactly the original's. Enhancements are off until the player switches them on.
+9. A control whose function does not exist is not shown as working and not counted as built.
+
+**What exists to build on:** pages are drawn from the original's layouts (`ui::Scene`), one stack of pages handles input, transitions and windows (`Pages`), a settings page is a list of described rows (`choices_page.h`, from UI-11), and mods can replace files through the virtual file system (UI-7). **What is missing:** menus and their order are fixed in the program, settings have a fixed store, added texts have no table, and a mod cannot register anything. Until UI-16, new settings pages use the list of rows where the original's page allows it; nothing else is built ahead.
+
+**For mods, to be decided in the study at the milestone's start:** a data file in the mod's folder that registers pages and settings, read and checked like every other foreign file. It would need no program code. Whether scripts may react to a setting belongs to the Lua obligation.
+
+**Dependencies.** Graphics pages come after the features they control. DLSS, MetalFX, frame generation and ray tracing need access to the graphics device that the chosen library (SDL3 GPU) does not give; this is registered as a limit of the renderer. Menu sounds wait for milestone AU.
+
+**Accepted when**
+- a page for managing mods and a page of settings are added without a change to an original menu's code;
+- both are compared with original pages of the same kind (measures, fonts, colours, movement, keys) and pass the user's play test;
+- a test mod registers a settings page with data alone, a faulty one is refused with a reason, and the page disappears with the mod;
+- defaults, missing hardware, stored values and the notice about a restart are tested;
+- with everything off, the pages compared with captures and the reference careers are unchanged.

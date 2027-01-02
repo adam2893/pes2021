@@ -46,6 +46,14 @@ class Page {
   virtual bool european() const { return false; }                                 // ui::PageHead::european
 };
 
+// The background alone: what lies below a question that has no page of its own.
+class EmptyPage : public Page {
+ public:
+  void act(const MenuInput&, uint32_t) override {}
+  ui::DrawList draw(uint32_t, bool) const override { return {}; }
+  Behind behind() const override { return Behind::moving; }
+};
+
 // A page with a head of its own, which may bring its background with it; without one it has the game's name.
 class HeadedPage : public Page {
  public:

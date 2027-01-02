@@ -23,7 +23,7 @@ struct MainChoice {
   From from;
 };
 
-constexpr uint8_t kModeMasterLeague = 19;
+constexpr uint8_t kModeMasterLeague = 19, kModeLeague = 18, kModeCup = 9;
 constexpr int8_t kFirstPage = -1, kSettings = 30, kEdit = 31, kSystemSettings = 34, kLocalMatch = 1, kEuropeanMatch = 47, kRandomSelection = 3, kOptions = 35;   // ids of choices
 
 std::span<const MainChoice> main_choices();   // in the original's order

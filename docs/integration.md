@@ -9,22 +9,22 @@ Who keeps it: the graphics session (agreed by all three, 2 January 2027). Requir
 - Each stream takes master into its branch after every merge into master.
 - One program: `pes_host` of this worktree (`build-opt/pes_host`).
 
-## What it holds (2 January 2027, evening)
+## What it holds (3 January 2027, 01:00)
 
 | Stream | Branch | Commit | State |
 |---|---|---|---|
-| master | `master` | `f084de38` | accepted; interface up to UI-10, match engine slices A to C, no graphics |
-| interface | `ui-11` | `fa3064f2` | League and Cup, licensed cups to the final, the hook of Local Match; not accepted |
+| master | `master` | `ea0b8343` | accepted; interface up to UI-10, match engine slices A to C, no graphics |
+| interface | `ui-11` | `8bc80154` | League and Cup, licensed cups to the final, the hook of Local Match; play test passed, its last full pass runs |
 | match engine | `worktree-me-slice-d` | `89c06f52` | two whole teams from a setup, computer players; not accepted |
-| graphics | `graphics` | `8058c96a` | players, kits with textures of their own and painted ones, faces, stadiums, television camera; demonstrations A and B passed, not merged |
+| graphics | `graphics` | `443d4d4e` | players, kits with textures of their own and painted ones, faces of their own and built ones, stadiums, television camera; demonstrations A and B passed, not merged |
 | Windows | `windows-fixes` | `6f0d814e` | preliminary |
-| resource guard | `guard-budgets` | `c8117955` | not installed yet |
+| resource guard | `guard-budgets` | `c5440cc1` | installed on the machine since 3 January, 01:03; not in master |
 
 What each stream has of the accepted master in its own branch:
 
 | Branch | Newest master in it | Missing |
 |---|---|---|
-| `graphics` | `69600327`, merge of UI-10 | only the record of a pass (`f084de38`) |
+| `graphics` | `69600327`, merge of UI-10 | records only (`ea0b8343`) |
 | `ui-11` | `109f9c1b`, the last commit of UI-10 itself | only the merge and that record |
 | `worktree-me-slice-d` | `f084de38` | nothing |
 
@@ -98,3 +98,4 @@ Until slice E the demonstration is called unfinished on its page and gives no re
 | 2 January 2027 | the match engine's teams from the setup and the lasting mathematics (`89c06f52`), `ui-11` with the hook of Local Match, graphics `760ea94a`: near limit of the television camera, chosen kits and ball | joint tests 11 of 12; the twelfth was a bound of the check (a foot lifted 16 cm in a fall), corrected. All 49 grounds photographed from the television camera: no stand stands in the way |
 | 2 January 2027 | graphics `4ac49b78` | `29e809c7`: `match_scene_golden`, `match_demonstration_golden`, `local_match_shown` 3 of 3; packed as demonstration C (`docs/playtests.md`) |
 | 2 January 2027 | Windows, the same state of the sources: all nine recorded matches frame by frame | 80,461 states equal on Windows and Mac, no difference (WIN-1) |
+| 3 January 2027 | master `ea0b8343`, `ui-11` `8bc80154`, graphics `443d4d4e` (built faces) | `dbefc273`: joint tests 12 of 12; 300 pictures of 2560 x 1440 at 52.5 a second; packed as demonstration C |

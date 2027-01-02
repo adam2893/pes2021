@@ -1,5 +1,6 @@
 #include <bit>
 #include <algorithm>
+#include <array>
 #include "pc/exe_tables.h"
 
 #include <cstring>
@@ -421,20 +422,30 @@ std::map<int, uint32_t> read_grounds(const std::string& data_dir) {
 }
 
 bool exe_is_pinned(const std::string& exe) {
-  // FNV-1a 64 identifies the build; it is not a security check. SHA-256 of the same file is in FINDINGS section 1.
-  constexpr uint64_t kSize = 458739200, kFnv = 0x6b5bc306086d9c65ull;
+  // The steps of FNV-1a 64 over words of eight bytes, four rows of them side by side: every step can be undone, so one changed byte always changes the result. It tells
+  // the build and is no security check. The file has 459 MB, and byte by byte this was most of the wait for a career. SHA-256 of the same file is in FINDINGS section 1.
+  constexpr uint64_t kSize = 458739200, kSum = 0x6458ff3c2c8bdaabull, kBegin = 0xcbf29ce484222325ull, kStep = 0x100000001b3ull;
+  static_assert(kSize % 32 == 0);
   std::ifstream f(exe, std::ios::binary);
   if (!f) return false;
   f.seekg(0, std::ios::end);
   if (uint64_t(f.tellg()) != kSize) return false;
   f.seekg(0);
-  uint64_t h = 0xcbf29ce484222325ull;
+  std::array<uint64_t, 4> h{kBegin, kBegin + 1, kBegin + 2, kBegin + 3};
   std::vector<char> buf(1 << 20);
-  while (f.read(buf.data(), std::streamsize(buf.size())) || f.gcount() > 0) {
-    for (std::streamsize i = 0; i < f.gcount(); ++i) h = (h ^ uint8_t(buf[size_t(i)])) * 0x100000001b3ull;
-    if (!f) break;
+  for (uint64_t left = kSize; left;) {
+    const size_t n = size_t(std::min<uint64_t>(left, buf.size()));
+    if (!f.read(buf.data(), std::streamsize(n))) return false;
+    for (size_t i = 0; i < n; i += 32) {
+      std::array<uint64_t, 4> w;
+      std::memcpy(w.data(), &buf[i], 32);   // the lowest byte first on every machine this is built for
+      for (size_t k = 0; k < 4; ++k) h[k] = (h[k] ^ w[k]) * kStep;
+    }
+    left -= n;
   }
-  return h == kFnv;
+  uint64_t all = kBegin;
+  for (const uint64_t lane : h) all = (all ^ lane) * kStep;
+  return all == kSum;
 }
 
 std::vector<std::pair<uint32_t, uint32_t>> read_game_tips(const std::string& exe) {

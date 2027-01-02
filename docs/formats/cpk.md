@@ -48,5 +48,5 @@ or length past the body start is an error.
 
 ## Test and oracle
 `tests/engine/cpk_unit_test.cpp` builds its own tables, archives and a CRILAYLA encoder from this note.
-`tests/golden/cpk/*.txt` hold hashes only, produced by `/tmp/cpk_oracle/oracle.py` (pes-file-tools'
+`tests/golden/cpk/*.txt` hold hashes only, produced by `src/tools/oracles/cpk_oracle.py` (pes-file-tools'
 Python reader, run `python3 -I -B`, stdlib only) and compared by `cpk_golden_test` with env `PES_DATA`.

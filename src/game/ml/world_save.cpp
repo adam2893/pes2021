@@ -31,8 +31,8 @@ static_assert(sizeof(PassDeal) == 44, "PassDeal changed: save the new field and 
 static_assert(sizeof(CalendarSlot) == 8, "CalendarSlot changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(PendingEvent) == 44, "PendingEvent changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(ManagerLineupSlot) == 16, "ManagerLineupSlot changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World::Mode) == 64, "World::Mode changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World) == 15544, "World changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World::Mode) == 88, "World::Mode changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World) == 15568, "World changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Coach) == 544, "Coach changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachMove) == 16, "CoachMove changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachOfYear) == 40, "CoachOfYear changed: save the new field and raise kWorldSaveVersion");
@@ -194,7 +194,7 @@ template <class A> void f(A& a, World::PlayerOfYear::Place& e) { fields(a, e.pla
 template <class A> void f(A& a, World::PlayerOfYear::Candidate& e) { fields(a, e.player, e.points, e.reg); }
 template <class A> void f(A& a, World::PlayerOfYear& e) { fields(a, e.year, e.published, e.decided, e.noted); }
 template <class A> void f(A& a, World::Mode& m) {
-  fields(a, m.kind, m.competition, m.people, m.presets, m.injuries, m.fatigue, m.format, m.teams, m.two_legs, m.cards, m.standings, m.third_place);
+  fields(a, m.kind, m.competition, m.people, m.presets, m.injuries, m.fatigue, m.format, m.teams, m.two_legs, m.cards, m.standings, m.third_place, m.further);
 }
 template <class A> void f(A& a, World::MatchWeather& m) { fields(a, m.sky, m.strength, m.winter); }
 template <class A> void f(A& a, World::OwnGround& g) { fields(a, g.grass, g.pitch); }

@@ -43,7 +43,7 @@
 0x141266490	Competition_MLSetup_MapTeam	probable	no	builds the ML copy of a club: low 14 bits from a fresh allocation (0x1414BCCE0 via 0x14126B270), high bits keep the club id; records it in setup+0x18 (600-byte entries)
 0x14126b270	Competition_MLSetup_AllocTeamSlot	guess	no	handle = fresh index (0x1414BCCE0) | club bits; updates the 32-entry map at edit+0x1787A48 where it holds the club
 0x14126f000	Competition_MLSetup_CopyToLiveTable	probable	no	copies each setup regulation record into the live table (edit+0xC12E9C + i*0x314) and its team list verbatim via SetTeamAt
-0x14126be60	Competition_Setup_BuildTeamsCompetition	guess	no	mode kind 7 path; reads team per (regulation, slot) from edit+0x1787A48 via 0x140ADF660, maps with MapTeam
+0x14126be60	Competition_Setup_BuildTeamsCompetition	guess	no	mode kind 7 path; reads team per (regulation, slot) from edit+0x1787A48 via 0x140ADF660, maps with MapTeam; for competition 3 played for itself it chooses eight more clubs for the knockout (IDA, stage UI-11)
 0x140adf660	Competition_SetupMap_GetTeam	guess	no	85-byte lookup (map, &out, &reg, &slot); used by 0x14126BE60 and the 0x140B3xxxx edit code
 0x141264f70	Competition_MLSetup_CollectSpecialClubs	confirmed	no	the clubs of entry list 0x48 that are 0x8C, 0x588, 0x9A5 or 0xA88 fill setup +0xC8, +0x110, +0xE0, +0xF8 (FUN_14151F4D0 with the team record); others are skipped (read 2026-11-27)
 0x141269380	Competition_MLSetup_RefreshTable	guess	no	calls 0x1414BBE60 and 0x1414BC680(edit, 2), preserving edit+0xD0BCF8/0xD0BCFC
@@ -130,7 +130,7 @@
 0x14158e610	ContinentalGroups_DealByAssociation	probable	no	reg 8 (and per half for reg 15): std::shuffle, bucket by association in first-seen order (0x14158E220), deal team i to group i % groups; contdraw24.py match
 0x14155c250	ContinentalGroups_DrawAfcHalves	probable	no	reg 15 in ML: splits the list in halves, 0x14158E610 on each with groups = (+0x307 >> 1) & 0x1F; contdraw24.py match
 0x141596ff0	ContinentalGroups_PlaceByAssociation	probable	no	reg 9: vtable sort (0x1415969D0), pots by index, association buckets, first group with room below the association tolerance, then shuffled group order; contdraw24.py match
-0x1415969d0	ContinentalGroups_SortNonPlayoffFirst	probable	no	ML: teams not in reg 8 first, then reg 8 teams, each by club rank; else by value; contdraw24.py match
+0x1415969d0	ContinentalGroups_SortNonPlayoffFirst	probable	no	ML: teams not in reg 8 first, then reg 8 teams, each by club rank; else by value; contdraw24.py match; outside kinds 8 to 10 by value descending (IDA, stage UI-11)
 0x141596f80	ContinentalGroups_SortByRankOrValue	probable	no	ML game kinds 8-10: SortByClubRank, else SortByValueDesc
 0x141558b00	Competition_Team_AssociationKey	probable	no	first league regulation listing the team gives +0x30C >> 7 & 0x3F, mapped to a country by 0x1414CDBE0; else team +0x418; contdraw24.py match
 0x14155cf60	Competition_LibertadoresGroups_Draw	probable	no	reg 9 / 0x4D: 0x141596FF0 with the reg's group count; contdraw24.py match
@@ -379,7 +379,7 @@
 0x141590750	Competition_Regulation_Flag90750	probable	no	(regulation id) the regulation has a runtime competition object (0x14158E080 != 0); false for every regulation at creation (read 2026-11-22; probe 59 runtime block empty)
 0x1413623f0	Thunk_1413623F0	guess	no	thunk to relocated 0x1447E9530; not read (pes-porter 2026-11-08)
 0x141354510	Competition_NextList_Helper54510	probable	no	true for a user club (+0x41D != 0xFF) while EditData +0x17893F4 is clear: TieredByRank skips it (read 2026-11-22)
-0x141553890	Competition_NextList_Helper53890	probable	no	association limit for a pool pick: count of the club's association among the placed clubs below the limit (tables 0x142988D00 / D30 / D80 / D90 by qual type, +1 for the given association, capped at 4 for types 0 and 1; type 1 never limits) (read 2026-11-22)
+0x141553890	Competition_NextList_Helper53890	probable	no	association limit for a pool pick: count of the club's association among the placed clubs below the limit (tables 0x142988D00 / D30 / D80 / D90 by qual type, +1 for the given association, capped at 4 for types 0 and 1; type 1 never limits) (read 2026-11-22); outside the careers no place less for type 0 (IDA, stage UI-11)
 0x141355750	Competition_NextList_Helper55750	probable	no	pool fill: team records whose +0x41C & 0x7F equals the pool kind (0x45 for UEFA), optionally only nations or +0x420 bit 25, by club rank, minus placed clubs (and clubs whose association has a league unless the last pass), through TieredByRank (read 2026-11-22)
 0x1413571c0	Competition_NextList_Helper571C0	probable	no	European holders, end of list: qual type 0 (reg 3) adds the CL winner if absent, else the EL winner; qual type 1 (reg 2) adds the EL winner if not placed; holders from the reg 7 entry (read 2026-11-18; pes-porter 2026-11-08)
 0x140f62a00	PlayerEvent_RollHelper	probable	no	part of PlayerEvent_Roll's per-type walk (read, relocated-safe ordinary code) (pes-porter, probe 45, 2026-11-09)

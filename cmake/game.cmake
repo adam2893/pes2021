@@ -284,7 +284,7 @@ add_library(pes_game STATIC
   src/game/ml/match_weather.cpp
   src/game/ml/messages.cpp
   src/game/ml/ml_day.cpp
-  src/game/ml/competition_mode.cpp
+  src/game/ml/competition_mode.cpp src/game/ml/cup_draw.cpp
   src/game/ml/competition_day.cpp
   src/game/ml/day_players.cpp
   src/game/ml/national_knockouts.cpp

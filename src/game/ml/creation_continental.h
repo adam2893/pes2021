@@ -32,6 +32,12 @@ std::vector<ContinentalList> creation_libertadores(const World& w, const MlTable
 ContinentalList creation_afc(const World& w, const MlTables& t, pes::competition::Xorshift128& rng,
                              const std::map<int, std::vector<uint32_t>>* stored = nullptr);
 
+// Competition_NextList_Helper53890 (0x141553890): true when a list holding `n` clubs of association `a` may take no further one. `type` is the qual type
+// (0 reg 3, 1 reg 2, 2 reg 5, 3 reg 9, 4 reg 8, 7 reg 15). A career allows one club fewer for type 0 than a cup played for itself.
+bool association_limit_reached(int type, int32_t a, int n, bool career = true);
+// FUN_141554CF0: the two halves of Asia, 0 the eastern and 1 the western associations.
+bool in_asian_half(int half, int32_t association);
+
 // The end of a next-season entrant list, after its places from leagues, cups and holders. `step`: the lists this build has stored so far, by regulation;
 // `tiers`: the target regulation has no runtime record (creation; the December builds), so the pool goes by entry-key tiers before club rank.
 // Competition_NextList_BuildByKind (0x141355C90), qual types 0, 1, 2 (regs 3, 2, 5) and 3, 4 (regs 9, 8): five passes over the pool of clubs without

@@ -8,7 +8,8 @@
 namespace pes::platform {
 
 struct PracticeOptions {
-  std::string start;      // where player and ball begin, his abilities: a file as for run_control. Its buttons are pressed when `frames` is set
+  std::string start;      // where player and ball begin, his abilities: a file as for run_control. Its buttons are pressed when `frames` is set;
+                          // in the window too if it has an opponent: the user steers him then
   std::string recording;  // the user's buttons go here, in the same form, so that --control plays them again
   std::string snapshot;   // the last picture as BMP
   long frames = -1;       // no window: so many frames, then the end. For checks without a person

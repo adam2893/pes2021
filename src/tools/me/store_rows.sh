@@ -70,4 +70,9 @@ run save_lift save_lift_check -- 400 41 store=OUT
 at thr100; run keeper_hands command_check hands -- 11 40 41 OUT; from=   # a goalkeeper who has just caught the ball
 for rule in save_block save_clear save_decision save_judge save_late_block save_later save_request save_ways penalty_dive ball_pick_up; do run $rule ${rule}_check -- 300 41 OUT; done
 for rule in after_catch claim mind out penalty place press ready run sends work; do run keeper_$rule keeper_${rule}_check -- 300 41 OUT; done
+# slice D: the teams
+at cf_40; run marking marking_live -- 2 print=0 questions=1 made_up=30 seed=3 store=OUT stored=60
+run mark_place mark_place_live -- 2 print=0 made_up=30 seed=3 store=OUT stored=60
+run first_defender first_defender_live -- 2 print=0 made_up=30 seed=3 store=OUT stored=60
+run numbers_at_back numbers_at_back_live -- 3 print=0 made_up=30 seed=3 store=OUT stored=60; from=
 [ -z "$missing" ] || { echo "missing:$missing"; exit 1; }

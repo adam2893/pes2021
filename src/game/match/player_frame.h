@@ -132,8 +132,21 @@ class PlayersInTurn {
 };
 
 // What a player does who is given a command, by a user or by the computer, and what one does whom a user steers with a controller. All decide before anybody moves.
+// The rest of an order to cross, which needs the ball, the receiver and the game's constants. Other orders stay as they are.
+void complete_cross(KickOrder& order, int32_t player, const MatchState& state, const MoveMatch& match, const PlayerSetting& setting);
+
 PlayerDecision command_player(MatchState& state, int player, const PlayerCommand& command, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting);
 AskedKick asked_kick(const PlayerCommand& command);   // of a command to kick
+// The steps of command_player that the computer's man at the ball takes, too (team_ball_man.cpp). What a command makes him do, but for kicks and skill moves:
+PlayerDecision order_without_kick(MatchState& state, int player, const PlayerCommand& command, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting);
+// whether a new order to kick takes the place of one that waits; what ends one that waits, beside the kick; whether the kick that it asked for is over, or was broken off;
+bool replaces(const PlayerCommand& waiting, const PlayerCommand& next);
+bool kick_order_ends(const MatchState& state, int player, int32_t since);
+inline bool kick_has_ended(const PlayerAction& now, int32_t kick) { return now.frames <= 1 && now.before == kick && !is_open_play_kick(now.kind); }
+// what the owner of the ball does while his order waits, and in the frame before a new order to kick comes (CommandKind::keep);
+void go_on_or_not(const MatchState& state, int player, CommandKind kind, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting, PlayerOrder& asked);
+// and how he takes the ball, if he does. `wanted`: where he means to go with it.
+void take_ball(MatchState& state, int player, const PlayerCommand& command, const PlayerOrder& wanted, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting, PlayerOrder& asked);
 PlayerCommand user_command(MatchState& state, int player, const Pad& pad, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting);   // once a frame for each user
 PlayerDecision steer_player(MatchState& state, int player, const Pad& pad, const PlayerTraits& traits, const MoveMatch& match, const PlayerSetting& setting);
 // The same as move_player_frame for what they decided: a command waits until it has been followed.

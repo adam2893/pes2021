@@ -1,5 +1,5 @@
 # usage: python3 -I -B pesdb_oracle.py <FL tools dir> <dir with extracted *.bin> <dump out dir>
-# Prints "table\tcount\tsha256(canonical dump)". Dumps go to <out dir> (keep it under /tmp; names are derived data).
+# Prints "table\tcount\tsha256(canonical dump)". Dumps go to <out dir> (a folder in private-reference/; names are derived data).
 # Player fields use FootballLife's documented bit formula (docs/research/player-record.md), implemented here independently.
 import hashlib, os, struct, sys
 sys.dont_write_bytecode = True

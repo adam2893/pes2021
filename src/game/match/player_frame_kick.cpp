@@ -64,9 +64,9 @@ PlayerMotion motion_of(const BoardPlayer& he, const PlayerAction& action, const 
   return m;
 }
 
-// The players as decisions about kicks see them.
-// shortcut: nobody counts as a midfielder; fill it in with the formation (slice D).
-PitchView see(const MatchState& state, const PlayerSetting& setting, const MoveMatch& match) {
+}  // namespace
+
+PitchView view_of(const MatchState& state, const PlayerSetting& setting, const MoveMatch& match) {
   const MatchBoard board = board_of(state, match, setting);
   PitchView pitch;
   for (size_t p = 0; p < pitch.players.size(); ++p) {
@@ -94,7 +94,6 @@ PitchView see(const MatchState& state, const PlayerSetting& setting, const MoveM
   pitch.teams = {PitchTeam{.side = 1, .attack_direction = 90.0f, .lines = lines_of(state, match, 0)}, PitchTeam{.side = -1, .attack_direction = 270.0f, .lines = lines_of(state, match, 1)}};
   return pitch;
 }
-}  // namespace
 
 float asked_way_of(const PlayerAction& a) {
   constexpr int32_t kTraps = 7;
@@ -109,7 +108,7 @@ int32_t ball_use(const PlayerAction& action) {
 KickFrame::KickFrame(MatchState& state, const PlayerTraits& traits, const MoveSituation& around, const PlayerSetting& setting)
     : state_(state), traits_(traits), s_(around), setting_(setting), performer_(traits.performer(setting.animation, around.match.rate)),
       motion_(state.motion[static_cast<size_t>(around.player)]), body_(state.bodies[static_cast<size_t>(around.player)]), action_(state.actions[static_cast<size_t>(around.player)]),
-      random_(state.random[static_cast<size_t>(around.player)]), pitch_(see(state, setting, around.match)),
+      random_(state.random[static_cast<size_t>(around.player)]), pitch_(view_of(state, setting, around.match)),
       view_{.around = around, .ground = setting.kicking.ground, .lofted = setting.kicking.lofted, .shot = setting.kicking.shot} {
   view_.abilities = traits.kicking, view_.weak_foot_use = traits.with_ball.weak_foot_use, view_.help = traits.help, view_.jump = traits.jump;
   view_.number = traits.number, view_.free_kick_style = traits.free_kick_style, view_.own_tap_in = traits.number == 1631;

@@ -147,6 +147,7 @@ int play(const std::string& data_dir, const std::string& kick_path) {
 
 void set_up(Practice& practice, const Controlled& c) {
   constexpr float kOut = 270.0f;   // from his goal into the pitch
+  if (c.teams) return practice.place_teams(trial_sheets(), c.traits, c.keeper_traits, c.user_plays);
   practice.place_player(c.place, c.facing);
   if (c.opponent) practice.place_opponent(*c.opponent, c.opponent_facing, c.traits);
   if (c.keeper) practice.place_keeper(*c.keeper, kOut, c.keeper_traits);
@@ -194,7 +195,7 @@ Controlled parse_control(const std::string& path) {
                           {"opponent", [&] { vec(c.opponent.emplace()); }}, {"opponent_facing", [&] { line >> c.opponent_facing; }}, {"user", [&] { line >> user, user = std::clamp<size_t>(user, 1, 2) - 1; }},
                           {"keeper", [&] { vec(c.keeper.emplace()); }}, {"keeping", [&] { KeeperAbilities& k = c.keeper_traits.keeping; small(k.awareness), k.catching = k.clearing = k.reflexes = k.reach = k.awareness; }},
                           {"height", [&] { line >> c.traits.height, r.body = c.traits.height / 180.0f; }}, {"speed", [&] { small(r.speed), a.speed = r.speed; }},
-                          {"acceleration", [&] { small(r.acceleration), a.acceleration = r.acceleration; }}, {"with_ball", [&] { c.with_ball = true; }}, {"penalty", [&] { c.penalty = true; }}, {"penalty_style", [&] { line >> c.traits.penalty_style; }}, {"place_kicking", [&] { small(c.traits.place_kicking); }},
+                          {"acceleration", [&] { small(r.acceleration), a.acceleration = r.acceleration; }}, {"with_ball", [&] { c.with_ball = true; }}, {"penalty", [&] { c.penalty = true; }}, {"teams", [&] { std::string who; line >> who, c.teams = true, c.user_plays = who == "user"; if (who != "user" && who != "computer") line.setstate(std::ios::failbit); }}, {"penalty_style", [&] { line >> c.traits.penalty_style; }}, {"place_kicking", [&] { small(c.traits.place_kicking); }},
                          
                           {"dribbling", [&] { small(a.dribbling); }}, {"tight_possession", [&] { small(a.tight_possession); }}, {"ball_control", [&] { small(a.ball_control); }},
                           {"weak_foot", [&] { small(a.weak_foot), kicking.weak_foot = a.weak_foot; }}, {"weak_foot_use", [&] { small(a.weak_foot_use); }}, {"left_footed", [&] { a.left_footed = kicking.left_footed = true; }}, {"energy", [&] { small(r.energy), r.short_energy = r.energy; }}, {"simple_skill_moves", [&] { c.traits.skill_controls = 1; }},

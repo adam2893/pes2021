@@ -11,6 +11,10 @@
 
 namespace pes::match {
 
+// The players as decisions see them.
+// shortcut: nobody counts as a midfielder; fill it in with the formation (slice D).
+PitchView view_of(const MatchState& state, const PlayerSetting& setting, const MoveMatch& match);
+
 class KickFrame {
  public:
   // The arguments must outlive the object. `around`: the player as he is before this frame; its `action` has to follow a change.

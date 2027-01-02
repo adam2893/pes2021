@@ -189,7 +189,7 @@ void Picture::words() const {
          p.traits.with_ball.dribbling, p.traits.with_ball.ball_control, p.traits.kicking.low_pass, p.traits.kicking.finishing, p.traits.kicking.kicking_power);
     text(16, kHeight - 80, 1.5f, kWarning, "%s", "You play alone. The others are only marks: nobody receives a pass or takes the ball. Run after it.");
   }
-  text(16, kHeight - 60, 1.5f, kText, "%s", "Move: left stick/WASD   Sprint: RB/Shift   Skill moves: right stick/arrows");
+  text(16, kHeight - 60, 1.5f, kText, "%s", "Move: left stick/WASD   Sprint: RB/Shift   Skill moves: right stick/arrows (held: slow close dribble)");
   text(16, kHeight - 40, 1.5f, kText, "%s", "Pass, press the ball: A/K   Through: Y/I   Long pass, slide: B/L   Shoot: X/J");
   text(16, kHeight - 20, 1.5f, kText, "%s", "Ball back: Start/Backspace   View: Back/Tab   Pause: P   End: Esc   Defending, face the ball: RT/Space");
 }

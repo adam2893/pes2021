@@ -19,7 +19,7 @@ from keeper_mind_check import GIVEN as MIND_GIVEN, Minds, direction
 STEP, TOUCH, HELPED = 0x140502190, 0x140A3E190, 0x140A55D40
 HEAD = '<27i17f'
 HE, ONE = struct.calcsize(MIND_GIVEN[:MIND_GIVEN.index('3f3ff5i')]), struct.calcsize('<3f3ff5i')   # in GIVEN: the first player, and the size of each
-MORE = '24i12if3fi' + 22 * '5i8f' + 11 * '5i'
+MORE = '24i12if3f2i' + 22 * '5i8f' + 'i' + 11 * '8i'
 OUT = '<11i'
 GIVEN = MIND_GIVEN + MORE
 
@@ -60,7 +60,8 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
         phase, restart = pick((1,) * 14 + (2, 3)), pick((0,) * 14 + (1, 3))
         cross, low, lifted, marks = r.randrange(0, 7), flip(0.4), flip(0.4), pick((0, 0, 1 << 12, 1 << 13, 1 << 14, 1 << 15, 1 << 17, 1 << 16))
         put(k.log + 28, 'i', restart), put(k.log + 64, 'i', cross), put(k.log + 69, '2B', lifted, low)
-        put(k.log + 56, '2i', *((marks, 0) if kind == 5 else (2, 11)))
+        receiver = pick((other, other, 13, 17, 3, 255)) if kind in (1, 2, 3, 16) else 255
+        put(k.log + 56, '2i', *((marks, 0) if kind == 5 else (receiver // 11, receiver % 11) if receiver < 22 else (2, 11)))
         crosses = kind == 3 and cross in (3, 4)
         flies = int(lifted if kind == 2 else kind == 3 and not (crosses and low))
         half = m.read(k.log + 80, 6)
@@ -114,12 +115,14 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
 
         # Their abilities, the computer that plays, the time that is left.
         level, person, help_ = pick((0, 100, 200, 250, 300, 370, 400, 500, 530, 600)), flip(0.15), pick((1, 3))
-        men = []
+        set_on, men = pick((255, 255, other, min(receiver, 21))), []
         for p in range(11):
             abilities, waited, left = [pick((r.randrange(40, 100), 99)), pick((r.randrange(40, 100), 99)), pick((r.randrange(40, 100), 90, 91))], r.randrange(0, 30), pick((0, 0, 1, 3, 9, 14, 25))
-            put(k.stats[p] + 20, '3B', *abilities), put(data_of[p] + 1720, 'i', waited), put(squad + 1700 + 4 * p, 'i', left), put(squad + 1368 + 4 * p, 'i', 255)
-            men += [left, *abilities, waited]
-        put(squad + 41620, 'i', level), put(squad + 41628, 'B', person)
+            put(k.stats[p] + 20, '3B', *abilities), put(data_of[p] + 1720, 'i', waited), put(squad + 1700 + 4 * p, 'i', left)
+            follows, intercepts = pick((255, 255, other, other, min(receiver, 21), 13)), flip(0.4)
+            put(squad + 1368 + 4 * p, 'i', follows if follows > 10 else 255), put(squad + 1568 + 4 * p, 'i', shuts_out := pick((255, set_on, other, min(receiver, 21)))), put(k.stats[p] + 64, 'Q', intercepts << 36)
+            men += [left, *abilities, waited, follows if follows > 10 else 255, intercepts, shuts_out]
+        put(squad + 41620, 'i', level), put(squad + 41628, 'B', person), put(squad + 47312, 'i', set_on)
         put(k.users + 6, 'B', 0), put(k.users + 13, 'B', 0), put(k.users + 4328, 'i', help_)
         for i in range(1, 24): put(k.users + 116 * i + 32, 'i', 255)
         user, = struct.unpack('<i', m.read(k.users + 32, 4))
@@ -136,8 +139,8 @@ def main(library: str, exe: str, image: str, crt: str, count: str, seed: str, st
         what = 'dribbled' if kind == 6 else 'kicked' if kind in (1, 2, 3, 4, 5, 7, 9, 16) else 'deflected' if 10 <= kind <= 14 else 'else'
         fresh = phase == 1 and restart == 0 and touches[0][2] == now
         seen[what if fresh else 'no touch'] += 1
-        if fresh: seen[what + ', anew for the goalkeeper'] += after[0] != men[0]; seen[what + ', anew for others'] += sum(a != b for a, b in zip(after[1:], men[5::5]))
-        frames.append((bytes(given) + struct.pack('<' + MORE, *(v for t in touches for v in t), 0 if side_has else 1, 0 if person else level, first, plays, flies, crosses, placed, helped, *expects, lands, bounced, off, *before, user, *about, *men), struct.pack(OUT, *after)))
+        if fresh: seen[what + ', anew for the goalkeeper'] += after[0] != men[0]; seen[what + ', anew for others'] += sum(a != b for a, b in zip(after[1:], men[7::7]))
+        frames.append((bytes(given) + struct.pack('<' + MORE, *(v for t in touches for v in t), 0 if side_has else 1, 0 if person else level, first, plays, flies, crosses, placed, helped, *expects, lands, bounced, off, *before, user, receiver, *about, set_on, *men), struct.pack(OUT, *after)))
     print(dict(sorted(seen.items())))
     return compare(library, 'reaction_time', [frames], GIVEN, OUT, store, [m.read(m.pointer(m.pointer(WORLD) + 0x2AA8), 88), open(SECTION, 'rb').read()[77664:77792]])
 

@@ -49,13 +49,13 @@ class DefenderCheck(PlaceCheck):
         context, side = m.pointer(asked), s.get(asked + 16, 'i')
         touch = self.play.at_rest(lambda: s.ask(0x140A3E190, m.pointer(context + 224), 0))
         regions = [(s.team[0], TEAM), (s.team[1], TEAM), (team, TEAM), (at, SIZE), (m.pointer(context + 24), 160000), (s.ball, 10640), (s.info, 6400), (touch, 96), (m.pointer(s.registry + 384), 4424), *((d, 1800) for d in s.data),
-                   *((x, 320) for x in s.action), *((x, 5300) for x in s.stats), *((x, 80) for x in s.live)]
+                   *((x, 320) for x in s.action), *((x, 5300) for x in s.stats), *((x, 80) for x in s.live), *((x, 1600) for x in s.data)]
         for _ in range(self.made_up):
             saved = [(where, m.read(where, size)) for where, size in regions]
             def other() -> None:
                 self.change(at, team, context, side, touch)
                 self.more(at, team, context, side)
-                self.defence(context, side, touch)
+                self.defence(context, side, touch), self.rank(m.pointer(context + 24))
                 self.each('made up', at, asked, team)
                 self.invented = None
             self.play.at_rest(other)

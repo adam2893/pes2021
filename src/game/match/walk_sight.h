@@ -125,6 +125,9 @@ struct WalkSight {
   float metres_at(float seconds_for_100) const { return 100.0f / (team->rate * seconds_for_100); }   // in a frame; 0x14043C430
   // How many of a side will be so near to there. Also those who are not on the pitch any more, a fault of the original. 0x140A4E250, 0x140A4F720
   int32_t side_within(int32_t side, const Vec3& place, float metres, int32_t frames) const;
+  // How many of a side stand in a fan before a place now, but not nearer to it than `near`; `keepers`: its goalkeeper counts too. 0x140A4FEA0
+  int32_t count_in_fan(int side, const Vec3& from, float way, float width, float metres, float near, bool keepers) const;
+  int32_t mates_in_fan(const Vec3& from, float way, float width, float metres, bool keepers) const { return count_in_fan(team->side, from, way, width, metres, 0.0f, keepers); }
   // The one of a side who is nearest to a place now. 0x140A4EE40, 0x140A4EE60
   int32_t nearest_to(const Vec3& place, int32_t side) const;
 };
@@ -135,6 +138,8 @@ std::pair<int32_t, int32_t> last_two(const WalkSight& sight, int side);
 bool beyond_line(const WalkSight& sight, int man, float metres);
 // Where somebody will be on his way after so many frames. 0x140597FF0
 Vec3 place_after(const WalkSight& sight, int32_t player, int32_t frames);
+// The offside line for a man of this team in this frame, as x on the pitch: with the ball free, whoever goes to it from beyond the line makes it later. 0x140599D90
+float offside_line_now(const WalkSight& sight);
 // The offside line for a man of this team in so many frames, as x on the pitch. 0x140599E90
 float offside_line_soon(const WalkSight& sight, int32_t frames);
 // On his way to `target` he need not wait for the offside line. 0x14063FF90

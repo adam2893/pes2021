@@ -60,8 +60,9 @@ struct Delaying {
   Vec3 near_place;
   bool first = false;                        // of his team at the ball, and not one of those who help him
 
-  Delaying(const CloserSight& sight, int m, DelayMemory& kept)
-      : c(sight), d(*sight.defenders), marks(sight.marks()), w(sight.around()), t(sight.team()), man(m), me(t.player(m)), whom(whom_to_close(sight)), up(t.up), own(w.place(me)), ball(t.ball),
+  Delaying(const CloserSight& sight, int m, DelayMemory& kept) : Delaying(sight, m, kept, whom_to_close(sight)) {}
+  Delaying(const CloserSight& sight, int m, DelayMemory& kept, int32_t other)
+      : c(sight), d(*sight.defenders), marks(sight.marks()), w(sight.around()), t(sight.team()), man(m), me(t.player(m)), whom(other), up(t.up), own(w.place(me)), ball(t.ball),
         held(is_player(t.holder)), attack(w.kept->goal(up).ball_way), home(w.kept->goal(-up).ball_way), rate(static_cast<int32_t>(t.rate)), memory(kept) {}
 
   bool has_whom() const { return is_player(whom); }
@@ -460,6 +461,11 @@ CloserOrder delay(const CloserSight& sight, int man, DelayMemory& memory) {
   order.style = s.style(order.pace);
   ++memory.frames;
   return order;
+}
+
+Vec3 place_on_line(const CloserSight& sight, int man, int32_t whom, float metres) {
+  DelayMemory unused;
+  return Delaying(sight, man, unused, whom).line_at(metres).place;
 }
 
 }  // namespace pes::match

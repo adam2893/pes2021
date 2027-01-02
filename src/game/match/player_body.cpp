@@ -8,6 +8,7 @@
 #include "anim/animation_data.h"
 #include "match/ball_reach.h"
 #include "match/pitch_math.h"
+#include "math/crt_math.h"
 
 namespace pes::match {
 namespace {
@@ -74,7 +75,7 @@ BodyStep way_of_clip(const anim::Clip& clip, float from, float to, bool mirrored
     way.side += more.side, way.ahead += more.ahead, way.turn += more.turn;
   }
   // The root's axes at `from` are the player's.
-  const float yaw = clip.turn_at(from * anim::kFramesPerSecond) / kDegrees, c = std::cos(yaw), s = std::sin(yaw);
+  const float yaw = clip.turn_at(from * anim::kFramesPerSecond) / kDegrees, c = math::crt_cos(yaw), s = math::crt_sin(yaw);
   way = {way.side * c - way.ahead * s, way.side * s + way.ahead * c, math::turn(0, way.turn), clip.pose_at((to > length ? to - length : to) * anim::kFramesPerSecond)};
   if (mirrored) way.side = -way.side, way.turn = -way.turn, way.pose = anim::other_side(way.pose);
   return way;
@@ -142,8 +143,8 @@ Vec3 glide(PlayerBody::Glide& g, const Vec3& own, float rate) {
 }
 
 anim::Rotation around(float x, float y, float z, float degrees) {
-  const float half = 0.5f * degrees / kDegrees, s = std::sin(half);
-  return {x * s, y * s, z * s, std::cos(half)};
+  const float half = 0.5f * degrees / kDegrees, s = math::crt_sin(half);
+  return {x * s, y * s, z * s, math::crt_cos(half)};
 }
 
 // HumanLookAtIk of the waist, 0x141B2AE20: he follows a place with his upper body, faster when it is far off, and the waist takes a part of the turn. `to`: the
@@ -366,7 +367,7 @@ void move_body(PlayerBody& body, PlayerMovement& motion, const BodyOrder& asked,
   BodyStep way = play_clips(body, motion.memory.pace, performer);
   way.pose = anim::bent(way.pose, performer.animation.skeleton, body.form.bends);
   go_on(body.arms, performer.rate);
-  const float facing = motion.facing / kDegrees, c = std::cos(facing), s = std::sin(facing);
+  const float facing = motion.facing / kDegrees, c = math::crt_cos(facing), s = math::crt_sin(facing);
   const float size = std::clamp(performer.body, 0.9166f, 1.0833f);
   Vec3 clips{size * (way.side * c + way.ahead * s), 0, size * (way.ahead * c - way.side * s)};
   if (asked.leads) {

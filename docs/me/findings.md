@@ -445,7 +445,7 @@ difference between the platforms was searched for.
 
 ### Result
 
-`src/game/math/crt_math.*` (library) and `angle.*` (the game's own) reproduce these functions. Method, claims and the full table: `docs/me/f1-math-criteria.md`.
+`src/engine/math/crt_math.*` (library) and `angle.*` (the game's own) reproduce these functions. Method, claims and the full table: `docs/me/f1-math-criteria.md`.
 
 ### What the comparison taught
 

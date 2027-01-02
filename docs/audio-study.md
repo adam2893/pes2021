@@ -42,7 +42,9 @@ and table can be read directly.
 
 1. **Readers in `src/engine/formats`** for the cue tables, the wave banks and HCA. They take bytes and give cues and samples. No platform code.
    For HCA an existing decoder is used if one fits (the project owner asked for reuse): its licence must allow it, it must build on every
-   target without a large tool kit, and its output is checked against a second decoder. Writing one is the last choice. First step of the work.
+   target without a large tool kit, and its output is checked against a second decoder. **Tried on 2 January:** `clHCA` from vgmstream is plain C without
+   dependencies, its licence allows use and distribution with the notice kept, and it agrees with FFmpeg's own decoder on a whole song and
+   all 23 menu sounds to 0.000004 (the two differ in sign only). It is the choice. FFmpeg stays a tool for tests and is not linked.
 2. **One mixer in `src/engine`, for everything that sounds** that takes "start cue", "stop", "set volume of a group" and gives blocks of samples. It is deterministic, so a
    test can compare its output without a loudspeaker.
 3. **One narrow platform interface**: "give me the next block of samples". SDL3 is its first implementation, as for picture and input. No SDL

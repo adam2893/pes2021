@@ -38,7 +38,16 @@ class MenuButtons {
   std::string typed_;
   std::array<bool, 2> pulled_{};                            // the triggers
   ui::DirectionRepeat repeat_;
-  SDL_Gamepad* controller_ = nullptr;
+  SDL_Gamepad* controller_ = nullptr;                       // the first one; together with the keyboard it operates the menus
+  // The others, each at a place of its own from when it comes until it goes.
+  struct Guest {
+    SDL_Gamepad* pad = nullptr;
+    int leant = 0;                                          // where its left stick is
+    std::array<bool, 2> pulled{};
+    GuestPad pressed;
+  };
+  std::array<Guest, MenuInput::kGuests> guests_{};
+  void take_guest(Guest& g, const SDL_Event& e);
 };
 
 }  // namespace pes::platform

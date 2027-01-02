@@ -97,9 +97,10 @@ void PlanDesk::turn_formation(int by) { if (tactic().fluid()) formation = (forma
 
 void PlanDesk::show_opponent(uint32_t now) {
   const auto match = view::calendar_view(world()).match;
-  if (!match || (match->home != plan.handle && match->away != plan.handle)) return;
-  const PlanDesk other(pages, session, contents, match->home == plan.handle ? match->away : match->home, true);
-  const bool home = match->home == plan.handle;
+  if (match && (match->home == plan.handle || match->away == plan.handle)) show_opponent(match->home == plan.handle ? match->away : match->home, match->home == plan.handle, now);
+}
+void PlanDesk::show_opponent(uint32_t team, bool home, uint32_t now) {
+  const PlanDesk other(pages, session, contents, team, true);
   side = home ? screens::Board::left : screens::Board::right;
   opponent.emplace(pages.lib(), other.club(), "", now, home ? screens::Board::right : screens::Board::left);
   opponent->pitch(other.pitch(other.tactic()));

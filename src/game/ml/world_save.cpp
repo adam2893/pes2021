@@ -192,6 +192,8 @@ template <class A> void f(A& a, World::Award& e) { fields(a, e.kind, e.player, e
 template <class A> void f(A& a, World::PlayerOfYear::Place& e) { fields(a, e.player, e.team, e.votes); }
 template <class A> void f(A& a, World::PlayerOfYear::Candidate& e) { fields(a, e.player, e.points, e.reg); }
 template <class A> void f(A& a, World::PlayerOfYear& e) { fields(a, e.year, e.published, e.decided, e.noted); }
+template <class A> void f(A& a, World::MatchWeather& m) { fields(a, m.sky, m.strength, m.winter); }
+template <class A> void f(A& a, World::OwnGround& g) { fields(a, g.grass, g.pitch); }
 template <class A> void f(A& a, World::Preferences& p) { fields(a, p.currency, p.weekly_salaries, p.match_level, p.match_minutes, p.attire); }
 template <class A> void f(A& a, World::SeasonManager& m) { fields(a, m.coach, m.team); }
 template <class A> void f(A& a, World::TransferNews& n) { fields(a, n.player, n.from, n.to, n.fee, n.date, n.state_before, n.loan); }
@@ -350,6 +352,8 @@ template <class A> void f(A& a, World& w) {
   since<51>(a, w.news_moves);
   since<51>(a, w.user_club_old_rank);
   since<51>(a, w.group_races);
+  since<52>(a, w.match_weather);
+  since<52>(a, w.own_ground);
   if (a.session) fields(a, w.objective_latch, w.renew_thr, w.renew_thr_set, w.agents.index, w.agents.plans);
 }
 template <class A> void f(A& a, WorldSave& s) {

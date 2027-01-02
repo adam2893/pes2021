@@ -66,7 +66,9 @@ struct Manager {
   }
 
   void ran(int id) {
-    if (const auto left = career_command_ran(c, t, id); left && *left == 0) {
+    const auto left = career_command_ran(c, t, id);
+    if (left) look();   // the hours it took can bring an offer
+    if (left && *left == 0) {
       career_next(c, t, kFar);
       look();
       typed.day_ended(c.world);

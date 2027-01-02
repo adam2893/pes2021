@@ -11,6 +11,39 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
+## UI-10: matches outside the career, and the match day of a career (done by the user 2 January 2027; all ten tasks passed)
+
+- **Milestone:** UI-10 (`docs/ui10-plan.md`). About 25 minutes; the tasks can be done in any order, but 7 needs 6.
+- **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-10/play.sh`. Its own folder `saves` holds one career: place 1, Manchester B on 16 August 2020, a match day. Your other careers and the game's own folder are not touched.
+- **What it is:** the first tile of the main menu, "Kick Off", leads through the original's pages to a match and back. **The match itself is still decided by a stand-in, at once after the page with a tip; the top of the window says so.** To be judged are the pages, not the results.
+
+Buttons everywhere:
+
+| | Controller (Xbox names) | Keyboard |
+|---|---|---|
+| move | cross or left stick | arrow keys |
+| take (Confirm) | A | Enter |
+| back (Return) | B | Escape |
+| X button, Y button | X, Y | A key, W key |
+| LB / RB, LT / RT | LB / RB, LT / RT | Q / E, Z / C |
+| picture without the page (Toggle Display) | View | B key |
+
+| # | Task | Where to look, what to expect |
+|---|---|---|
+| 1 | Main menu, first tile: "Kick Off", "Local Match". On the page with the controllers press right, then left | your controller changes between "Home" and "Away"; it never stands in the middle |
+| 2 | Take. Answer the question about Live Update with "Yes" | two messages, that the service cannot be reached and that the data cannot be used; then the teams |
+| 3 | Choose a team for home and one for away: down through the leagues, take, down through the clubs, take, "OK". Once press Y on a closed list | leagues, then parts of the world with national teams, classic teams at the end; Y takes a team by chance |
+| 4 | The menu before the match, "Kick Off" in the middle. Go left: "Stadium", "Strip"; right: "Game Plan", "General Settings", "Camera Settings", "System Settings". Change something in each | both clubs with their elevens; the values stay when you come back to the page. They do not change the match yet |
+| 5 | "Kick Off". Look at the bottom left during the page "Game Tips" | a tip and a small green ring that turns; then "Full Time" with the score, the players' marks and buttons at the bottom. Afterwards try "Rematch", "Select Team" and "Top Menu" |
+| 6 | Main menu, "Master League", "Load", place 1. In the career: "System" (the last tab), "Save Team Data", take the first row | "Team Data 01 / Saving", then the career's menu |
+| 7 | Leave the career (back, "Yes"), "Local Match": as home team take "User Data", the last row of the list of leagues | after both teams are chosen: "Load Home Team Data.", the list with your team, then the match menu with your career's club and its players |
+| 8 | The career again: "Forward Time", "To Next Match" | the same menu with the badge of the English Super Cup between the clubs; "General Settings" is grey and does nothing. Change two players in "Game Plan", go back, "Kick Off"; "Next" at "Full Time" leads to the results and on to the calendar. A normal league match also shows the table |
+| 9 | Main menu, "Kick Off", "Local Match (UEFA EURO 2020)" | green-blue pages, national teams of Europe only, its own badge and grounds |
+| 10 | "Kick Off", "Random Selection Match": two teams, then for each side up to four categories (or "OK" at once), then "Trade Rounds" 1 or 2, OK. In the trade: the player you want from the other side, the one you protect, the one you would give | 24 players a side fill the page from the bottom; the chosen exchange happens unless the other side protected its player |
+
+- **Known limits, please ignore:** the two players beside the clubs, the strips and stadiums in 3D; settings have no effect on the stand-in's match; at "Full Time" only the players' marks, not the other four pages; no sound; several controllers can be set but not played with; "Edit Personal Preset" values have no effect; a page with a tip stands for three seconds.
+- **Please note:** a button that does nothing or leads to the wrong page, a team or player that does not belong there, and pages that look other than in the original, with a screenshot.
+
 ## UI-9b: the news report (done by the user 2 January 2027; passed; one observation was a fault of these instructions, its retest passed the same day)
 
 - **Milestone:** UI-9, second part (`docs/ui9-plan.md`). About 15 minutes.

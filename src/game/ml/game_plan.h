@@ -85,7 +85,8 @@ void restore_default(const World& w, Team& plan, const Team& stored, const pes::
 }  // namespace pes::ml::plan
 
 namespace pes::ml {
-// Writes the plan into his club's record. False, and nothing changes, when it is not his club's, or not a plan of its squad.
+// Writes the plan into his club's record. False, and nothing changes, when it is not his club's, or not a plan of its squad. In a
+// world without a manager every team's counts as his.
 bool set_game_plan(World& w, const Team& plan);
 void set_simple_plan(World& w, bool simple);
 bool store_game_plan(World& w, size_t place, const Team& plan);   // into one of his three places

@@ -113,7 +113,7 @@ DrawList main_menu(Library& lib, const std::string& which, uint32_t glow, SceneR
     menu.confirm();
   }
   std::optional<pes::screens::MainMenuView::Notice> news;
-  if (!sub) news = {0, 0x3A20119, 0xC80189, 0xC8018C};
+  if (!sub) news = {0, pes::menu::kLocalMatch, 0x3A20119, 0xC80189, 0xC8018C};
   pes::screens::MainMenuView view(lib, menu, {.footballer = sub ? 2 : 0}, 0, news);
   if (below) {
     for (int i = 0; !view.is_below() && i < 9; ++i) view.move({pes::ui::Direction::down}, kTopGlow);

@@ -9,6 +9,7 @@
 
 #include "award_pages.h"
 #include "calendar_page.h"
+#include "career_match_page.h"
 #include "career_screens.h"
 #include "club_pages.h"
 #include "competition_page.h"
@@ -24,9 +25,13 @@
 #include "ml/general_settings.h"
 #include "ml/going_on.h"
 #include "ml/money_view.h"
+#include "match_menu_page.h"
+#include "ml/match_weather.h"
 #include "ml/national_squads.h"
+#include "ml/played_match.h"
 #include "ml/scenes.h"
 #include "ml/season_run.h"
+#include "full_time_page.h"
 #include "help_page.h"
 #include "letter_page.h"
 #include "manager_pages.h"
@@ -86,7 +91,11 @@ class SavesItselfPage : public EmptyPage {
 
 class CareerPage : public Page {
  public:
-  CareerPage(Pages& pages, CareerSession& session, uint32_t now) : pages_(pages), s_(session), contents_(session) { build(now); }
+  CareerPage(Pages& pages, CareerSession& session, SettingsMenu settings, uint32_t now) : pages_(pages), s_(session), settings_(std::move(settings)), contents_(session) {
+    // Another language begins the program's menus anew, and the career would be gone with what is not saved.
+    settings_.speak = [&pages](const std::string&) { pages.notice("the language is changed from the main menu, not from a career"); };
+    build(now);
+  }
 
   void act(const MenuInput& in, uint32_t now) override {
     view_->run_news(now);
@@ -228,6 +237,10 @@ class CareerPage : public Page {
         s_.unsaved = true;
         pages_.ask({"", pages_.text(ml::explanation_text(ml::Explained::skip_match)), {{pages_.text(kReturn)}, {pages_.text(kSkipMatch)}}}, [this](size_t answer, uint32_t then) { if (answer == 1) skip_match(then); }, 0, now);
         return;
+      case CareerEntry::to_next_match: case CareerEntry::coach_match:
+        ask_first(ml::GoingOn::match, [this, coach = t.entry == CareerEntry::coach_match](uint32_t then) { before_match(coach, then); }, now);
+        return;
+      case CareerEntry::participants: open_participants(pages_, sides(), settings_.user, now); return;
       case CareerEntry::messages: open_mailbox(pages_, s_, contents_, now); return;
       case CareerEntry::negotiations: open_negotiations(pages_, s_, contents_, [this, here = pages_.depth()](uint32_t then) { pages_.close_to(here, then); go_on(then); }, now); return;
       case CareerEntry::schedule: open_schedule(pages_, s_, contents_); return;
@@ -265,6 +278,7 @@ class CareerPage : public Page {
         return;
       case CareerEntry::save: open_save_page(pages_, s_, now); return;
       case CareerEntry::auto_save: ask_auto_save(now); return;
+      case CareerEntry::save_team: open_team_save_page(pages_, s_, now); return;
       case CareerEntry::national_teams: open_national_teams(pages_, [this](uint8_t e) { return available(e); }, [this](uint8_t e) { return is_new(e); }, [this](uint8_t e, uint32_t then) { take({.entry = e}, then); }, now); return;
       case CareerEntry::club_team: open_club_team(pages_, [this](uint8_t e) { return available(e); }, [this](uint8_t e) { return is_new(e); }, [this](uint8_t e, uint32_t then) { take({.entry = e}, then); }, now); return;
       case CareerEntry::nation_players: open_nation_list(pages_, s_, contents_, now); return;
@@ -274,6 +288,22 @@ class CareerPage : public Page {
     }
     for (const auto& tab : menu_->tabs())
       for (const auto& e : tab.entries) if (e.id == t.entry) { pages_.missing(pages_.text(e.text)); return; }
+  }
+
+  // Who plays today: the manager by himself, until "Participant Settings" says something else.
+  menu::SideChoice& sides() {
+    const ml::Match& m = *ml::match_of_today(s_.career.world);
+    if (const match::MatchId id{m.record, m.date}; !sides_ || sides_->first != id) {
+      const ml::Team* away = s_.career.world.team_of(m.away);
+      sides_.emplace(id, menu::SideChoice(settings_.user.values.preset, away && away->user ? menu::SideChoice::Place::away : menu::SideChoice::Place::home));
+    }
+    return sides_->second;
+  }
+
+  void before_match(bool coach, uint32_t now) {
+    menu::SideChoice who = sides();
+    if (coach && !who.pad(0).coach) who.coach(0);
+    open_career_match(pages_, s_, contents_, settings_, who, [this](const menu::KickOff& at, uint32_t then) { go_on(then, at); }, now);
   }
 
   void skip_match(uint32_t now) { ask_first(ml::GoingOn::match, [this](uint32_t then) { go_on(then); }, now); }
@@ -314,7 +344,8 @@ class CareerPage : public Page {
     open_hours_left(pages_, s_, left.value_or(0), [](uint32_t) {}, now);
   }
 
-  void go_on(uint32_t now) {
+  // kick_off: from the menu before his match, which is then shown; without it the match is skipped.
+  void go_on(uint32_t now, std::optional<menu::KickOff> kick_off = std::nullopt) {
     // The round of his match is looked at as the day's step ends: the same call may go on into the next season, where its matches are gone.
     const auto match = ml::view::calendar_view(s_.career.world).match;
     std::optional<ml::view::RoundView> round;
@@ -323,6 +354,20 @@ class CareerPage : public Page {
     if (contents_.day().kind == menu::CareerDay::Kind::season_end && s_.career.world.manager_club != ml::view::kNoTeam)
       turn = ml::view::season_turn(s_.career.world, s_.tables.competitions, s_.career.world.manager_club);
     const uint32_t from = s_.career.world.date;
+    PlayedMatch played;
+    const auto usual = s_.career.play_match;
+    const auto after = std::shared_ptr<void>(nullptr, [&](void*) { s_.career.play_match = usual; });
+    if (kick_off) {
+      const ml::Match& m = *ml::match_of_today(s_.career.world);
+      played.clubs = {contents_.club(m.home), contents_.club(m.away)};
+      ml::keep_own_ground(s_.career.world, m, {uint8_t(kick_off->grass), uint8_t(kick_off->pitch)});
+      s_.career.play_match = [&](match::Setup x) {
+        if (played.setup) return usual(x);   // a second match of the day has no menu
+        settle_into(x, *kick_off);
+        played.setup = std::make_shared<const match::Setup>(std::move(x));
+        return played.report = usual(*played.setup);
+      };
+    }
     const ml::RunReport r = ml::career_next(s_.career, s_.tables, kFar, [&](const ml::RunEvent& e, const ml::World& w, const auto&) {
       if (e.stage != ml::RunStage::AfterDay) return;
       if (match && !round) round = ml::view::round_view(w, match->match);
@@ -339,12 +384,14 @@ class CareerPage : public Page {
       build(then);
       announce_season_eleven(pages_, s_, contents_, eleven, end_season);
     };
-    if (round && round->over) {
-      build(now);
-      open_round(pages_, s_, contents_, *round, next, now);
-      return;
-    }
-    next(now);
+    const auto its_round = [this, round, next](uint32_t then) {
+      if (!round || !round->over) { next(then); return; }
+      build(then);
+      open_round(pages_, s_, contents_, *round, next, then);
+    };
+    if (!played.setup) { its_round(now); return; }
+    const size_t here = pages_.depth();
+    open_full_time(pages_, s_, std::move(played), {.leave = [this, here, its_round](uint32_t then) { pages_.close_to(here, then); its_round(then); }}, now);
   }
 
   // Common/AutoSave: to switch it on is to save the career, in the place it goes on using.
@@ -383,8 +430,10 @@ class CareerPage : public Page {
 
   Pages& pages_;
   CareerSession& s_;
+  SettingsMenu settings_;
   CareerScreens contents_;
   size_t depth_ = 0;   // of this page, when an entry was taken
+  std::optional<std::pair<match::MatchId, menu::SideChoice>> sides_;   // of the match of that day
   bool arrived_ = false;   // at a stop whose scenes are not all shown yet
   std::optional<menu::CareerMenu> menu_;
   std::optional<screens::CareerMenuView> view_;
@@ -392,8 +441,8 @@ class CareerPage : public Page {
 
 }  // namespace
 
-void open_career(Pages& pages, CareerSession& session, uint32_t now) {
-  const auto page = std::make_shared<CareerPage>(pages, session, now);
+void open_career(Pages& pages, CareerSession& session, SettingsMenu settings, uint32_t now) {
+  const auto page = std::make_shared<CareerPage>(pages, session, std::move(settings), now);
   pages.open(page);
   page->scenes(now);
 }

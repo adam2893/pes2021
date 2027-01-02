@@ -1,0 +1,4 @@
+0x140aa6080	MatchMenu_Construct: the menu before a match (vtable 0x14266B9F0) (IDA, stage UI-10); not a catalogued start
+0x140aa5fd0	Std_ComparePointedInts: orders numbers that are pointed at (IDA, stage UI-10); not a catalogued start
+0x141563bf0	RandomSelectionTrade_Prepare: an automatic line-up of both sides and its strength (IDA, stage UI-10); not a catalogued start
+0x1404c93c0	MatchResultRematch_Create: creates that page (vtable 0x1425B6C30) (IDA, stage UI-10); not a catalogued start

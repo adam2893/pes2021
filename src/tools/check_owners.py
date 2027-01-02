@@ -13,14 +13,14 @@ ROOT = Path(__file__).resolve().parents[2]
 GAME = ROOT / "src/game"
 FREE = ("ml/world_save.cpp",)
 OWNERS = {
-    "teams": "ml/national_squads.cpp ml/player_moves.cpp",  # players between teams; a national squad is loans of players
-    "players": "ml/manager_posts.cpp ml/ml_day.cpp ml/national_squads.cpp ml/player_moves.cpp ml/season_switch.cpp ml/shirt_numbers.cpp ml/user_commands.cpp ml/winter_switch.cpp",  # national_squads: the number in the national team; player_moves: club, contract, loan; ml_day: condition, morale; shirt_numbers: the number, matches; season_switch and winter_switch: age, new players; the manager's orders; his posts
+    "teams": "ml/national_squads.cpp ml/player_moves.cpp ml/stored_team.cpp",  # stored_team: a club taken into a match outside a career; players between teams; a national squad is loans of players
+    "players": "ml/manager_posts.cpp ml/ml_day.cpp ml/national_squads.cpp ml/player_moves.cpp ml/season_switch.cpp ml/shirt_numbers.cpp ml/user_commands.cpp ml/winter_switch.cpp ml/stored_team.cpp",  # national_squads: the number in the national team; player_moves: club, contract, loan; ml_day: condition, morale; shirt_numbers: the number, matches; season_switch and winter_switch: age, new players; the manager's orders; his posts
     "club_team_lineup": "",
     "cpu_club_budgets": "",
     "manager_club": "ml/manager_posts.cpp",
     "club_job": "ml/manager_posts.cpp",
     "national_job": "ml/manager_posts.cpp",
-    "dev": "ml/ml_day.cpp ml/player_moves.cpp ml/season_switch.cpp ml/user_training.cpp ml/winter_switch.cpp",  # growth and age: the day, the two switches, the manager's training; a move resets a player's values of the year
+    "dev": "ml/ml_day.cpp ml/player_moves.cpp ml/season_switch.cpp ml/user_training.cpp ml/winter_switch.cpp ml/stored_team.cpp",  # growth and age: the day, the two switches, the manager's training; a move resets a player's values of the year
     "matches": "ml/competition_rules.cpp ml/day_competitions.cpp ml/scene_tests.cpp ml/season_refile.cpp",  # the competitions, which file matches and take old ones away; results in ml_day.cpp (through a reference)
     "calendar": "ml/calendar.cpp ml/calendar_fill.cpp",  # calendar.cpp the slots, calendar_fill.cpp the season's fill
     "own_fake_slots": "ml/calendar_fill.cpp",
@@ -59,6 +59,8 @@ OWNERS = {
     "simple_plan": "ml/game_plan.cpp",
     "preferences": "ml/general_settings.cpp",
     "auto_save": "ml/general_settings.cpp",
+    "match_weather": "ml/ml_day.cpp",
+    "own_ground": "ml/match_weather.cpp",
     "season_managers": "ml/awards.cpp",
     "transfer_news": "ml/transfer_news.cpp",
     "messages": "ml/ml_day.cpp",

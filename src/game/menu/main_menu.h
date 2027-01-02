@@ -24,7 +24,7 @@ struct MainChoice {
 };
 
 constexpr uint8_t kModeMasterLeague = 19;
-constexpr int8_t kFirstPage = -1, kSettings = 30, kSystemSettings = 34, kOptions = 35;   // ids of choices
+constexpr int8_t kFirstPage = -1, kSettings = 30, kEdit = 31, kSystemSettings = 34, kLocalMatch = 1, kEuropeanMatch = 47, kRandomSelection = 3, kOptions = 35;   // ids of choices
 
 std::span<const MainChoice> main_choices();   // in the original's order
 // A mode that exists only on the original's servers: the lobbies, all of "eFootball", the three pages of online numbers, the update, the settings of an

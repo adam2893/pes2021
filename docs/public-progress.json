@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2027-01-02",
-  "focus": "The Master League's menus are now complete except for what needs 3D figures, sound or the match itself: the manager chooses a national team's squad by hand, and the career's menu tells up to eight news stories at every stop, with the original's texts, order and followers. All tests pass, the reference careers are unchanged and the project owner's tests passed. Matches outside a career are built and wait for their test by hand; League and Cup as modes of their own are in work. Beside them the match engine goes on with the computer's decisions.",
+  "focus": "The Master League's menus are now complete except for what needs 3D figures, sound or the match itself: the manager chooses a national team's squad by hand, and the career's menu tells up to eight news stories at every stop, with the original's texts, order and followers. All tests pass, the reference careers are unchanged and the project owner's tests passed. Matches outside a career go through the original's menus as well, though a stand-in still decides them; League and Cup as modes of their own are in work. Beside them the match engine goes on with the computer's decisions.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -96,13 +96,13 @@
       "name": "Original menu runtime",
       "status": "mixed",
       "text": "Original menu screens are built from the player's own files, drawn by the graphics card and operated with keyboard or controller. A whole career can be played with them: its start, the running of the club, the game plan, results, and the turn of a season.",
-      "why": "The rules for placing the parts of a screen, for text and for moving between choices are reconstructed and compared with recorded pictures of the running original. Counted over all game modes, 572 offline pages belong to the goal: 142 are complete, 14 lack something and 416 are missing. Nearly all that works belongs to the Master League; single matches, League, Cup, training, the player career and the editor are missing. Sound, films and 3D figures are missing everywhere.",
-      "implemented": "Layouts, plates, pictures, fonts, texts, masks, blur and movements; the main menu and its language settings; a new career from the first page; the career's menu with mail, schedule, tables, squad and results; negotiations, search, scouting, training and money; the game plan; the database pages; help; saving by hand and by itself; promotion, relegation and the team of the season; the squad of a national team by hand; the news report with its stories, pictures of clubs and followers; comments of the sports director and the diary. Changes made by the community: layouts, fonts, pictures and languages from folders beside the game, with an order, a list of conflicts and a report of what is not understood.",
+      "why": "The rules for placing the parts of a screen, for text and for moving between choices are reconstructed and compared with recorded pictures of the running original. Counted over all game modes, 572 offline pages belong to the goal: 157 are complete, 29 lack something and 386 are missing. Most of what works belongs to the Master League; League, Cup, training, the player career and the editor are missing. Sound, films and 3D figures are missing everywhere.",
+      "implemented": "Layouts, plates, pictures, fonts, texts, masks, blur and movements; the main menu and its language settings; a new career from the first page; the career's menu with mail, schedule, tables, squad and results; negotiations, search, scouting, training and money; the game plan; the database pages; help; saving by hand and by itself; promotion, relegation and the team of the season; the squad of a national team by hand; the news report with its stories, pictures of clubs and followers; comments of the sports director and the diary; the menus of single matches, of the European Championship and of the Random Selection Match. Changes made by the community: layouts, fonts, pictures and languages from folders beside the game, with an order, a list of conflicts and a report of what is not understood.",
       "static": "Formats and rules read from the original files and program.",
       "runtime": "The parts of more than 100 recorded pictures have their counterparts in ours within one pixel, apart from named exceptions. A transfer window played by buttons gave exactly the same career as the same steps typed as commands, at 58 of 58 points.",
       "uncertainties": "Pages nobody recorded, such as the offers of national teams; Japanese and Chinese line breaks; windows of another shape than 16:9; a real controller.",
       "blocked": "",
-      "next": "Matches outside a career (UI-10) are built and verified and wait for their play test; League and Cup as modes of their own (UI-11) are in work.",
+      "next": "League and Cup as modes of their own (UI-11) are in work; then the editor's data (UI-12).",
       "verification": [
         "runtime",
         "static"
@@ -1028,6 +1028,11 @@
       "date": "2027-01-02",
       "title": "The Master League tells its news",
       "text": "The career's menu now shows a news report built by the original's rules: more than 250 kinds of story, which of them are chosen at a stop, and the followers they bring. One day's report equals the running original's story for story. The manager of a national team chooses its squad by hand. All tests pass and the project owner's tests passed."
+    },
+    {
+      "date": "2027-01-02",
+      "title": "Single matches through the original's menus",
+      "text": "Outside a career the project now offers Local Match, the European Championship and the Random Selection Match with their teams, sides, strips, grounds, game plans and the draw and exchange of players, and a career's match day opens the same menu as the original. The match itself is still decided by a stand-in, and the page says so; the choices of ground, strip and camera do not change it yet. All tests pass and the project owner's test passed."
     }
   ],
   "roadmap": [
@@ -1099,7 +1104,7 @@
       "id": "UI",
       "name": "Original interface",
       "status": "active",
-      "summary": "Nine stages are finished: a whole career can be played through the original's menus with keyboard or controller, with the original's movements between pages, its help, its languages, its settings, its news report and the national teams; changes made by the community are read from folders beside the game. A comparison of the whole offline interface counts 572 pages in all modes: 142 complete, 14 with something missing, 416 still to come. Single matches are built and wait for their test by hand; League and Cup, the editor and the player career follow. The match itself, 3D figures and sound come from stages of their own.",
+      "summary": "Ten stages are finished: a whole career can be played through the original's menus with keyboard or controller, with the original's movements between pages, its help, its languages, its settings, its news report and the national teams; changes made by the community are read from folders beside the game. A comparison of the whole offline interface counts 572 pages in all modes: 157 complete, 29 with something missing, 386 still to come. Single matches go through their menus, with a stand-in for the match; League and Cup, the editor and the player career follow. The match itself, 3D figures and sound come from stages of their own.",
       "reviewed_at": "2027-01-02",
       "track": "reconstruction"
     },

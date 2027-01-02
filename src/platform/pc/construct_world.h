@@ -113,6 +113,8 @@ struct CareerSettings {
 // The game before a career: its clubs and players as the files give them, nobody's club, every line-up in the order of its squad. For the pages a career is
 // begun with; no day of it can be played.
 pes::ml::World world_before_career(const pes::vfs::Vfs& vfs, const std::string& exe);
+// The same for matches outside a career, which also offer teams no career holds: the classic ones and some of the Asian champions' cup.
+pes::ml::World world_of_matches(const pes::vfs::Vfs& vfs, const std::string& exe);
 
 // club: Team.bin id of the user club. seed: the clock seed word the generator starts from at MLSetup_Run (ml::creation_generator; the
 // first draw is the Original Lineup 0x16 pick, else the contract remap). base: the World

@@ -2,6 +2,7 @@
 #pragma once
 #include <array>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -54,10 +55,13 @@ class Rig {
   std::array<anim::Joint, anim::kBones> rest_{};  // place on the joint before, in that one's axes; turn in the space of the model
 };
 
-// How a player looks, from the original's table of appearances.
+// How a player looks and what he wears, from the original's table of appearances and its lists of boots and gloves.
 struct Appearance {
   int skin = 3;  // colour, 1 to 6
   std::array<float, kSliders> sliders{};
+  std::optional<bool> long_sleeves;  // none: as the season asks
+  bool tucked = false;
+  std::string socks = "middle", boots = "k0062", gloves = "g001";  // gloves are for goalkeepers only
 };
 Appearance appearance_of(Assets& assets, uint32_t player);  // as above for somebody who is not in it
 
@@ -81,11 +85,11 @@ struct Look {
   bool long_sleeves = false, tucked = false;
   int skin = 1;                 // 1 to 6; as appearance_of says for this face
   int face = 7511;              // folder of a player's own face
-  std::string boots = "k1071";
+  std::string boots = "k1071", gloves;  // no gloves: bare hands
   std::string socks = "long";   // long, middle or short: his legs come in the same lengths, so that no skin lies under the socks
 };
-// His parts as one model over the bones of the rig. Throws when the team has no such kit with textures of its own. Which face, boots and socks belong to which
-// player is not read yet (placeholder PH-G4).
+// His parts as one model over the bones of the rig. Throws when the team has no such kit with textures of its own. Which of this belongs to
+// which player: appearance_of.
 std::shared_ptr<const Model> player(Assets& assets, const Rig& rig, const Wardrobe& wardrobe, const Look& look);
 
 }  // namespace pes::scene

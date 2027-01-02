@@ -70,6 +70,11 @@ MatchScene::MatchScene(const std::string& data_dir, const std::string& mods_dir,
     if (him != all.end()) look.name = him->names[1];
     const scene::Appearance seen = scene::appearance_of(assets_, a.player_id);
     look.skin = seen.skin;
+    look.long_sleeves = seen.long_sleeves.value_or(false);  // the match view has no season (placeholder PH-G4)
+    look.tucked = seen.tucked;
+    look.socks = seen.socks;
+    look.boots = seen.boots;
+    if (a.order == 0) look.gloves = seen.gloves;
     if (him != all.end()) {
       const auto tall = float(him->height_cm);
       figures_[n] = scene::figure_of({tall, scene::weight_for(tall, float(him->weight_kg)), seen.sliders}, rig_->skeleton());

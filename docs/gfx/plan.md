@@ -54,7 +54,7 @@ The view of a career's match (`view`) keeps the plain picture: there only one pl
 - `URepeat_UV` and `VRepeat_UV` are for the turf's picture; hair has them too, but its base picture is not repeated.
 
 - The skin colour (1 to 6) is in `PlayerAppearance.bin`, rows of 60 bytes, byte 37, lowest three bits. Probable: the field takes exactly these six values and follows the brightness of 695 real
-  faces with a correlation of 0.90, the next best field with 0.59. The fields of boots and gloves are not found yet (G4).
+  faces with a correlation of 0.90, the next best field with 0.59. Boots and gloves stand in lists of their own (`BootsList.bin`, `GloveList.bin`; G4).
 - Goal nets list whole triangles, not corners: one row holds three places, three normals and three places in the picture (`docs/formats/fmdl.md`). Posts and ball have the measures of the engine.
 
 ## G4: from the match to the drawn bones, as read in the program

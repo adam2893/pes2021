@@ -6,6 +6,7 @@
 #include <cstdlib>
 
 #include "match/pitch_math.h"
+#include "match_cli.h"
 #include "match_scene.h"
 
 using namespace pes;
@@ -17,8 +18,9 @@ int main() {
   const char* game = std::getenv("PES_DATA");
   if (!game) return std::puts("skipped: PES_DATA is not set"), 77;
   constexpr int kFrames = 1200;   // some 22 seconds: duels, falls and passes
-  Practice seen(game, {}, 7), alone(game, {}, 7);
-  for (Practice* p : {&seen, &alone}) p->place_teams(trial_sheets(), {}, {}, false);
+  const Controlled usual;   // abilities as the program gives them: two players without any strength make the rule of their push divide 0 by 0
+  Practice seen(game, usual.traits, 7), alone(game, usual.traits, 7);
+  for (Practice* p : {&seen, &alone}) p->place_teams(trial_sheets(), usual.traits, usual.keeper_traits, false);
   MatchScene match(game);
   const scene::Rig& rig = match.rig();   // its joints 3, 4, 6 and 7: left knee and foot, right knee and foot
 
@@ -52,7 +54,7 @@ int main() {
           const float up = scene::moved((*bones)[size_t(rig.bone_of_joint(foot))], {sole[0][3], sole[1][3], sole[2][3]}).y - (body.shown.at.y + (foot == 4 ? s.left_foot : s.right_foot).y);
           CHECK(up > 0 && up < 0.15f);
           ++lifted;
-        } else worst = std::max(worst, off);
+        } else if (!std::isfinite(off)) CHECK(!"a place that is no number"); else worst = std::max(worst, off);
       }
     }
     const auto& ball = match.ball().bones.at(0);

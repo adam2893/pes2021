@@ -16,7 +16,7 @@ Who keeps it: the graphics session (agreed by all three, 2 January 2027). Requir
 | master | `master` | `f084de38` | accepted; interface up to UI-10, match engine slices A to C, no graphics |
 | interface | `ui-11` | `c96dd4f9` | League and Cup; not accepted. Known fault: a licensed cup with groups ends after its groups (fixed there, commit to come) |
 | match engine | `worktree-me-slice-d` | `afe9d225` | two whole teams, computer players; not accepted |
-| graphics | `graphics` | `8dca07fd` | players, kits, faces, stadiums, television camera; demonstrations A and B passed, not merged |
+| graphics | `graphics` | `d4ca54aa` | players, kits, faces, stadiums, television camera; demonstrations A and B passed, not merged |
 | Windows | `windows-fixes` | `6f0d814e` | preliminary |
 | resource guard | `guard-budgets` | `c8117955` | not installed yet |
 
@@ -36,10 +36,10 @@ None of the three has unaccepted work of another; that meets only here.
 |---|---|---|---|
 | interface | match engine | `match::Setup` (`src/game/match/match_interface.h`) | filled by Local Match, League, Cup and careers. To come (interface): kits, ball, grass, who sits at which controller, coach, injuries on or off |
 | match engine | interface and career | `match::Report`, checked by `report_fault` | given by the stand-in only. Cards have no field yet |
-| `match::Setup` | match engine | abilities by `traits_of`; `TeamSheet` from formation and tactics | abilities work; the sheet is the match engine's next piece of work. Until then two fixed line-ups with one set of abilities |
+| `match::Setup` | match engine | abilities by `traits_of`; `TeamSheet` from formation and tactics | abilities work; `teams_of` (`match/setup_teams.h`) is written and comes with the match engine's next commit. Until then two fixed line-ups with one set of abilities |
 | `match::Setup` | graphics | `lineup_of` (`src/platform/match_scene.h`) | clubs, players, stadium, hour and weather; kits once the setup has them |
 | match engine | graphics | `Practice`, read only | works: every frame is drawn from the match's own state |
-| graphics | the window of the menus | a page's `stage()`, a `scene::Scene` | being tested |
+| graphics | the window of the menus | a page's `stage()`, a `scene::Scene` | works |
 | interface | the running match | `CareerSession::shown_match`, option `--unfinished-match` | the interface's next commit |
 
 Rule: no stream keeps players, teams, kits or match data of its own beside these. The number of a man is 11 times his side plus his place in the formation.
@@ -54,7 +54,7 @@ Each row is one step of the whole way of a match.
 | A complete setup of the match | works, without kits, ball and controllers |
 | The engine plays the chosen teams | not joined: it plays two fixed line-ups |
 | The picture shows the chosen teams | joined on graphics; 226 of 648 teams have only painted kits and cannot be drawn yet |
-| The match runs inside the menus' window | being tested |
+| The match runs inside the menus' window | works, with two clubs given by a test; Local Match does not lead there yet |
 | Kick-off, throw-ins, goal kicks, corners, fouls, cards, score, clock, half time, end | not built (match engine, slice E) |
 | A report of a real match; career, League and Cup go on with it | only with the stand-in |
 | Menus during a match, pause, substitutions | not built |
@@ -84,11 +84,12 @@ Until slice E the demonstration is called unfinished on its page and gives no re
 |---|---|---|
 | `menu_local_match` | Local Match by buttons, with the stand-in | see the log below |
 | `match_scene_golden` | the picture follows the engine's state and does not change it; a setup decides who is drawn | see the log below |
-| `match_demonstration_golden` | one setup, engine and picture in the menus' window | on graphics, being run |
+| `match_demonstration_golden` | one setup, engine and picture in the menus' window | see the log below |
 | Setup of Local Match, match engine, `report_fault` | the whole way back | waits for IN-6 |
 
 ## Log
 
 | Date | What was taken in | Build and tests |
 |---|---|---|
-| 2 January 2027 | the six heads above; conflicts in the obligations, CLAUDE.md, the tests of the tools and the incident report, all of them both sides added | layers 1,217 files, 0 faults; names 3,248, 0 gaps; build running |
+| 2 January 2027 | the six heads above; conflicts in the obligations, CLAUDE.md, the tests of the tools and the incident report, all of them both sides added | layers 1,217 files, 0 faults; names 3,248, 0 gaps; built |
+| 2 January 2027 | graphics `d4ca54aa`: the running match in the menus' window | joint tests 10 of 10: `practice`, `menu_window`, `menu_renderer`, `menu_start`, `random_selection`, `menu_local_match`, `menu_match_day`, `television_camera_unit`, `match_scene_golden`, `match_demonstration_golden` |

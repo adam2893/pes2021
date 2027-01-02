@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "formats/montage/montage.h"
+#include "scene/painted_kit.h"
 
 namespace pes::scene {
 
@@ -41,5 +42,20 @@ struct BuiltFace {
 };
 // `points` are the common model's in the order of its meshes, `surfaces` what face_files names. As at 0x141991260.
 BuiltFace build_face(std::span<const FacePoint> points, const FaceKit& kit, std::span<const montage::Surface* const, 8> surfaces, const FaceValues& values);
+
+// One picture of those that lie over each other on a built face, by its name below face/montage.
+struct FaceLayer {
+  std::string file;
+  uint8_t opacity = 255;
+  bool tinted = false;                    // a grey picture of hair, which `colour` darkens or brightens
+  std::array<uint8_t, 3> colour{};        // red, green, blue
+  int times = 1;                          // drawn so often
+  bool operator==(const FaceLayer&) const = default;
+};
+// From the skin up to the beard, as at 0x141AD73B0. Not every number has a picture: what is missing is passed over, as in the original.
+std::vector<FaceLayer> face_layers(Appearance);
+std::string face_normals(Appearance);      // the same skin's picture of the surface, which the original takes as it is
+// 512 x 512. `file` gives a picture by its name, null when there is none; throws without the skin. The original packs the result into blocks (BC3), ours stays as painted.
+Picture painted_face(std::span<const FaceLayer> layers, const PatternFile& file);
 
 }  // namespace pes::scene

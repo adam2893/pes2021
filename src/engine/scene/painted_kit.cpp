@@ -40,8 +40,9 @@ std::vector<uint8_t> opacity(const ftex::Texture& t) {
   return out;
 }
 
-// With every smaller size down to one point, each the middle of four.
-Picture finished(uint32_t width, uint32_t height, std::vector<uint8_t> bgra) {
+}  // namespace
+
+Picture with_levels(uint32_t width, uint32_t height, std::vector<uint8_t> bgra) {
   auto t = std::make_shared<ftex::Texture>();
   t->format = ftex::PixelFormat::BGRA8;
   t->width = width, t->height = height;
@@ -64,8 +65,6 @@ Picture finished(uint32_t width, uint32_t height, std::vector<uint8_t> bgra) {
   return t;
 }
 
-}  // namespace
-
 Picture painted(std::span<const kit::Layer> layers, const PatternFile& file) {
   std::vector<uint8_t> out(size_t(kSide) * kSide * 4, 255);
   for (const kit::Layer& layer : layers) {
@@ -78,7 +77,7 @@ Picture painted(std::span<const kit::Layer> layers, const PatternFile& file) {
       if (const int a = covers[i])
         for (size_t c = 0; c < 3; ++c) out[4 * i + c] = uint8_t((colour[c] * a + out[4 * i + c] * (255 - a) + 127) / 255);
   }
-  return finished(kSide, kSide, std::move(out));
+  return with_levels(kSide, kSide, std::move(out));
 }
 
 Picture coloured(const kit::Layer& letters, const PatternFile& file) {
@@ -88,7 +87,7 @@ Picture coloured(const kit::Layer& letters, const PatternFile& file) {
   std::vector<uint8_t> out;
   out.reserve(covers.size() * 4);
   for (const uint8_t a : covers) out.insert(out.end(), {letters.colour.blue, letters.colour.green, letters.colour.red, a});
-  return finished(white->width, white->height, std::move(out));
+  return with_levels(white->width, white->height, std::move(out));
 }
 
 }  // namespace pes::scene

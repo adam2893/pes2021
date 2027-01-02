@@ -3,6 +3,7 @@
 #include <cmath>
 #include <optional>
 
+#include "match/hold_before_line.h"
 #include "match/pitch_lines.h"
 #include "match/walk_pace.h"
 #include "match/walk_pace_rules.h"
@@ -156,10 +157,10 @@ struct Joining : PaceRules {
     return {n * step.x + place.x, n * step.y + place.y, n * step.z + place.z};
   }
 
-  int32_t choose(const Vec3& first_point);
+  int32_t choose(const Vec3& first_point, const HoldsBack& holds);
 };
 
-int32_t Joining::choose(const Vec3& first_point) {
+int32_t Joining::choose(const Vec3& first_point, const HoldsBack& holds) {
   start();
   if (s.tuning.defence_leaves_slowly) leave_defence_slowly();
   if (s.tuning.closes_up) close_up();
@@ -279,7 +280,7 @@ int32_t Joining::choose(const Vec3& first_point) {
       else if (quick && from_ball < 169.0f) pace = std::min(pace, 3);
     }
   }
-  // shortcut: whoever would run offside before the ball can be played holds back (0x140592120); without it only mind_offside() does, when the runs forward are there.
+  if (second != 2 && !sprints && holds.rules != nullptr) hold_before_line(*holds.rules, man, *holds.way, pace);
   if (s.tuning.minds_offside) {
     PaceRules on_way(s, man, first_point, times);
     on_way.pace = pace, on_way.mind_offside(), pace = on_way.pace;
@@ -302,6 +303,8 @@ bool waits_for_keeper(const WalkSight& s, int man, const Vec3& target) {
   return s.run_frames >= s.frames(5.0f) || s.men[at(man)].offers_himself || s.shape().roles[at(man)] <= Role::defensive_midfielder || !ahead_of(s.place(me).x, target.x, 10.0f, t.up);
 }
 
-int32_t joining_pace(const WalkSight& s, int man, const Vec3& target, const Vec3& first_point, RunTimes& times) { return Joining(s, man, target, times).choose(first_point); }
+int32_t joining_pace(const WalkSight& s, int man, const Vec3& target, const Vec3& first_point, RunTimes& times, const HoldsBack& holds) {
+  return Joining(s, man, target, times).choose(first_point, holds);
+}
 
 }  // namespace pes::match

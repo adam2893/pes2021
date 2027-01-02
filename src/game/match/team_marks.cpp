@@ -62,7 +62,9 @@ void TeamsInFrame::give_tasks(size_t side, const WalkSight& around, const ShapeP
   if ((frame & 1) == t.side) {
     Defence before;
     look_at_defence(side, around, homes, others_told, has_ball, before);
-    choose_runs(runs_of(side, before.closer, told, has_ball), team.runs, orders);
+    RunSight seen = runs_of(side, before.closer, told, has_ball);
+    const std::vector<FreeRoom> rooms = free_rooms(state_.rooms, match_.pitch);
+    seen.rooms = rooms, choose_runs(seen, team.runs, orders);
   }
   const bool thinks = (frame & 3) == 0;      // of what a team with the ball does here, one frame in four
   if (has_ball && thinks) team.marks.changes_to.fill(kNobodyInShape), team.marks.changes_since.fill(0);

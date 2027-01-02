@@ -1,9 +1,8 @@
 // Who runs without the ball while his team has it, and how he does it.
 // Source: PES2021.exe 1.01.00, 0x1404F6C30 (when the team chooses its runs) and 0x140525530 (the manager).
 // fidelity: runs.h and run_past.h are exact for what they are told; that comes from the match state here, and where that knows less than the original, a fixed value stands for it.
-// placeholder (PH-21): a full back's run past the man with the ball is the only one. Nobody is sent into the box for a cross, because the behaviour for it is not there yet; what the plays of a team
-// (its ideas and instructions) would change about a run is never set; the moment is always plainly good enough to go forward (RunSight::chance_to_attack); nobody is paired, crowded on a wing, or
-// known to have an open way to his side.
+// placeholder (PH-21): a full back's run past the man with the ball and the runs into the box for a cross are the only ones. What the plays of a team (its ideas and instructions) would change about a
+// run is never set; the moment is always plainly good enough to go forward (RunSight::chance_to_attack); nobody is paired or crowded on a wing.
 #include "match/kick_order.h"
 #include "match/match_state.h"
 #include "match/player_frame.h"
@@ -41,14 +40,14 @@ RunSight TeamsInFrame::runs_of(size_t side, const CloserSight& closer, const Tea
   const TeamPlay& team = state_.teams[side];
   const WalkSight& around = closer.around();
   const ShapeSight& t = closer.team();
-  RunSight s{.closer = &closer, .before = &before, .touch_place = state_.history.touches[0].place, .their_ball_zone = state_.teams[1 - side].ball_zone, .into_the_box = false, .shape = &team.formed.shape, .has_ball = has_ball,
+  RunSight s{.closer = &closer, .before = &before, .touch_place = state_.history.touches[0].place, .their_ball_zone = state_.teams[1 - side].ball_zone, .shape = &team.formed.shape, .has_ball = has_ball,
              .attack_level = t.attack_level, .first_at_ball = t.nearest_to_ball};
   for (size_t n = 0; n < s.men.size(); ++n) {
     const int32_t player = t.player(static_cast<int>(n));
     const PlayerTraits& his = traits_[at(player)];
     const PlayerAction& action = state_.actions[at(player)];
     RunMan& man = s.men[n];
-    man = {.stage = action.task == Run::overlap ? team.men[n].past.stage : 0, .way_left = metres_left(around.walker(player), around.place(player)), .next_action = team.men[n].action, .next_way = asked_way_of(action),
+    man = {.stage = action.task == Run::overlap ? team.men[n].past.stage : action.task == Run::to_cross ? team.men[n].box.stage : 0, .way_left = metres_left(around.walker(player), around.place(player)), .next_action = team.men[n].action, .next_way = asked_way_of(action),
            .awareness_listed = his.offensive_awareness, .good_header_listed = his.kicking.has(Skill::Heading), .weak_foot = his.kicking.weak_foot, .foot = his.kicking.left_footed ? 1 : 0};
     s.kinds[n] = around.men[n].kind;
     if (team.at_ball.player != player) continue;
@@ -63,19 +62,47 @@ RunSight TeamsInFrame::runs_of(size_t side, const CloserSight& closer, const Tea
   return s;
 }
 
-PlayerDecision TeamsInFrame::runs(int32_t player, RunTimes& times) {
+OpenWays TeamsInFrame::ways_from_ball() const {
+  const size_t with = state_.teams[0].has_ball != 0 ? 0 : 1;
+  const int32_t receiver = is_player(board_.next) && side_of(board_.next) == static_cast<int32_t>(with) ? board_.next : kNobodyInShape, by = is_player(board_.owner) ? board_.owner : is_player(receiver) ? receiver : sights_[with].nearest_to_ball;
+  return is_player(by) ? open_ways(pitch_, by, is_player(board_.owner) ? board_.ball.point(0).position : board_.players[at(by)].place) : OpenWays{};
+}
+
+// Into the box for a cross.
+RunOrder TeamsInFrame::runs_in(size_t side, int man, const RunSight& seen, RunTimes& times) {
+  TeamPlay& team = state_.teams[side];
+  ManPlay& mine = team.men[at(man)];
+  PitchCells cells(match_.pitch);
+  cells.fill(state_.cells, 1 - side);
+  RunIntoBoxSight sight{.runs = &seen, .cells = &cells, .ways = ways_from_ball()};
+  for (size_t n = 0; n < team.men.size(); ++n) sight.broke_away[n] = team.men[n].broke_away, sight.in_front[n] = team.formed.shape.seats[1][n].row == static_cast<int32_t>(ShapeRow::attack);
+  for (size_t p = 0; p < sight.meets_ball.size(); ++p) sight.meets_ball[p] = board_.players[p].meets_ball;
+  if (is_player(board_.owner)) sight.holder_since = state_.actions[at(board_.owner)].frames;
+  RunOrder order = run_into_box(sight, man, mine.box, times);
+  if (order.keeps_way) mine.box.corners = mine.way.corners, mine.box.corner = mine.way.corner;
+  if (order.breaks_away) mine.broke_away = match_.frame;
+  return order;
+}
+
+PlayerDecision TeamsInFrame::runs(int32_t player, int32_t work, RunTimes& times) {
   const size_t p = at(player), side = at(side_of(player));
   const int man = player % kShapeMen;
   const TeamPlay& team = state_.teams[side];
   ManPlay& mine = state_.teams[side].men[at(man)];
-  if (state_.actions[p].task != Run::overlap) mine.past = {};
+  if (state_.actions[p].task != work) mine.past = {}, mine.box = {};
   const RunSight seen = runs_of(side, closing(side), team.orders, team.has_ball != 0);
-  RunPastSight sight{.runs = &seen};
-  for (size_t n = 1; n < state_.history.runs.size() && !is_player(sight.had_it_last); ++n)
-    if (is_player(state_.history.runs[n].owner)) sight.had_it_last = state_.history.runs[n].owner;
-  const RunOrder order = run_past(sight, man, mine.past, times);
-  Going goes = closely(Run::overlap, order);
-  if (order.keeps_way) goes.walk.corners = mine.way.corners, goes.walk.corner = mine.way.corner;
+  RunOrder order;
+  if (work == Run::to_cross) {
+    order = runs_in(side, man, seen, times);
+  } else {
+    RunPastSight sight{.runs = &seen, .ways = ways_from_ball()};
+    for (size_t n = 1; n < state_.history.runs.size() && !is_player(sight.had_it_last); ++n)
+      if (is_player(state_.history.runs[n].owner)) sight.had_it_last = state_.history.runs[n].owner;
+    order = run_past(sight, man, mine.past, times);
+  }
+  Going goes = closely(work, order);
+  goes.eases = order.eases, goes.walk.arrives_by = order.arrives_by;
+  if (order.keeps_way) goes.walk.corners = mine.way.corners, goes.walk.corner = mine.way.corner, goes.walk.arrives_by = mine.way.arrives_by;
   goes.walk.target = kept_out_of_goals(board_.players[p].place, goes.walk.target, match_.pitch);
   return goes_as_told(player, goes);
 }

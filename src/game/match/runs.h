@@ -61,7 +61,6 @@ struct RunSight {
   int32_t chance_to_attack = 1;              // +42248: 0 without the ball, 1, or 2 when there is a good moment to go forward (open: PH-21)
   bool early_before = false;                 // the team crosses early (+46816)
   // Of this frame.
-  bool into_the_box = true;                  // false: nobody is sent into the box; only until the match has the behaviour for it
   const TeamShape* shape = nullptr;
   bool has_ball = false, needs_goals = false;
   int32_t idea_side_now = 3;                 // as `idea_side`

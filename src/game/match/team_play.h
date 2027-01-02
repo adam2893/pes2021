@@ -98,7 +98,9 @@ class TeamsInFrame {
   const CloserSight& closing(size_t side);   // of the frame before, like all that the men go by
   void look_at_defence(size_t side, const WalkSight& around, const ShapePlaces& homes, const TeamOrders& others_told, bool has_ball, Defence& out) const;
   void count_defence();
-  PlayerDecision runs(int32_t player, RunTimes& times);
+  PlayerDecision runs(int32_t player, int32_t work, RunTimes& times);
+  OpenWays ways_from_ball() const;
+  RunOrder runs_in(size_t side, int man, const RunSight& seen, RunTimes& times);
   RunSight runs_of(size_t side, const CloserSight& closer, const TeamOrders& before, bool has_ball) const;
   MarkSight marks_of(size_t side, const WalkSight& around, const ShapePlaces& homes, const TeamOrders& others_told, bool has_ball) const;
   ShapeSight look(size_t side, const TeamSheet& sheet, const TeamTuning& tuning) const;

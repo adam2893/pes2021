@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "math/ramp.h"
+#include "match/hold_before_line.h"
 #include "match/pitch_lines.h"
 #include "match/player_move_rules.h"
 #include "match/run_rules.h"
@@ -74,7 +75,7 @@ Vec3 RunPast::waiting_place() const {
   Vec3 to{r.line_at_pass(man) - up * 3.5f, 0.0f, sign(own.z - ball.z) * 1.5f + own.z};
   if (std::fabs(own.z) > pitch.half_width - 7.5f) {
     const float way = direction(ball, own);
-    if (p.open_ways[way >= 1.0f ? static_cast<size_t>((way - 1.0f) * 0.5f) : 0]) to.z = own.z;
+    if (p.ways.at(way)) to.z = own.z;
   }
   return within(to, pitch, -0.5f);
 }
@@ -215,9 +216,21 @@ void RunPast::manner(RunOrder& order, RunTimes& times) const {
     return;
   }
   order.pace = (r.t.lines[at(1 - r.t.side)].back - own.x) * up < 0.0f || pitch.penalty_mark_x - own.x * up < 0.0f ? 3 : pace();
+  hold_before_line(r, man, order.keeps_way ? r.w.walker(me) : laid_way(order), order.pace);
   order.action = kRuns, order.style = 8, order.looks_at = looks_on_run(r.c, man, order.target);
 }
 }  // namespace
+
+Walker laid_way(const RunOrder& order) {
+  if (order.corners < 2) {
+    Walker none;
+    none.way_end = {0.0f, -1.0f, 0.0f};      // as the original leaves a way that it has emptied
+    return none;
+  }
+  WayPlan plan;
+  plan.corners = order.corners, plan.corner = order.corner, plan.arrives_by = order.arrives_by;
+  return on_new_way(way_points(plan));
+}
 
 Vec3 looks_on_run(const CloserSight& c, int man, const Vec3& target) {
   const WalkSight& w = c.around();

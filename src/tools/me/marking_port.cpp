@@ -14,6 +14,8 @@
 #include "match/numbers_at_back.h"
 #include "match/pass_lanes.h"
 #include "match/hold_before_line.h"
+#include "match/run_into_box.h"
+#include "match/walk_to_place.h"
 #include "match/run_past.h"
 #include "match/runs.h"
 #include "match/stand_behind.h"
@@ -352,6 +354,22 @@ void run_hold_before_line(std::span<const PortBlock> b) {
   give(Memory(b[13], true), answer);
 }
 
+// Blocks: as of run_hold_before_line(), but the last one: +56 of the last touch, the man, whether he goes with the attack so far, the frames that he needs with each pace; the answer.
+void run_walk_and_hold(std::span<const PortBlock> b) {
+  RunScene scene(b.subspan(0, 11), b[11]);
+  Packed in(b[12]);
+  scene.s.touch_56 = in.next<int32_t>();
+  const auto man = in.next<int32_t>(), joined = in.next<int32_t>();
+  Answers times;
+  times.frames = in.next<std::array<int32_t, 4>>(), times.rate = scene.s.closer->team().rate;
+  WalkSight sight = scene.s.closer->around();
+  sight.men.at(static_cast<size_t>(man)).joined = joined != 0;
+  const RunRules rules(scene.s);
+  const WalkOrder order = walk_to_place(sight, man, times, &rules);
+  struct Answer { Vec3 target; int32_t corners; std::array<Vec3, 3> corner; int32_t pace, action, along_line, drops_off, joins; };
+  give(Memory(b[13], true), Answer{order.target, order.corners, order.corner, order.pace, order.action, order.along_line, order.drops_off, order.joins});
+}
+
 // Blocks: the eleven of CloserScene, what RunSight has beside them, the man with what he keeps and what RunPastSight has beside that, the answer.
 void run_run_past(std::span<const PortBlock> b) {
   const RunScene scene(b.subspan(0, 11), b[11]);
@@ -361,7 +379,7 @@ void run_run_past(std::span<const PortBlock> b) {
   auto memory = in.next<RunPastMemory>();
   RunPastSight s{.runs = &scene.s, .had_it_last = number(), .goes_straight = number() != 0, .play = number(), .in_play = in.next<std::array<int32_t, kShapeMen>>(), .crowds_wing = in.next<uint32_t>(),
                  .paired = in.next<std::array<int32_t, 2>>()};
-  for (bool& open : s.open_ways) open = number() != 0;
+  for (bool& open : s.ways.open) open = number() != 0;
   NoTimes times;
   const RunOrder order = run_past(s, man, memory, times);
   struct Answer {
@@ -373,4 +391,46 @@ void run_run_past(std::span<const PortBlock> b) {
     Vec3 looks_at;
   };
   give(Memory(b[13], true), Answer{memory, order.target, order.keeps_way, order.corners, order.bends, order.corner, order.pace, order.action, order.style, order.looks_at});
+}
+
+// Blocks: as of run_run_past(); in the last one the man, what he keeps, what RunIntoBoxSight has beside the runs with the room of the cells, +56 of the last touch, where each of the 22 looks, and the frames
+// that he needs with each of the four paces. The answer ends with the number of cells that our own filling leaves with another room.
+void run_run_into_box(std::span<const PortBlock> b) {
+  RunScene scene(b.subspan(0, 11), b[11]);
+  Packed in(b[12]);
+  const auto number = [&] { return in.next<int32_t>(); };
+  const int32_t man = number();
+  auto memory = in.next<RunIntoBoxMemory>();
+  const ShapeSight& team = scene.s.closer->team();
+  PitchCells cells(team.pitch), ours(team.pitch);
+  RunIntoBoxSight s{.runs = &scene.s, .cells = &cells};
+  for (bool& v : s.in_front) v = number() != 0;
+  for (bool& v : s.roams) v = number() != 0;
+  s.broke_away = in.next<decltype(s.broke_away)>(), s.meets_ball = in.next<decltype(s.meets_ball)>();
+  for (bool& v : s.ways.open) v = number() != 0;
+  s.holder_since = number(), cells.room = in.next<decltype(cells.room)>(), scene.s.touch_56 = number();
+  scene.scene.s.looks_at = in.next<std::array<Vec3, 22>>();
+  Answers times;
+  times.frames = in.next<std::array<int32_t, 4>>();
+  const RunOrder order = run_into_box(s, man, memory, times);
+  const WalkSight& walk = scene.s.closer->around();
+  ours.fill(ours.men(*walk.pitch, *walk.kept, team.rate), static_cast<size_t>(1 - team.side));
+  int32_t others = 0;
+  for (size_t n = 0; n < cells.room.size(); ++n) others += cells.room[n] != ours.room[n];
+  const int32_t with = team.side ^ (team.has_ball ? 0 : 1);          // the side that has the ball
+  const int32_t by = is_player(team.holder) ? team.holder : is_player(team.receiver) && team.receiver / kShapeMen == with ? team.receiver : team.has_ball ? team.nearest_to_ball : team.other_nearest;
+  const OpenWays ways = open_ways(*walk.pitch, by, is_player(team.holder) ? scene.s.closer->path->point(0).position : walk.place(by));
+  for (size_t n = 0; n < ways.open.size(); ++n) others += 10000 * (ways.open[n] != s.ways.open[n]);
+  const WayPoints points = way_points({.corners = order.corners, .corner = order.corner, .arrives_by = order.arrives_by});
+  struct Answer {
+    RunIntoBoxMemory memory;
+    Vec3 target;
+    int32_t keeps_way, corners, bends;
+    std::array<Vec3, 3> corner;
+    int32_t pace, action, style, eases, early, breaks_away;
+    Vec3 looks_at;
+    int32_t others, points;
+    std::array<Vec3, 20> point;
+  };
+  give(Memory(b[13], true), Answer{memory, order.target, order.keeps_way, order.corners, order.bends, order.corner, order.pace, order.action, order.style, order.eases, order.early, order.breaks_away, order.looks_at, others, points.count, points.point});
 }

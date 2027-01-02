@@ -15,6 +15,7 @@
 #include "match/match_random.h"
 #include "match/numbers_at_back.h"
 #include "match/press.h"
+#include "match/run_into_box.h"
 #include "match/run_past.h"
 #include "match/shape_team.h"
 #include "match/way_plan.h"
@@ -35,6 +36,8 @@ struct ManPlay {
   GetBallMemory gets;
   WaitMemory waits;
   RunPastMemory past;
+  RunIntoBoxMemory box;
+  int32_t broke_away = -100000;              // the match frame in which he last started from a stand to get free (RunOrder::breaks_away)
   float heads_to = 0;                        // direction to where he was sent, whatever his way there; his facing when he was asked for something that does not leave him on his feet (ActB +56)
 };
 
@@ -80,7 +83,7 @@ struct TeamPlay {
     return none;
   }
 };
-static_assert(sizeof(ManPlay) == 4 * sizeof(int32_t) + sizeof(WayPlan) + sizeof(Vec3) + sizeof(MoveOrder) + sizeof(DelayMemory) + sizeof(TeamPressMemory) + sizeof(GetBallMemory) + sizeof(WaitMemory) + sizeof(RunPastMemory) + sizeof(float));
+static_assert(sizeof(ManPlay) == 5 * sizeof(int32_t) + sizeof(WayPlan) + sizeof(Vec3) + sizeof(MoveOrder) + sizeof(DelayMemory) + sizeof(TeamPressMemory) + sizeof(GetBallMemory) + sizeof(WaitMemory) + sizeof(RunPastMemory) + sizeof(RunIntoBoxMemory) + sizeof(float));
 static_assert(sizeof(ShapeMemory) == sizeof(TeamShape) + sizeof(DefendingRows) + sizeof(Turnover) + 2 * sizeof(ShapePlaces));
 static_assert(sizeof(TeamShape) == 5 * sizeof(ShapePlaces) + 4 * kShapeMen * sizeof(int32_t) + 6 * (4 * sizeof(float) + sizeof(int32_t)) + 2 * kShapeMen * 2 * sizeof(int32_t) + 7 * sizeof(float) + 6 * sizeof(int32_t));
 static_assert(sizeof(Turnover) == 2 * kShapeMen * sizeof(float) + 2 * sizeof(int32_t));

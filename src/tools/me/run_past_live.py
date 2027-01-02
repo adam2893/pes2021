@@ -2,7 +2,7 @@
 """How a full back goes past the man with the ball (run_past.h) against the original in a recorded match: each time a team thinks, all of its men are asked what they would do in that work.
 
 usage: run_past_live.py <library> <exe> <image>[+<state>] <ucrtbase.img> <frames> [print=<n>] [made_up=<n>] [seed=<n>] [pad=1] [store=<file> [stored=<n>]]
-The options are those of marking_live.py. The original's hold-back before the offside line and its search for a way round the others are left out on its side (the two shortcuts of run_past.h).
+The options are those of marking_live.py. The original's search for a way round the others is left out on its side (ME-D4).
 Research tool (docs/me/slice-d.md).
 """
 from __future__ import annotations
@@ -17,12 +17,13 @@ from runs_live import RunsCheck
 from shape_live import MEN, NOBODY, call
 
 METHODS, PLACE, WAY, MANNER, PACE, LOOKS, STYLE = 0x1426369B0, 0x140994090, 0x140994C30, 0x1409959B0, 0x140995400, 0x140993EB0, 0x140994070
-HOLDS_BACK, GOES_ROUND, HOLDER, SIZE = 0x140592120, 0x140518CD0, 0x140A627E0, 4096
+GOES_ROUND, HOLDER, SIZE = 0x140518CD0, 0x140A627E0, 4096
 ANSWER = (('memory', 0, 12, 'iii'), ('place', 12, 24, '3f'), ('way', 24, 72, 'i' * 3 + 'f' * 9), ('pace', 72, 76, 'i'), ('action', 76, 80, 'i'), ('style', 80, 84, 'i'), ('look', 84, 96, '3f'))
 
 
 class RunPastCheck(RunsCheck):
     WORK, ANSWER = 'run_past', ANSWER
+    LEFT_OUT = (GOES_ROUND,)
     TALLIES = (('stage', 0), ('waits', 4), ('keeps his way', 24), ('corners', 28), ('pace', 72), ('action', 76), ('style', 80))
 
     def begin(self) -> None:
@@ -33,7 +34,7 @@ class RunPastCheck(RunsCheck):
         def leave(result: int) -> None:
             sp = m.reg('rsp')
             m.reg('rax', result), m.reg('rsp', sp + 8), m.mu.reg_write(UC_X86_REG_RIP, m.pointer(sp))
-        for left_out in (HOLDS_BACK, GOES_ROUND): m.on(left_out, lambda e: self.asking and leave(0))
+        for left_out in self.LEFT_OUT: m.on(left_out, lambda e: self.asking and leave(0))
         m.on(HOLDER, lambda e: self.asking and self.invented is not None and m.reg('rdx') & 0xFFFFFFFF and leave(self.invented['had it last']))
         m.mu.ctl_flush_tb()
 

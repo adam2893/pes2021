@@ -29,7 +29,7 @@ Buttons as in the table of UI-10 below.
 | 6 | The camera: does it follow the play as the original does with its first setting? | jerks, loss of the ball, too near or too far |
 | 7 | Leave it on for five minutes | does it become slower? |
 
-- **Known, not a finding:** everything under "What it is"; the level that was chosen, form, captain and substitutes do not count yet; hair and face of players who have no face of their own in the game are all alike (PH-G4); light and sky (PH-G2); no crowd, no seats (PH-G9); ball and length of the grass are always the same (IN-12); camera settings have no effect; no sound.
+- **Known, not a finding:** everything under "What it is"; the level that was chosen, form, captain and substitutes do not count yet; hair and face of players who have no face of their own in the game are all alike (PH-G4); light and sky (PH-G2); no crowd, no seats (PH-G9); the length of the grass is always the same (IN-12); camera settings have no effect; no sound.
 - **Verdict:** open.
 
 ## Graphics, demonstration A: one original player on an original pitch (done by the user 2 January 2027; passed)

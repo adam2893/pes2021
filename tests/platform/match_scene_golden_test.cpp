@@ -67,7 +67,7 @@ int main() {
   CHECK(checksum(seen.state()) == checksum(alone.state()));
   // From a hand-over of the menus: the other way round, at night in the rain of another ground, one place without a man. Everybody stands where his place is.
   Setup setup;
-  setup.stadium = 48, setup.night = true, setup.weather = 1;
+  setup.stadium = 48, setup.night = true, setup.weather = 1, setup.ball = 22;
   for (size_t side = 0; side < 2; ++side) {
     SetupSide& s = setup.sides[side];
     s.id = side == 0 ? 108 : 101;
@@ -76,7 +76,7 @@ int main() {
   }
   setup.sides[1].places[9] = -1;
   const Lineup lineup = lineup_of(setup, [](size_t, const SetupPlayer& p) { return Lineup::Man{.id = p.id, .shirt = int(p.player % 100) + 1, .name = "X"}; });
-  CHECK(lineup.ground == "st048:night:rain" && lineup.sides[0].team == 108 && lineup.sides[1].team == 101);
+  CHECK(lineup.ground == "st048:night:rain" && lineup.ball == 22 && lineup.sides[0].team == 108 && lineup.sides[1].team == 101);
   CHECK(lineup.sides[0].men[0].shirt == 11 && lineup.sides[0].men[7].id == 7511 && lineup.sides[1].men[9].id == 0);
   MatchScene given(game, {}, lineup);
   given.of(seen, false);

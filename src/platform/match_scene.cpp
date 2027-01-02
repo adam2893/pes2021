@@ -44,6 +44,13 @@ Lineup trial_lineup(const std::vector<pesdb::PlayerAssignment>& squads, const st
 
 }  // namespace
 
+namespace {
+std::string three_digits(int number) {
+  const std::string text = std::to_string(number);
+  return std::string(3 - std::min<size_t>(text.size(), 3), '0') + text;
+}
+}  // namespace
+
 Lineup lineup_of(const Setup& setup, const std::function<Lineup::Man(size_t side, const SetupPlayer&)>& man) {
   Lineup lineup;
   for (size_t side = 0; side < 2; ++side) {
@@ -53,8 +60,8 @@ Lineup lineup_of(const Setup& setup, const std::function<Lineup::Man(size_t side
     for (size_t place = 0; place < kShapeMen; ++place)
       if (from.places[place] >= 0) lineup.sides[side].men[place] = man(side, from.squad.at(size_t(from.places[place])));
   }
-  const std::string number = std::to_string(setup.stadium);
-  lineup.ground = "st" + std::string(3 - std::min<size_t>(number.size(), 3), '0') + number + (setup.night ? ":night" : "") + (setup.weather == 1 ? ":rain" : "");
+  lineup.ball = setup.ball.value_or(0);
+  lineup.ground = "st" + three_digits(setup.stadium) + (setup.night ? ":night" : "") + (setup.weather == 1 ? ":rain" : "");
   return lineup;
 }
 
@@ -86,7 +93,7 @@ MatchScene::MatchScene(const std::string& data_dir, const std::string& mods_dir,
   scene_.instances.push_back({model_of(assets_, common + "goal/#Win/goalnet_l.fpk", "goal2L_net.fmdl"), {scene::kStill}});
   scene_.instances.push_back({model_of(assets_, common + "goal/#Win/goalnet_l.fpk", "goal2L_net.fmdl"), {kOtherEnd}});
   ball_ = scene_.instances.size();
-  scene_.instances.push_back({model_of(assets_, "Asset/model/ball/ball000/#Win/ball.fpk", "ball.fmdl"), {scene::kStill}});
+  scene_.instances.push_back({model_of(assets_, "Asset/model/ball/ball" + three_digits(lineup.ball) + "/#Win/ball.fpk", "ball.fmdl"), {scene::kStill}});
   first_player_ = scene_.instances.size();
   const scene::Wardrobe wardrobe(assets_);
   for (size_t n = 0; n < kPlayers; ++n) {

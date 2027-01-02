@@ -37,7 +37,7 @@ None of the three has unaccepted work of another; that meets only here.
 | interface | match engine | `match::Setup` (`src/game/match/match_interface.h`) | filled by Local Match, League, Cup and careers; Local Match also says kits, ball, grass, controllers, coach and injuries |
 | match engine | interface and career | `match::Report`, checked by `report_fault` | given by the stand-in only. Cards have no field yet |
 | `match::Setup` | match engine | abilities by `traits_of`; `TeamSheet` from formation and tactics | works since `89c06f52`: `teams_of` (`match/setup_teams.h`). Not yet: the chosen level, the form of the day, the captain, the coach's changes |
-| `match::Setup` | graphics | `lineup_of` (`src/platform/match_scene.h`) | clubs, players, chosen kits, stadium, hour and weather. Not yet: the ball and the length of the grass |
+| `match::Setup` | graphics | `lineup_of` (`src/platform/match_scene.h`) | clubs, players, chosen kits, stadium, hour and weather. The ball too. Not yet: the length of the grass |
 | match engine | graphics | `Practice`, read only | works: every frame is drawn from the match's own state |
 | graphics | the window of the menus | a page's `stage()`, a `scene::Scene` | works |
 | interface | the running match | `CareerSession::shown_match`, option `--unfinished-match` (`MenuApp::Options::show_match`) | works for Local Match, EURO 2020 and Random Selection. The wiring is on this branch only, until UI-11 is in master |
@@ -71,7 +71,7 @@ Until slice E the demonstration is called unfinished on its page and gives no re
 | IN-3 | The page with the running match; the window draws it behind the page | graphics | done |
 | IN-4 | Kits painted from patterns and colours (PH-G7) | graphics | done |
 | IN-5 | The chosen kit of each side | graphics | done. The goalkeeper's kit is not chosen in the setup; always his first |
-| IN-12 | The chosen ball and the length of the grass in the picture | graphics | with the stages on the grass and on props |
+| IN-12 | The length of the grass in the picture (the chosen ball is shown since 2 January 2027) | graphics | with the stage on the grass |
 | IN-6 | Rules of the match, clock, score and a real report | match engine | slice E |
 | IN-7 | League, Cup and careers use the real match | interface, with the match engine | after IN-6 |
 | IN-8 | The picture needs 3.3 to 4 GB while it runs; the cause is being looked for (GR-1) | graphics | in work |

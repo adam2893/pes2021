@@ -33,6 +33,10 @@ QUESTIONS = {
     'outranks': ('mtt', 0x140A40000)}
 
 
+def flat(a, b) -> float: return (a[0] - b[0]) ** 2 + (a[2] - b[2]) ** 2
+def bearing(a, b) -> float: return math.degrees(math.atan2(b[0] - a[0], b[2] - a[2])) % 360
+
+
 class MarkCheck:
     def __init__(self, play: Play, port, prints: int, made_up: int, seed: int, questions: int) -> None:
         self.play, self.port, self.prints, self.made_up, self.questions, self.m, self.s, self.r = play, port, prints, made_up, questions, play.m, None, random.Random(seed)
@@ -218,6 +222,27 @@ class MarkCheck:
             self.play.at_rest(other)
             for where, old in saved: m.write(where, old)
 
+    def rank(self, kept: int) -> None:
+        """Who is how near to whom, to the ball and to the goals: the lists of the frame, out of where everybody is now."""
+        m, s, g = self.m, self.s, self.s.get
+        put = lambda where, form, *v: m.write(where, struct.pack('<' + form, *v))
+        places, ball, real, line = [g(d + 1372, '3f') for d in s.data[:22]], g(kept + 149548, '3f'), g(s.ball + 136, '3f'), g(s.pitch, 'f')
+        def ranked(where: int, far, missing: int = -1) -> None:                  # one list of eleven per team, and where everybody is in it
+            for t in range(2):
+                order = sorted((far(q), q) for q in range(MEN * t, MEN * t + MEN) if q != missing)
+                for n in range(MEN): put(where + 88 * t + 8 * n, 'if', order[n][1] if n < len(order) else NOBODY, order[n][0] if n < len(order) else 0)
+                for n, (_, q) in enumerate(order): put(where + 178 + q, 'B', n)
+            if missing >= 0: put(where + 178 + missing, 'B', MEN - 1)           # himself: last in his own list, with nothing in it
+        for p in range(22):
+            ranked(kept + 142924 + 200 * p, lambda q: flat(places[p], places[q]), p)
+            for q in range(22): put(kept + 147324 + 88 * p + 4 * q, 'f', bearing(places[p], places[q]))
+            put(kept + 149460 + 4 * p, 'f', bearing(ball, places[p]))
+        ranked(kept + 149260, lambda q: flat(ball, places[q])), ranked(kept + 149568, lambda q: flat(real, places[q]))
+        for which, x in ((141548, -line), (142036, line)):
+            ranked(kept + which, lambda q: flat(places[q], (x, 0, 0))), ranked(kept + which + 200, lambda q: abs(places[q][0] - x))
+            for p in range(22): put(kept + which + 400 + 4 * p, 'f', bearing(places[p], (x, 0, 0)))
+        for n, x in ((0, -line), (1, line)): put(kept + 141524 + 4 * n, 'f', bearing(ball, (x, 0, 0)))
+
     def change(self, at: int, new: int, context: int, side: int, touch: int) -> None:
         """Another situation: the others come at the men who have to look after them, everybody busy with something else, and the team wants something else."""
         m, s, r, g = self.m, self.s, self.r, self.s.get
@@ -255,7 +280,7 @@ class MarkCheck:
             put(d + 8, '3f', *inside(places[p][0] + r.gauss(0, 8), places[p][2] + r.gauss(0, 8))), put(d + 1488, 'i', r.choice((1, 1, 1, 5, 17, 29, 30, 39, 50, 51, 52, 54, 54, 58, 89)))
             put(a + 1, 'B', r.choice(busy)), put(a + 26, '2Hi'[:2], *(r.randint(0, 30), r.randint(0, 30))), put(a + 34, 'h', r.choice((0, 0, r.randint(1, 60)))), put(a + 292, 'f', (way + r.gauss(0, 20)) % 360)
             put(a + 8, 'I', r.choice((0, 0, 0, 1 << 9, 1 << 22, 1 << 30, 1 << 5)))
-            put(t + 28, '2i', r.choice((NOBODY, r.randrange(22))), r.choice((0, 0, 0, 18, 19, 20, 22, 24, 25, 27))), put(t + 4772, 'i', r.randint(0, 4))
+            put(t + 28, '2i', r.choice((NOBODY, r.randrange(22))), r.choice((0, 0, 0, 18, 19, 20, 22, 24, 25, 27))), put(t + 4772, 'B', r.randint(0, 4))
             put(info + 5960 + p, 'B', r.random() < 0.95)
         # Where the ball is, was and will be.
         was, lift = g(s.ball + 136, '3f'), r.choice((0.1, 0.1, 0.1, 1.2, 3.5, 7))
@@ -263,24 +288,7 @@ class MarkCheck:
             x, y, z = g(s.ball + 136 + 40 * n, '3f')
             put(s.ball + 136 + 40 * n, '3f', x - was[0] + real[0], max(0.1, y - was[1] + lift), z - was[2] + real[2])
         put(kept + 149548, '3f', ball[0], lift if r.random() < 0.6 else 0.1, ball[2]), put(s.ask(0x140A57720, s.ball), '3f', *(r.uniform(-16, 16) * r.choice((0, 0.1, 1)) for _ in range(3))), put(s.ball + 10136, 'I', r.choice((0, 0, 1 << 12, 1 << 10, 1 << 5)))
-        # Who is how near to whom, to the ball and to the goals.
-        flat = lambda a, b: (a[0] - b[0]) ** 2 + (a[2] - b[2]) ** 2
-        bearing = lambda a, b: math.degrees(math.atan2(b[0] - a[0], b[2] - a[2])) % 360
-        def ranked(where: int, far, missing: int = -1) -> None:                  # one list of eleven per team, and where everybody is in it
-            for t in range(2):
-                order = sorted((far(q), q) for q in range(MEN * t, MEN * t + MEN) if q != missing)
-                for n in range(MEN): put(where + 88 * t + 8 * n, 'if', order[n][1] if n < len(order) else NOBODY, order[n][0] if n < len(order) else 0)
-                for n, (_, q) in enumerate(order): put(where + 178 + q, 'B', n)
-            if missing >= 0: put(where + 178 + missing, 'B', MEN - 1)           # himself: last in his own list, with nothing in it
-        for p in range(22):
-            ranked(kept + 142924 + 200 * p, lambda q: flat(places[p], places[q]), p)
-            for q in range(22): put(kept + 147324 + 88 * p + 4 * q, 'f', bearing(places[p], places[q]))
-            put(kept + 149460 + 4 * p, 'f', bearing(ball, places[p]))
-        ranked(kept + 149260, lambda q: flat(ball, places[q])), ranked(kept + 149568, lambda q: flat(real, places[q]))
-        for which, x in ((141548, -line), (142036, line)):
-            ranked(kept + which, lambda q: flat(places[q], (x, 0, 0))), ranked(kept + which + 200, lambda q: abs(places[q][0] - x))
-            for p in range(22): put(kept + which + 400 + 4 * p, 'f', bearing(places[p], (x, 0, 0)))
-        for n, x in ((0, -line), (1, line)): put(kept + 141524 + 4 * n, 'f', bearing(ball, (x, 0, 0)))
+        self.rank(kept)
         put(kept + 155676, 'i', holder), put(kept + 149564, 'i', r.choice((NOBODY, NOBODY, r.randrange(22))))
         last = min(range(first + 1, first + MEN), key=lambda p: up * places[p][0])
         off = up * places[last][0] if r.random() < 0.8 else back + r.uniform(-6, 6)
@@ -319,7 +327,7 @@ class MarkCheck:
             if r.random() < 0.2: put(new + 41632 + 4 * n, 'i', r.choice(tasks))
             both(620 + 64 * n, '3f', *inside(places[first + n][0] + r.gauss(0, 8), 0)), both(632 + 64 * n, 'i', r.choice((0, 0, 0, 50))), both(636 + 64 * n, '3f', *inside(places[first + n][0] + r.gauss(0, 8), 0))
             both(656 + 64 * n, 'B', r.random() < 0.3), both(668 + 64 * n, 'B', r.random() < 0.3), both(47244 + 2 * n, 'H', r.choice((0, 0, 0, 0, 0, 1, 2, 5))), both(47300 + n, 'B', r.random() < 0.3), both(46920 + 4 * n, 'i', r.choice((0, 48, 48, 48, 36)))
-            put(other + 41632 + 4 * n, 'i', r.choice((0, 0, 29, 30, 35, 36, 39, 47))), put(other + 620 + 64 * n, '3f', r.uniform(-line, line), 0, 0), put(other + 35893 + n, 'B', r.random() < 0.15), put(s.stats[second + n] + 4772, 'i', r.randint(0, 4))
+            put(other + 41632 + 4 * n, 'i', r.choice((0, 0, 29, 30, 35, 36, 39, 47))), put(other + 620 + 64 * n, '3f', r.uniform(-line, line), 0, 0), put(other + 35893 + n, 'B', r.random() < 0.15), put(s.stats[second + n] + 4772, 'B', r.randint(0, 4))
         # What is kept of the frames before.
         put(at + 6988, 'i', own(0.3))
         for n in range(MEN):

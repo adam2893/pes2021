@@ -1,5 +1,5 @@
 """checkpoint.py in a repository of its own: what a checkpoint holds, that it changes nothing, and that it cannot reach a branch unseen."""
-import os, pathlib, subprocess, sys, tempfile, time
+import fcntl, os, pathlib, subprocess, sys, tempfile, time, types
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / 'src/tools'))
 import checkpoint as c, temp_rule
@@ -31,13 +31,21 @@ with tempfile.TemporaryDirectory() as d:
     c.git(t, 'branch', 'wrong', ref); assert c.holds_checkpoint(t, 'wrong')
     # work in a temporary folder is kept, output is not, and it is taken once
     temp = d / 'temp'; temp.mkdir(); (temp / 'tool.py').write_text('x'); (temp / 'x.log').write_text('x')
-    for f in temp.iterdir(): os.utime(f, (time.time() - 600,) * 2)
-    assert [os.path.basename(p) for p in c.rescue(d / 'kept', [str(temp)])] == ['tool.py'] and not c.rescue(d / 'kept', [str(temp)])
+    (temp / 'deep').mkdir(); (temp / 'deep/capture.gz').write_text('x'); (temp / 'x.o').write_text('x'); (temp / 'now.py').write_text('x')
+    for f in (temp / 'tool.py', temp / 'x.log', temp / 'deep/capture.gz', temp / 'x.o'): os.utime(f, (time.time() - 600,) * 2)
+    assert sorted(os.path.basename(p) for p in temp_rule.rescue(d / 'kept', [str(temp)])) == ['capture.gz', 'tool.py'] and not temp_rule.rescue(d / 'kept', [str(temp)])
+    # two runs at once: the second leaves; a failure is written down and the next good run clears it
+    c.HOME = d / 'state'; c.HOME.mkdir(); hold = open(c.HOME / 'lock', 'w'); fcntl.flock(hold, fcntl.LOCK_EX); assert c.every(t) == 0 and not c.last_run(); hold.close()
+    tell, c.subprocess = c.subprocess, types.SimpleNamespace(run=lambda a, **k: subprocess.CompletedProcess(a, 0, '', '') if a[0] in ('osascript', 'launchctl') else subprocess.run(a, **k))
+    temp_rule.temp_roots = lambda: [str(temp)]
+    assert c.every(t) == 1 and 'backup' in c.last_run()['failed'][0] and c.last_run()['good'] == 0, c.last_run()
+    (main / 'src/tools').mkdir(parents=True); (main / 'src/tools/privref_backup.sh').write_text('# _tools ]\nexit 0\n')
+    assert c.every(t) == 0 and not c.last_run()['failed'] and c.last_run()['good'] > 0; c.subprocess = tell
 # no tracked text sends a tool or its results to a temporary folder (two did before 2027-01-02)
 root = pathlib.Path(__file__).resolve().parents[2]
 named = subprocess.run(['git', '-C', str(root), 'grep', '-nE', r'(^|[^A-Za-z0-9])/tmp/|under /tmp', '--', 'src', 'cmake', 'tests', 'docs/formats', 'docs/build.md', '.claude', 'CLAUDE.md',
                         ':!src/tools/temp_rule.py', ':!src/tools/checkpoint.py', ':!tests/tools/checkpoint_test.py'], capture_output=True, text=True).stdout
 assert not named, named
-hook = lambda path: subprocess.run([sys.executable, '-I', str(root / 'src/tools/temp_rule.py'), 'hook'], capture_output=True, text=True, input='{"tool_name": "Write", "tool_input": {"file_path": "%s"}}' % path)
+hook = lambda path: subprocess.run([sys.executable, '-I', str(root / 'src/tools/temp_rule.py'), 'before'], capture_output=True, text=True, input='{"tool_name": "Write", "tool_input": {"file_path": "%s"}}' % path)
 assert hook('/tmp/a.py').returncode == 2 and 'private-reference' in hook('/tmp/a.py').stderr and hook('/Users/a.py').returncode == 0
 print('checkpoint: ok')

@@ -8,5 +8,5 @@
   `src/engine/formats/anim/clip.cpp` and the seeds of the name keys in `src/engine/formats/strcode/`; written anew in C++.
 - CityHash 1.0.3 (Google, Inc.), MIT licence, Copyright (c) 2011 Google, Inc. The hash in `src/engine/formats/strcode/strcode.cpp`.
 - win-libm (Advanced Micro Devices, Inc., github.com/amd/win-libm), MIT licence, Copyright (c) 2002-2019 Advanced Micro Devices, Inc.
-  `src/game/math/crt_math.cpp` and its tables follow the algorithms and constants of this published source of the Windows maths library.
-  The notice is in `src/game/math/crt_math.h`. The power function is not in that source and is written from our own reading.
+  `src/engine/math/crt_math.cpp` and its tables follow the algorithms and constants of this published source of the Windows maths library.
+  The notice is in `src/engine/math/crt_math.h`. The power function is not in that source and is written from our own reading.

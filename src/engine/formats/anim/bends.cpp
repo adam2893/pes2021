@@ -3,12 +3,14 @@
 #include <cmath>
 #include <numbers>
 
+#include "math/crt_math.h"
+
 namespace pes::anim {
 namespace {
 
 Rotation about(const Point& axis, float degrees) {
-  const float half = degrees * std::numbers::pi_v<float> / 360.0f, s = std::sin(half);
-  return {s * axis.x, s * axis.y, s * axis.z, std::cos(half)};
+  const float half = degrees * std::numbers::pi_v<float> / 360.0f, s = math::crt_sin(half);
+  return {s * axis.x, s * axis.y, s * axis.z, math::crt_cos(half)};
 }
 
 }  // namespace
@@ -33,7 +35,7 @@ Pose bent(Pose pose, const Skeleton& skeleton, const Bends& bends) {
     const size_t upper = (left ? kLeftCollar : kRightCollar) + 1, fore = upper + 1;
     const float side = left ? -1.0f : 1.0f;
     const Point bone = skeleton[fore].at, ahead{0, side, 0};  // the arms hang to the sides at rest
-    const float length = std::hypot(bone.x, bone.z);
+    const float length = std::sqrt(bone.x * bone.x + bone.z * bone.z);
     turn(fore + 1, {1, 0, side * kHandAside}, arm.hand.turned), turn(fore + 1, ahead, arm.hand.ahead), turn(fore + 1, {kHandAside, 0, -side}, arm.hand.up);
     turn(upper, {side * bone.x / length, 0, side * bone.z / length}, arm.turned);
     turn(upper, ahead, arm.ahead);

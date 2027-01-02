@@ -92,11 +92,11 @@ Skull read_skull(Bytes b) {
   const size_t held = u32(points, 0);
   const auto shares = many<std::array<float, 4>>(points, u32(points, 4), held);
   const auto on = many<std::array<uint32_t, 4>>(points, u32(points, 8), held);
-  const auto same = many<uint32_t>(points, u32(points, 16), held);
+  const auto kinds = many<uint32_t>(points, u32(points, 12), held), same = many<uint32_t>(points, u32(points, 16), held);
   for (size_t i = 0; i < held; ++i) {
     if (std::ranges::any_of(on[i], [&](uint32_t bone) { return bone >= count; })) throw Error("montage: a point on a bone that is not there");
     if (same[i] >= held) throw Error("montage: a point that is not there");
-    out.points.push_back({shares[i], on[i], same[i]});
+    out.points.push_back({shares[i], on[i], kinds[i], same[i]});
   }
   out.triangles = many<std::array<uint32_t, 3>>(sides, u32(sides, 4), u32(sides, 0));
   for (const auto& t : out.triangles) if (std::ranges::any_of(t, [&](uint32_t p) { return p >= held; })) throw Error("montage: a triangle on a point that is not there");

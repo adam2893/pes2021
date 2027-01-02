@@ -45,6 +45,7 @@ struct Skull {
   struct Hold {
     std::array<float, 4> shares{};
     std::array<uint32_t, 4> bones{};
+    uint32_t kind = 0;  // bit 1: an eyelash, which keeps its normal; bit 2: the shade of an eye, whose normal comes from the eye's middle; others unknown
     uint32_t same = 0;  // a point at the same place: both lie on a seam of the pictures, or itself
   };
   std::vector<Bone> bones;

@@ -261,6 +261,8 @@ struct MatchState {
   BallHistory history;
   NextPlay next_play;
   KeptDistances distances;
+  CellMen cells;                             // on which cells of the pitch the men of both teams take room, and where nobody is:
+  RoomCells rooms;                           // both as they were at the last look, every fourth frame
   std::array<BallPlan, kPlayers> plans;
   std::array<KeeperPlay, 2> keepers;         // the goalkeeper of each side
   std::array<TeamPlay, 2> teams;             // and what each side thinks of its play
@@ -268,7 +270,7 @@ struct MatchState {
   Shared<std::array<int32_t, kPlayers>> reactions;   // match frames before each may answer to what has happened to the ball (reaction_time.h)
 };
 static_assert(std::is_trivially_copyable_v<MatchState>);
-static_assert(sizeof(MatchState) == 2 * sizeof(uint32_t) + sizeof(Ball) + sizeof(Vec3) + 2 * sizeof(int32_t) + sizeof(BallPlace) + 2 * (sizeof(BallPath) + sizeof(BallReport)) + kPlayers * (sizeof(KickRecord) + sizeof(MatchRandom) + sizeof(PlayerMovement) + sizeof(PlayerBody) + sizeof(CommandMemory) + sizeof(PlayerAction) + sizeof(ContactMemory) + sizeof(Gaze) + sizeof(float) + sizeof(LimbMotion) + sizeof(BallPlan)) + 2 * sizeof(UserInput) + sizeof(BallControl) + sizeof(BallHistory) + sizeof(NextPlay) + sizeof(KeptDistances) + 2 * sizeof(KeeperPlay) + 2 * sizeof(TeamPlay) + sizeof(DefenceCounts) + 2 * kPlayers * sizeof(int32_t));
+static_assert(sizeof(MatchState) == 2 * sizeof(uint32_t) + sizeof(Ball) + sizeof(Vec3) + 2 * sizeof(int32_t) + sizeof(BallPlace) + 2 * (sizeof(BallPath) + sizeof(BallReport)) + kPlayers * (sizeof(KickRecord) + sizeof(MatchRandom) + sizeof(PlayerMovement) + sizeof(PlayerBody) + sizeof(CommandMemory) + sizeof(PlayerAction) + sizeof(ContactMemory) + sizeof(Gaze) + sizeof(float) + sizeof(LimbMotion) + sizeof(BallPlan)) + 2 * sizeof(UserInput) + sizeof(BallControl) + sizeof(BallHistory) + sizeof(NextPlay) + sizeof(KeptDistances) + sizeof(CellMen) + sizeof(RoomCells) + 2 * sizeof(KeeperPlay) + 2 * sizeof(TeamPlay) + sizeof(DefenceCounts) + 2 * kPlayers * sizeof(int32_t));
 static_assert(sizeof(LimbMotion) == 11 * 2 * sizeof(Vec3) + sizeof(float) + sizeof(int32_t));
 static_assert(sizeof(UserInput) == PadHistory::kFrames * (sizeof(uint32_t) + 4 * sizeof(float)) + 3 * sizeof(int32_t));
 static_assert(sizeof(Gaze) == 2 * (sizeof(int32_t) + sizeof(Vec3)) && sizeof(BallControl) == 6 * sizeof(int32_t) + 2 * sizeof(float) && sizeof(BallHistory) == 176 * sizeof(int32_t) && sizeof(NextPlay) == sizeof(Vec3) + 9 * sizeof(int32_t) && sizeof(PlayerAction) == sizeof(DodgeMemory) + sizeof(SurpriseMemory) + sizeof(ArmReach) + sizeof(BallParts) + sizeof(SaveMemory) + sizeof(KeeperMovement) + sizeof(CaughtBall) + sizeof(ReleaseMemory) + 20 * sizeof(int32_t) + sizeof(Vec3) + sizeof(DribbleMemory) + sizeof(TableDribbleMemory) + sizeof(KickMemory) + sizeof(TrapMemory) + sizeof(SkillMemory) + sizeof(StaggerMemory) + sizeof(TackleMemory) + sizeof(SlideMemory) + sizeof(BlockMemory) + sizeof(DuelMemory));

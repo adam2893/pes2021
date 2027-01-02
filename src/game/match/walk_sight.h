@@ -97,7 +97,7 @@ struct WalkSight {
   int32_t throws_to = kNobodyInShape;                 // to whom a goalkeeper plays the ball out of his hands
   bool nearest_goes_to_it = false;                    // the action of the own man nearest to the ball is of the kinds that go to a ball (0x140A6E050)
   std::array<int32_t, 3> holder_wishes{};             // the three values in the roster at +436, of who has the ball or is nearest (0x140A50250)
-  int32_t at_ball = kNobodyInShape;                   // the own man who has the ball, gets it or is nearest to it (0x1405969B0),
+  int32_t at_ball = kNobodyInShape;                   // who has the ball, of either side, or the own man who gets it or is nearest to it (0x1405969B0),
   float at_ball_frames = 0;                           // and the frames he needs to it
   Vec3 played_from;                                   // where the ball was touched last by somebody else than who has it now,
   int32_t played_frames = 0;                          // and how long ago

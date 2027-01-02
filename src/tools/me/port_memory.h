@@ -1,5 +1,7 @@
 // Reads and writes the original game's structures for the ports. Tools only.
 #pragma once
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <span>
@@ -13,6 +15,7 @@
 #include "match/kick_solver.h"
 #include "match/pitch_measures.h"
 #include "match/pitch_view.h"
+#include "match/way_plan.h"
 #include "match_port.h"
 
 // One description of a structure of the original serves both directions.
@@ -63,6 +66,19 @@ class Packed {
  public:
   explicit Packed(const PortBlock& block) : memory_(block, false), size_(block.size) {}
   size_t left() const { return size_ - at_; }
+  // One of which the last bytes are not given, and stay as they are at first.
+  template <typename T>
+  T next_without(size_t last) {
+    static_assert(std::is_trivially_copyable_v<T>);
+    T value{};
+    std::array<std::byte, sizeof(T)> all;
+    std::memcpy(all.data(), &value, sizeof value);
+    for (size_t n = 0; n + last < sizeof value; ++n) all[n] = next<std::byte>();
+    std::memcpy(static_cast<void*>(&value), all.data(), sizeof value);
+    return value;
+  }
+  // A way whose end has no direction of its own.
+  pes::match::WayPlan way() { return next_without<pes::match::WayPlan>(sizeof(float)); }
   template <typename T>
   T next() {
     T value{};
@@ -112,11 +128,14 @@ void run_follow_opponent(std::span<const PortBlock> blocks);  // marking_port.cp
 void run_stand_behind(std::span<const PortBlock> blocks);  // marking_port.cpp
 void run_stand_in_lane(std::span<const PortBlock> blocks);  // marking_port.cpp
 void run_lanes(std::span<const PortBlock> blocks);  // marking_port.cpp
+void run_press_helper(std::span<const PortBlock> blocks);  // marking_port.cpp
 void run_get_ball(std::span<const PortBlock> blocks);         // get_ball_port.cpp
 void run_bend(std::span<const PortBlock> blocks);             // bend_port.cpp
 void run_runs(std::span<const PortBlock> blocks);             // marking_port.cpp
 void run_hold_before_line(std::span<const PortBlock> blocks);     // marking_port.cpp
+void run_walk_and_hold(std::span<const PortBlock> blocks);        // marking_port.cpp
 void run_run_past(std::span<const PortBlock> blocks);             // marking_port.cpp
+void run_run_into_box(std::span<const PortBlock> blocks);         // marking_port.cpp
 void run_wait_to_react(std::span<const PortBlock> blocks);    // wait_port.cpp
 void run_numbers_at_back(std::span<const PortBlock> blocks);
 void run_hands(std::span<const PortBlock> blocks);   // hands_port.cpp

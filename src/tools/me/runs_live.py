@@ -33,13 +33,14 @@ class RunsCheck(DelayCheck):
         own, other, kept, first = s.team[side], s.team[1 - side], m.pointer(context + 24), MEN * side
         small = lambda v: v if 0 <= v < 22 else NOBODY
         given = [type(self).orders(self, own)]
-        for n in range(MEN):
-            p = first + n
-            b, listed = s.stats[p], lambda ability: ask(0x140A61E00, context, p, ability) & 0xFF
+        def man(p: int) -> bytes:
+            """RunMan."""
+            b, whose, listed = s.stats[p], p // MEN, lambda ability: ask(0x140A61E00, context, p, ability) & 0xFF
             ask(0x140A760E0, s.data[p], s.data[p] + 1372)
             left = s.xmm0
-            given.append(struct.pack('<if2if9i2i', g(b + 192, 'i'), left, g(b + 196, 'B'), g(b + 20, 'i'), g(b + 56, 'f'), g(b + 69, 'B'), g(b + 72, 'i'), g(b + 5036, 'i'), small(g(b + 5060, 'i')), g(b + 5268, 'i'), small(g(b + 5264, 'i')),
-                                     listed(20), ask(0x140A64230, p, 6, s.roster[side]) & 0xFF, g(s.live[p] + 38, 'B'), g(s.live[p] + 52, 'B'), ask(0x140A62D90, context, p, 0) & 0xFFFFFFFF == 1624))
+            return struct.pack('<if2if9i2i', g(b + 192, 'i'), left, g(b + 196, 'B'), g(b + 20, 'i'), g(b + 56, 'f'), g(b + 69, 'B'), g(b + 72, 'i'), g(b + 5036, 'i'), small(g(b + 5060, 'i')), g(b + 5268, 'i'), small(g(b + 5264, 'i')),
+                               listed(20), ask(0x140A64230, p, 6, s.roster[whose]) & 0xFF, g(s.live[p] + 38, 'B'), g(s.live[p] + 52, 'B'), ask(0x140A62D90, context, p, 0) & 0xFFFFFFFF == 1624)
+        given += [man(first + n) for n in range(MEN)]
         worth = dict(struct.iter_unpack('<if', m.read(team + 49248, 88)))
         for n in range(MEN):
             sent = [(ask(0x140A41B30, t, 1, n) | ask(0x140A41B80, t, 1, first + n)) & 0xFF for t in (own, team)]
@@ -55,7 +56,7 @@ class RunsCheck(DelayCheck):
         given.append(struct.pack('<16i', sent(own), g(own + 47140, 'i'), s.whom(0x140A62360, context, side, 1), g(other + 42252, 'i'), g(own + 46815, 'B'), g(own + 42248, 'i'), g(own + 46816, 'B'), g(team + 597, 'B'), g(team + 47266, 'B'),
                                  g(team + 47140, 'i'), g(team + 46838, 'B'), g(team + 47268, 'B'), *free, small(g(team + 120, 'i')), sent(team)) + m.read(team + 47324, 12))
         count = g(kept + 117516, 'i')
-        return b''.join(given) + struct.pack('<i', count) + m.read(kept + 117520, 20 * count)
+        return b''.join(given) + struct.pack('<i', count) + m.read(kept + 117520, 20 * count) + b''.join(man(MEN * (1 - side) + n) for n in range(MEN))
 
     def memory_of(self, manager: int) -> bytes:
         """RunMemory."""
@@ -145,6 +146,7 @@ class RunsCheck(DelayCheck):
                 listed = [x for x in struct.iter_unpack('<if', m.read(kept + where + 88 * t, 88)) if 0 <= x[0] < 22 and g(self.s.info + 5960 + x[0], 'B')]
                 m.write(kept + where + 88 * t, b''.join(struct.pack('<if', *x) for x in listed + [(NOBODY, 1e6)] * (MEN - len(listed))))
                 for n, (p, _) in enumerate(listed): m.write(kept + where + 178 + p, bytes([n]))
+                for p in {*range(MEN * t, MEN * t + MEN)} - {x[0] for x in listed}: m.write(kept + where + 178 + p, bytes([MEN - 1]))      # where the original finds that he is nowhere
 
     def each(self, name: str, at: int, asked: int, team: int) -> None:
         m, s, g, r = self.m, self.s, self.s.get, self.r

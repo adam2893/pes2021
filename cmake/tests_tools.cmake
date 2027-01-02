@@ -8,3 +8,4 @@ pes_command_test(replay_input_parse SKIPS TIMEOUT 300 COMMAND ${PYTHON} -I ${CMA
 # Mandatory cdb probe-script lint and push_probe.sh refusal (user decision "Session 139 closure").
 pes_command_test(cdb_lint SKIPS TIMEOUT 120 COMMAND ${PYTHON} -I ${CMAKE_SOURCE_DIR}/tests/tools/cdb_lint_test.py)
 pes_command_test(checkpoint SKIPS TIMEOUT 120 COMMAND ${PYTHON} -I ${CMAKE_SOURCE_DIR}/tests/tools/checkpoint_test.py)
+pes_command_test(heavy SKIPS TIMEOUT 180 COMMAND ${PYTHON} -I ${CMAKE_SOURCE_DIR}/tests/tools/heavy_test.py)

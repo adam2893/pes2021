@@ -7,6 +7,7 @@
 #include <optional>
 #include <string>
 
+#include "scene/scene.h"
 #include "ui/draw_list.h"
 #include "ui/focus.h"
 
@@ -43,6 +44,7 @@ struct MenuWindow {
   // Called once for every shown picture, in this order. `now`: pictures at 60 a second since the window opened, whatever the screen's own rhythm is.
   std::function<bool(const MenuInput&, uint32_t now)> act;   // false: the window closes
   std::function<ui::DrawList(uint32_t now)> draw;
+  std::function<const scene::Scene*()> stage;                // what stands behind the triangles in three dimensions; empty or null: nothing. Asked after `draw`
   std::function<bool()> types;                               // whether letters are typed, asked after `act`
   std::function<std::string()> title;                        // the window's title, asked after `act`
   long frames = -1;                                          // closes after so many pictures; -1: when the user closes it

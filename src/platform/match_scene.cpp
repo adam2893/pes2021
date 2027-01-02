@@ -29,9 +29,36 @@ std::shared_ptr<scene::Model> model_of(scene::Assets& assets, const std::string&
   return model;
 }
 
+// Two clubs with the men that the database gives them, in the order of their files.
+Lineup trial_lineup(const std::vector<pesdb::PlayerAssignment>& squads, const std::string& ground) {
+  Lineup lineup;
+  lineup.ground = ground;
+  for (size_t side = 0; side < 2; ++side) lineup.sides[side].team = kTeams[side];
+  for (const pesdb::PlayerAssignment& a : squads) {
+    const auto team = std::ranges::find(kTeams, a.team_id);
+    if (team != kTeams.end() && a.order < kShapeMen) lineup.sides[size_t(team - kTeams.begin())].men[a.order] = {.id = a.player_id, .shirt = int(a.shirt), .name = {}};
+  }
+  return lineup;
+}
+
 }  // namespace
 
-MatchScene::MatchScene(const std::string& data_dir, const std::string& mods_dir, const std::string& ground) : assets_(files_) {
+Lineup lineup_of(const Setup& setup, const std::function<Lineup::Man(size_t side, const SetupPlayer&)>& man) {
+  Lineup lineup;
+  for (size_t side = 0; side < 2; ++side) {
+    const SetupSide& from = setup.sides[side];
+    lineup.sides[side].team = from.id;
+    for (size_t place = 0; place < kShapeMen; ++place)
+      if (from.places[place] >= 0) lineup.sides[side].men[place] = man(side, from.squad.at(size_t(from.places[place])));
+  }
+  const std::string number = std::to_string(setup.stadium);
+  lineup.ground = "st" + std::string(3 - std::min<size_t>(number.size(), 3), '0') + number + (setup.night ? ":night" : "") + (setup.weather == 1 ? ":rain" : "");
+  return lineup;
+}
+
+MatchScene::MatchScene(const std::string& data_dir, const std::string& mods_dir, const std::string& ground) : MatchScene(data_dir, mods_dir, nullptr, ground) {}
+MatchScene::MatchScene(const std::string& data_dir, const std::string& mods_dir, const Lineup& lineup) : MatchScene(data_dir, mods_dir, &lineup, lineup.ground) {}
+MatchScene::MatchScene(const std::string& data_dir, const std::string& mods_dir, const Lineup* given, const std::string& ground) : assets_(files_) {
   files_.mount_game(data_dir);
   if (!mods_dir.empty()) vfs::mount_mods(files_, mods_dir);
   rig_ = std::make_unique<const scene::Rig>(assets_);
@@ -43,8 +70,12 @@ MatchScene::MatchScene(const std::string& data_dir, const std::string& mods_dir,
     const auto adds = steps("Faceadd"), faces = steps("Facebase"), left = steps("Handlbase"), right = steps("Handrbase"), hits = steps("Hitframes"), about = steps("Sequenceinfo");
     return std::make_unique<const scene::Sequences>(scene::Sequences::Files{adds, faces, left, right, hits, about});
   }();
+  const auto table = [&](const char* name) { return files_.read(std::string("common/etc/pesdb/") + name + ".bin"); };
+  const auto people = table("Player"), squads = table("PlayerAssignment");
+  const auto all = pesdb::parse_players(people.data(), people.size());
+  const Lineup lineup = given ? *given : trial_lineup(pesdb::parse_assignments(squads.data(), squads.size()), ground);
   auto [stadium, occasion] = scene::ground_of(ground);
-  occasion.home = int(kTeams[0]);
+  occasion.home = int(lineup.sides[0].team);
   scene_.instances = scene::stadium(files_, assets_, stadium, occasion).instances;
   const std::string common = "Asset/model/bg/common/";
   const auto posts = model_of(assets_, common + "goal/#Win/goal_post.fpk", "goal.fmdl");
@@ -56,36 +87,34 @@ MatchScene::MatchScene(const std::string& data_dir, const std::string& mods_dir,
   scene_.instances.push_back({model_of(assets_, "Asset/model/ball/ball000/#Win/ball.fpk", "ball.fmdl"), {scene::kStill}});
   first_player_ = scene_.instances.size();
   const scene::Wardrobe wardrobe(assets_);
-  const auto table = [&](const char* name) { return files_.read(std::string("common/etc/pesdb/") + name + ".bin"); };
-  const auto people = table("Player"), squads = table("PlayerAssignment");
-  const auto all = pesdb::parse_players(people.data(), people.size());
-  for (const pesdb::PlayerAssignment& a : pesdb::parse_assignments(squads.data(), squads.size())) {
-    const auto team = std::ranges::find(kTeams, a.team_id);
-    if (team == kTeams.end() || a.order >= kShapeMen) continue;
-    const auto him = std::ranges::find(all, a.player_id, &pesdb::Player::id);
-    const size_t n = size_t(team - kTeams.begin()) * kShapeMen + a.order;
+  for (size_t n = 0; n < kPlayers; ++n) {
+    const Lineup::Side& side = lineup.sides[n / kShapeMen];
+    const Lineup::Man& man = side.men[n % kShapeMen];
+    if (man.id == 0) continue;
+    const bool keeper = n % kShapeMen == 0;
+    const auto him = std::ranges::find(all, man.id, &pesdb::Player::id);
     scene::Look look;
-    look.team = a.team_id;
-    look.kit = a.order == 0 ? "GK1st" : "1st";
-    look.number = int(a.shirt);
-    if (him != all.end()) look.name = him->names[1];
-    const scene::Appearance seen = scene::appearance_of(assets_, a.player_id);
+    look.team = side.team;
+    look.kit = keeper ? "GK1st" : "1st";
+    look.number = man.shirt;
+    look.name = !man.name.empty() || him == all.end() ? man.name : him->names[1];
+    const scene::Appearance seen = scene::appearance_of(assets_, man.id);
     look.skin = seen.skin;
     look.long_sleeves = seen.long_sleeves.value_or(false);  // the match view has no season (placeholder PH-G4)
     look.tucked = seen.tucked;
     look.socks = seen.socks;
     look.boots = seen.boots;
-    if (a.order == 0) look.gloves = seen.gloves;
+    if (keeper) look.gloves = seen.gloves;
     if (him != all.end()) {
       const auto tall = float(him->height_cm);
       figures_[n] = scene::figure_of({tall, scene::weight_for(tall, float(him->weight_kg)), seen.sliders}, rig_->skeleton());
     }
     figures_[n].carries.clear();  // his joints are where the match engine has them (placeholder PH-G4: it does not know yet who he is)
-    if (files_.exists("Asset/model/character/face/real/" + std::to_string(a.player_id) + "/#Win/face.fpk")) look.face = int(a.player_id);
+    if (files_.exists("Asset/model/character/face/real/" + std::to_string(man.id) + "/#Win/face.fpk")) look.face = int(man.id);
     players_[n] = scene::player(assets_, *rig_, wardrobe, look);
     shapes_[n] = scene::face_shape_of(assets_, look.face);
   }
-  for (const auto& p : players_) if (!p) throw std::runtime_error("a team of the test view has fewer than eleven players");
+  if (!given) for (const auto& p : players_) if (!p) throw std::runtime_error("a team of the test view has fewer than eleven players");
 }
 
 const std::vector<scene::Affine>* MatchScene::bones_of(int player) const {
@@ -125,7 +154,7 @@ const scene::Scene& MatchScene::of(const Practice& practice, bool near) {
   frame_ = state.frame;
   for (size_t n = 0; n < kPlayers; ++n) {
     instance_[n] = 0;
-    if (!practice.plays(int(n))) continue;
+    if (!practice.plays(int(n)) || !players_[n]) continue;
     const Performer him = practice.performer(int(n));
     const PlayerBody::Shown& shown = state.bodies[n].shown;
     instance_[n] = scene_.instances.size();

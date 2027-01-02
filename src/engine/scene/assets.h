@@ -21,6 +21,8 @@ class Assets {
 
   const vfs::Vfs& files() const { return files_; }
   Picture picture(const std::string& path);                         // null when there is none; damaged: throws
+  // One that the program puts together itself, kept under a name of its own until this object goes.
+  Picture picture(const std::string& name, const std::function<Picture()>& make);
   std::shared_ptr<const fpk::Package> package(const std::string& path);  // throws when it is not there
 
   // The original's shader for a material. Without a program where the tables have none.

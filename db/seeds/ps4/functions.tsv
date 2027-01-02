@@ -238,3 +238,6 @@
 0xdaecb0	CalendarPage_EventPicture	guess	-	none	none	2026-12-29: event type 1 to 55 to a picture number by the table 0x32B9ACC; Windows twin not on the list of readable relocated functions, not opened
 0xdb1a50	CalendarPage_ShowMatch	probable	0x140b01a90	probable	guess	2027-01-01: string anchor of the matcher, same order of calls and the same two names of backgrounds (stage UI-9)
 0xdaec80	CalendarPage_NoRivalsBackground	probable	-	none	none	2027-01-01: true for the competitions 2, 3, 5 to 8, 48 and 91; the Windows twin 0x140cb04a0 has a body that is not on the list of readable relocated functions, not opened
+0x2135520	Uniform_Painted_Compose	probable	0x1419e1750	probable	probable	2027-01-02: full reading on the PS4; the Windows body makes the same 1024 x 1024 picture from the same list of twenty places
+0x212af50	Uniform_Painted_LoadPatterns	probable	-	none	none	2027-01-02: fetches sh_, pa_, so_ and ca_ pictures (base and numbers other than 0) and the emblem for 0x2135520
+0x20eb960	Uniform_Painted_Init	probable	0x14195e340	probable	none	2027-01-02: same string, same kind of object

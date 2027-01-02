@@ -1,5 +1,5 @@
 // Data test of the unfinished match in the menus' window (env PES_DATA; 77 if unset; argument: an empty folder for the saves). A match setup as Local Match
-// makes it, of two clubs by name: the page shows those clubs' players, lets the match run, tells that it is unfinished, and goes away on "return" without a result.
+// makes it, of two clubs, one with a kit of its own and one with a painted kit: the page shows those clubs' players, lets the match run, tells that it is unfinished, and goes away on "return" without a result.
 // With a third argument it opens the window for so many pictures and writes the last one there: ... <folder> <pictures> <bmp>
 #include <algorithm>
 #include <cstdio>
@@ -8,6 +8,7 @@
 #include "career_session.h"
 #include "match_demonstration.h"
 #include "match_scene.h"
+#include "ml/career_view.h"
 #include "ml/match_exchange.h"
 #include "pc/construct_world.h"
 
@@ -28,9 +29,10 @@ int main(int argc, char** argv) try {
   CareerSession session(data, argv[1], "eng");
   ml::World& world = session.career.world = world_of_matches(session.vfs, session.exe);
   const char* const home = argc > 4 ? argv[4] : "ARSENAL";
-  const char* const away = argc > 5 ? argv[5] : "FC BARCELONA";
+  const char* const away = argc > 5 ? argv[5] : "#102";
   const auto team = [&](const std::string& name) {
-    for (const ml::Team& t : world.teams) if (session.names.team(t.handle) == name) return t.handle;
+    for (const ml::Team& t : world.teams)   // "#102": by its number in Team.bin
+      if (session.names.team(t.handle) == name || "#" + std::to_string(ml::view::team_view(world, t.handle).id) == name) return std::printf("%s: %s\n", name.c_str(), session.names.team(t.handle).c_str()), t.handle;
     throw std::runtime_error("no team " + name);
   };
   auto setup = std::make_shared<match::Setup>(ml::friendly_setup(world, session.tables.development, team(home), team(away), 7));

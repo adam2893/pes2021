@@ -105,9 +105,18 @@ void run_holder(std::span<const PortBlock> blocks);  // holder_port.cpp
 void run_marking(std::span<const PortBlock> blocks);     // marking_port.cpp
 void run_mark_place(std::span<const PortBlock> blocks);  // marking_port.cpp
 void run_first_defender(std::span<const PortBlock> blocks);  // marking_port.cpp
+void run_cover(std::span<const PortBlock> blocks);           // marking_port.cpp
 void run_delay(std::span<const PortBlock> blocks);           // marking_port.cpp
 void run_team_press(std::span<const PortBlock> blocks);      // marking_port.cpp
 void run_follow_opponent(std::span<const PortBlock> blocks);  // marking_port.cpp
+void run_stand_behind(std::span<const PortBlock> blocks);  // marking_port.cpp
+void run_stand_in_lane(std::span<const PortBlock> blocks);  // marking_port.cpp
+void run_lanes(std::span<const PortBlock> blocks);  // marking_port.cpp
+void run_get_ball(std::span<const PortBlock> blocks);         // get_ball_port.cpp
+void run_bend(std::span<const PortBlock> blocks);             // bend_port.cpp
+void run_runs(std::span<const PortBlock> blocks);             // marking_port.cpp
+void run_run_past(std::span<const PortBlock> blocks);             // marking_port.cpp
+void run_wait_to_react(std::span<const PortBlock> blocks);    // wait_port.cpp
 void run_numbers_at_back(std::span<const PortBlock> blocks);
 void run_hands(std::span<const PortBlock> blocks);   // hands_port.cpp
 namespace pes::match { struct TeamShape; struct ShapeSight; }

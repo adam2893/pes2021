@@ -28,12 +28,7 @@ constexpr bool passed(int32_t touch) { return (touch >= 1 && touch <= 3) || touc
 // By a man who had no ball, or off somebody who only stood in its way. 0x140A6CE10
 constexpr bool stray(int32_t touch, bool owned) { return ((touch == kDribbleTouch || touch == kTraps) && !owned) || (touch >= 9 && touch <= 14); }
 
-// Up to where he can play a ball that comes so, metres. 0x140A4EB80
-enum Height { low = 0, lower_half = 1, hip = 2, chest = 3, head = 4, over_head = 5, jump_1 = 6, jump_2 = 7, hands = 8 };
-float up_to(const BoardPlayer& o, int32_t height) {
-  constexpr std::array<float, 9> kOfHeight{0.3f, 0.6f, 1.15f, 1.46f, 1.8f, 2.135f, 0.0f, 0.0f, 2.36f};
-  return height == jump_1 || height == jump_2 ? o.reach() : static_cast<float>(o.height_cm) / 180.0f * kOfHeight[static_cast<size_t>(height)];
-}
+using namespace ball_height;
 
 class Meeting {
  public:
@@ -149,7 +144,7 @@ class Meeting {
   BallMeeting search(bool carried, int32_t not_before) {
     prepare();
     const BallPath& path = b_.ball;
-    const float stoops = up_to(he_, low) + 0.05f, jumps = up_to(he_, jump_2), highest = static_cast<float>(he_.height_cm) * 0.01f + 1.0f;
+    const float stoops = plays_up_to(he_, low) + 0.05f, jumps = plays_up_to(he_, high_jump), highest = static_cast<float>(he_.height_cm) * 0.01f + 1.0f;
     const float sprint = 100.0f / (rate_ * kHundredMetres[static_cast<size_t>(pace_)]);
     Vec3 heading;
     if (carried) go(heading, way_, 1.0f);
@@ -215,12 +210,12 @@ class Meeting {
 
       float up;
       if (races && frame < rival && spare <= static_cast<int32_t>(rate_ + 0.5f)) {
-        up = up_to(he_, low);
+        up = plays_up_to(he_, low);
       } else {
         int32_t height = comes_at(there, to_there, path.step(frame, rate_));
         const Vec3 goal{b_.pitch.goal.line, 0.0f, 0.0f}, other{-b_.pitch.goal.line, 0.0f, 0.0f};
-        if ((level_squared(there, goal) < 225.0f || level_squared(there, other) < 225.0f) && height < jump_1) height = jump_1;
-        up = up_to(he_, height);
+        if ((level_squared(there, goal) < 225.0f || level_squared(there, other) < 225.0f) && height < jump) height = jump;
+        up = plays_up_to(he_, height);
       }
       if (races && v_.touch_kind == kHighPassTouch && (v_.pass_kind == 3 || v_.pass_kind == 4) && path.note.second.y > up) up = path.note.second.y <= jumps ? std::fmax(0.0f, path.note.second.y) : jumps;
       if (stoops >= there.y || up >= there.y) m.found = true;
@@ -289,14 +284,14 @@ class Meeting {
     const int32_t rival = v_.first[1 - side_];
     if (v_.first[side_] == v_.player && he_.work == kGoesForBall && is_player(rival) && level_squared(he_.aim, he_.place) < 7.8399997f && level(he_.place, of(rival).place) < 3.0f &&
         angle(he_.facing, of(rival).facing) < 90.0f) return over_head;
-    if (heads_it_) return !free ? jump_1 : std::min(height, static_cast<int32_t>(hip));
+    if (heads_it_) return !free ? jump : std::min(height, static_cast<int32_t>(hip));
     if (lets_drop_) {
       bool keeper_near = true;   // or far from the goal
       if (b_.pitch.goal.line - b_.pitch.penalty_mark_x <= level_squared(there, own_goal())) {   // the original compares metres with a square
         const int32_t keeper = v_.goalkeepers[1 - side_];
         keeper_near = is_player(keeper) && level_squared(there, of(keeper).place) <= 100.0f;
       }
-      return free || !keeper_near ? std::min(height, static_cast<int32_t>(hip)) : jump_1;
+      return free || !keeper_near ? std::min(height, static_cast<int32_t>(hip)) : jump;
     }
     if (free && in_its_way_) height = low;
     return step.y > 0.0f ? height + 1 : height;
@@ -335,6 +330,11 @@ class Meeting {
 };
 
 }  // namespace
+
+float plays_up_to(const BoardPlayer& player, int32_t height) {
+  constexpr std::array<float, 9> kOfHeight{0.3f, 0.6f, 1.15f, 1.46f, 1.8f, 2.135f, 0.0f, 0.0f, 2.36f};
+  return height == jump || height == high_jump ? player.reach() : static_cast<float>(player.height_cm) / 180.0f * kOfHeight[static_cast<size_t>(height)];
+}
 
 BallMeeting meets(const BallMeetingView& v, RunTimes& runs, int32_t pace, int32_t not_before) { return Meeting(v, runs, pace).result(not_before); }
 

@@ -13,10 +13,13 @@
 
 namespace pes::match {
 
+struct CoverTuning;
+
 struct CloserSight {
   const DefenderSight* defenders = nullptr;
   const BallPath* path = nullptr;
   const PressConstants* pressing = nullptr;
+  const CoverTuning* covering = nullptr;
   struct Player {
     float sends_to = 0;                      // ActionState +284: the way his action sends him or the ball (probable)
     bool bends = false;                      // the way he is on was laid with a bend (PlayerData +0; the name is a guess)
@@ -29,6 +32,7 @@ struct CloserSight {
     int32_t style = 8;                       // in which he stands or goes now (PlayerData +1544): MoveOrder::style
   };
   std::array<Player, kPlayersOnPitch> players;
+  std::array<Vec3, kPlayersOnPitch> looks_at;  // what each of them watches (PlayerData +1516)
   std::array<int32_t, kShapeMen> shuts_out = nobody();   // +1568: to whom of the others each man is to close the way
   std::array<int32_t, kShapeMen> plays_at = nobody();    // ActB +80 (open)
   std::array<float, 4> round_ways{};         // +42332: by which way each of DefenderSight::round_ball comes
@@ -76,6 +80,8 @@ PressSituation closing_situation(const CloserSight& sight, int man, int32_t othe
 bool is_tired(const CloserSight& sight, int man);
 // Where he goes now: the next point of the way he is on, or its end. 0x140A75720
 Vec3 next_on_way(const Walker& he);
+// Where he will be on that way after so many frames, if he starts at `from` and goes on with so many metres a frame. 0x140A75740
+Vec3 along_way(const Walker& he, const Vec3& from, int32_t frames, float metres, float rate);
 // The corner of his way, if it has one.
 std::optional<Vec3> corner_for_presser(const CloserSight& sight, int man, const Vec3& target);
 std::optional<Vec3> corner_to_meet(const CloserSight& sight, int man, const Vec3& target);

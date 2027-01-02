@@ -9,9 +9,9 @@
 #   reused; AGAIN=1 computes them again. STORE=<file> also writes the original's fingerprints for the regression test.
 set -eu
 root=$(cd "$(dirname "$0")/../../.." && pwd); image=$1; out=$2; shift 2; mkdir -p "$out"
-src="$root/src/tools/me/crt_check.cpp $root/src/game/math/crt_math.cpp $root/src/game/math/angle.cpp"
-clang++ -std=c++20 ${PORT_FLAGS:--O2} -ffp-contract=off -I"$root/src/game" $src -o "$out/port"
-clang++ -arch x86_64 -std=c++20 -O2 -ffp-contract=off -I"$root/src/game" $src -o "$out/orig"
+src="$root/src/tools/me/crt_check.cpp $root/src/engine/math/crt_math.cpp $root/src/game/math/angle.cpp"
+clang++ -std=c++20 ${PORT_FLAGS:--O2} -ffp-contract=off -I"$root/src/game" -I"$root/src/engine" $src -o "$out/port"
+clang++ -arch x86_64 -std=c++20 -O2 -ffp-contract=off -I"$root/src/game" -I"$root/src/engine" $src -o "$out/orig"
 # The slices are the constant arguments of the calls that the match code reaches.
 [ $# -gt 0 ] || set -- sinf cosf tanf asinf acosf atanf expf logf sqrtf floorf ceilf atan2f powf fmodf \
   powf:2:3c888889 powf:2:40400000 powf:2:40200000 powf:2:3fa66666 powf:2:bed58106 fmodf:2:42c80000 fmodf:2:40c90fdb fmodf:2:43b40000 \

@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "anim/animation_data.h"
+#include "match/ball_ahead.h"
 #include "match/action_groups.h"
 #include "match/ball_pick_up.h"
 #include "match/keeper_play.h"
@@ -895,6 +896,15 @@ void run_trap(Blocks b) {
       const pes::match::TrapDecision decision = choose_trap(g.before, view, order);
       if (decision.choice) c = *decision.choice;
       out.put(int32_t{decision.choice.has_value()}), out.put(decision.reason);
+      break;
+    }
+    case 7: {
+      const auto action = asked.next<int32_t>();
+      pes::match::AheadQuestion q;
+      q.pace = asked.next<int32_t>(), q.pace_after = asked.next<int32_t>(), q.way = asked.next<float>(), q.height = asked.next<float>(), q.frame = asked.next<int32_t>(), q.kick_way = asked.next<float>();
+      const auto ahead = pes::match::ball_ahead(g.before, view, action, q);
+      const pes::match::Vec3 at = ahead.value_or(pes::match::Vec3{});
+      out.put(int32_t{ahead.has_value()}), out.put(at.x), out.put(at.y), out.put(at.z);
       break;
     }
     default: throw std::runtime_error("no such rule");

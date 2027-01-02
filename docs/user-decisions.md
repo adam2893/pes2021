@@ -2,6 +2,8 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- **Rules for the computer approved and merged** (2027-01-02, user, after the crash of that day; `docs/incidents/2027-01-02-crash.md`): the checkpoint timer runs every 30 minutes and its snapshots stay apart from the verified history; the limits on temporary folders hold in all
+  sessions; all tools that are used again are also backed up to the user's server; the merge only after the full checks have passed. The exact replacements of mathematical functions for the Windows build are checked against the original and on both platforms before they count as equal.
 - Session 149, **merge and closing of UI-11 approved under conditions** (2027-01-02, user; a pasted text beginning "Approved. Once the match engine work is merged into master"):
   - First the match-engine session's work in master goes into `ui-11`, then the full pass. If all required tests pass, the reference careers are unchanged and nothing new is broken: merge into master, push, checks after the merge, formal closing, without another word.
   - Register, handoff, obligations and public progress keep accepted functions and open limits apart.

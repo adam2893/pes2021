@@ -3,6 +3,7 @@
 #pragma once
 #include <array>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -31,6 +32,7 @@ class ModeMenuView {
   std::optional<menu::CareerMenu::Taken> confirm(uint32_t now);    // as menu::CareerMenu
   bool back(uint32_t now);
   ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr) const;
+  const std::shared_ptr<const ui::Scene>& backdrop() const { return backdrop_; }   // where this menu has a background of its own; null: that of the competition
 
  private:
   void show(uint32_t now);
@@ -38,6 +40,7 @@ class ModeMenuView {
   ui::Library& lib_;
   menu::CareerMenu& menu_;
   ui::Scene scene_, next_;
+  std::shared_ptr<const ui::Scene> backdrop_;
 };
 
 }  // namespace pes::screens

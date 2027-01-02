@@ -71,12 +71,35 @@ void MatchMenuPage::leave(uint32_t now) {
   leaves(now);
 }
 
+std::array<std::vector<uint8_t>, 2> pads_of(const menu::SideChoice& sides) {
+  using Place = menu::SideChoice::Place;
+  std::array<std::vector<uint8_t>, 2> out;
+  for (size_t i = 0; i < menu::SideChoice::kPads; ++i)
+    if (const auto& p = sides.pad(i); p.connected && p.place != Place::middle) out[p.place == Place::away].push_back(uint8_t(i));
+  return out;
+}
+
 void settle_into(match::Setup& setup, const menu::KickOff& k) {
   setup.stadium = k.ground;
   setup.night = k.night;
   setup.weather = int(k.sky);
   setup.weather_strength = k.strength;
   setup.wet_pitch = k.pitch == menu::PitchState::wet;
+  setup.grass = int(k.grass);
+  if (k.ball) setup.ball = k.ball;
+  for (size_t side = 0; side < 2; ++side) {
+    if (k.strips[side] >= 0) setup.sides[side].strip = k.strips[side];
+    setup.sides[side].pads.assign(k.pads[side].begin(), k.pads[side].end());
+    setup.sides[side].coached = k.coached[side];
+  }
+}
+
+void MatchMenuPage::add_sides(menu::KickOff& k) const {
+  for (size_t side = 0; side < 2; ++side) {
+    k.strips[side] = strips_.lists[side].at(strips_.chosen[side]).order;
+    k.pads[side] = match_.pads[side];
+    k.coached[side] = match_.coached[side];
+  }
 }
 
 void MatchMenuPage::show() {

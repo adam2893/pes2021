@@ -370,6 +370,7 @@ pes::competition::KickoffTable read_kickoff_table(const std::string& exe) {
     row.id = int(uint8_t(tab[o]) | uint8_t(tab[o + 1]) << 8);
     row.share = pe_u32(tab, o + 0x100);
     row.key = int(pe_u32(tab, o + 4));
+    row.in_cup = tab[o + 0x28] != 0;
     row.awards = tab[o + 0x29] != 0;
     row.promoted = int(pe_u32(tab, o + 0x30));
     row.relegated = int(pe_u32(tab, o + 0x34));

@@ -268,6 +268,10 @@ std::vector<ListedCompetition> own_competitions(const World& w) {   // the same 
   return out;
 }
 
+int game_competition(const World& w) {
+  return w.mode.kind == World::Mode::Kind::cup || own_rules(w.mode) ? own_competitions(w).front().competition : first_league_regulation(w, w.manager_club);
+}
+
 std::vector<uint32_t> competition_teams(const World& w, const ListedCompetition& c) {   // 0x140B08E20
   std::vector<uint32_t> out;
   const Words* words = reg_of(w, c.competition);

@@ -135,6 +135,10 @@ struct RoundView {
 };
 RoundView round_view(const World& w, uint32_t match);
 
+// The AFC Champions League's quarter-finals, on the day the game shows who was drawn together: in that Cup before the manager's first leg (CmnLotCheck), in a
+// League on the day of the calendar's event for it, when the manager's club is among them. Nothing on any other day, and nothing in a career.
+std::optional<RoundView> drawn_today(const World& w);
+
 // The day the career stands at.
 struct CalendarView {
   Day today;

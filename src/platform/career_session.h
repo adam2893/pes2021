@@ -2,6 +2,8 @@
 // the original's screens (menu_cli) play through it; the order of things at a stop is ml/career.h's. Nothing is printed or shown here.
 #pragma once
 #include <cstdint>
+#include <functional>
+#include <memory>
 #include <optional>
 #include <random>
 #include <string>
@@ -17,6 +19,7 @@
 #include "vfs/vfs.h"
 
 namespace pes::platform {
+class Pages;
 
 struct CareerSession {
   // data_dir: the game's Data folder, with PES2021.exe beside it. language: folder of the game's texts. Throws std::runtime_error when they cannot be used.
@@ -32,6 +35,9 @@ struct CareerSession {
   pes::ml::MlTables tables;
   CareerNames names;
   pes::ml::Career career;          // his matches are played by the stand-in unless the owner sets another play_match
+  // Who shows a match outside a career instead of the stand-in's result; empty: nobody, as the program starts. It is called with the match menu open and the
+  // setup finished, opens its own page and brings no report (docs/integration.md on the branch of that name).
+  std::function<void(Pages&, std::shared_ptr<const pes::match::Setup>, uint32_t now)> shown_match;
   std::string manager;             // his name
   pes::ml::view::SearchMemory search;   // of this career, never saved
   std::optional<uint32_t> compared;     // the player every list of players compares its own with; never saved

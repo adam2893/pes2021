@@ -105,6 +105,7 @@ class FriendlyMatchPage : public MatchMenuPage {
       for (const view::ClubGroup& g : view::match_groups(w, f.session.tables))
         if (g.league && std::count(g.clubs.begin(), g.clubs.end(), view::team_view(w, f.teams[k]).team)) league[k] = g.regulation;
     }
+    m.pads = pads_of(f.sides);
     // As seen: the league's badge between two clubs of the same one. What chooses it is not read.
     if (f.match.european()) m.competition = kEuropeanNations;
     else if (!f.match.random() && league[0] && league[0] == league[1]) m.competition = f.session.names.competition_picture(*league[0]);
@@ -119,7 +120,8 @@ class FriendlyMatchPage : public MatchMenuPage {
   void start(bool again, uint32_t now) {
     const menu::RuleSettings rules = match_.rules->settings();
     const menu::PlaceSettings place = match_.place.settings();
-    const menu::KickOff kick_off = menu::settle(place, match_.rules->ball_id(), f_->grounds, f_->balls, f_->home_ground(), [f = f_](uint32_t n) { return f->below(n); });
+    menu::KickOff kick_off = menu::settle(place, match_.rules->ball_id(), f_->grounds, f_->balls, f_->home_ground(), [f = f_](uint32_t n) { return f->below(n); });
+    add_sides(kick_off);
     f_->memory.played(rules, place, match_.rules->ball_id());
     f_->remember();
 
@@ -129,11 +131,13 @@ class FriendlyMatchPage : public MatchMenuPage {
     setup.length = rules.minutes;
     setup.level = rules.level;
     setup.substitutions = rules.substitutions;
+    setup.injuries = rules.injuries;
     for (size_t k = 0; k < 2; ++k) conditions(setup.sides[k], rules.condition[k]);
     const size_t depth = pages_.depth();
     open_loading(pages_, session_, again, [this, depth, setup = std::make_shared<const match::Setup>(std::move(setup))](uint32_t then) {
       pages_.close_to(depth, then);
-      full_time(setup, then);
+      if (session_.shown_match) session_.shown_match(pages_, setup, then);
+      else full_time(setup, then);
     }, now);
   }
   void full_time(std::shared_ptr<const match::Setup> setup, uint32_t now) {

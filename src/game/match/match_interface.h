@@ -42,6 +42,9 @@ struct SetupSide {
   pes::team::TacticBlocks tactics{};   // the coach's, as the original holds them (team/tactics.h); block 0 holds `formation` and its places on the pitch
   std::array<int, 3> joins{-1, -1, -1};  // who joins the attack at set pieces, index in `squad`; -1 nobody
   pes::team::SupportSettings support;  // what the side does by itself in the match: all 0 for a computer's
+  std::optional<int> strip;            // what its players wear: 0 the first, 1 the second, ... (UniColor.bin's own number); empty: nobody chose
+  std::vector<int> pads;               // the controllers that play for it, 0 the main one
+  bool coached = false;                // its user gives the orders only
 };
 
 struct Setup {
@@ -56,9 +59,12 @@ struct Setup {
   std::optional<int> weather;          // 0 fine, 1 rain, 2 snow
   int weather_strength = 0;            // of rain, 0 to 2; of snow 2
   std::optional<bool> wet_pitch;
+  std::optional<int> grass;            // 0 longer, 1 normal, 2 shorter
+  std::optional<int> ball;             // Ball.bin number
   std::optional<std::array<int, 5>> officials;
   std::optional<int> length;           // minutes the player plays for 90: the energy store grows with it
   std::optional<int> level;            // of the match
+  std::optional<bool> injuries;        // whether the match can hurt anybody
   std::optional<int> substitutions, bench;  // how many a side may have; not in the career yet
   uint64_t seed = 0;                   // every random start value of the match comes from it; taken from outside the career's own generator
 };

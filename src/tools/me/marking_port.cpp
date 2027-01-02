@@ -14,6 +14,7 @@
 #include "match/numbers_at_back.h"
 #include "match/pass_lanes.h"
 #include "match/hold_before_line.h"
+#include "match/run_into_box.h"
 #include "match/run_past.h"
 #include "match/runs.h"
 #include "match/stand_behind.h"
@@ -373,4 +374,42 @@ void run_run_past(std::span<const PortBlock> b) {
     Vec3 looks_at;
   };
   give(Memory(b[13], true), Answer{memory, order.target, order.keeps_way, order.corners, order.bends, order.corner, order.pace, order.action, order.style, order.looks_at});
+}
+
+// Blocks: as of run_run_past(); in the last one the man, what he keeps, what RunIntoBoxSight has beside the runs with the room of the cells, +56 of the last touch, where each of the 22 looks, and the frames
+// that he needs with each of the four paces. The answer ends with the number of cells that our own filling leaves with another room.
+void run_run_into_box(std::span<const PortBlock> b) {
+  RunScene scene(b.subspan(0, 11), b[11]);
+  Packed in(b[12]);
+  const auto number = [&] { return in.next<int32_t>(); };
+  const int32_t man = number();
+  auto memory = in.next<RunIntoBoxMemory>();
+  const ShapeSight& team = scene.s.closer->team();
+  PitchCells cells(team.pitch), ours(team.pitch);
+  RunIntoBoxSight s{.runs = &scene.s, .cells = &cells};
+  for (bool& v : s.free_role) v = number() != 0;
+  for (bool& v : s.roams) v = number() != 0;
+  s.broke_away = in.next<decltype(s.broke_away)>(), s.meets_ball = in.next<decltype(s.meets_ball)>();
+  for (bool& v : s.open_ways) v = number() != 0;
+  s.holder_since = number(), cells.room = in.next<decltype(cells.room)>(), scene.s.touch_56 = number();
+  scene.scene.s.looks_at = in.next<std::array<Vec3, 22>>();
+  Answers times;
+  times.frames = in.next<std::array<int32_t, 4>>();
+  const RunOrder order = run_into_box(s, man, memory, times);
+  const WalkSight& walk = scene.s.closer->around();
+  ours.fill(ours.men(*walk.pitch, *walk.kept, team.rate), static_cast<size_t>(1 - team.side));
+  int32_t others = 0;
+  for (size_t n = 0; n < cells.room.size(); ++n) others += cells.room[n] != ours.room[n];
+  const WayPoints points = way_points({.corners = order.corners, .corner = order.corner});
+  struct Answer {
+    RunIntoBoxMemory memory;
+    Vec3 target;
+    int32_t keeps_way, corners, bends;
+    std::array<Vec3, 3> corner;
+    int32_t pace, action, style, eases, early, breaks_away;
+    Vec3 looks_at;
+    int32_t others, points;
+    std::array<Vec3, 20> point;
+  };
+  give(Memory(b[13], true), Answer{memory, order.target, order.keeps_way, order.corners, order.bends, order.corner, order.pace, order.action, order.style, order.eases, order.early, order.breaks_away, order.looks_at, others, points.count, points.point});
 }

@@ -23,6 +23,7 @@ ANSWER = (('memory', 0, 12, 'iii'), ('place', 12, 24, '3f'), ('way', 24, 72, 'i'
 
 class RunPastCheck(RunsCheck):
     WORK, ANSWER = 'run_past', ANSWER
+    LEFT_OUT = (HOLDS_BACK, GOES_ROUND)
     TALLIES = (('stage', 0), ('waits', 4), ('keeps his way', 24), ('corners', 28), ('pace', 72), ('action', 76), ('style', 80))
 
     def begin(self) -> None:
@@ -33,7 +34,7 @@ class RunPastCheck(RunsCheck):
         def leave(result: int) -> None:
             sp = m.reg('rsp')
             m.reg('rax', result), m.reg('rsp', sp + 8), m.mu.reg_write(UC_X86_REG_RIP, m.pointer(sp))
-        for left_out in (HOLDS_BACK, GOES_ROUND): m.on(left_out, lambda e: self.asking and leave(0))
+        for left_out in self.LEFT_OUT: m.on(left_out, lambda e: self.asking and leave(0))
         m.on(HOLDER, lambda e: self.asking and self.invented is not None and m.reg('rdx') & 0xFFFFFFFF and leave(self.invented['had it last']))
         m.mu.ctl_flush_tb()
 

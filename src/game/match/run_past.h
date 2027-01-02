@@ -37,7 +37,11 @@ struct RunPastMemory {
 static_assert(std::is_trivially_copyable_v<RunPastMemory>);
 
 // `keeps_way`: he stays on the way he is on.
-struct RunOrder : CloserOrder { bool keeps_way = false; };
+struct RunOrder : CloserOrder {
+  bool keeps_way = false;
+  bool eases = false;                        // he may come to his place at his ease (ease_off)
+  bool breaks_away = false;                  // he starts from a stand to get free: order +3636, from which ActionState +8 bit 3 comes (probable)
+};
 
 // One frame of it. `memory`: as new when he had another work in the frame before.
 RunOrder run_past(const RunPastSight& sight, int man, RunPastMemory& memory, RunTimes& times);

@@ -6,6 +6,7 @@ pes_command_test(match_frames DATA TIMEOUT 600 COMMAND sh -c "${VENV_PYTHON}" ${
 pes_command_test(me_tools SKIPS COMMAND sh -c "\"$@\" -I \"$0/kick_experiment.py\" selftest && \"$@\" -I \"$0/match_report.py\" selftest" ${CMAKE_SOURCE_DIR}/src/tools/me ${PYTHON})
 pes_command_test(me_record SKIPS TIMEOUT 300 COMMAND ${PYTHON} -I ${CMAKE_SOURCE_DIR}/tests/tools/me_record_test.py)
 pes_test(match_sim tests/game/match_sim_test.cpp)
+pes_test(setup_teams tests/game/setup_teams_test.cpp)
 pes_test(match_day tests/game/match_day_test.cpp DATA)
 # The ball between two contacts: made-up constants, and the original functions' recorded results (skips without PES_PRIVATE).
 pes_test(ball_motion tests/game/ball_motion_test.cpp)

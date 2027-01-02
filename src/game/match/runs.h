@@ -51,6 +51,7 @@ struct RunSight {
   std::array<bool, kShapeMen> into_box_before{};   // one of the team's plays sends him into the box (0x140A41B30, 0x140A41B80)
   std::span<const FreeRoom> rooms;
   std::array<std::array<float, kPlayersOnPitch>, 2> from_touch_line{};   // how far each of them is from the touch line at +z, and from the one at -z; the match measures it every fourth frame
+  int32_t touch_56 = 0;                      // +56 of the last touch (open)
   Vec3 touch_place;                          // where the ball was touched last
   int32_t sent_to_goal = kNobodyInShape;     // `at_goal`, as it was
   int32_t idea_side = 3;                     // +47140: the third of the pitch of one of the team's plays, 0 to 2; 3: none (open)

@@ -31,20 +31,13 @@ void CrossRuns::send(int man, int32_t post) {
   orders[i(man)].next_648 = post;
 }
 
-// Who of the other team looks after him. 0x140A62850
-int32_t CrossRuns::follower(int man) const {
-  for (int n = 0; n < kShapeMen; ++n)
-    if (const int32_t q = (1 - r.t.side) * kShapeMen + n; r.w.on_pitch(q).takes_part && r.w.followed[i(n)] == r.mine(man)) return q;
-  return kNobodyInShape;
-}
-
 // 0x140619000 with 0x140618E40
 int32_t CrossRuns::first_post(int man, const Four& four) const {
   if (r.runs_to_post(man, CrossPost::near) || r.runs_to_post(man, CrossPost::far)) return r.post(man);
   const Vec3& p = r.his(man);
   int32_t post = r.beside_ball(p) ? CrossPost::near : CrossPost::far;
   if (r.task(man) != Run::to_cross || r.post(man) == CrossPost::behind)
-    if (const int32_t f = follower(man); std::fabs(p.z) <= 2.0f && RunRules::is_player(f)) {
+    if (const int32_t f = r.follower(man); std::fabs(p.z) <= 2.0f && RunRules::is_player(f)) {
       const Vec3& other = r.w.place(f);      // he goes round whoever follows him
       if (std::fabs(turn(r.w.up_way(), direction(p, other))) <= 90.0f) post = sign(other.z - p.z) == sign(r.t.ball.z - p.z) ? CrossPost::far : CrossPost::near;
     }

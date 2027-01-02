@@ -114,7 +114,7 @@ add_library(pes_game STATIC
   src/game/match/next_play.cpp
   src/game/match/wait_to_react.cpp src/game/match/get_ball.cpp src/game/match/get_ball_path.cpp src/game/match/get_ball_routes.cpp src/game/match/get_ball_run.cpp src/game/match/ball_ahead.cpp
   src/game/match/press.cpp src/game/match/closing_in.cpp src/game/match/closer_sight.cpp src/game/match/cover.cpp src/game/match/stand_behind.cpp src/game/match/pass_lanes.cpp
-  src/game/match/free_rooms.cpp src/game/match/runs.cpp src/game/match/run_rules.cpp src/game/match/run_ways.cpp src/game/match/run_overlap.cpp src/game/match/run_past.cpp src/game/match/run_to_cross.cpp src/game/match/run_beside_goal.cpp
+  src/game/match/free_rooms.cpp src/game/match/runs.cpp src/game/match/run_rules.cpp src/game/match/run_ways.cpp src/game/match/run_overlap.cpp src/game/match/run_past.cpp src/game/match/hold_before_line.cpp src/game/match/run_to_cross.cpp src/game/match/run_beside_goal.cpp
   src/game/match/delay.cpp src/game/match/follow_opponent.cpp
   src/game/match/pitch_lines.cpp
   src/game/match/block_choice.cpp
@@ -191,6 +191,7 @@ add_library(pes_game STATIC
   src/game/match/save_dive.cpp
   src/game/match/save_judge.cpp
   src/game/match/set_piece.cpp
+  src/game/match/setup_teams.cpp
   src/game/match/setup_traits.cpp
   src/game/match/shot.cpp
   src/game/match/skill_choice.cpp
@@ -369,6 +370,7 @@ add_library(pes_game STATIC
   src/game/team/condition_boost.cpp
   src/game/team/dev_sample.cpp
   src/game/team/development.cpp
+  src/game/team/inspire.cpp
   src/game/team/ml_squads.cpp
   src/game/team/rating.cpp
   src/game/team/tactics.cpp

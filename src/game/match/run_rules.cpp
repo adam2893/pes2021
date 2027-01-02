@@ -27,6 +27,17 @@ int32_t number(Role role) { return static_cast<int32_t>(role); }
 float across(const Vec3& step) { return std::sqrt(step.z * step.z + step.x * step.x); }
 float whole(const Vec3& step) { return std::sqrt((step.y * step.y + step.x * step.x) + step.z * step.z); }
 bool plain_pass(int32_t touch) { return (touch >= 1 && touch <= 3) || touch == 16; }
+// The players of a side who are on the pitch, the one with the lowest value first; after them nobody.
+std::array<int32_t, kShapeMen> in_order(const WalkSight& w, int side, const std::array<float, 22>& by) {
+  std::vector<Keyed> men;
+  for (int32_t p = side * kShapeMen; p < (side + 1) * kShapeMen; ++p)
+    if (w.on_pitch(p).takes_part) men.push_back({p, by[at(p)]});
+  sort_by_key(men);
+  std::array<int32_t, kShapeMen> out;
+  out.fill(kNobodyInShape);
+  for (size_t n = 0; n < men.size(); ++n) out[n] = men[n].man;
+  return out;
+}
 }  // namespace
 
 bool is_run(int32_t task, int32_t stage) { return is_run(task) || (task == Run::pulls_away && (stage == 6 || stage == 7)); }
@@ -35,15 +46,12 @@ RunRules::RunRules(const RunSight& sight)
     : s(sight), c(*sight.closer), m(c.marks()), w(c.around()), t(c.team()), before(w.shape()), up(t.up), line(offside_line_now(w)) {}
 
 RunRules::Men RunRules::ordered(const std::array<float, 22>& by) const {
-  std::vector<Keyed> men;
-  for (int n = 0; n < kShapeMen; ++n)
-    if (on_pitch(n)) men.push_back({n, by[i(mine(n))]});
-  sort_by_key(men);
-  Men out;
-  out.fill(kNone);
-  for (size_t n = 0; n < men.size(); ++n) out[n] = men[n].man;
+  Men out = in_order(w, t.side, by);
+  for (int& n : out)
+    if (n != kNone) n %= kShapeMen;
   return out;
 }
+std::array<int32_t, kShapeMen> RunRules::ordered_others(const std::array<float, 22>& by) const { return in_order(w, 1 - t.side, by); }
 int RunRules::rank(const std::array<float, 22>& by, int man) const {
   const Men men = ordered(by);
   return static_cast<int>(std::ranges::find(men, man) - men.begin());
@@ -63,6 +71,20 @@ int32_t RunRules::own_at_ball() const {
   for (const int32_t p : {t.holder, t.receiver})
     if (is_player(p) && p / kShapeMen == t.side) return p;
   return is_player(t.nearest_to_ball) ? t.nearest_to_ball : kNone;
+}
+int32_t RunRules::follower(int man) const {
+  for (int n = 0; n < kShapeMen; ++n)
+    if (const int32_t q = (1 - t.side) * kShapeMen + n; w.on_pitch(q).takes_part && w.followed[i(n)] == mine(man)) return q;
+  return kNobodyInShape;
+}
+bool RunRules::ball_at_feet() const {
+  constexpr int32_t kTakenDown = 6, kHolds = 18;   // a kind of touch and one of actions (open)
+  const int32_t by = own_at_ball();
+  if (!is_player(by) || w.walker(by).action == kHolds || w.kept->squared[i(by)] > 42.25f || t.real_ball.y > 1.2f) return false;
+  const Vec3& flies = c.path->velocity;
+  const float kmh = across(flies) * 3.6f;
+  if (std::fabs(turn(w.kept->from_ball[i(by)], math::direction_degrees(flies))) > 90.0f && kmh > 20.0f && kmh > kmh_from(across(w.expected(by)), t.rate)) return false;
+  return w.touch_kind != kTakenDown || std::abs(m.frame - m.touch_frame) >= w.frames(0.2f) || (s.touch_56 != 4 && s.touch_56 != 5);
 }
 int32_t RunRules::way_lasts(int man) const {
   const ManOrders& his_orders = (*s.before)[i(man)];

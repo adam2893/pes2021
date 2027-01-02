@@ -65,6 +65,7 @@ struct RunRules {
   // The men of the team who are on the pitch, the one with the lowest value first; after them nobody.
   Men ordered(const std::array<float, 22>& by) const;
   int rank(const std::array<float, 22>& by, int man) const;     // which of them he is
+  std::array<int32_t, kShapeMen> ordered_others(const std::array<float, 22>& by) const;   // the same of the other team, as players
   bool beyond(int man, float metres) const { return beyond_line(w, man, metres); }                     // CheckBeyondDefLine
   bool beyond_now(int man, float metres) const;  // 0x1405951B0
 
@@ -88,6 +89,8 @@ struct RunRules {
   Role role(int man) const { return before.roles[i(man)]; }
   bool stays_back(int man) const { return mine(man) == before.staying_back[0] || mine(man) == before.staying_back[1]; }
   int32_t ball_man() const { return is_player(t.holder) ? t.holder : t.receiver; }
+  int32_t follower(int man) const;           // 0x140A62850: who of the others looks after him
+  bool ball_at_feet() const;                 // 0x1405A5C90: the man of the team at the ball has it under control on the ground
   int32_t own_at_ball() const;               // 0x140A63020: who has the ball of the team, or gets it, or is nearest to it
   int32_t way_lasts(int man) const;          // for how many frames he has his task
   float ball_up() const { return up * t.ball.x; }

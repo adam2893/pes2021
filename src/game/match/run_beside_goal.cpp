@@ -78,7 +78,7 @@ std::optional<Vec3> CrossRuns::place_beside_goal(int man) const {
   const float up = r.up, attack = r.w.up_way(), to_goal = wrapped_degrees(r.w.kept->goal(up).from[i(he)] + 180.0f), to_ball = direction(p, ball);
   // Somebody whom a play sends to the goal does not count, nor does whoever looks after him.
   const int sent = RunRules::is_player(r.s.at_goal.player) ? r.s.at_goal.player % kShapeMen : kNone;
-  const int32_t guard = sent == kNone ? kNone : follower(sent);
+  const int32_t guard = sent == kNone ? kNone : r.follower(sent);
   const bool looks_up = pitch.penalty_area_half_width > std::fabs(ball.z) && up * ball.x > pitch.goal_area_x - 4.0f && std::fabs(turn(attack, r.w.on_pitch(r.w.at_ball).facing)) < 90.0f;
 
   std::optional<Vec3> found;

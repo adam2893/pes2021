@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "match/pitch_math.h"
+#include "match/setup_teams.h"
 #include "match_view.h"
 #include "ml/career_view.h"
 #include "ml/match_exchange.h"
@@ -78,6 +79,31 @@ void steering(const std::string& data, const ViewedMatch& match) {
   }
 }
 
+// Both teams as their coaches have them, and the computer plays both: everybody begins on his place, the ball is played, nobody is lost. One man of the second side is missing.
+void two_teams(const std::string& data, pes::match::Setup setup) {
+  setup.sides[1].places[9] = -1;
+  const pes::match::MatchTeams teams = pes::match::teams_of(setup, kPitch);
+  const auto practice = std::make_unique<Practice>(data, teams.traits[0], 1);
+  practice->place_teams(teams, false);
+  const auto& state = practice->state();
+  for (int p = 0; p < 22; ++p) {
+    const size_t side = size_t(p / 11), man = size_t(p % 11);
+    expect(practice->plays(p) == (p != 20), "who stands on the pitch: " + std::to_string(p));
+    if (p == 20) continue;
+    const auto& there = teams.sheets[side].plan[0].places[man];
+    expect(std::fabs(state.motion[size_t(p)].position.x - (side ? -there.x : there.x)) < 0.001f, "his place: " + std::to_string(p));
+    expect(there.x < 0.5f && (man == 0) == (teams.sheets[side].plan[0].roles[man] == pes::match::Role::none), "place and role: " + std::to_string(p));
+    expect(teams.traits[size_t(p)].number == setup.sides[side].squad[size_t(setup.sides[side].places[man])].id, "who he is: " + std::to_string(p));
+  }
+  int kicks = 0;
+  for (int frame = 0, last = state.control.touch_frame; frame < 3000; ++frame) {
+    practice->frame({});
+    kicks += state.control.touch_frame != last, last = state.control.touch_frame;
+  }
+  for (int p = 0; p < 22; ++p) expect(std::isfinite(state.motion[size_t(p)].position.x) && std::fabs(state.motion[size_t(p)].position.x) < 70, "where he ends: " + std::to_string(p));
+  expect(!practice->plays(20) && kicks > 10, "the ball is touched: " + std::to_string(kicks));
+}
+
 }  // namespace
 
 int main() {
@@ -95,6 +121,7 @@ int main() {
   const auto m = std::find_if(w.matches.begin(), w.matches.end(), [&](const auto& x) { return !ahead.empty() && x.record == ahead[0].match; });
   if (m == w.matches.end()) return std::printf("FAIL no match to come\n"), 1;
   steering(data, viewed_match(pes::ml::match_setup(w, t.development, *m, 0), [](const auto&) { return std::string("team"); }, [](const auto& p) { return std::to_string(p.player); }));
+  two_teams(data, pes::ml::match_setup(w, t.development, *m, 0));
   if (!fails) std::printf("match view of a career: ok\n");
   return fails ? 1 : 0;
 }

@@ -13,6 +13,7 @@
 #include "match/marking_rules.h"
 #include "match/numbers_at_back.h"
 #include "match/pass_lanes.h"
+#include "match/hold_before_line.h"
 #include "match/run_past.h"
 #include "match/runs.h"
 #include "match/stand_behind.h"
@@ -335,6 +336,20 @@ void run_runs(std::span<const PortBlock> b) {
   choose_runs(scene.s, memory, orders);
   const Memory out(b[14], true);
   out(0, memory), out(sizeof memory, orders);
+}
+
+// Blocks: as of run_run_past(), but instead of what RunPastSight has +56 of the last touch, the man, the pace he is asked with, and that and the metres of the question whether he runs offside; the answers.
+void run_hold_before_line(std::span<const PortBlock> b) {
+  RunScene scene(b.subspan(0, 11), b[11]);
+  Packed in(b[12]);
+  scene.s.touch_56 = in.next<int32_t>();
+  const auto man = in.next<int32_t>(), pace = in.next<int32_t>(), asks = in.next<int32_t>();
+  const auto metres = in.next<float>();
+  const RunRules rules(scene.s);
+  const Walker& way = rules.w.walker(rules.mine(man));
+  struct Answer { int32_t offside, holds, runs_along; } answer{runs_offside(rules, man, way, asks, metres), pace, pace};
+  hold_before_line(rules, man, way, answer.holds), run_with_last_man(rules, man, way, answer.runs_along);
+  give(Memory(b[13], true), answer);
 }
 
 // Blocks: the eleven of CloserScene, what RunSight has beside them, the man with what he keeps and what RunPastSight has beside that, the answer.

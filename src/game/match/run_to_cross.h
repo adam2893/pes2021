@@ -35,7 +35,6 @@ struct CrossRuns {
   bool needs_ground_ball(int man) const;
   float worth_of(const Vec3& place) const;
   float effort(int man, const Vec3& to) const;
-  int32_t follower(int man) const;
   void send_to_edge();
   void send_tall_one();
   bool runs_back(int man) const;

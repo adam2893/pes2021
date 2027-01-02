@@ -63,6 +63,7 @@ std::vector<uint32_t> search_players(const World& w, const MlTables& t, const Se
 
 // "Select Team": the clubs in the groups the original gives them, its leagues and then the clubs of a part of the world without one of their own.
 struct ClubGroup {
+  int key = -1;                                                                       // the files' entry list; the nations have 0 to 4, the classic teams 5
   int regulation = -1;                                                                // the league; -1: another group, its name is `text`
   bool league = false;                                                                // not the Asian champions' cup, which stands among them
   uint32_t text = 0;

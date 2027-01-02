@@ -4,7 +4,7 @@
 // with 0x1409F4580 (the request for his way) and 0x1409CBF30, 0x1409CC210, 0x1409CD0A0 (WaitTimer: he waits).
 // fidelity: the questions are exact, each in its own module; that they are put together rightly is compared with recorded shots (docs/me/slice-c.md).
 // placeholder: while an order to clear the ball waits he goes for it also where the original lets him run to meet it (PassGet, slice D).
-// With the ball in his hands he does what a user tells him; left to himself he only walks up with it, because whom he then plays it to, and when, is slice D.
+// With the ball in his hands he does what a user tells him, or what his side's computer has thought of (keeper_hands.h); without either he only walks up with it.
 // PlayerDecision::missing tells when the original would do something else.
 #pragma once
 
@@ -16,7 +16,9 @@ namespace pes::match {
 
 // After settle_side(): which of the goalkeepers claim the ball.
 void settle_claims(MatchState& state, const MoveMatch& match, const PlayerSetting& setting);
-// Once a frame, when it is his turn to decide. `level`: of the computer, a hundred for each of the seven. `command`: of the user who steers him while he has the ball in his hands.
-PlayerDecision keeper_order(MatchState& state, int32_t player, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting, const PlayerCommand* command = nullptr);
+// Once a frame, when it is his turn to decide. `level`: of the computer, a hundred for each of the seven. `command`: of the user who steers him while he has the ball in his hands;
+// `in_hands`: or else what play_from_hands() says, and KeeperPlay::plan goes with it.
+PlayerDecision keeper_order(MatchState& state, int32_t player, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting, const PlayerCommand* command = nullptr,
+                            std::optional<KeeperTask> in_hands = {});
 
 }  // namespace pes::match

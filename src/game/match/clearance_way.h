@@ -21,6 +21,7 @@ struct ClearanceView {
 };
 // Degrees, not wrapped.
 float clearance_way(const ClearanceView& view);
+float best_clearance(const ClearanceView& view);   // the same, but -1 when no way is a good one: 0x142108630
 
 struct OwnGoalView {
   const MatchBoard& board;

@@ -1,5 +1,6 @@
 // "General Settings": the last page before a career begins, and a page of the career itself.
 #pragma once
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 
@@ -15,5 +16,19 @@ struct SettingsPageUse {
   std::function<void(uint32_t now)> begins;                  // missing: in a career
 };
 void open_general_settings(Pages& pages, const ml::GeneralSettings& settings, SettingsPageUse use, uint32_t now);
+
+// The same of the modes League and Cup, with rows of their own. Before the game begins everything can be changed; in it the number of people, the injuries and
+// the fatigue stay.
+struct ModeSettings {
+  size_t people = 1, most_people = 1;
+  bool league = false;                                       // a cup has no fatigue from match to match
+  bool injuries = true, fatigue = false;
+  ml::GeneralSettings general;                               // of these the level and the length of a match
+};
+struct ModeSettingsUse {
+  std::function<void(const ModeSettings&)> changed;
+  std::function<void(uint32_t now)> begins;                  // missing: in a game that has begun
+};
+void open_mode_settings(Pages& pages, ModeSettings settings, ModeSettingsUse use, uint32_t now);
 
 }  // namespace pes::platform

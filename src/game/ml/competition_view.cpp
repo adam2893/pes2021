@@ -3,10 +3,12 @@
 #include <algorithm>
 #include <array>
 #include <functional>
+#include <iterator>
 #include <utility>
 
 #include "ml/awards.h"
 #include "ml/career_view.h"
+#include "ml/competition_mode.h"
 #include "ml/regulation_queries.h"
 #include "ml/standings_world.h"
 #include "scout/day_calendar.h"
@@ -255,6 +257,7 @@ std::vector<ListedCompetition> competitions_of(const World& w, int category) {  
 }
 
 std::vector<ListedCompetition> own_competitions(const World& w) {   // the same builder in its mode 2
+  if (w.mode.kind == World::Mode::Kind::cup || own_rules(w.mode)) return listed(w, {entrants_regulation(w.mode)});   // the one that is played, also when it is over
   std::vector<int> regs;
   const Team* club = w.user_team();
   if (!club) return {};
@@ -263,6 +266,10 @@ std::vector<ListedCompetition> own_competitions(const World& w) {   // the same 
   std::vector<ListedCompetition> out = listed(w, regs);
   sort_competitions(w, out);
   return out;
+}
+
+int game_competition(const World& w) {
+  return w.mode.kind == World::Mode::Kind::cup || own_rules(w.mode) ? own_competitions(w).front().competition : first_league_regulation(w, w.manager_club);
 }
 
 std::vector<uint32_t> competition_teams(const World& w, const ListedCompetition& c) {   // 0x140B08E20
@@ -396,7 +403,8 @@ std::vector<CompetitionEntry> competition_entries(const World& w, const MlTables
     add(CompetitionPage::assists, kAssists, !scorer_table(w, part, true).empty());
   }
   const std::vector<int> judged = c.whole ? regs : std::vector<int>{c.competition};
-  if (!std::all_of(judged.begin(), judged.end(), [&](int id) { return no_awards(t, id); })) {
+  const bool a_cup = w.mode.kind == World::Mode::Kind::cup;   // the mode Cup shows neither entry (seen in two cups, 2 January 2027)
+  if (!a_cup && !std::all_of(judged.begin(), judged.end(), [&](int id) { return no_awards(t, id); })) {
     const bool made = std::all_of(judged.begin(), judged.end(), [&](int id) { return no_awards(t, id) || awards_made(w, id); });
     const bool tournament = c.whole ? first_of_type(w, regs, 3) >= 0 : words->type == 3;
     add(CompetitionPage::titles, kTitles, made);

@@ -4,6 +4,8 @@
 #include <array>
 #include <cmath>
 
+#include "math/crt_math.h"
+
 namespace pes::anim {
 namespace {
 
@@ -18,8 +20,8 @@ Point cross(const Point& a, const Point& b) { return {a.y * b.z - a.z * b.y, a.z
 float length(const Point& p) { return std::sqrt(dot(p, p)); }
 Point unit(const Point& p) { return 1.0f / length(p) * p; }
 Rotation about(const Point& axis, float radians) {
-  const float s = std::sin(0.5f * radians);
-  return {s * axis.x, s * axis.y, s * axis.z, std::cos(0.5f * radians)};
+  const float s = math::crt_sin(0.5f * radians);
+  return {s * axis.x, s * axis.y, s * axis.z, math::crt_cos(0.5f * radians)};
 }
 // The least turn that takes one direction to another.
 Rotation between(const Point& a, const Point& b) {
@@ -54,11 +56,11 @@ void bend(Pose& pose, const Skeleton& skeleton, const Limb& limb, const Point& l
   const float upper_along = dot(limb.hinge, upper), lower_along = dot(limb.hinge, lower);
   const float with = dot(upper - upper_along * limb.hinge, lower - lower_along * limb.hinge), against = dot(upper, cross(limb.hinge, lower));
   const float needed = (dot(there, there) - dot(upper, upper) - dot(lower, lower)) / 2 - upper_along * lower_along;
-  const Rotation middle = about(limb.hinge, std::atan2(against, with) + std::acos(std::clamp(needed / std::hypot(with, against), -1.0f, 1.0f)));
+  const Rotation middle = about(limb.hinge, math::crt_atan2(against, with) + math::crt_acos(std::clamp(needed / std::sqrt(with * with + against * against), -1.0f, 1.0f)));
   const Point end = unit(turned(limb.root.turned, sum(upper, turned(middle, lower)))), hinge = turned(limb.root.turned, limb.hinge), across = unit(cross(front, way));
   const Rotation least = between(end, way);
   const Point carried = turned(least, unit(hinge - dot(hinge, end) * end));
-  const Rotation whole = after(about(way, std::atan2(dot(cross(carried, across), way), dot(carried, across))), least);
+  const Rotation whole = after(about(way, math::crt_atan2(dot(cross(carried, across), way), dot(carried, across))), least);
   pose.turns[limb.upper] = after(inverse(limb.trunk), after(whole, limb.root.turned)), pose.turns[limb.lower] = middle;
 }
 

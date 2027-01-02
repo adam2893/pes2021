@@ -99,7 +99,8 @@ static void synthetic() {
   for (uint32_t seed = 1; seed < 20; ++seed) {
     Xorshift128 rng{{seed, seed * 7 + 1, seed * 13 + 5, seed * 31 + 9}};
     auto out = draw_groups(t, 4, {}, rng);
-    if (!out) continue;  // unported fallback reached: allowed
+    CHECK(out.has_value());
+    if (!out) continue;
     ++ok;
     CHECK(out->size() == 16);
     CHECK(std::set<uint32_t>(out->begin(), out->end()).size() == 16);
@@ -109,10 +110,29 @@ static void synthetic() {
       CHECK(eng == 1);
     }
   }
-  CHECK(ok > 0);
+  CHECK(ok == 19);
   Xorshift128 rng{{1, 2, 3, 4}};
   CHECK(!draw_groups(std::vector<GroupDrawTeam>(7), 2, {}, rng));  // wrong size rejected, no draws consumed
   CHECK(rng.s == (std::array<uint32_t, 4>{1, 2, 3, 4}));
+}
+
+// Five and more clubs of one league over four groups: no draw can keep them apart, so the last ways of placing a club are
+// taken. Every draw is complete all the same and lists each club once.
+static void crowded() {
+  for (uint32_t of_one = 5; of_one <= 16; ++of_one)
+    for (uint32_t seed = 1; seed < 60; ++seed) {
+      std::vector<GroupDrawTeam> t;
+      for (uint32_t i = 0; i < 16; ++i) {
+        const bool one = (i * 7 + seed) % 16 < of_one;
+        t.push_back({i + 1, i + 1, one ? -1 : int32_t(100 + i), one ? 7 : -1});
+      }
+      Xorshift128 rng{{seed, seed * 7 + 1, seed * 13 + 5, seed * 31 + 9}};
+      const auto out = draw_groups(t, 4, {}, rng);
+      CHECK(out.has_value());
+      if (!out) continue;
+      const std::set<uint32_t> clubs(out->begin(), out->end());
+      CHECK(out->size() == 16 && clubs.size() == 16 && *clubs.begin() == 1 && *clubs.rbegin() == 16);
+    }
 }
 
 int main() {
@@ -120,6 +140,7 @@ int main() {
   replay("groupdraw_run50_2026-11-16.txt");
   pot1_rules();
   synthetic();
+  crowded();
   if (!fails) std::printf("group_draw ok\n");
   return fails ? 1 : 0;
 }

@@ -28,6 +28,7 @@ struct Controlled {
   std::optional<Vec3> opponent; // as good as the player; with him there are two users
   float opponent_facing = 270.0f;
   std::optional<Vec3> keeper;   // the goalkeeper of the goal at the end x > 0; without the line nobody keeps it
+  bool teams = false, user_plays = true;   // two whole teams instead of the single players; the computer may have both
   PlayerTraits traits{.runner = {.speed = 75, .acceleration = 75, .defence = 60},
                       .with_ball = {.dribbling = 75, .ball_control = 75, .tight_possession = 75, .speed = 75, .acceleration = 75, .physical = 70, .weak_foot_use = 1, .weak_foot = 1},
                       .balance = 70};

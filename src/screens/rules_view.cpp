@@ -10,7 +10,7 @@ namespace {
 
 constexpr float kLeftWidth = 558, kRightWidth = 1134;
 constexpr size_t kPlaces = 8;
-constexpr uint32_t kRegulations = 42008621, kDetails = 1639005, kYellow = 64880851, kRed = 64880852;   // texts of the game
+constexpr uint32_t kDetails = 1639005, kYellow = 64880851, kRed = 64880852;   // texts of the game
 const std::string kLeft = "main/window/listSelect", kRight = "main/window/listInfo";
 
 ui::Library& with(ui::Library& lib) {
@@ -21,8 +21,8 @@ std::string text(ui::Library& lib, uint32_t n) { return std::string(lib.text(n).
 
 }  // namespace
 
-RulesView::RulesView(ui::Library& lib, std::vector<Topic> topics, uint32_t now) : topics_(std::move(topics)), scene_(with(lib), "compeRegulation") {
-  ui::headline(scene_, kLeft + "/headline_left", text(lib, kRegulations), kLeftWidth);
+RulesView::RulesView(ui::Library& lib, std::vector<Topic> topics, uint32_t now, uint32_t title) : topics_(std::move(topics)), scene_(with(lib), "compeRegulation") {
+  ui::headline(scene_, kLeft + "/headline_left", text(lib, title), kLeftWidth);
   ui::headline(scene_, kRight + "/headline_right", text(lib, kDetails), kRightWidth);
   scene_.part(kLeft + "/plate").label = "numChoices_" + std::to_string(std::clamp<size_t>(topics_.size(), 1, kPlaces));
   ui::choice_plates(scene_, kLeft + "/page", int(kPlaces), 1, "choice_");

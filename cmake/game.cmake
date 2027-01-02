@@ -112,7 +112,10 @@ add_library(pes_game STATIC
   src/game/match/possession.cpp
   src/game/match/gait.cpp
   src/game/match/next_play.cpp
-  src/game/match/press.cpp
+  src/game/match/wait_to_react.cpp src/game/match/get_ball.cpp src/game/match/get_ball_path.cpp src/game/match/get_ball_routes.cpp src/game/match/get_ball_run.cpp src/game/match/ball_ahead.cpp
+  src/game/match/press.cpp src/game/match/closing_in.cpp src/game/match/closer_sight.cpp src/game/match/cover.cpp src/game/match/stand_behind.cpp src/game/match/pass_lanes.cpp
+  src/game/match/free_rooms.cpp src/game/match/runs.cpp src/game/match/run_rules.cpp src/game/match/run_ways.cpp src/game/match/run_overlap.cpp src/game/match/run_past.cpp src/game/match/hold_before_line.cpp src/game/match/run_to_cross.cpp src/game/match/run_beside_goal.cpp
+  src/game/match/delay.cpp src/game/match/follow_opponent.cpp
   src/game/match/pitch_lines.cpp
   src/game/match/block_choice.cpp
   src/game/match/restart_aim.cpp
@@ -139,11 +142,27 @@ add_library(pes_game STATIC
   src/game/match/keeper_press.cpp
   src/game/match/high_ball.cpp
   src/game/match/keeper_out.cpp
+  src/game/match/shape_attack.cpp
+  src/game/match/shape_attack_men.cpp
+  src/game/match/shape_block.cpp
+  src/game/match/shape_defence.cpp
+  src/game/match/shape_defence_men.cpp
+  src/game/match/shape_duties.cpp
+  src/game/match/shape_frame.cpp
+  src/game/match/shape_team.cpp
+  src/game/match/team_ball_man.cpp src/game/match/team_defence.cpp src/game/match/team_gets_ball.cpp src/game/match/team_marks.cpp src/game/match/team_play.cpp src/game/match/team_runs.cpp
+  src/game/match/shape_turnover.cpp
   src/game/match/keeper_ready.cpp
   src/game/match/keeper_run.cpp
+  src/game/match/keeper_hands.cpp
+  src/game/match/first_defender.cpp src/game/match/mark_place.cpp src/game/match/marking.cpp src/game/match/numbers_at_back.cpp src/game/match/team_tasks.cpp
   src/game/match/keeper_sends.cpp
   src/game/match/keeper_work.cpp
   src/game/match/take_ball.cpp
+  src/game/match/attack_image.cpp
+  src/game/match/holder_dribble.cpp src/game/match/holder_ground.cpp src/game/match/holder_keeper.cpp src/game/match/holder_kick.cpp src/game/match/holder_mates.cpp src/game/match/holder_mind.cpp src/game/match/holder_passes.cpp src/game/match/holder_shot.cpp src/game/match/holder_sight.cpp src/game/match/holder_space.cpp
+  src/game/match/walk_pace.cpp src/game/match/walk_joining.cpp
+  src/game/match/walk_sight.cpp src/game/match/walk_to_place.cpp
   src/game/match/way_plan.cpp
   src/game/match/keeper_move.cpp
   src/game/match/keeper_move_next.cpp
@@ -172,6 +191,7 @@ add_library(pes_game STATIC
   src/game/match/save_dive.cpp
   src/game/match/save_judge.cpp
   src/game/match/set_piece.cpp
+  src/game/match/setup_teams.cpp
   src/game/match/setup_traits.cpp
   src/game/match/shot.cpp
   src/game/match/skill_choice.cpp
@@ -208,7 +228,6 @@ add_library(pes_game STATIC
   src/game/match/trap_tables.cpp
   src/game/match/trap_touch.cpp
   src/game/math/angle.cpp
-  src/game/math/crt_math.cpp
   src/game/menu/career_menu.cpp
   src/game/menu/system_settings.cpp
   src/game/menu/match_settings.cpp src/game/menu/side_choice.cpp src/game/menu/lineup_order.cpp src/game/menu/strips.cpp
@@ -284,6 +303,9 @@ add_library(pes_game STATIC
   src/game/ml/match_weather.cpp
   src/game/ml/messages.cpp
   src/game/ml/ml_day.cpp
+  src/game/ml/competition_mode.cpp src/game/ml/cup_draw.cpp
+  src/game/ml/competition_day.cpp
+  src/game/ml/day_players.cpp
   src/game/ml/national_knockouts.cpp
   src/game/ml/national_squads.cpp
   src/game/ml/objectives_cycle.cpp
@@ -351,6 +373,7 @@ add_library(pes_game STATIC
   src/game/team/condition_boost.cpp
   src/game/team/dev_sample.cpp
   src/game/team/development.cpp
+  src/game/team/inspire.cpp
   src/game/team/ml_squads.cpp
   src/game/team/rating.cpp
   src/game/team/tactics.cpp
@@ -360,9 +383,9 @@ add_library(pes_game STATIC
   src/game/transfer/club_money.cpp
   src/game/transfer/transfer_model.cpp)
 target_include_directories(pes_game PUBLIC src/game src/engine)
-target_link_libraries(pes_game PUBLIC ZLIB::ZLIB)  # the save files (ml/save_slots.cpp)
+target_link_libraries(pes_game PUBLIC pes_engine ZLIB::ZLIB)  # the engine: clips, limbs and the exact maths; zlib: the save files (ml/save_slots.cpp)
 
 # The original's screens: the interface's drawing (pes_engine) joined to what a menu means (pes_game). No renderer, no window.
-add_library(pes_screens STATIC src/screens/brightness_view.cpp src/screens/command_views.cpp src/screens/credits_view.cpp src/screens/option_views.cpp src/screens/theme_background.cpp src/screens/title_view.cpp src/screens/calendar_view.cpp src/screens/career_menu_view.cpp src/screens/club_pages_view.cpp src/screens/dialog_view.cpp src/screens/help_view.cpp src/screens/list_dialog_view.cpp src/screens/emblems.cpp src/screens/game_plan_view.cpp src/screens/offer_view.cpp src/screens/policy_view.cpp src/screens/role_view.cpp src/screens/staff_report_view.cpp src/screens/mail_view.cpp src/screens/negotiation_view.cpp src/screens/tiles_view.cpp src/screens/training_view.cpp src/screens/main_menu_view.cpp src/screens/save_list_view.cpp src/screens/settings_view.cpp src/screens/match_settings_view.cpp src/screens/strip_view.cpp src/screens/match_menu_view.cpp src/screens/full_time_view.cpp src/screens/side_choice_view.cpp src/screens/random_selection_view.cpp src/screens/money_view.cpp src/screens/management_view.cpp src/screens/manager_info_view.cpp src/screens/offers_view.cpp src/screens/scouting_view.cpp src/screens/search_dialogs.cpp src/screens/team_wheel_view.cpp src/screens/tips_view.cpp src/screens/schedule_view.cpp src/screens/lineup_type_view.cpp src/screens/long_lists.cpp src/screens/award_pages.cpp src/screens/rules_view.cpp src/screens/manager_list_view.cpp src/screens/manager_settings_view.cpp src/screens/competition_lists.cpp src/screens/competition_pages.cpp src/screens/tournament_view.cpp src/screens/promotion_view.cpp src/screens/player_list_view.cpp src/screens/player_panel_view.cpp src/screens/player_parts.cpp src/screens/player_search_view.cpp src/screens/sort_dialog_view.cpp src/screens/submenu_view.cpp)
+add_library(pes_screens STATIC src/screens/brightness_view.cpp src/screens/command_views.cpp src/screens/credits_view.cpp src/screens/option_views.cpp src/screens/theme_background.cpp src/screens/title_view.cpp src/screens/calendar_view.cpp src/screens/career_menu_view.cpp src/screens/club_pages_view.cpp src/screens/dialog_view.cpp src/screens/help_view.cpp src/screens/list_dialog_view.cpp src/screens/emblems.cpp src/screens/game_plan_view.cpp src/screens/offer_view.cpp src/screens/policy_view.cpp src/screens/role_view.cpp src/screens/staff_report_view.cpp src/screens/mail_view.cpp src/screens/negotiation_view.cpp src/screens/tiles_view.cpp src/screens/training_view.cpp src/screens/main_menu_view.cpp src/screens/save_list_view.cpp src/screens/settings_view.cpp src/screens/match_settings_view.cpp src/screens/strip_view.cpp src/screens/match_menu_view.cpp src/screens/draw_view.cpp src/screens/mode_menu_view.cpp src/screens/full_time_view.cpp src/screens/side_choice_view.cpp src/screens/random_selection_view.cpp src/screens/money_view.cpp src/screens/management_view.cpp src/screens/manager_info_view.cpp src/screens/offers_view.cpp src/screens/scouting_view.cpp src/screens/search_dialogs.cpp src/screens/team_wheel_view.cpp src/screens/tips_view.cpp src/screens/schedule_view.cpp src/screens/lineup_type_view.cpp src/screens/long_lists.cpp src/screens/award_pages.cpp src/screens/rules_view.cpp src/screens/manager_list_view.cpp src/screens/manager_settings_view.cpp src/screens/competition_lists.cpp src/screens/competition_pages.cpp src/screens/tournament_view.cpp src/screens/promotion_view.cpp src/screens/player_list_view.cpp src/screens/player_panel_view.cpp src/screens/player_parts.cpp src/screens/player_search_view.cpp src/screens/sort_dialog_view.cpp src/screens/submenu_view.cpp)
 target_include_directories(pes_screens PUBLIC src)
 target_link_libraries(pes_screens PUBLIC pes_game pes_engine)

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 
+#include "ml/competition_mode.h"
 #include "ml/regulation_queries.h"
 
 namespace pes::ml::view {
@@ -121,9 +122,8 @@ class Rules {
   }
 
   std::vector<RuleText> order_of(const Words* r) const {   // how clubs level on points are told apart
-    constexpr std::array<uint32_t, 9> kOrders{17957769, 17957460, 17957472, 17957644, 17957464, 17957711, 17957768, 17957770, 17957821};   // 0x142668D20
     std::vector<RuleText> texts;
-    if (const uint32_t order = r ? r->w2f8 : 0; order < kOrders.size()) texts.push_back({kOrders[order], {}});
+    if (const uint32_t text = standings_order_text(r ? r->w2f8 : 0)) texts.push_back({text, {}});
     if (code_ == 33 || code_ == 34) texts.push_back({17957805, {}, 2});
     return texts;
   }
@@ -149,15 +149,12 @@ class Rules {
   }
 
   void cards() {   // 0x140A9B130
-    constexpr std::array<uint32_t, 8> kYellow{0, 17957775, 17957774, 17957776, 17957772, 17957773, 17957771, 17957777};                  // 0x142668EC0
-    constexpr std::array<uint32_t, 8> kRed{0, 17957779, 17957778, 17957778, 17957778, 17957778, 17957778, 17957778};                     // 0x142668EE0
     int at = part_;
     for (const int which : {2, 3, 1, 5, 0}) if (at < 0) at = stage(which);
     if (at < 0) return;
     const auto rule = t_.competitions.card_rules.find(at);
-    const size_t n = rule == t_.competitions.card_rules.end() ? 0 : size_t(rule->second);
-    RuleTopic& topic = out_.emplace_back(RuleTopic{kCards, {}});
-    if (n < kYellow.size()) { topic.yellow = kYellow[n]; topic.red = kRed[n]; }
+    const bool chosen = w_.mode.kind != World::Mode::Kind::career && own_rules(w_.mode);
+    out_.push_back(card_rules_of_type(chosen ? w_.mode.cards : rule == t_.competitions.card_rules.end() ? 0 : size_t(rule->second)));
   }
 
   void promotion(const Words* part) {   // 0x140A9BF90
@@ -224,6 +221,19 @@ class Rules {
 };
 
 }  // namespace
+
+uint32_t standings_order_text(uint32_t type) {
+  constexpr std::array<uint32_t, 9> kOrders{17957769, 17957460, 17957472, 17957644, 17957464, 17957711, 17957768, 17957770, 17957821};   // 0x142668D20
+  return type < kOrders.size() ? kOrders[type] : 0;
+}
+
+RuleTopic card_rules_of_type(size_t type) {
+  constexpr std::array<uint32_t, 1 + kCardTypes> kYellow{0, 17957775, 17957774, 17957776, 17957772, 17957773, 17957771, 17957777};    // 0x142668EC0
+  constexpr std::array<uint32_t, 1 + kCardTypes> kRed{0, 17957779, 17957778, 17957778, 17957778, 17957778, 17957778, 17957778};       // 0x142668EE0
+  RuleTopic topic{kCards, {}};
+  if (type < kYellow.size()) topic.yellow = kYellow[type], topic.red = kRed[type];
+  return topic;
+}
 
 std::vector<RuleTopic> competition_rules(const World& w, const MlTables& t, const ListedCompetition& c) {
   const Words* words = reg_of(w, c.competition);

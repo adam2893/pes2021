@@ -1,12 +1,13 @@
-// Going for the ball of the other side while the button is held: whom a player presses, where he runs to meet him, how fast, and when he only keeps an eye on him.
-// Source: PES2021.exe 1.01.00, the action request 0x142634948: the opponent 0x1409634B0, the place 0x140962440 with 0x140639100, 0x140638FB0 and 0x1406378F0, the way 0x140962AF0, the pace
-// 0x1409636D0, how he steps 0x140962250.
-// fidelity: compared with the original's functions for a player whom a user steers (press_check.py). Not ported: what only the players of a side without a user do (two more ways of closing in, 0x140697970 and
-// 0x140962F50, changing the side near their goal, the plan of their team), the steps aside when the original has worked out that he can cut the ball off within 3.5 m, the slower steps of a tired
-// player, a `near` above 5 m, and restarts. The decisions bring them (slice D).
+// Going for the ball of the other side: where a player runs to meet the opponent, how fast, and when he only keeps an eye on him.
+// Source: PES2021.exe 1.01.00, the behaviour "press" (work 52, method table 0x142634948): the opponent 0x1409634B0, the place 0x140962440 with 0x140639100, 0x140638FB0 and 0x1406378F0, the way
+// 0x140962AF0, the pace 0x1409636D0, where he looks 0x1409621D0, how he steps 0x140962250.
+// fidelity: exact against the original's functions, for a player whom a user steers (press_check.py) and for one whom nobody steers (press_live.py). Not ported: for the first the steps aside near the ball,
+// a tired player and a `near` above 5 m; for both the orders at restarts.
 #pragma once
 
+#include <array>
 #include <cstdint>
+#include <optional>
 #include <span>
 
 #include "match/ball_path.h"
@@ -50,8 +51,13 @@ struct PressSituation {
   bool plays_next = false;       // the own player is to play the ball next
   Vec3 meets_ball;               // where he himself could get to it; counts while nobody has it
   bool just_touched = false;     // somebody has touched the ball in the last frame
-  Vec3 looks_at;                 // what his steps keep in view
+  float to_goal = 0;             // the way from the ball to the goal he attacks, as the match keeps it
+  std::optional<Vec3> bends_to;  // the next point of the way he is on, if that was laid with a bend,
+  Vec3 way_end;                  // and its end
+  float to_ball = 0;             // from himself to the ball, as the match keeps it
+  bool with_opponent = false;    // BallPlan::with_opponent
   int32_t side = 1;              // of the goal he attacks, 1 or -1
+  bool steered = true;           // by a user
   bool sprints = false;          // the button for it is held, too
   uint8_t aggression = 40;       // ability 31
   float rate = 54.0f;
@@ -65,5 +71,22 @@ struct PressRun {
   int32_t style = 0;             // MoveOrder::style
 };
 PressRun press(const PressSituation& situation, PressMemory& memory);
+
+// The same for a man whom no user steers. He minds who else goes at the ball and whom his team looks after, and may come by a bend.
+struct TeamPressMemory {
+  PressMemory press;
+  int32_t runs_along = false;    // beside the opponent, to the same place: not faster than he
+};
+static_assert(sizeof(TeamPressMemory) == 28);
+
+struct PressOrder {
+  PressRun run;
+  int32_t corners = 0;           // WayWish::corners
+  std::array<Vec3, 3> corner;
+  bool bends = false;            // CloserSight::Player::bends
+  Vec3 looks_at;
+};
+struct CloserSight;
+PressOrder press(const CloserSight& sight, int man, TeamPressMemory& memory);
 
 }  // namespace pes::match

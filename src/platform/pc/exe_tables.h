@@ -26,6 +26,9 @@ std::vector<int32_t> read_slot_table(const std::string& exe, unsigned n);
 
 // Names of the 4,389 body clips by clip number (pointer table 0x14351E590); empty when one cannot be read. For anim::load_animation_data.
 std::vector<std::string> read_clip_names(const std::string& exe);
+// Names of the clips of fingers and faces by number (pointer tables 0x143527940, 0x143527410, 0x143527390); empty when one cannot be read.
+struct GestureNames { std::vector<std::string> hands, faces, face_adds; };
+GestureNames read_gesture_names(const std::string& exe);
 
 // Rival pair table: 0x50 pairs of i32; empty on failure.
 std::vector<pes::competition::RivalPair> read_rival_pairs(const std::string& exe);

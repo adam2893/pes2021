@@ -521,12 +521,22 @@ int32_t association_key(const World& w, uint32_t h) {
   return tm ? tm->country : 0;
 }
 
+pes::competition::GroupDrawTeam group_draw_team(const World& w, uint32_t h, uint32_t rank) {
+  pes::competition::GroupDrawTeam g{h, rank, -1, -1, -1};
+  const Team* tm = w.team_of(h);
+  g.nation = tm ? tm->country : -1;
+  for (const auto& lk : w.league_keys)
+    if (std::find(lk.teams.begin(), lk.teams.end(), h) != lk.teams.end()) { g.league = lk.key; return g; }
+  g.country = g.nation;
+  return g;
+}
+
 int knockout_target(const World& w, int group_reg) {
-  // Competition_Season_ProgressionSwitch (0x141345CC0) cases 3, 9, 0xF, 0x22, 0x29, 0x2C and 0x68: after Competition_Groups_TopTwo the knockout regulation is
+  // Competition_Season_ProgressionSwitch (0x141345CC0) cases 3, 9, 0xF, 0x22, 0x29, 0x2C, 0x2F and 0x68: after Competition_Groups_TopTwo the knockout regulation is
   // the group regulation's +0x78 word (0x141345DE7, passed to DrawByRegulation at 0x141345E01; T7-A8-1). The EL's 5 -> 6 is not among
   // the cases read there: kept fixed until its caller is read.
   if (group_reg == 5) return 6;
-  constexpr int kGroups[] = {3, 9, 15, 34, 41, 44, 104};
+  constexpr int kGroups[] = {3, 9, 15, 34, 41, 44, 47, 104};
   if (std::find(std::begin(kGroups), std::end(kGroups), group_reg) == std::end(kGroups)) return -1;
   const auto rw = w.reg_words.find(group_reg);
   return rw != w.reg_words.end() ? rw->second.next : -1;
@@ -581,6 +591,11 @@ bool create_continental_knockout(World& w, const CompetitionTables& t, int group
     std::vector<uint32_t> in;
     for (auto [base, groups, take] : {std::tuple<int, int, int>{group_reg, ko == 4 ? 8 : 12, 2}, {3, 8, 3}}) {
       if (take == 3 && ko != 6) break;
+      if (take == 3 && !reg_of(w, 3)) {   // the cup is played for itself (0x141344D70)
+        if (w.mode.further.size() != 8) return false;
+        in.insert(in.end(), w.mode.further.begin(), w.mode.further.end());
+        break;
+      }
       for (int k = 1; k <= groups; ++k) {
         bool done = false;
         const auto tab = group_order(w, (k << 10) | base, done);
@@ -706,6 +721,10 @@ void detail::set_rules(const World& w, Match& m, int leg) {
   m.rules.leg = leg;
   m.rules.penalties = row && leg != 0 && row->penalties();
   m.rules.extra_time = row && leg != 0 && row->extra_time();
+  // The final of the American nations' cup has it although that cup's other matches have not (0x14151C130).
+  // shortcut: in League and Cup only; a career gets it with the next migration of the reference careers (S1b-M11).
+  constexpr int kAmericanCup = 43, kFinal = 0x35;
+  if (w.mode.kind != World::Mode::Kind::career && m.reg == kAmericanCup && m.round == kFinal && leg != 0) m.rules.extra_time = true;
   m.rules.away_goals = row && leg == 1 && row->away_goals();
 }
 

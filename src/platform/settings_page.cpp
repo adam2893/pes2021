@@ -7,16 +7,17 @@
 #include <utility>
 #include <vector>
 
-#include "screens/settings_view.h"
+#include "choices_page.h"
 
 namespace pes::platform {
 namespace {
 
 using ml::GeneralSettings;
 using Preferences = ml::World::Preferences;
-using screens::SettingsView;
 
-constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029, kOk = 0x6C0019, kTitle = 1638491, kButtonHelp = 17629368;   // texts of the game
+constexpr uint32_t kTitle = 1638491, kButtonHelp = 17629368;   // texts of the game
+// The rows that only the modes League and Cup have (0x140AACCB0).
+constexpr uint32_t kModeButtonHelp = 34078895, kPeople = 131131, kPeopleHelp = 14745664, kInjuries = 131095, kInjuriesHelp = 17629331, kFatigue = 131161, kFatigueHelp = 13238396, kOn = 7077898, kOff = 7077899;
 
 // The rows of the page (0x140B47580), what each is called and what the box over them says about it.
 enum Row : size_t { transfers, negotiation, budget, first_window, salaries, level, minutes, currency, stops, kRows };
@@ -70,55 +71,41 @@ void turn(GeneralSettings& s, size_t row, int by) {
   }
 }
 
-class GeneralSettingsPage : public Page {
- public:
-  GeneralSettingsPage(Pages& pages, const GeneralSettings& settings, SettingsPageUse use, uint32_t now)
-      : pages_(pages), settings_(settings), use_(std::move(use)),
-        view_(pages.lib(), {pages.text(kTitle), "", use_.begins ? pages.text(kOk) : "", 5}, rows(), now) {
-    if (use_.begins) view_.focus(kRows, now);
-    help();
-  }
-
-  void act(const MenuInput& in, uint32_t now) override {
-    if (in.back) { pages_.close(now); return; }
-    const size_t row = view_.focus();
-    if (in.step) {
-      if (view_.move(*in.step, now)) { help(); return; }
-      const int by = in.step->direction == ui::Direction::right ? 1 : in.step->direction == ui::Direction::left ? -1 : 0;
-      if (!by || row == kRows || locked(row)) return;
-      turn(settings_, row, by);
-      use_.changed(settings_);
-      view_.rows(rows(), now);
-    } else if (in.confirm && row == kRows) {
-      use_.begins(now);
-    }
-  }
-  ui::DrawList draw(uint32_t now, bool covered) const override { return view_.draw(now, nullptr, covered); }
-  std::vector<ui::ButtonHint> hints() const override {
-    std::vector<ui::ButtonHint> out{{ui::kReturnButton, pages_.text(kReturn)}};
-    if (view_.focus() == kRows) out.insert(out.begin(), {ui::kConfirmButton, pages_.text(kConfirm)});
-    return out;
-  }
-
- private:
-  bool locked(size_t row) const { return !use_.begins && (row == first_window || row == currency); }
-  void help() { view_.help(pages_.text(view_.focus() == kRows ? kButtonHelp : kHelp[view_.focus()])); }
-  std::vector<SettingsView::Row> rows() const {
-    std::vector<SettingsView::Row> out;
-    for (size_t i = 0; i < kRows; ++i) out.push_back({pages_.text(kNames[i]), pages_.text(value_text(settings_, i)), SettingsView::Row::Kind::choice, locked(i)});
-    return out;
-  }
-
-  Pages& pages_;
-  GeneralSettings settings_;
-  SettingsPageUse use_;
-  SettingsView view_;
-};
+// A row that turns a value of `settings`, and `changed` is told; `settings` lives as long as the page.
+ChoiceRow choice(const Pages& pages, std::shared_ptr<GeneralSettings> settings, Row row, std::function<void()> changed) {
+  return {.name = kNames[row], .help = [row] { return kHelp[row]; }, .value = [&pages, settings, row] { return pages.text(value_text(*settings, row)); },
+          .turn = [settings, row, changed = std::move(changed)](int by) { turn(*settings, row, by); changed(); }, .opens = nullptr, .locked = nullptr};
+}
 
 }  // namespace
 
 void open_general_settings(Pages& pages, const GeneralSettings& settings, SettingsPageUse use, uint32_t now) {
-  pages.open(std::make_shared<GeneralSettingsPage>(pages, settings, std::move(use), now));
+  const auto held = std::make_shared<GeneralSettings>(settings);
+  ChoicePage page{.title = kTitle, .rows = {}, .button_help = kButtonHelp, .next = use.begins};
+  for (size_t i = 0; i < kRows; ++i) {
+    page.rows.push_back(choice(pages, held, Row(i), [held, changed = use.changed] { changed(*held); }));
+    if (!use.begins && (i == first_window || i == currency)) page.rows.back().locked = [] { return true; };
+  }
+  open_choices(pages, std::move(page), now);
+}
+
+void open_mode_settings(Pages& pages, ModeSettings settings, ModeSettingsUse use, uint32_t now) {
+  const auto held = std::make_shared<ModeSettings>(std::move(settings));
+  const auto general = std::shared_ptr<GeneralSettings>(held, &held->general);
+  const auto changed = [held, changed = use.changed] { changed(*held); };
+  const auto fixed = [running = !use.begins] { return running; };   // once it has begun
+  const auto on_off = [&](uint32_t name, uint32_t help, bool ModeSettings::* which) {
+    return ChoiceRow{.name = name, .help = [help] { return help; }, .value = [&pages, held, which] { return pages.text((*held).*which ? kOn : kOff); },
+                     .turn = [held, which, changed](int) { (*held).*which = !((*held).*which); changed(); }, .opens = nullptr, .locked = fixed};
+  };
+  ChoicePage page{.title = kTitle, .rows = {}, .button_help = kModeButtonHelp, .next = use.begins};
+  page.rows.push_back({.name = kPeople, .help = [] { return kPeopleHelp; }, .value = [held] { return std::to_string(held->people); },
+                       .turn = [held, changed](int by) { held->people = (held->people - 1 + (by > 0 ? 1 : held->most_people - 1)) % held->most_people + 1; changed(); }, .opens = nullptr, .locked = fixed});
+  page.rows.push_back(choice(pages, general, level, changed));
+  page.rows.push_back(choice(pages, general, minutes, changed));
+  page.rows.push_back(on_off(kInjuries, kInjuriesHelp, &ModeSettings::injuries));
+  if (held->league) page.rows.push_back(on_off(kFatigue, kFatigueHelp, &ModeSettings::fatigue));
+  open_choices(pages, std::move(page), now);
 }
 
 }  // namespace pes::platform

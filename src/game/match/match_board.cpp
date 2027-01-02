@@ -52,7 +52,7 @@ MatchBoard board_of(const MatchState& state, const MoveMatch& match, const Playe
     o.gave_up = is_open_play_kick(action.kind) && action.kick.step == KickStep::broken_off;
     o.in_net = action.kind == kDodge && action.dodge.step == 1;
     o.has_way = action.pace != 0, o.work = action.task, o.height_cm = static_cast<int32_t>(setting.builds[p].height), o.jump = setting.builds[p].jump;
-    o.meets_ball = state.plans[p].at, o.newest_meeting = state.plans[p].newest, o.soon = state.plans[p].soon, o.run_frames = state.plans[p].run_frames;
+    o.meets_ball = state.plans[p].at, o.newest_meeting = state.plans[p].newest, o.soon = state.plans[p].soon, o.meets_in = state.plans[p].frames;
     arrival = {number, state.plans[p].listed};
   }
   for (auto& side : b.arrivals) std::ranges::stable_sort(side, {}, &Arrival::frames);
@@ -60,10 +60,11 @@ MatchBoard board_of(const MatchState& state, const MoveMatch& match, const Playe
   return b;
 }
 
-TeamLines lines_of(const MatchState& state, const MoveMatch& match, size_t side) {
+TeamLines lines_of(const MatchState& state, const MoveMatch& match, size_t side, int32_t* at_offside_line) {
   const float up = side == 0 ? 1.0f : -1.0f, goal_line = match.pitch.goal.line;
   float front = -goal_line, last = goal_line;                // of all but the goalkeeper
   std::array<float, 2> rearmost{};                           // of all: how far back the two last ones reach, never beyond the halfway line
+  std::array<int32_t, 2> who{kNoPlayer, kNoPlayer};
   int32_t men = 0;
   for (size_t p = 11 * side; p < 11 * side + 11; ++p) {
     if (state.bodies[p].now.clip < 0) continue;
@@ -75,8 +76,8 @@ TeamLines lines_of(const MatchState& state, const MoveMatch& match, size_t side)
     counts(s.head, 0.15f), counts(s.belly, 0.15f);
     for (const Vec3& joint : {s.left_foot, s.right_foot, s.left_knee, s.right_knee}) counts(joint, 0.06f);
     counts(s.left_toes, 0.0f), counts(s.right_toes, 0.0f);
-    if (reach < rearmost[0]) rearmost = {reach, rearmost[0]};
-    else rearmost[1] = std::min(rearmost[1], reach);
+    if (reach < rearmost[0]) rearmost = {reach, rearmost[0]}, who = {static_cast<int32_t>(p), who[0]};
+    else if (reach < rearmost[1]) rearmost[1] = reach, who[1] = static_cast<int32_t>(p);
     ++men;
     if (static_cast<int32_t>(p) != match.goalkeepers[side]) front = std::max(front, x), last = std::min(last, x);
   }
@@ -84,6 +85,7 @@ TeamLines lines_of(const MatchState& state, const MoveMatch& match, size_t side)
   if (last != goal_line) lines.front = up * front, lines.back = up * last, lines.middle = (lines.back + lines.front) * 0.5f;
   const float behind = std::min(men < 2 ? -goal_line : rearmost[1], up * state.ball_path.published.point(0).position.x);
   lines.offside = up * std::clamp(behind, -goal_line, 0.0f);
+  if (at_offside_line) *at_offside_line = who[1];
   return lines;
 }
 

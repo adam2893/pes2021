@@ -31,7 +31,8 @@ static_assert(sizeof(PassDeal) == 44, "PassDeal changed: save the new field and 
 static_assert(sizeof(CalendarSlot) == 8, "CalendarSlot changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(PendingEvent) == 44, "PendingEvent changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(ManagerLineupSlot) == 16, "ManagerLineupSlot changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World) == 15480, "World changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World::Mode) == 88, "World::Mode changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World) == 15568, "World changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Coach) == 544, "Coach changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachMove) == 16, "CoachMove changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachOfYear) == 40, "CoachOfYear changed: save the new field and raise kWorldSaveVersion");
@@ -192,6 +193,9 @@ template <class A> void f(A& a, World::Award& e) { fields(a, e.kind, e.player, e
 template <class A> void f(A& a, World::PlayerOfYear::Place& e) { fields(a, e.player, e.team, e.votes); }
 template <class A> void f(A& a, World::PlayerOfYear::Candidate& e) { fields(a, e.player, e.points, e.reg); }
 template <class A> void f(A& a, World::PlayerOfYear& e) { fields(a, e.year, e.published, e.decided, e.noted); }
+template <class A> void f(A& a, World::Mode& m) {
+  fields(a, m.kind, m.competition, m.people, m.presets, m.injuries, m.fatigue, m.format, m.teams, m.two_legs, m.cards, m.standings, m.third_place, m.further);
+}
 template <class A> void f(A& a, World::MatchWeather& m) { fields(a, m.sky, m.strength, m.winter); }
 template <class A> void f(A& a, World::OwnGround& g) { fields(a, g.grass, g.pitch); }
 template <class A> void f(A& a, World::Preferences& p) { fields(a, p.currency, p.weekly_salaries, p.match_level, p.match_minutes, p.attire); }
@@ -354,6 +358,7 @@ template <class A> void f(A& a, World& w) {
   since<51>(a, w.group_races);
   since<52>(a, w.match_weather);
   since<52>(a, w.own_ground);
+  since<53>(a, w.mode);
   if (a.session) fields(a, w.objective_latch, w.renew_thr, w.renew_thr_set, w.agents.index, w.agents.plans);
 }
 template <class A> void f(A& a, WorldSave& s) {

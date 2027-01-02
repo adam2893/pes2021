@@ -105,6 +105,7 @@ class FriendlyMatchPage : public MatchMenuPage {
       for (const view::ClubGroup& g : view::match_groups(w, f.session.tables))
         if (g.league && std::count(g.clubs.begin(), g.clubs.end(), view::team_view(w, f.teams[k]).team)) league[k] = g.regulation;
     }
+    m.pads = pads_of(f.sides);
     // As seen: the league's badge between two clubs of the same one. What chooses it is not read.
     if (f.match.european()) m.competition = kEuropeanNations;
     else if (!f.match.random() && league[0] && league[0] == league[1]) m.competition = f.session.names.competition_picture(*league[0]);
@@ -119,7 +120,8 @@ class FriendlyMatchPage : public MatchMenuPage {
   void start(bool again, uint32_t now) {
     const menu::RuleSettings rules = match_.rules->settings();
     const menu::PlaceSettings place = match_.place.settings();
-    const menu::KickOff kick_off = menu::settle(place, match_.rules->ball_id(), f_->grounds, f_->balls, f_->home_ground(), [f = f_](uint32_t n) { return f->below(n); });
+    menu::KickOff kick_off = menu::settle(place, match_.rules->ball_id(), f_->grounds, f_->balls, f_->home_ground(), [f = f_](uint32_t n) { return f->below(n); });
+    add_sides(kick_off);
     f_->memory.played(rules, place, match_.rules->ball_id());
     f_->remember();
 
@@ -129,11 +131,13 @@ class FriendlyMatchPage : public MatchMenuPage {
     setup.length = rules.minutes;
     setup.level = rules.level;
     setup.substitutions = rules.substitutions;
+    setup.injuries = rules.injuries;
     for (size_t k = 0; k < 2; ++k) conditions(setup.sides[k], rules.condition[k]);
     const size_t depth = pages_.depth();
     open_loading(pages_, session_, again, [this, depth, setup = std::make_shared<const match::Setup>(std::move(setup))](uint32_t then) {
       pages_.close_to(depth, then);
-      full_time(setup, then);
+      if (session_.shown_match) session_.shown_match(pages_, setup, then);
+      else full_time(setup, then);
     }, now);
   }
   void full_time(std::shared_ptr<const match::Setup> setup, uint32_t now) {
@@ -159,14 +163,6 @@ class FriendlyMatchPage : public MatchMenuPage {
 };
 
 // ---- the teams
-
-// What lies below a question that has no page of its own: the background alone.
-class NothingPage : public Page {
- public:
-  void act(const MenuInput&, uint32_t) override {}
-  ui::DrawList draw(uint32_t, bool) const override { return {}; }
-  Behind behind() const override { return Behind::moving; }
-};
 
 class TeamChoicePage : public Page {
  public:
@@ -248,7 +244,7 @@ class TeamChoicePage : public Page {
     }, now);
   }
   void bring(size_t side, int slot, uint32_t now) {
-    ml::TeamFiles files(f_->session.files);
+    ml::SlotFiles files(f_->session.files, ml::kTeamFiles);
     const ml::BroughtTeam b = ml::bring_team(f_->session.career.world, ml::load_slot(files, slot).world);
     if (b.refused != ml::BroughtTeam::Refused::no) { say(b.refused == ml::BroughtTeam::Refused::too_few ? kTooFewPlayers : kUnknownTeam, [](uint32_t) {}, now); return; }
     f_->teams[side] = b.team;
@@ -256,7 +252,7 @@ class TeamChoicePage : public Page {
     else load_stored(side + 1, now);
   }
   void say(uint32_t text, std::function<void(uint32_t)> then, uint32_t now) {   // over the background alone
-    f_->pages.open(std::make_shared<NothingPage>());
+    f_->pages.open(std::make_shared<EmptyPage>());
     f_->pages.ask({"", f_->pages.text(text), {{f_->pages.text(kOk)}}}, [f = f_, then = std::move(then)](size_t, uint32_t at) {
       f->pages.close_to(f->choice_depth, at);
       then(at);
@@ -341,7 +337,7 @@ class FriendlySidesPage : public SideChoicePage {
     };
     if (std::exchange(f_->asked, true)) { teams(now); return; }
     const size_t depth = pages.depth();
-    pages.open(std::make_shared<NothingPage>());
+    pages.open(std::make_shared<EmptyPage>());
     pages.ask({"", ui::pad_text(pages.text(kAskLiveUpdate)), {{pages.text(kNo)}, {pages.text(kYes)}}}, [this, teams, depth](size_t answer, uint32_t then) {
       goes_on_ = answer != kBack;
       const auto on = [this, teams, depth](size_t, uint32_t at) { f_->pages.close_to(depth, at); teams(at); };

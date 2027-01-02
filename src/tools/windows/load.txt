@@ -1,0 +1,13 @@
+chance 20210105
+load 1
+check
+squad
+next
+answer 1
+check
+next
+answer 1
+check
+save 2
+quit
+

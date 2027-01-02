@@ -2,6 +2,8 @@
 // step's DayCtx (ml_day_internal.h); run_day calls them in its order. So far: the season-end playoffs (day_playoffs).
 #include "ml/standings_world.h"
 #include "ml/calendar.h"
+#include "ml/competition_mode.h"
+#include "ml/season_detail.h"
 #include "ml/ml_day.h"
 #include "ml/ml_day_internal.h"
 #include "ml/squad.h"
@@ -401,8 +403,7 @@ void day_group_stages(DayCtx& c) {
   // (12 per group, tag 2, pattern group_stage_matches) take the lowest free records, CL first; rounds 0..5 on date case 1's days (EL a day later, which
   // fixture_dates applies). probe 43 day 237: 32 + 48 entrants and records 6740..6979 equal the next dump
   // (ml_continental_test). Draw: pot 1 of reg 3 = pot1_priority(reg 7's first club, the super cup champions, ...), the rest of the ported draw.
-  // The records are filed with file_match (kick-off slot only: group matches need no venue). unsupported: a draw that reaches the placement fallbacks
-  // (draw_groups nullopt) keeps the input order and is reported (DayReport::unsupported). The holder is reg 7's entry 0 as in the game
+  // The records are filed with file_match (kick-off slot only: group matches need no venue). The holder is reg 7's entry 0 as in the game
   // (0x140A9D150); reg 7's list is {CL winner, EL winner} from the season build (season_lists.cpp), no holder when it is missing.
   {
     constexpr uint32_t kInv = pes::competition::kInvalidTeamHandle;
@@ -428,15 +429,6 @@ void day_group_stages(DayCtx& c) {
         const auto it = std::find(w.club_ranking.begin(), w.club_ranking.end(), h);
         return it == w.club_ranking.end() ? 0xFFFFFFFFu : uint32_t(it - w.club_ranking.begin()) + 1;
       };
-      auto draw_team = [&](uint32_t h) {
-        pes::competition::GroupDrawTeam g{h, rank_of(h), -1, -1, -1};
-        const Team* tm = w.team_of(h);
-        g.nation = tm ? tm->country : -1;
-        for (const auto& lk : w.league_keys)
-          if (std::find(lk.teams.begin(), lk.teams.end(), h) != lk.teams.end()) { g.league = lk.key; return g; }
-        g.country = g.nation;
-        return g;
-      };
       const auto dates_for = [&](int id) {
         pes::competition::DateCaseData dc;
         dc.rows[1] = t.rounds(3);
@@ -455,7 +447,7 @@ void day_group_stages(DayCtx& c) {
         if (const auto f = opt.forced_group_order.find(base); f != opt.forced_group_order.end()) order = f->second;
         else {
           std::vector<pes::competition::GroupDrawTeam> in;
-          for (uint32_t h : entrants) in.push_back(draw_team(h));
+          for (uint32_t h : entrants) in.push_back(group_draw_team(w, h, rank_of(h)));
           std::vector<uint32_t> pri;
           if (base == 3) {
             const auto h7 = w.reg_teams.find(7);
@@ -466,9 +458,8 @@ void day_group_stages(DayCtx& c) {
             if (auto d = pes::competition::draw_groups(in, unsigned(groups), pri, rng)) order = *d;
           });
           if (order.empty()) {
-            // unsupported: the placement fallbacks (0x141598FC0, 0x141599F10; read, not ported: 0 of 13 draws reach them).
             order = entrants;
-            R.unsupported.push_back("group draw fallback (reg " + std::to_string(base) + "): input order kept");
+            R.unsupported.push_back("group draw (reg " + std::to_string(base) + "): a list of " + std::to_string(entrants.size()) + " clubs, input order kept");
           }
         }
         if (order.size() != entrants.size()) continue;
@@ -509,6 +500,12 @@ void day_group_stages(DayCtx& c) {
 
 void day_knockouts(DayCtx& c) {
   World& w = c.w;
+  // SetEntrants marks the drawn knockout as one that has its teams, with their number and the number of rounds (captures of careers: regulations 4, 6, 10
+  // and 16 in the months they are played). Without the mark a cup would be over with its groups.
+  // shortcut: a career's knockouts stay unmarked until the next migration of the reference careers (S1b-M10).
+  const auto has_its_teams = [&w](int ko) {
+    if (w.mode.kind != World::Mode::Kind::career) season_detail::set_counts(w, ko, w.reg_teams[ko].size(), size_t(filed_rounds(w, ko)));
+  };
   const CompetitionTables& t = c.t.competitions;
   DayReport& R = c.R;
   auto file_records = [&](int item, const std::vector<uint32_t>& recs) { c.file_records(item, recs); };
@@ -535,13 +532,14 @@ void day_knockouts(DayCtx& c) {
     std::vector<uint32_t> recs;
     if (create_continental_knockout(w, t, base, &recs)) {
       file_records(ko, recs);
+      has_its_teams(ko);
       ++R.knockouts_created;
     }
   }
 
   // The knockouts of the national teams' final tournaments, on the day the last group match is played. World Cup: probe 47 dump 20 -> 21 (9 -> 10 July
-  // 2022). European championship: probe 42 (10 -> 11 July 2021). The other two are empty in every capture.
-  for (const auto& [groups, drawn] : {std::pair{34, 35}, {41, 42}, {44, 45}, {104, 43}}) {
+  // 2022). European championship: probe 42 (10 -> 11 July 2021). The other two are empty in every capture. And the KONAMI Cup, which no career has.
+  for (const auto& [groups, drawn] : {std::pair{34, 35}, {41, 42}, {44, 45}, {104, 43}, {kKonamiGroups, kKonamiKnockout}}) {
     const int ko = knockout_target(w, groups);
     if (!w.reg_words.count(ko)) continue;
     bool any = false, done = true, today_last = false, exists = false;
@@ -554,12 +552,13 @@ void day_knockouts(DayCtx& c) {
       }
     }
     if (!any || !done || !today_last || exists) continue;
-    const auto entrants = ko == drawn ? national_knockout_entrants(w, groups) : std::vector<uint32_t>{};
+    const auto entrants = ko != drawn ? std::vector<uint32_t>{} : groups == kKonamiGroups ? konami_knockout_entrants(w, c.t, c.rng) : national_knockout_entrants(w, groups);
     if (entrants.empty()) {
       R.unsupported.push_back("knockout draw: group regulation " + std::to_string(groups) + " -> " + std::to_string(ko) + " has no ported drawer");
       continue;
     }
     file_records(ko, refile_regulation(w, t, ko, entrants, c.rng, false, nullptr, date_year(w.date)));
+    has_its_teams(ko);
     ++R.knockouts_created;
   }
 }

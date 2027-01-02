@@ -99,6 +99,30 @@ void run_trap_action(std::span<const PortBlock> blocks);
 void run_skill_action(std::span<const PortBlock> blocks);
 void run_trap_touch(std::span<const PortBlock> blocks);
 void run_trap_orders(std::span<const PortBlock> blocks);
+void run_shape(std::span<const PortBlock> blocks);   // shape_port.cpp
+void run_walk(std::span<const PortBlock> blocks);    // walk_port.cpp
+void run_holder(std::span<const PortBlock> blocks);  // holder_port.cpp
+void run_marking(std::span<const PortBlock> blocks);     // marking_port.cpp
+void run_mark_place(std::span<const PortBlock> blocks);  // marking_port.cpp
+void run_first_defender(std::span<const PortBlock> blocks);  // marking_port.cpp
+void run_cover(std::span<const PortBlock> blocks);           // marking_port.cpp
+void run_delay(std::span<const PortBlock> blocks);           // marking_port.cpp
+void run_team_press(std::span<const PortBlock> blocks);      // marking_port.cpp
+void run_follow_opponent(std::span<const PortBlock> blocks);  // marking_port.cpp
+void run_stand_behind(std::span<const PortBlock> blocks);  // marking_port.cpp
+void run_stand_in_lane(std::span<const PortBlock> blocks);  // marking_port.cpp
+void run_lanes(std::span<const PortBlock> blocks);  // marking_port.cpp
+void run_get_ball(std::span<const PortBlock> blocks);         // get_ball_port.cpp
+void run_bend(std::span<const PortBlock> blocks);             // bend_port.cpp
+void run_runs(std::span<const PortBlock> blocks);             // marking_port.cpp
+void run_hold_before_line(std::span<const PortBlock> blocks);     // marking_port.cpp
+void run_run_past(std::span<const PortBlock> blocks);             // marking_port.cpp
+void run_wait_to_react(std::span<const PortBlock> blocks);    // wait_port.cpp
+void run_numbers_at_back(std::span<const PortBlock> blocks);
+void run_hands(std::span<const PortBlock> blocks);   // hands_port.cpp
+namespace pes::match { struct TeamShape; struct ShapeSight; }
+void team_shape(const Memory& m, pes::match::TeamShape& shape);
+pes::match::ShapeSight shape_sight(Packed& in);      // packed by Situation in shape_live.py
 void run_skill(std::span<const PortBlock> blocks);
 // The kick a player is in or has behind him, out of the eight blocks of an open kick; with what the spin of the next one takes from outside.
 void present_kick(std::span<const PortBlock> blocks, pes::match::KickView& view);

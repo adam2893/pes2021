@@ -1,5 +1,6 @@
-# Makes menu_shaders.h from the .hlsl files' compiled form, so that one source serves Metal and Vulkan.
-# usage: python3 -I build.py <folder with the .dxbc of each> <folder with dxbc_compiler and spirv-cross> <menu_shaders.h>
+# Makes a header (menu_shaders.h, scene_shaders.h) from the .hlsl files' compiled form, so that one source serves Metal and Vulkan.
+# usage: python3 -I build.py <folder with the .dxbc of each> <folder with dxbc_compiler and spirv-cross> <menu_shaders.h> v_menu p_menu p_blur
+#    or: python3 -I build.py <the same two> <scene_shaders.h> v_scene p_scene v_shade p_shade v_full p_final
 # The .dxbc come from Windows' own compiler (src/tools/ui_trial/hlsl_compile.cpp); versions and build of the two tools: src/tools/ui_trial/README.md.
 import os
 import struct
@@ -8,6 +9,7 @@ import sys
 
 DECORATE, VARIABLE, POINTER, IMAGE, SAMPLER, SAMPLED_IMAGE, STRUCT = 71, 59, 32, 25, 26, 27, 30
 BINDING, SET = 33, 34
+ROWS = 'rows'  # a storage buffer: a structure in storage class 12
 
 
 def for_sdl(code, vertex):
@@ -19,9 +21,9 @@ def for_sdl(code, vertex):
         i += w[i] >> 16
     kind = {w[i + 1]: op for op, i in ops if op in (IMAGE, SAMPLER, SAMPLED_IMAGE, STRUCT)}
     pointee = {w[i + 1]: w[i + 3] for op, i in ops if op == POINTER}
-    resource = {w[i + 2]: kind.get(pointee[w[i + 1]]) for op, i in ops if op == VARIABLE}
+    resource = {w[i + 2]: ROWS if w[i + 3] == 12 else kind.get(pointee[w[i + 1]]) for op, i in ops if op == VARIABLE}
     decorations = [i for op, i in ops if op == DECORATE and resource.get(w[i + 1])]
-    for k in (IMAGE, SAMPLER, STRUCT):
+    for k in (IMAGE, SAMPLER, STRUCT, ROWS):
         for number, i in enumerate(sorted((i for i in decorations if w[i + 2] == BINDING and resource[w[i + 1]] == k), key=lambda i: w[i + 3])):
             w[i + 3] = number
     for i in decorations:
@@ -31,9 +33,9 @@ def for_sdl(code, vertex):
 
 
 def main():
-    source, tools, out = sys.argv[1:]
-    text = ['// Made by shaders/build.py from v_menu.hlsl, p_menu.hlsl and p_blur.hlsl; not edited by hand.', '#pragma once', '#include <cstdint>', '', 'namespace pes::platform::shaders {', '']
-    for name in ('v_menu', 'p_menu', 'p_blur'):
+    source, tools, out, *names = sys.argv[1:]
+    text = ['// Made by shaders/build.py from %s; not edited by hand.' % (', '.join(n + '.hlsl' for n in names[:-1]) + ' and ' + names[-1] + '.hlsl'), '#pragma once', '#include <cstdint>', '', 'namespace pes::platform::shaders {', '']
+    for name in names:
         spv = os.path.join(source, name + '.spv')
         subprocess.run([os.path.join(tools, 'dxbc_compiler'), '--no-colors', '--no-debug', '--spv', spv, os.path.join(source, name + '.dxbc')], check=True, stdout=subprocess.DEVNULL)
         with open(spv, 'rb') as f:

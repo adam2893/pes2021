@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "ml/calendar.h"
+#include "ml/competition_mode.h"
 #include "ml/regulation_queries.h"
 
 namespace pes::ml {
@@ -24,14 +25,16 @@ int user_calendar_class(const World& w, const CompetitionTables& t, uint32_t use
   return zone == 5 ? (first_league_regulation(w, user_team) != 99 ? 1 : 0) : zone;
 }
 
-std::vector<CompetitionTables::CalendarEvent> events_for_date(const CompetitionTables& t, uint32_t date, int user_class, bool own_fake_slots) {
+std::vector<CompetitionTables::CalendarEvent> events_for_date(const CompetitionTables& t, uint32_t date, int user_class, bool own_fake_slots, const World::Mode& mode) {
   std::vector<CompetitionTables::CalendarEvent> out;
   const int month = date_month(date), day = date_day(date);
+  const bool league = mode.kind == World::Mode::Kind::league, alone = league && (own_rules(mode) || mode.people.size() > 1);
   const bool odd_year = (date_year(date) & 3) == 1;  // the date's low year byte & 3, as the game tests it
   for (const auto& e : t.calendar_events) {
     if (e.month != month || e.day != day || (e.cls != 4 && e.cls != user_class)) continue;
     if (!own_fake_slots && e.type == 0x1E) continue;
-    // EditData +0x1787B58 is not 0x56 in every vanilla capture (the ICC branch, a recorded P2 row), so the 0x21-0x28 test always passes
+    if (league && e.flag8 != 0) continue;
+    if (alone && e.type >= 0x21 && e.type <= 0x28) continue;
     if (odd_year && (e.type == 0x15 || e.type == 0x16) && (month == 5 || month == 6)) continue;
     out.push_back(e);
   }

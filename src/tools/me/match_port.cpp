@@ -764,28 +764,6 @@ void run_blocked_share(Blocks b) {  // ball, aim, distance, opponents, frame rat
   Memory(b[5], true)(0, share);
 }
 
-}  // namespace
-// The other players as port_check.py packs them: 22 players (48 bytes), their neighbours, the bearings, the two teams.
-PitchView pitch_view(const PortBlock& block) {
-  PitchView v;
-  const Memory m(block, false);
-  for (size_t i = 0; i < v.players.size(); ++i) {
-    const Memory at = m.at(48 * i);
-    PitchPlayer& p = v.players[i];
-    at(0, p.position), at(12, p.velocity), at(24, p.wants_to_go), at(36, p.facing), at(40, p.gait);
-    at.as<uint8_t>(44, p.takes_part), at.as<uint8_t>(45, p.in_midfield), at.as<uint8_t>(46, p.cannot_reach), at(47, p.height);
-  }
-  m(1056, v.near), m(4928, v.bearing);
-  for (size_t i = 0; i < v.teams.size(); ++i) {
-    const Memory at = m.at(6864 + 20 * i);
-    PitchTeam& t = v.teams[i];
-    at.as<int32_t>(0, t.side), at(4, t.attack_direction), at(8, t.lines.front), at(12, t.lines.middle), at(16, t.lines.back);
-  }
-  return v;
-}
-
-namespace {
-
 // The game's own copy, in the three parts around the values for tests.
 void pass_constants(const Memory& windows, const Memory& test, const Memory& rest, GroundPassConstants& c) {
   windows(0, c.angle_for_dist_max), windows(4, c.angle_for_dist_min), windows(8, c.dist_max), windows(12, c.dist_min);
@@ -2590,7 +2568,7 @@ void run_keeper_out(Blocks b) {
     of.next(in);
     const auto number = [&] { return in.next<int32_t>(); };
     const auto flag = [&] { return in.next<int32_t>() != 0; };
-    for (BoardPlayer& p : of.board.players) p.soon = number(), p.run_frames = number(), p.meets_ball = in.next<Vec3>(), p.newest_meeting = in.next<Vec3>(), p.ball_way = in.next<float>();
+    for (BoardPlayer& p : of.board.players) p.soon = number(), p.meets_in = number(), p.meets_ball = in.next<Vec3>(), p.newest_meeting = in.next<Vec3>(), p.ball_way = in.next<float>();
     for (int i = 0; i < BallPath::kPoints; ++i) path.points[static_cast<size_t>(i)].position = i < 120 ? in.next<Vec3>() : path.points[119].position;
     outdated(of.board);
     path.velocity = in.next<Vec3>(), path.drops.frames[0] = number();
@@ -2752,6 +2730,7 @@ void run_reaction_time(Blocks b) {   // of the goalkeeper and the ten others of 
     scene.level[0] = number(), scene.first[1] = number(), scene.plays_next = number(), scene.high = flag(), scene.cross = flag(), scene.ball_placed = flag(), scene.helped[0] = flag(), scene.expects_cross[0] = flag(), scene.expects_through_pass[0] = flag();
     c.path.drops.frames[0] = number(), c.path.bounced = flag(), c.path.note.deviation.off_centre = in.next<float>(), scene.ball_before = in.next<Vec3>();
     const int32_t user = number();
+    scene.receiver = number();
     for (size_t p = 0; p < c.board.players.size(); ++p) {
       BoardPlayer& he = c.board.players[p];
       he.gait = number(), he.row = number(), he.touched = flag();
@@ -2759,9 +2738,10 @@ void run_reaction_time(Blocks b) {   // of the goalkeeper and the ten others of 
       he.step = in.next<Vec3>(), he.meets_ball = in.next<Vec3>(), he.expected = expected_step(he.step, he.facing, he.gait, c.board.rate);
     }
     std::array<int32_t, 11> left;
+    const int32_t set_on = number();
     for (int32_t p = 0; p < 11; ++p) {
       ReactionView v{.player = p, .left = number(), .goalkeeper = p == 0, .user = p == user, .dips = p == 0 && c.v.touch.kind == 5 && (shot_dips(c.v) || (c.v.touch.marks & kOtherMarks) != 0)};
-      v.offensive_awareness = number(), v.defensive_awareness = number(), v.gk_awareness = number(), v.waited = number();
+      v.offensive_awareness = number(), v.defensive_awareness = number(), v.gk_awareness = number(), v.waited = number(), v.follows = number(), v.intercepts = flag(), v.shuts_out = number(), v.set_on = set_on;
       left[static_cast<size_t>(p)] = next_reaction(scene, v);
     }
     Memory(b[1], true)(at, left);
@@ -2962,7 +2942,7 @@ void run_press(Blocks b) {
     BallPath ball{};
     PressSituation s{.ball = ball, .pitch = pitch, .constants = constants, .own = next_press_body(in), .other = next_press_body(in)};
     s.from_ball = in.next<float>(), s.other_to_ball = in.next<float>();
-    s.owned = in.next<int32_t>() != 0, s.ball_way = in.next<float>(), s.next_play = in.next<Vec3>(), s.plays_next = in.next<int32_t>() != 0, s.meets_ball = in.next<Vec3>(), s.just_touched = in.next<int32_t>() != 0, s.looks_at = in.next<Vec3>();
+    s.owned = in.next<int32_t>() != 0, s.ball_way = in.next<float>(), s.next_play = in.next<Vec3>(), s.plays_next = in.next<int32_t>() != 0, s.meets_ball = in.next<Vec3>(), s.just_touched = in.next<int32_t>() != 0, s.way_end = in.next<Vec3>(), s.bends_to = s.way_end, s.to_goal = in.next<float>(), s.to_ball = in.next<float>(), s.with_opponent = in.next<int32_t>() != 0;
     s.side = in.next<int32_t>(), s.sprints = in.next<int32_t>() != 0, s.aggression = static_cast<uint8_t>(in.next<int32_t>()), s.rate = in.next<float>();
     auto memory = in.next<PressMemory>();
     ball.velocity = in.next<Vec3>();
@@ -3209,6 +3189,7 @@ void run_keeper_sends(Blocks b) {
     he.kmh = in.next<float>(), he.looks_at = in.next<Vec3>(), path.points[0].position = in.next<Vec3>();
     outdated(of.board);
     asked.aimed = number(), asked.over = number(), asked.aim = in.next<Vec3>();
+    v.to.player = number(), v.to.stops = in.next<Vec3>(), v.to.runs = is_run(number()), v.low = number() != 0, v.high = number() != 0;
     const HandOrder o = send_from_hands(v, asked);
     Sent out{.sent = o.release.has_value(), .target = o.target, .look_at = o.look_at, .pace = o.pace};
     if (o.release) {
@@ -3569,7 +3550,8 @@ const std::map<std::string, Entry> kFunctions{
     {"save_touch", {2, run_save_touch}},
     {"let_go", {2, run_let_go}},
     {"save_search", {3, run_save_search}},
-    {"ball_pick_up", {2, run_ball_pick_up}}, {"save_trial", {4, run_save_trial}}, {"save_block", {4, run_save_block}}, {"save_late_block", {4, run_save_late_block}}, {"save_clear", {4, run_save_clear}}, {"save_judge", {4, run_save_judge}}, {"save_later", {4, run_save_later}}, {"keeper_run", {3, run_keeper_run}}, {"save_decision", {3, run_save_decision}}, {"keeper_penalty", {3, run_keeper_penalty}}, {"save_ways", {4, run_save_ways}}, {"save_request", {4, run_save_request}}, {"penalty_dive", {4, run_penalty_dive}}, {"keeper_mind", {3, run_keeper_mind}}, {"keeper_work", {3, run_keeper_work}}, {"way_plan", {2, run_way_plan}}, {"keeper_place", {3, run_keeper_place}}, {"keeper_out", {3, run_keeper_out}}, {"keeper_press", {3, run_keeper_press}}, {"reaction_time", {4, run_reaction_time}}, {"hands_law", {3, run_hands_law}},
+    {"ball_pick_up", {2, run_ball_pick_up}}, {"save_trial", {4, run_save_trial}}, {"save_block", {4, run_save_block}}, {"save_late_block", {4, run_save_late_block}}, {"save_clear", {4, run_save_clear}}, {"save_judge", {4, run_save_judge}}, {"save_later", {4, run_save_later}}, {"keeper_run", {3, run_keeper_run}}, {"save_decision", {3, run_save_decision}}, {"keeper_penalty", {3, run_keeper_penalty}}, {"save_ways", {4, run_save_ways}}, {"save_request", {4, run_save_request}}, {"penalty_dive", {4, run_penalty_dive}}, {"keeper_mind", {3, run_keeper_mind}}, {"keeper_work", {3, run_keeper_work}}, {"way_plan", {2, run_way_plan}}, {"keeper_place", {3, run_keeper_place}}, {"shape", {9, run_shape}}, {"walk", {9, run_walk}}, {"holder", {11, run_holder}}, {"hands", {10, run_hands}}, {"marking", {11, run_marking}}, {"mark_place", {10, run_mark_place}}, {"first_defender", {12, run_first_defender}}, {"cover", {14, run_cover}}, {"delay", {13, run_delay}}, {"team_press", {13, run_team_press}}, {"follow_opponent", {13, run_follow_opponent}}, {"stand_behind", {13, run_stand_behind}}, {"stand_in_lane", {13, run_stand_in_lane}}, {"lanes", {13, run_lanes}}, {"get_ball", {7, run_get_ball}}, {"bend", {3, run_bend}}, {"runs", {15, run_runs}}, {"run_past", {14, run_run_past}}, {"hold_before_line", {14, run_hold_before_line}},
+      {"wait_to_react", {5, run_wait_to_react}}, {"numbers_at_back", {2, run_numbers_at_back}}, {"keeper_out", {3, run_keeper_out}}, {"keeper_press", {3, run_keeper_press}}, {"reaction_time", {4, run_reaction_time}}, {"hands_law", {3, run_hands_law}},
     {"save_start", {3, run_save_start}},
     {"press", {4, run_press}},
     {"duel_start", {2, run_duel_start}},

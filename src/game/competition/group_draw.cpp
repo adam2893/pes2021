@@ -29,7 +29,7 @@ struct Assoc {
   std::vector<Entry> ents;
 };
 
-struct Failure {};  // unported fallback or quota failure
+struct Failure {};  // quota failure
 
 class Drawer {
  public:
@@ -206,14 +206,44 @@ class Drawer {
     return false;
   }
 
+  bool change_halves(Entry& e) {  // 0x141598FC0: into the other half, whose club of that pot comes over into a free group here
+    if (!can_move(e)) return false;
+    const int h = e.half, o = 1 - h;
+    for (size_t g = 0; g < half_[o].size(); ++g) {
+      if (conflict(e, o, g)) continue;
+      Entry& x = half_[o][g][e.pot];
+      if (x.handle != kInvalidTeamHandle) {
+        if (!can_move(x)) return false;
+        size_t k = 0;
+        while (k < half_[h].size() && (half_[h][k][e.pot].handle != kInvalidTeamHandle || conflict(x, h, k))) ++k;
+        if (k == half_[h].size()) continue;
+        x.half = h;
+        half_[h][k][e.pot] = x;
+      }
+      e.half = o;
+      x = e;
+      return true;
+    }
+    return false;
+  }
+
+  bool anywhere(Entry& e, int h) {  // 0x141599F10: the first free place of its pot, whoever is in the group
+    for (auto& g : half_[h])
+      if (g[e.pot].handle == kInvalidTeamHandle) {
+        e.half = h;
+        g[e.pot] = e;
+        return true;
+      }
+    return false;
+  }
+
   void place(Entry& e) {  // FUN_14159af70 inner body
     int h = e.half, o = 1 - e.half, pot = e.pot;
     for (size_t g = 0; g < half_[h].size(); ++g)
       if (half_[h][g][pot].handle == kInvalidTeamHandle && !conflict(e, h, g)) { half_[h][g][pot] = e; return; }
     for (size_t g = 0; g < half_[o].size(); ++g)
       if (half_[o][g][pot].handle == kInvalidTeamHandle && !conflict(e, o, g) && swap_half(e)) return;
-    if (bump(e)) return;
-    throw Failure{};  // FUN_141598fc0 / FUN_141599f10 not ported
+    if (!bump(e) && !change_halves(e) && !anywhere(e, h)) anywhere(e, o);
   }
 };
 

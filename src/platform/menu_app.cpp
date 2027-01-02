@@ -3,12 +3,17 @@
 #include <algorithm>
 #include <cstdio>
 #include <exception>
+#include <iterator>
+#include <set>
 #include <utility>
 
 #include "career_pages.h"
 #include "career_start_pages.h"
+#include "competition_start_pages.h"
 #include "file_storage.h"
 #include "friendly_pages.h"
+#include "ml/save_slots.h"
+#include "mode_page.h"
 #include "save_pages.h"
 #include "system_pages.h"
 #include "pc/career_names.h"
@@ -22,13 +27,18 @@ constexpr uint32_t kQuitQuestion = 19661145, kNo = 0x6C0007, kYes = 0x6C0006;   
 // Of the original's four notices (0x140AB00E0, 0x1401C9930) the first stands until a match has been played. The third follows, about the strips to import in "Edit".
 // Not followed: the second, about the theme (when it is due is not read and it was not seen), and the fourth, of the mode that needs the server.
 constexpr screens::MainMenuView::Notice kWelcome{0, menu::kLocalMatch, 60948761, 13107593, 13107596}, kImport{menu::kSettings, menu::kEdit, 0, 0, 13107597};
+
+// The modes that are begun, continued and loaded.
+using Kind = CareerSession::Kind;
+constexpr std::pair<uint8_t, Kind> kGames[] = {{menu::kModeMasterLeague, Kind::career}, {menu::kModeLeague, Kind::league}, {menu::kModeCup, Kind::cup}};
+ml::SlotFiles slots_of(FileStorage& files, Kind kind) { return {files, kind == Kind::league ? ml::kLeagueFiles : kind == Kind::cup ? ml::kCupFiles : ""}; }
 }
 
 class MenuApp::MainPage : public Page {
  public:
   // `settings`: below a page of the settings, so with "Settings" in focus.
   MainPage(MenuApp& app, bool settings, uint32_t now)
-      : app_(app), menu_([this](const MainChoice& c) { return menu::can_be_taken(c, saved_); }) {
+      : app_(app), menu_([this](const MainChoice& c) { return menu::can_be_taken(c, continues_.contains(c.mode)); }) {
     const auto page = menu_.page();
     if (settings) menu_.set_focus(size_t(std::find_if(page.begin(), page.end(), [](const MainChoice* c) { return c->id == menu::kSettings; }) - page.begin()));
     again(now);
@@ -37,8 +47,13 @@ class MenuApp::MainPage : public Page {
   // The original comes back to its first page, with the picture in focus that the user went in by.
   void again(uint32_t now) override {
     if (std::exchange(asked_, false)) return;
-    saved_ = app_.last_saved().has_value();
     while (menu_.back()) {}
+    continues_.clear();
+    FileStorage files(app_.o_.saves_dir);
+    for (const auto& [mode, kind] : kGames) {
+      auto slots = slots_of(files, kind);
+      if (ml::newest_slot(slots)) continues_.insert(mode);
+    }
     screens::Background background = app_.o_.background;
     background.pictures = menu::kThemes[app_.settings_.theme].pictures;
     view_.emplace(*app_.lib_, menu_, background, now, !app_.o_.title ? std::nullopt : std::optional(app_.has_played() ? kImport : kWelcome));
@@ -60,18 +75,23 @@ class MenuApp::MainPage : public Page {
       open_unreachable(*app_.pages_, [this, depth = app_.pages_->depth()](uint32_t then) { app_.pages_->close_to(depth, then); }, now);
       return;
     }
-    if (taken->mode == menu::kModeMasterLeague) {
+    const auto game = std::find_if(std::begin(kGames), std::end(kGames), [&](const auto& g) { return g.first == taken->mode && taken->kind == MainChoice::Kind::mode_from; });
+    if (game != std::end(kGames)) {
+      const Kind kind = game->second;
       CareerSession& s = app_.session();
+      const auto goes_on = [this, &s, kind](uint32_t then) {
+        if (kind == Kind::career) open_career(*app_.pages_, s, app_.settings_menu(), then);
+        else open_competition_mode(*app_.pages_, s, app_.settings_menu(), then);
+      };
       if (taken->from == MainChoice::From::beginning) {
-        open_career_start(*app_.pages_, s, [this, &s, depth = app_.pages_->depth()](uint32_t then) {
-          app_.pages_->close_to(depth, then);
-          open_career(*app_.pages_, s, app_.settings_menu(), then);
-        }, now);
+        const auto begun = [this, goes_on, depth = app_.pages_->depth()](uint32_t then) { app_.pages_->close_to(depth, then); goes_on(then); };
+        if (kind == Kind::career) open_career_start(*app_.pages_, s, begun, now);
+        else open_competition_start(*app_.pages_, s, app_.user(), kind, begun, now);
       } else if (taken->from == MainChoice::From::save) {
-        open_load_page(*app_.pages_, s, [this, &s](uint32_t then) { open_career(*app_.pages_, s, app_.settings_menu(), then); }, now);
-      } else if (const auto slot = app_.last_saved()) {
-        for (const std::string& note : s.load(*slot)) std::printf("%s\n", note.c_str());
-        open_career(*app_.pages_, s, app_.settings_menu(), now);
+        open_load_page(*app_.pages_, s, kind, goes_on, now);
+      } else if (const auto slot = ml::newest_slot(s.slots(kind))) {
+        for (const std::string& note : s.load(*slot, ml::SlotFile::Current, nullptr, kind)) std::printf("%s\n", note.c_str());
+        goes_on(now);
       }
       return;
     }
@@ -89,7 +109,7 @@ class MenuApp::MainPage : public Page {
  private:
   MenuApp& app_;
   bool asked_ = false;   // a question lies over this one
-  bool saved_ = false;   // there is a career for "Continue"
+  std::set<uint8_t> continues_;   // the modes with a save for "Continue"
   menu::MainMenu menu_;
   std::optional<screens::MainMenuView> view_;
 };
@@ -188,19 +208,9 @@ CareerSession& MenuApp::session() {
   if (!career_) {
     career_ = std::make_unique<CareerSession>(o_.data_dir, o_.saves_dir, o_.language, o_.mods_dir);
     if (o_.chance) career_->chance(*o_.chance);
+    if (o_.show_match) career_->shown_match = [this](Pages& pages, std::shared_ptr<const match::Setup> setup, uint32_t now) { o_.show_match(pages, *career_, std::move(setup), now); };
   }
   return *career_;
-}
-
-// "Continue": the save written last, whether by the user or by the career itself.
-std::optional<int> MenuApp::last_saved() {
-  FileStorage files(o_.saves_dir);
-  std::optional<int> slot;
-  int64_t newest = 0;
-  for (const auto& e : ml::list_slots(files))
-    for (const auto& f : e.files)
-      if (f.which == ml::SlotFile::Current && f.info && (!slot || f.info->saved_at > newest)) { slot = e.slot; newest = f.info->saved_at; }
-  return slot;
 }
 
 bool MenuApp::act(const MenuInput& in, uint32_t now) {

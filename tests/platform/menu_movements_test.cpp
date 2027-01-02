@@ -67,7 +67,7 @@ class Plain : public Page {
 // The career's menu as `CareerPage` shows it, without a career.
 class List : public Page {
  public:
-  List(Pages& pages, uint32_t now) : pages_(pages), menu_({}, [](uint8_t) { return true; }, [](uint8_t) { return false; }), view_(pages.lib(), menu_, {}, now) {}
+  List(Pages& pages, uint32_t now) : pages_(pages), menu_(menu::career_tabs({}), [](uint8_t) { return true; }, [](uint8_t) { return false; }), view_(pages.lib(), menu_, {}, now) {}
   void act(const MenuInput& in, uint32_t now) override {
     if (in.back) view_.back(now);
     if (!in.confirm || !view_.confirm(now)) return;

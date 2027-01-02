@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -32,6 +33,8 @@ struct ClubWheel {
   bool classics = false;                              // the classic teams after the nations
   bool stored = false;                                // at the end a group without clubs: one saved from a career
   bool new_career = false;                            // the leagues are explained: a new manager chooses
+  int league = -1;                                    // a regulation: only the clubs of this league, without the page before them
+  std::optional<std::vector<int>> only;               // instead of the choices above: the groups with these keys; a single one is opened at once
   std::function<bool(uint32_t club)> unavailable;     // may be missing
   std::function<void(uint32_t club, uint32_t now)> taken;
 };

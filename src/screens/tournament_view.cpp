@@ -118,6 +118,8 @@ TournamentView::TournamentView(ui::Library& lib, const Contents& c)
     }
   }
 
+  if (c.teams.size() <= kSmall) scene_.part(line(kFinalColumn, 0)).visible = false;   // it joins the halves of the large table (seen with four teams)
+
   for (const Tie& t : c.ties) {
     if (t.team >= places.size() || t.column < 0 || t.column >= kColumns) continue;
     const int tie = places[t.team] >> (t.column + 1);

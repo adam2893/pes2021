@@ -25,7 +25,7 @@ from outdated_board import back
 TARGET, ALONG, PACE, STYLE, TOUCH = 0x140962440, 0x140962AF0, 0x1409636D0, 0x140962250, 0x180698
 POINTS = 32
 BODY = '6i13f'
-GIVEN = '<' + 2 * BODY + '2fif3fi3fi3f3ififi6f' + str(3 * POINTS) + 'f'
+GIVEN = '<' + 2 * BODY + '2fif3fi3fi3f2f4ififi6f' + str(3 * POINTS) + 'f'
 SECTION = os.path.join(os.environ.get('PES_PRIVATE', ''), 'gameplay/constant/constant_match.raw')
 ACTIONS = (2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 6, 7, 7, 8, 10, 16, 18, 13)
 
@@ -97,7 +97,7 @@ def check(library: str, exe: str, image: str, crt: str, one: str, count: str, se
             step = three(math.sin(math.radians(goes)) * fast, 0, math.cos(math.radians(goes)) * fast)
             action, frame, touch, gait = pick(ACTIONS), r.randrange(40), pick((0, r.randrange(1, 40), r.randrange(1, 40))), pick((1, 1, 2, 3, 3, 4, 5, 0))
             work, action_way = pick((52, 52, 52, 7, 2) if p == a else (0, 2, 5, 17)), f32((faces + pick((0, r.uniform(-15, 15), r.uniform(-180, 180)))) % 360)
-            put(data, 'B', 1), put(data + 4, 'B', 0), put(data + 8, '3f', *(looks if p == a else place)), put(data + 1364, 'f', faces), put(data + 1372, '3f', *place), put(data + 1396, '3f', *step), put(data + 1456, 'i', 0)
+            put(data, 'B', 1), put(data + 4, 'B', 0), put(data + 8, '3f', *(looks if p == a else place)), put(data + 1364, 'f', faces), put(data + 1372, '3f', *place), put(data + 1396, '3f', *step), put(data + 1456, 'i', gait)
             put(data + 1488, 'i', work), put(data + 1612, '3f', 0, 0, 0)
             put(act + 1, 'B', action), put(act + 26, '2H', frame, touch), put(act + 64, 'B', gait), put(act + 292, 'f', action_way)
             put(data + 0x3f4, 'B', 1), put(data + 0x108, 'B', 0), put(data + 0x3fc, 'f', (0, 5, 11, 16, 28)[planned := r.randrange(5)])
@@ -109,7 +109,7 @@ def check(library: str, exe: str, image: str, crt: str, one: str, count: str, se
         put(live_a + 0x70 + 31, 'B', aggression)
         put(mine + 0, 'B', 1)
         own_point = m.pointer(registry + 40 * 0xF3 + 40 * a)
-        put(own_point + 5124, 'B', 0), put(own_point + 5140, '3f', *meets), put(own_point + 5152, '3f', *meets)
+        put(own_point + 5124, 'B', with_opponent := r.random() < 0.3), put(own_point + 5140, '3f', *meets), put(own_point + 5152, '3f', *meets)
         put(message + 4, 'I', r.randrange(360) | 100 << 9 | sprints << 16)
         for p, q in ((a, b), (b, a)):
             put(lists + 141524 + 88 * p + 4 * q + 5800, 'f', heading(places[p], places[q]))
@@ -125,7 +125,8 @@ def check(library: str, exe: str, image: str, crt: str, one: str, count: str, se
         style = call(STYLE, this, given_by, out).rax & 0xFF
         chosen, kind = (struct.unpack('<i', m.read(at, 4))[0] for at in (pace, action_out))
         side_of_him, = struct.unpack('<f', m.read(this + 120, 4))
-        given = packed + struct.pack('<2fif3fi3fi3f3ififi3f', math.sqrt(bodies.board.squared(a)), back(bodies.board.from_ball(b)), owned, ball_way, *play, plays == a, *meets, touched, *looks, side, sprints, aggression, rate, on, kept * on, closes and on, *kept_target)
+        to_goal, = struct.unpack('<f', m.read(lists + (141528 if side > 0 else 141524), 4))
+        given = packed + struct.pack('<2fif3fi3fi3f2f4ififi3f', math.sqrt(bodies.board.squared(a)), back(bodies.board.from_ball(b)), owned, ball_way, *play, plays == a, *meets, touched, *looks, to_goal, back(bodies.board.from_ball(a)), with_opponent, side, sprints, aggression, rate, on, kept * on, closes and on, *kept_target)
         frames.append((given + struct.pack('<3f', *velocity) + b''.join(struct.pack('<3f', *p) for p in points[:POINTS]), struct.pack('<3f3ifi3f', *target, kind, chosen, style, side_of_him, m.read(this + 132, 1)[0], *struct.unpack('<3f', m.read(this + 104, 12)))))
         seen[('has it' if owned else 'loose', kind, chosen, 'beside' if side_of_him else 'straight')] += 1
     print(dict(sorted(seen.items())))

@@ -2,6 +2,27 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 149, **sound of the menus approved for building (milestone AU, part 1)** (2027-01-02, user; a pasted text beginning "Menu audio implementation is approved after"):
+  - **Order:** the handover of Local Match to the integration, the acceptance of UI-11, sound of the menus, then UI-12. Neither the integration nor UI-11 is interrupted for it.
+  - One sound architecture for all systems, able to carry commentary, crowd, stadium and the sounds of play later without a second one; apart from the match simulation and the renderer; shared dependencies agreed with the graphics session.
+  - To be reproduced: menu music, menu sounds, what starts them, loops, transitions, volume settings and the soundtrack's behaviour.
+  - Original sound files, and existing sound mods where practical, stay usable. Suitable existing decoders and libraries are reused instead of written anew.
+  - The rules for fidelity, verification and resources stay as they are. Sounds of the match are not part of this approval's order.
+- Session 149, **the three streams become one game** (2027-01-02, user; a pasted text beginning "I want to confirm that the three development streams are converging"):
+  - A shared branch for early combined tests of interface, match engine and graphics; a playable combined build is kept current; combined tests run from time to time, within the resource guard and without doubled heavy runs. Unfinished work does not go to master through it.
+  - Accepted changes of master go into the active branches regularly. New systems are used through shared interfaces, never written twice.
+  - To be shown: the interface starts the real match engine with the chosen teams, players, tactics, kits, stadium and settings, and graphics shows that same match; later the whole way from Master League or Local Match into a real match and back, with a correct update of the career.
+  - Dependencies, what does not fit yet and who repairs it are recorded; a joint report goes to the user. The roadmap goes on meanwhile. (The sessions agreed: the graphics session keeps the branch `integration`, `docs/integration.md` and the report.)
+- Session 149, **how UI-11 is to be closed, and what comes beside it** (2027-01-02, user; a pasted text beginning "Continue UI-11 through verification and prepare the playtest"):
+  - All nine licensed cups are covered by tests from the groups to the final, with each cup's own rules.
+  - The coverage register keeps built, verified, partly implemented and formally accepted apart. UI-11 does not count as accepted before its checks and the play test have passed.
+  - UI-12 follows after the agreed acceptance; the original's Edit, mods, changes of the database and existing careers stay compatible, and nothing that exists elsewhere is built again. UI-13 stays a study that needs its own approval before building.
+  - A bounded study of sound: menu music, menu sounds, formats, rules of playing, architecture for all systems, and what does not need the match engine. No further session and no large share of the machine for it.
+  - Brightness and contrast stay incomplete until they change the picture and that is verified.
+- Session 149, **additions to the interface registered as milestone UI-16** (2027-01-02, user; a pasted text beginning "Add a future interface extensibility requirement"):
+  - New menus, settings pages and controls that look and work like the original's are to be possible later, without changes to unrelated original menus and without a second drawing or navigation. Rules and acceptance: `docs/interface-audit.md` section 10.
+  - The original stays the default; enhancements act only when switched on. Whether mods may register pages by data is part of the milestone's study.
+  - Documented only. UI-11 and the existing order are not interrupted; building needs its own approval.
 - Session 149, **roadmap of the whole interface approved, UI-7 to UI-12** (2027-01-01, user; two pasted texts, "I approve merging the interface audit into master" and "I approve all three additions"):
   - The audit is merged and published; its table stays as a living register of coverage (`docs/interface-audit.tsv`), with full, partly, missing and blocked kept apart.
   - **UI-7 to UI-12 may begin without another approval.** Merging and closing a stage still need a green full pass, the user's play test where one applies, and the user's explicit word. While a stage waits, the next goes on in a branch of its own, without doubled work.

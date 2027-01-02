@@ -25,6 +25,7 @@
 #include "match/keeper_memory.h"
 #include "match/save_start.h"
 #include "match/skill_gestures.h"
+#include "match/team_memory.h"
 
 namespace pes::match {
 
@@ -62,7 +63,7 @@ struct BallControl {
 
 // Who has touched the ball and who has had it, newest first.
 struct BallHistory {
-  struct Touch { int32_t player = kNoPlayer, frame = 0, kind = 0; Vec3 place; float turn = 0; int32_t part = BallControl::kNoPart, restart = 0, cross = false, changed = false; Vec3 velocity_before; };   // as in BallControl; where the ball then was; a lofted pass towards the front of the goal; the ball went on by more than 6 km/h differently
+  struct Touch { int32_t player = kNoPlayer, frame = 0, kind = 0; Vec3 place; float turn = 0; int32_t part = BallControl::kNoPart, restart = 0, cross = false, changed = false; Vec3 velocity_before, velocity; int32_t how = 0, number = 0, lifted = false; };   // as in BallControl; where the ball then was; a lofted pass towards the front of the goal; the ball went on by more than 6 km/h differently
   struct Run { int32_t owner = kNoPlayer, frames = 0, last = 0; };     // kNoPlayer: nobody; then the count begins anew with every kick. `last`: the match frame that it has come to
   std::array<Touch, 8> touches;
   std::array<Run, 5> runs;
@@ -202,6 +203,7 @@ struct PlayerAction {
   BallParts parts;   // which parts of him the ball flies through while he does this
   int32_t task = 0;  // what his decision had him do last (MoveOrder::kind), and where it sent him; the others see both
   int32_t task_frames = 0;       // for how many frames it has been the same
+  int32_t task_before = 0;       // the last other one
   Vec3 target;
   int32_t pace = 0;  // and how fast, 0 to 4 (MoveOrder::speed)
   int32_t style = 2; // and how upright (MoveOrder::style)
@@ -238,6 +240,7 @@ struct LimbMotion {
 
 struct MatchState {
   uint32_t frame = 0;
+  uint32_t out_frames = 0;                   // since the ball has left the pitch, until it is placed again; 0: it is in play
   Ball ball;
   Vec3 ball_body;                            // where the search for obstacles starts in the next frame
   HeldBall held_ball;
@@ -260,13 +263,15 @@ struct MatchState {
   KeptDistances distances;
   std::array<BallPlan, kPlayers> plans;
   std::array<KeeperPlay, 2> keepers;         // the goalkeeper of each side
+  std::array<TeamPlay, 2> teams;             // and what each side thinks of its play
+  DefenceCounts defence;
   Shared<std::array<int32_t, kPlayers>> reactions;   // match frames before each may answer to what has happened to the ball (reaction_time.h)
 };
 static_assert(std::is_trivially_copyable_v<MatchState>);
-static_assert(sizeof(MatchState) == sizeof(uint32_t) + sizeof(Ball) + sizeof(Vec3) + 2 * sizeof(int32_t) + sizeof(BallPlace) + 2 * (sizeof(BallPath) + sizeof(BallReport)) + kPlayers * (sizeof(KickRecord) + sizeof(MatchRandom) + sizeof(PlayerMovement) + sizeof(PlayerBody) + sizeof(CommandMemory) + sizeof(PlayerAction) + sizeof(ContactMemory) + sizeof(Gaze) + sizeof(float) + sizeof(LimbMotion) + sizeof(BallPlan)) + 2 * sizeof(UserInput) + sizeof(BallControl) + sizeof(BallHistory) + sizeof(NextPlay) + sizeof(KeptDistances) + 2 * sizeof(KeeperPlay) + 2 * kPlayers * sizeof(int32_t));
+static_assert(sizeof(MatchState) == 2 * sizeof(uint32_t) + sizeof(Ball) + sizeof(Vec3) + 2 * sizeof(int32_t) + sizeof(BallPlace) + 2 * (sizeof(BallPath) + sizeof(BallReport)) + kPlayers * (sizeof(KickRecord) + sizeof(MatchRandom) + sizeof(PlayerMovement) + sizeof(PlayerBody) + sizeof(CommandMemory) + sizeof(PlayerAction) + sizeof(ContactMemory) + sizeof(Gaze) + sizeof(float) + sizeof(LimbMotion) + sizeof(BallPlan)) + 2 * sizeof(UserInput) + sizeof(BallControl) + sizeof(BallHistory) + sizeof(NextPlay) + sizeof(KeptDistances) + 2 * sizeof(KeeperPlay) + 2 * sizeof(TeamPlay) + sizeof(DefenceCounts) + 2 * kPlayers * sizeof(int32_t));
 static_assert(sizeof(LimbMotion) == 11 * 2 * sizeof(Vec3) + sizeof(float) + sizeof(int32_t));
 static_assert(sizeof(UserInput) == PadHistory::kFrames * (sizeof(uint32_t) + 4 * sizeof(float)) + 3 * sizeof(int32_t));
-static_assert(sizeof(Gaze) == 2 * (sizeof(int32_t) + sizeof(Vec3)) && sizeof(BallControl) == 6 * sizeof(int32_t) + 2 * sizeof(float) && sizeof(BallHistory) == 128 * sizeof(int32_t) && sizeof(NextPlay) == sizeof(Vec3) + 9 * sizeof(int32_t) && sizeof(PlayerAction) == sizeof(DodgeMemory) + sizeof(SurpriseMemory) + sizeof(ArmReach) + sizeof(BallParts) + sizeof(SaveMemory) + sizeof(KeeperMovement) + sizeof(CaughtBall) + sizeof(ReleaseMemory) + 19 * sizeof(int32_t) + sizeof(Vec3) + sizeof(DribbleMemory) + sizeof(TableDribbleMemory) + sizeof(KickMemory) + sizeof(TrapMemory) + sizeof(SkillMemory) + sizeof(StaggerMemory) + sizeof(TackleMemory) + sizeof(SlideMemory) + sizeof(BlockMemory) + sizeof(DuelMemory));
+static_assert(sizeof(Gaze) == 2 * (sizeof(int32_t) + sizeof(Vec3)) && sizeof(BallControl) == 6 * sizeof(int32_t) + 2 * sizeof(float) && sizeof(BallHistory) == 176 * sizeof(int32_t) && sizeof(NextPlay) == sizeof(Vec3) + 9 * sizeof(int32_t) && sizeof(PlayerAction) == sizeof(DodgeMemory) + sizeof(SurpriseMemory) + sizeof(ArmReach) + sizeof(BallParts) + sizeof(SaveMemory) + sizeof(KeeperMovement) + sizeof(CaughtBall) + sizeof(ReleaseMemory) + 20 * sizeof(int32_t) + sizeof(Vec3) + sizeof(DribbleMemory) + sizeof(TableDribbleMemory) + sizeof(KickMemory) + sizeof(TrapMemory) + sizeof(SkillMemory) + sizeof(StaggerMemory) + sizeof(TackleMemory) + sizeof(SlideMemory) + sizeof(BlockMemory) + sizeof(DuelMemory));
 
 // 64-bit FNV-1a over the bytes of the state. Equal states give equal numbers; -0 and 0 count as different, as they are to the original.
 uint64_t checksum(const MatchState& state);

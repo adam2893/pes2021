@@ -4,12 +4,14 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <memory>
 #include <set>
 #include <stdexcept>
 #include <string>
 #include <vector>
 
 #include "file_storage.h"
+#include "match/match_interface.h"
 #include "menu/lineup_order.h"
 #include "menu_app.h"
 #include "ml/career_view.h"
@@ -167,6 +169,26 @@ int main(int argc, char** argv) try {
   CHECK(p.app.depth() == 4);
   p.kick_off();
   p.press("rra");                             // Top Menu
+  CHECK(p.app.depth() == 1);
+
+  // Who shows the match gets all that the pages chose, and no result comes: the menu of the match stays.
+  std::shared_ptr<const pes::match::Setup> shown;
+  p.app.career()->shown_match = [&](pes::platform::Pages&, std::shared_ptr<const pes::match::Setup> setup, uint32_t) { shown = std::move(setup); };
+  p.press("aaaaaaa");
+  CHECK(p.app.depth() == 4);
+  p.press("ll" "a" "r" "b" "rr");              // Strip: the home side puts on another
+  p.kick_off();
+  CHECK(p.app.depth() == 4 && shown);
+  if (shown) {
+    const auto& [home, away] = shown->sides;
+    CHECK(home.strip && away.strip && home.pads == std::vector<int>{0} && away.pads.empty() && !home.coached && !away.coached);
+    CHECK(shown->ball.value_or(0) > 0 && shown->grass && shown->injuries && shown->stadium > 0 && shown->weather && shown->wet_pitch);
+    CHECK(shown->level == memory.rules.level && shown->length == memory.rules.minutes && shown->substitutions == memory.rules.substitutions);
+    CHECK(home.squad.size() >= 11 && away.squad.size() >= 11 && home.tactics != away.tactics);
+  }
+  p.app.career()->shown_match = nullptr;
+  p.kick_off();
+  p.press("rra");
   CHECK(p.app.depth() == 1);
 
   p.press("aa" "a");                          // once more: no question

@@ -56,18 +56,35 @@ void Vfs::add(std::string label, Source source) {
     if (mods_) path = spelling_.try_emplace(folded(path), path).first->second;
     const auto [it, fresh] = index_.try_emplace(path, Slot{si, i});
     if (fresh) continue;
-    if (mods_ && it->second.source < first_mod_) game_.try_emplace(path, it->second);
-    it->second = Slot{si, i};
     ++duplicates_;
+    const Slot now{si, i};
+    Slot& served = it->second;
+    if (sources_[served.source].rank > s.rank) {   // an archive inside one further down: of use only as the game's version under a mod's file
+      if (!of_mod(served) || of_mod(now)) continue;
+      const auto [game, first] = game_.try_emplace(path, now);
+      if (!first && sources_[game->second.source].rank <= s.rank) game->second = now;
+      continue;
+    }
+    if (!of_mod(served) && of_mod(now)) game_.try_emplace(path, served);
+    served = now;
   }
 }
 
 void Vfs::mount(std::string label, cpk::Archive archive) {
-  add(std::move(label), {std::make_unique<cpk::Archive>(std::move(archive)), {}, {}});
+  add(std::move(label), {std::make_unique<cpk::Archive>(std::move(archive)), {}, {}, uint32_t(sources_.size())});
 }
 
 void Vfs::mount_files(std::string label, std::string folder, std::vector<std::string> files) {
-  add(std::move(label), {nullptr, std::move(folder), std::move(files)});
+  add(std::move(label), {nullptr, std::move(folder), std::move(files), uint32_t(sources_.size())});
+}
+
+void Vfs::mount_inside(const std::string& path) {
+  const Slot* slot = find(path);
+  if (!slot) throw cpk::Error("vfs: no such archive: " + path);
+  const Source& s = sources_[slot->source];
+  const std::string label = s.path(slot->entry);
+  if (std::find(labels_.begin(), labels_.end(), label) != labels_.end()) return;
+  add(label, {std::make_unique<cpk::Archive>(s.archive ? s.archive->inside(s.archive->entries()[slot->entry]) : cpk::Archive::open((fs::path(s.folder) / label).string())), {}, {}, s.rank});
 }
 
 void Vfs::begin_mods() {
@@ -143,7 +160,7 @@ std::vector<uint8_t> Vfs::read(const std::string& path) const {
 
 std::vector<uint8_t> Vfs::read_game(const std::string& path) const {
   const Slot* slot = find(path);
-  if (slot && mods_ && slot->source >= first_mod_) {
+  if (slot && of_mod(*slot)) {
     const auto it = game_.find(spelling_.at(folded(path)));
     slot = it == game_.end() ? nullptr : &it->second;
   }
@@ -158,7 +175,7 @@ std::string Vfs::source(const std::string& path) const {
 
 bool Vfs::from_mod(const std::string& path) const {
   const Slot* slot = find(path);
-  return slot && mods_ && slot->source >= first_mod_;
+  return slot && of_mod(*slot);
 }
 
 std::vector<std::string> Vfs::paths(const std::string& prefix) const {

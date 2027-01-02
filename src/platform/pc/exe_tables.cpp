@@ -28,15 +28,16 @@ std::vector<int32_t> read_slot_table(const std::string& exe, unsigned n) {
   return t;
 }
 
-std::vector<std::string> read_clip_names(const std::string& exe) {
-  constexpr size_t kClips = 4389, kLongest = 128;
-  const std::string table = pe_read(exe, 0x14351E590, 8 * kClips);
-  if (table.size() != 8 * kClips) return {};
+// A table of pointers to names that lie together; empty when one cannot be read.
+static std::vector<std::string> read_names(const std::string& exe, uint64_t table_at, size_t count) {
+  constexpr size_t kLongest = 128;
+  const std::string table = pe_read(exe, table_at, 8 * count);
+  if (table.size() != 8 * count) return {};
   std::vector<uint64_t> at;
-  for (size_t i = 0; i < kClips; ++i) at.push_back(pe_u32(table, 8 * i) | static_cast<uint64_t>(pe_u32(table, 8 * i + 4)) << 32);
+  for (size_t i = 0; i < count; ++i) at.push_back(pe_u32(table, 8 * i) | static_cast<uint64_t>(pe_u32(table, 8 * i + 4)) << 32);
   const auto [first, last] = std::minmax_element(at.begin(), at.end());
   if (*last - *first > 1u << 20) return {};
-  const std::string text = pe_read(exe, *first, *last - *first + kLongest);  // the names lie together
+  const std::string text = pe_read(exe, *first, *last - *first + kLongest);
   std::vector<std::string> names;
   for (const uint64_t a : at) {
     const size_t from = a - *first, to = text.find('\0', from);
@@ -44,6 +45,12 @@ std::vector<std::string> read_clip_names(const std::string& exe) {
     names.push_back(text.substr(from, to - from));
   }
   return names;
+}
+
+std::vector<std::string> read_clip_names(const std::string& exe) { return read_names(exe, 0x14351E590, 4389); }
+
+GestureNames read_gesture_names(const std::string& exe) {
+  return {read_names(exe, 0x143527940, 162), read_names(exe, 0x143527410, 166), read_names(exe, 0x143527390, 15)};
 }
 
 std::vector<pes::competition::RivalPair> read_rival_pairs(const std::string& exe) {
@@ -363,6 +370,7 @@ pes::competition::KickoffTable read_kickoff_table(const std::string& exe) {
     row.id = int(uint8_t(tab[o]) | uint8_t(tab[o + 1]) << 8);
     row.share = pe_u32(tab, o + 0x100);
     row.key = int(pe_u32(tab, o + 4));
+    row.in_cup = tab[o + 0x28] != 0;
     row.awards = tab[o + 0x29] != 0;
     row.promoted = int(pe_u32(tab, o + 0x30));
     row.relegated = int(pe_u32(tab, o + 0x34));
@@ -581,8 +589,9 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
       }
   }
   // Competition_Knockout_HasByeAfter's tables for 2 to 6 teams (reg 85's bracket): {team count, address, entries}.
-  // The same function's tables for the larger cups (the 1 July build files them): 10 to 44 teams.
-  for (auto [n, va, cnt] : {std::tuple<uint32_t, uint64_t, size_t>{2, 0x142988DB0, 2}, {3, 0x142988DB8, 4}, {4, 0x142988DC8, 4}, {5, 0x142988DD8, 6}, {6, 0x142988DF0, 6},
+  // The same function's tables for the larger cups (the 1 July build files them) and the sizes of a KONAMI Cup; 8 and 32 teams have none.
+  for (auto [n, va, cnt] : {std::tuple<uint32_t, uint64_t, size_t>{2, 0x142988DB0, 2}, {3, 0x142988DB8, 4}, {4, 0x142988DC8, 4}, {5, 0x142988DD8, 6}, {6, 0x142988DF0, 6}, {7, 0x142988E08, 7}, {9, 0x142988E48, 9},
+                            {11, 0x142988E98, 11}, {13, 0x142988EF8, 13}, {15, 0x142988F68, 15}, {28, 0x1429890F0, 28},
                             {10, 0x142988E70, 10}, {12, 0x142988EC8, 12}, {14, 0x142988F30, 14}, {16, 0x142988FB0, 16}, {18, 0x142988FF0, 18}, {20, 0x142989040, 20}, {24, 0x142989090, 24},
                             {40, 0x142989300, 40}, {42, 0x142989450, 42}, {44, 0x1429895B0, 44}}) {
     const std::string r = pe_read(exe, va, cnt * 4);
@@ -748,6 +757,8 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
       // Cases 10 (FUN_141583C50: ids 0x22, 0x2C, 0x68 and children) and 16 (FUN_141582350: id 0x29 and children), read 2026-11-29: the
       // 6-row list for +0x308 >> 29 == 2, the 3-row list for 1.
       {10, {{0x14298E240, 6}, {0x14298E288, 3}}, {}}, {16, {{0x14298E330, 6}, {0x14298E378, 3}}, {}},
+      // The KONAMI Cup: 20 = its groups (0x141583830: three rounds, or six with two legs), 21 = its knockout (0x1415838E0, then the mode filter).
+      {20, {{0x14298E8D0, 3}, {0x14298E900, 6}}, {}}, {21, {{0x14298E840, 12}}, {}},
       // Case 19 (FUN_141583DB0: id 0x2E, the 14-team knockout of include key 12): 10 rows, then the mode filter.
       {19, {{0x14298E1C0, 10}}, {}},
       // The other national knockouts, the same with their own rows: 11 = id 35 (0x141583290), 17 = id 42 (0x1415824B0), 18 = ids 43 and 45 (0x1415822B0).

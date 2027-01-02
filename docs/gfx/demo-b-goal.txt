@@ -1,0 +1,5 @@
+# demonstration B: alone in front of the goalkeeper
+player 36 0 2
+facing 90
+ball 37 0.11 2
+keeper 51 0 0

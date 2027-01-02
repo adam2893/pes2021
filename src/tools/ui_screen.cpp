@@ -128,7 +128,7 @@ void career_menu(Library& lib, uint32_t frame, const std::string& which, DrawLis
   const bool question = which == "career_question", list = which == "career_list" || question;
   pes::menu::CareerDay day;
   day.kind = pes::menu::CareerDay::Kind::match_day;
-  CareerMenu menu(day, [](uint8_t) { return true; }, [](uint8_t id) { return id == 6 || id == pes::menu::CareerEntry::messages; });
+  CareerMenu menu(pes::menu::career_tabs(day), [](uint8_t) { return true; }, [](uint8_t id) { return id == 6 || id == pes::menu::CareerEntry::messages; });
   if (!list) menu.focus_panel(CareerMenu::Panel::diary);
   pes::screens::CareerMenuContent c;
   c.team = kAnderlecht;

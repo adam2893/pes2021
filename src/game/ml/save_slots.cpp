@@ -155,6 +155,21 @@ std::vector<SlotEntry> list_slots(storage::Storage& s) {
   return v;
 }
 
+std::optional<int> newest_slot(storage::Storage& s) {
+  std::optional<int> slot;
+  int64_t newest = 0;
+  for (const SlotEntry& e : list_slots(s))
+    for (const auto& f : e.files)
+      if (f.which == SlotFile::Current && f.info && (!slot || f.info->saved_at > newest)) { slot = e.slot; newest = f.info->saved_at; }
+  return slot;
+}
+
+std::vector<std::string> SlotFiles::names() {
+  std::vector<std::string> out;
+  for (const std::string& n : all_.names()) if (n.starts_with(prefix_)) out.push_back(n.substr(prefix_.size()));
+  return out;
+}
+
 void remove_slot(storage::Storage& s, int slot) {
   s.remove(file_name(slot, SlotFile::Previous));
   s.remove(file_name(slot, SlotFile::Current));

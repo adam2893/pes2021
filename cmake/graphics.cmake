@@ -17,7 +17,8 @@ target_sources(pes_engine PRIVATE
   src/engine/scene/marking.cpp
   src/engine/scene/player.cpp
   src/engine/scene/scene.cpp
-  src/engine/scene/stadium.cpp)
+  src/engine/scene/stadium.cpp
+  src/engine/scene/television_camera.cpp)
 if(TARGET menu_drawing)   # with SDL3
   include(${CMAKE_CURRENT_LIST_DIR}/shader_translation.cmake)
   add_library(scene_drawing STATIC src/platform/sdl/material_ways.cpp src/platform/sdl/scene_renderer.cpp src/platform/sdl/shader_translation.cpp)

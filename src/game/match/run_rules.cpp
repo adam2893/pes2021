@@ -266,7 +266,7 @@ Vec3 RunRules::run_end(int man) const {
 bool RunRules::through_for(int man, bool ordered) const {
   const int32_t by = w.at_ball, he = mine(man);
   if (!is_player(by) || by == he) return false;
-  const RunMan& gives = s.men[i(by % kShapeMen)];
+  const RunMan& gives = plans_of(by);
   const MarkPlayer& means = m.players[i(by)];
   if (gives.last_order == kGetsPass && w.kept->squared[i(by)] < 4.0f && !beyond(man, 2.0f)) return true;
   if (!c.players[i(by)].steered) {
@@ -287,7 +287,7 @@ bool RunRules::through_for(int man, bool ordered) const {
 bool RunRules::cross_for(int man) const {
   const int32_t by = w.at_ball, he = mine(man);
   if (!is_player(by)) return false;
-  const RunMan& gives = s.men[i(by % kShapeMen)];
+  const RunMan& gives = plans_of(by);
   if (gives.kicks_how != 2) return false;
   if (gives.next_action == kCross && m.players[i(by)].kicks_to == he) return true;
   if (w.walker(by).action != kCross) return false;
@@ -355,7 +355,7 @@ bool RunRules::comes_short(int man) const {
   if ((t.told(7) || s.into_box_before[i(man)]) && (place > 2 || role(man) >= Role::second_striker)) return false;
   if (can_cross_now() || forward_waits(man) || runs_free(man) || waits_for_cutback(man)) return false;
   const Vec3& p = his(man);
-  const RunMan &gives = s.men[i(by % kShapeMen)], &he = s.men[i(man)];
+  const RunMan &gives = plans_of(by), &he = s.men[i(man)];
   const bool turned = (wide <= pitch.penalty_area_half_width || ball_up() <= pitch.penalty_mark_x - 2.0f) && std::fabs(turn(way, w.on_pitch(by).facing)) >= 130.0f && std::fabs(turn(way, w.moves_to(by))) >= 130.0f &&
                       whole(w.expected(by)) <= w.metres_at(10.32f) && level_squared(t.ball, p) <= 196.0f && gives.weak_foot < 3 && he.foot == (up * p.z <= 0.0f ? 1 : 0);
   return turned || near_who_turned(man);
@@ -439,8 +439,8 @@ bool RunRules::may_go_in(int man, bool settled) const {
   return true;
 }
 
-int32_t RunRules::frames_to(int32_t player, const Vec3& to) const {
-  const Vec3 &from = w.place(player), step = w.expected(player);
+int32_t RunRules::frames_to(int32_t player, const Vec3& to, const Vec3& from) const {
+  const Vec3 step = w.expected(player);
   const float metres = level(from, to), way = direction(from, to), moves = math::direction_degrees(step), speed = across(step);
   const float sprint = w.metres_at(12.9f), run = w.metres_at(22.5f), jog = w.metres_at(32.7f), walk = w.metres_at(72.0f);
   const float fast = ramp_up(kmh_from(speed, t.rate), 11.0f, 22.0f), least = (1.0f - fast) * 35.0f + 30.0f, off = std::fabs(turn(moves, way));

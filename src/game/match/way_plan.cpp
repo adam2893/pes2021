@@ -21,6 +21,10 @@ class Bend {
   explicit Bend(const WayPlan& way) : count_(static_cast<size_t>(way.corners)), corner_(way.corner) {
     for (size_t i = 0; i + 1 < count_; ++i) long_[i] = level(corner_[i + 1], corner_[i]), total_ = long_[i] + total_;
     leads_[0] = math::unit(corner_[1] - corner_[0]), leads_[count_ - 1] = math::unit(corner_[count_ - 1] - corner_[count_ - 2]);
+    if (way.arrives_by >= 0.0f) {
+      Vec3 lead;
+      go(lead, way.arrives_by, 1.0f), leads_[count_ - 1] = math::unit(lead);
+    }
     if (count_ == 3) leads_[1] = math::unit(math::unit(corner_[2] - corner_[1]) - math::unit(corner_[0] - corner_[1]));
   }
   float share(size_t corner) const { return corner == 0 ? 0.0f : corner + 1 >= count_ ? 1.0f : long_[0] / total_; }
@@ -120,7 +124,7 @@ void plan_way(WayPlan& way, const WayWalker& he, const WayWish& wish) {
     const auto last = static_cast<size_t>(std::max(wish.corners - 1, 0));
     if (wish.corners != 0 && (on_a_way || level_squared(he.place, wish.corner[last]) >= (wish.work <= 1 || wish.work == 63 ? 1.0f : 0.09f))) {
       const bool same = way.corners != 0 && same_place(way.corner[0], wish.corner[0]) && same_place(way.end, wish.corner[last]);
-      if (!same || !moves_only(he.action)) way = {.corners = wish.corners, .corner = wish.corner, .at = 1, .end = on_ground(wish.corner[last]), .pace = 3};
+      if (!same || !moves_only(he.action)) way = {.corners = wish.corners, .corner = wish.corner, .at = 1, .end = on_ground(wish.corner[last]), .pace = 3, .arrives_by = wish.arrives_by};
       target = way.end;
     } else {
       if (way.at > 2 && !glides(wish.action)) way = {};

@@ -49,14 +49,23 @@ The order from weakest to strongest. "Settled" means built or read in the origin
 | 1. Archives of the Data folder | everything | settled |
 | 2. Archives of the `download` folder | updates; 30,000 players and teams, texts | settled |
 | 3. Mods, lowest to highest | any file of layers 1 and 2, whole files only | settled in this stage |
-| 4. Edit data | single values of players, teams, kits, competitions | proposed: lies over the database that layers 1 to 3 give, as in the original, where the edit file is applied after the archives are read |
-| 5. The saved career | what the career copied or changed since its first day | partly settled, see below |
+| 4. Edit data | whole records of players, teams, managers, competitions, stadiums, squads, kits, leagues and game plans | the original's order is read (below); the order for ours is proposed and waits for the user's approval before UI-12 |
+| 5. The saved career | what the career copied or changed since its first day | the original's rule is read (below); ours partly settled |
+
+**What the original does** (2 January 2027; program for Windows, static reading with one decompiler, confidence probable, not yet watched in the running game; the addresses are in the working notes of UI-12):
+
+- It reads the database files again and then lays the edit file over them. The result is one set of records in memory, used by every mode.
+- The edit file holds nine lists. A record in it replaces every value of the record in the database, whether that value was edited or not. Names are the exception: they are taken only when they are marked as edited or the database has none. Players and managers that the database does not know are made new when the file marks them as created.
+- A team in the file gets the squad of the file; a team that is not in it keeps the squad of the database, and with it that of a mod.
+- Loading a career brings back its own teams, competitions and managers whole. Players are joined: abilities, positions and skills come from the career, names, appearance and age from the database and edit data of today. A player that no longer exists gets a stand-in name, and the career opens.
+
+**Proposed for ours:** the same order, 1 to 5 as in the table. Edit data becomes one more layer above the mods, which changes the tables that layers 1 to 3 give, so that every mode sees it through the reading code that exists. A career keeps the teams, competitions and managers of its first day; new names and looks reach it.
 
 Rules that follow:
 
 - A mod replaces a whole database table, never single rows. Two mods that change players cannot be merged by the file system; the report shows the conflict. Edit data is the layer for single values.
 - A career copies values from layers 1 to 4 on the day it begins. Later changes of those layers do not reach the copied values. What is read from the database each time (names, pictures, grounds) follows the mods of the day. Which value belongs to which group is listed before UI-12 from the code and from the original's own rule for edit data in a running career.
-- A career that was begun with other database files than those of today can refer to players or teams that no longer exist. It must open without a crash; a warning is proposed for UI-12 together with edit data.
+- A career that was begun with other database files than those of today can refer to players or teams that no longer exist. It must open without a crash, as the original does; a warning is proposed for UI-12 together with edit data.
 
 ## 5. Proof files
 

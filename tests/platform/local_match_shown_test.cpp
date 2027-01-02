@@ -7,10 +7,12 @@
 #include <memory>
 #include <string>
 
+#include "match/setup_teams.h"
 #include "match_demonstration.h"
 #include "match_scene.h"
 #include "menu_app.h"
 #include "menu_window.h"
+#include "practice.h"
 
 using namespace pes;
 using namespace pes::platform;
@@ -49,6 +51,9 @@ int main(int argc, char** argv) try {
     const Lineup shown = lineup_of(*given, [](size_t, const match::SetupPlayer& p) { return Lineup::Man{p.id, 1, ""}; });
     CHECK(shown.sides[0].team == given->sides[0].id && shown.sides[1].team == given->sides[1].id && shown.sides[0].team != shown.sides[1].team);
     CHECK(given->sides[0].strip && shown.sides[0].strip == *given->sides[0].strip && shown.sides[1].strip == given->sides[1].strip.value_or(0));
+    // The engine and the picture know the same man by the same number.
+    const match::MatchTeams plays = match::teams_of(*given, kPitch);
+    for (size_t n = 0; n < 22; ++n) CHECK(plays.plays[n] && plays.traits[n].number == shown.sides[n / 11].men[n % 11].id);
     std::printf("teams %u and %u, kits %d and %d, stadium %d\n", shown.sides[0].team, shown.sides[1].team, shown.sides[0].strip, shown.sides[1].strip, given->stadium);
   }
   if (argc > 3 && app.stage()) {

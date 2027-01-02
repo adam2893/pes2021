@@ -6,7 +6,7 @@
 // the tasks it gives its men, how busy the strips of the pitch are, and when the line of defence goes up to the ball (0x140533D10); until slice D has the team's own decisions. placeholder: everybody looks at the ball, and nobody has a style of
 // standing and stepping of his own (0x1409563D0).
 // plays_ball() (team_ball_man.cpp): 0x1409323D0, 0x140930FA0, 0x140933450 and 0x1409F72C0, which carry out an order to kick, and 0x1409500D0, the dribble. What the man at the ball decides is holder_mind.h's.
-// placeholder (PH-10): who he is follows from the ball alone, and he runs straight to a ball that is nobody's.
+// How he goes for a ball that he does not have is team_gets_ball.cpp's. placeholder (PH-10): who he is follows from the ball alone.
 #pragma once
 
 #include <array>
@@ -15,10 +15,12 @@
 #include <span>
 
 #include "match/closer_sight.h"
+#include "match/get_ball.h"
 #include "match/holder_dribble.h"
 #include "match/mark_place.h"
 #include "match/match_board.h"
 #include "match/player_frame.h"
+#include "match/run_past.h"
 #include "match/team_shape.h"
 #include "match/walk_sight.h"
 #include "match/walk_to_place.h"
@@ -39,7 +41,7 @@ struct TeamSheet {
   std::array<uint8_t, 7> instructions{};     // ShapeSight has these four
   std::array<uint8_t, 5> numbers{};
   std::array<AdvancedInstruction, 4> advanced;
-  bool anchor = false;
+  bool fluid = false;                        // a formation of its own for each phase
   std::array<SheetMan, kShapeMen> men;
 };
 struct TeamTuning {
@@ -47,6 +49,7 @@ struct TeamTuning {
   WalkTuning walk;
   DribbleTouches touches;
   MarkTuning marks;
+  CoverTuning cover;
 };
 
 class TeamsInFrame {
@@ -85,18 +88,28 @@ class TeamsInFrame {
             .looks_at = order.looks_at, .style = order.style, .early = order.early, .bends = order.bends};
   }
   PlayerDecision goes_as_told(int32_t player, const Going& going);
+  // The last touch has surprised him, and no user steers him: wait_to_react.h. 0x14092A340
+  bool has_to_wait(int32_t player) const;
+  PlayerDecision waits(int32_t player);
+  int32_t since_touch() const;               // BallPlanView::since
   // Task::presses or Task::delays, if one of them is his work in this frame, or else 0.
   int32_t work_at_ball(int32_t player);
   PlayerDecision goes_at_ball(int32_t player, int32_t work);
   const CloserSight& closing(size_t side);   // of the frame before, like all that the men go by
+  void look_at_defence(size_t side, const WalkSight& around, const ShapePlaces& homes, const TeamOrders& others_told, bool has_ball, Defence& out) const;
   void count_defence();
+  PlayerDecision runs(int32_t player, RunTimes& times);
+  RunSight runs_of(size_t side, const CloserSight& closer, const TeamOrders& before, bool has_ball) const;
   MarkSight marks_of(size_t side, const WalkSight& around, const ShapePlaces& homes, const TeamOrders& others_told, bool has_ball) const;
   ShapeSight look(size_t side, const TeamSheet& sheet, const TeamTuning& tuning) const;
   WalkSight look_around(size_t side, const TeamSheet& sheet, const TeamTuning& tuning) const;
   HolderSight look_at_ball(int32_t player);
-  PlayerOrder dribbles(int32_t player, const HolderOrder& order);
-  // `homes`: ShapeMemory::of_phase[0] of the frame before; `others_told`: the orders of the other team as they were then.
-  void give_tasks(size_t side, const WalkSight& around, const ShapePlaces& homes, const TeamOrders& others_told, bool has_ball);
+  PlayerOrder dribbles(int32_t player, const HolderOrder& order);   // without the ball: how he would
+  // `order`: what he wants to do with it; `kick`: his order to kick that waited at the end of the last frame, and the kind of action that it is, 0 without one.
+  PlayerDecision gets_ball(int32_t player, const HolderOrder& order, const HolderOrder& kick, int32_t kick_action);
+  std::array<GetBallSight::Man, 22> going_for_it() const;
+  // `homes`: ShapeMemory::of_phase[0] of the frame before; `told`, `others_told`: the orders of both teams as they were then.
+  void give_tasks(size_t side, const WalkSight& around, const ShapePlaces& homes, const TeamOrders& told, const TeamOrders& others_told, bool has_ball);
   void send_first_man(size_t side, const MarkMemory& marks, TeamOrders& orders) const;
 
   MatchState& state_;
@@ -107,6 +120,7 @@ class TeamsInFrame {
   const PlayerSetting& setting_;
   const MatchBoard board_;
   const PitchView pitch_;
+  const std::array<GetBallSight::Man, 22> going_for_it_;   // as the frame before left it
   std::array<TeamLines, 2> lines_;
   std::array<int32_t, 2> at_line_{};
   std::array<ShapeSight, 2> sights_;

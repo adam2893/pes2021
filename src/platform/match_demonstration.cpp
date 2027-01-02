@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <exception>
 
+#include "match/setup_teams.h"
 #include "match/setup_traits.h"
 #include "match_scene.h"
 #include "practice.h"
@@ -17,7 +18,7 @@ class DemonstrationPage : public Page {
   DemonstrationPage(Pages& pages, const CareerSession& session, const std::string& mods_dir, const match::Setup& setup, uint32_t now)
       : pages_(pages), match_(session.data, match::traits_of(man(setup, 0, 0)), static_cast<uint32_t>(setup.seed)),
         scene_(session.data, mods_dir, lineup_of(setup, [&](size_t side, const match::SetupPlayer& p) { return shown(session, setup.sides[side], p); })), begun_(now) {
-    match_.place_teams(trial_sheets(), match::traits_of(man(setup, 0, 10)), match::traits_of(man(setup, 0, 0)), false);
+    match_.place_teams(match::teams_of(setup, match_.ground().pitch), false);   // both sides by the computer
     seen_ = &scene_.of(match_, false);
   }
 

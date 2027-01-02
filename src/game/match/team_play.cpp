@@ -11,11 +11,14 @@
 #include "match/keeper_hands.h"
 #include "match/keeper_play.h"
 #include "match/match_state.h"
+#include "match/pass_lanes.h"
 #include "match/pitch_math.h"
 #include "match/player_frame_kick.h"
 #include "match/player_move_rules.h"
 #include "match/reach_time.h"
 #include "match/shape_team.h"
+#include "match/stand_behind.h"
+#include "match/wait_to_react.h"
 #include "match/walk_to_place.h"
 #include "match/way_plan.h"
 
@@ -105,7 +108,7 @@ int32_t ball_zone_of(const ShapeSight& s, const std::array<Seat, kShapeMen>& sea
 }
 
 TeamsInFrame::TeamsInFrame(MatchState& state, const std::array<TeamSheet, 2>& sheets, const TeamTuning& tuning, std::span<const PlayerTraits, 22> traits, const MoveMatch& match, const PlayerSetting& setting)
-    : state_(state), sheets_(sheets), tuning_(tuning), traits_(traits), match_(with_ball(match, state)), setting_(setting), board_(board_of(state, match, setting)), pitch_(view_of(state, setting, match)) {
+    : state_(state), sheets_(sheets), tuning_(tuning), traits_(traits), match_(with_ball(match, state)), setting_(setting), board_(board_of(state, match, setting)), pitch_(view_of(state, setting, match)), going_for_it_(going_for_it()) {
   for (size_t side = 0; side < 2; ++side) lines_[side] = lines_of(state, match, side, &at_line_[side]);
   for (size_t side = 0; side < 2; ++side) sights_[side] = look(side, sheets[side], tuning), walks_[side] = look_around(side, sheets[side], tuning);
 }
@@ -124,7 +127,7 @@ ShapeSight TeamsInFrame::look(size_t side, const TeamSheet& sheet, const TeamTun
   s.receiver = board_.next, s.holder = board_.owner, s.in_hands = is_player(board_.owner) && state_.control.held_by(board_.owner);
   s.real_ball = board_.ball.point(0).position, s.ball_height = state_.ball.now.position.y, s.ball = board_.next_place, s.ball_soon = ball_soon(state_, board_);
   s.ball_velocity = match_.ball_velocity;
-  s.front_tier = match_.level[side] / 100, s.anchor = sheet.anchor, s.plan = sheet.plan, s.plan_forwards = sheet.plan_forwards;
+  s.front_tier = match_.level[side] / 100, s.fluid = sheet.fluid, s.plan = sheet.plan, s.plan_forwards = sheet.plan_forwards;
   s.long_kick_out = state_.control.touch_kind == kPassTouch && state_.history.touches[0].cross != 0;
   if (s.in_play && s.restart == Restart::kick_off) s.since_kick_off = static_cast<uint32_t>(match_.phase_frames);
   s.only_restarted = state_.control.touch_kind == kRestartTouch;
@@ -225,16 +228,41 @@ PlayerDecision TeamsInFrame::goes_to_place(int32_t player) {
     out.order.move = {.kind = kBasePosition, .target = board_.players[p].place, .look_at = ball, .style = kNoStyle, .exact = true}, out.order.action = kWatches;
     return out;
   }
+  if (has_to_wait(player)) return waits(player);
   if (const int32_t work = work_at_ball(player); work != 0) return goes_at_ball(player, work);
   const MoveSituation around = situation(state_, player, {}, traits_[p], match_, setting_);
   OwnTimes times(state_, around);
-  if (state_.teams[side].orders[at(man)].task == Task::marks) {
-    Going goes = closely(Task::marks, follow_opponent(closing(side), man, times));
+  const int32_t task = state_.teams[side].orders[at(man)].task;
+  if (task == Run::overlap) return runs(player, times);
+  if (task == Task::marks || task == Task::covers || task == Task::shuts_out) {
+    const auto decide = task == Task::marks ? follow_opponent : task == Task::covers ? stand_behind : stand_in_lane;
+    Going goes = closely(task, decide(closing(side), man, times));
+    goes.eases = task == Task::covers && goes.early;
     goes.walk.target = kept_out_of_goals(board_.players[p].place, goes.walk.target, match_.pitch);
     return goes_as_told(player, goes);
   }
   const WalkOrder walk = walk_to_place(sight, man, times);
   return goes_as_told(player, {.work = kBasePosition, .walk = walk, .looks_at = ball, .style = kNoStyle, .early = turns_early(sight, man, walk), .eases = may_ease_off(sight, man, walk)});
+}
+
+bool TeamsInFrame::has_to_wait(int32_t player) const { return state_.reactions.published[at(player)] != 0 && !traits_[at(player)].help.by_user; }
+int32_t TeamsInFrame::since_touch() const { return is_player(state_.control.owner) ? state_.history.runs[0].frames : std::min(match_.phase_frames, match_.frame - state_.control.touch_frame); }
+
+PlayerDecision TeamsInFrame::waits(int32_t player) {
+  const size_t p = at(player), side = at(side_of(player));
+  const int man = player % kShapeMen;
+  ManPlay& mine = state_.teams[side].men[at(man)];
+  const PlayerAction& action = state_.actions[p];
+  const BoardPlayer& he = board_.players[p];
+  const ManOrders& told = state_.teams[side].orders[at(man)];
+  const CloserSight& sight = closing(side);
+  if (action.task != kWaitsToReact) mine.waits = {};
+  const WaitOrder goes = wait_to_react({.board = board_, .player = player, .since = since_touch(), .had_it = state_.history.runs[1].owner, .touches = state_.history.touches, .receiver = state_.ball_report.published.kick.receiver,
+                                        .plays_now = he.touch != 0 && he.played == he.touch, .way = mine.way, .task = told.task, .next_task = told.next_task, .task_frames = action.task_frames,
+                                        .covers = covered_place(sight, man), .keeps_eyes = setting_.pressing.given}, mine.waits);
+  CloserOrder order{.target = kept_out_of_goals(he.place, goes.target, match_.pitch), .early = true, .pace = goes.pace, .action = goes.action, .looks_at = goes.looks_at};
+  order.style = plain_style(sight, man, order);
+  return goes_as_told(player, closely(kWaitsToReact, order));
 }
 
 PlayerDecision TeamsInFrame::goes_as_told(int32_t player, const Going& going) {
@@ -266,7 +294,7 @@ PlayerDecision TeamsInFrame::goes_as_told(int32_t player, const Going& going) {
   o.move.target = next_point(mine.way), o.move.speed = mine.way.pace_now(), o.move.kmh = kPaceKmh[at(o.move.speed)], o.move.exact = mine.way.corners == 0, o.move.early_turn = going.early;
   if (o.move.speed == 0) o.action = kWatches;
   o.move.look_elsewhere = o.action == kWatches;
-  mine.decides = true, mine.move = o.move, mine.action = o.action, mine.joined = walk.joins, mine.bends = going.bends;
+  mine.decides = true, mine.move = o.move, mine.action = o.action, mine.joined = walk.joins, mine.bends = going.bends, mine.heads_to = direction(he.place, walk.target);
   return out;
 }
 
@@ -285,11 +313,14 @@ void TeamsInFrame::think() {
     team.ball_zone = has ? TeamPlay::kOwnBall : ball_zone_of(s, before[side].shape.seats[0], team.ball_zone);
     if (has && changed) team.won_at = match_.frame;
     team.has_ball = has;
-    if (match_.phase != 1) continue;
+    if (match_.phase != 1) {
+      if (!has && (match_.frame & 3) == 1) team.cover.plan = {};
+      continue;
+    }
     ShapeSight known = sights_[side];
     WalkSight around = walks_[side];
     known.before = &before[side].shape, around.team = &known;
-    give_tasks(side, around, before[side].homes, before[1 - side].orders, has);
+    give_tasks(side, around, before[side].homes, before[side].orders, before[1 - side].orders, has);
   }
   count_defence();
 }

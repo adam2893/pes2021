@@ -445,7 +445,20 @@ difference between the platforms was searched for.
 
 ### Result
 
-`src/game/math/crt_math.*` (library) and `angle.*` (the game's own) reproduce these functions. Method, claims and the full table: `docs/me/f1-math-criteria.md`.
+`src/engine/math/crt_math.*` (library) and `angle.*` (the game's own) reproduce these functions. Method, claims and the full table: `docs/me/f1-math-criteria.md`.
+The animation code of the engine (`bends`, `clip`, `limb`) uses them too, so that the Mac and Windows builds calculate alike. Two lengths there came from `std::hypot`, which
+is a library function and may differ between systems.
+
+- **The arm and trunk bend (0x141B17960) calculates no length, and ours did.** The original turns 25 fixed axes by the turn that each bone has at rest. Those turns are in a game file that our port did
+  not read (`body_render_skel.ask`, bone i at 8 + 44 i + 28; the table of the running match holds the same bits). We had taken the axis from the direction of the bone instead and had to divide by its
+  length, with three typed numbers for what was left over. Now the port reads the turns, uses the table of axes and keeps the original's order of operations, its quick normalisation and its library sine
+  and cosine. Degrees become radians by one multiplication with 0.017453292 (0x1406EFC40 and its neighbours), as in the port. Result: see `f1-math-criteria.md`, "Bends".
+- **The solver for legs and arms (0x1415C0390)** takes `sqrtf` (0x1415A1780) of sums of squares. Ours takes a plain square root too now, but of other sums: it finds the bend another way, behavioural,
+  0.2 mm apart in the middle case and 7.5 mm at most. An exact port is registered as ME-C18. The original uses a polynomial of its own for sine and cosine there, not the library's.
+
+`std::sqrt` is rounded exactly by every processor we build for (IEEE 754), so it can only differ if a compiler joins it or its sum with another operation. `-ffp-contract=off` forbids that, and it matters:
+the same bend built without the flag differed in the last bit in all of 300 cases. Two tests hold on to it on both systems: the stored calls of the original (`bend.bin`, test `match_port`) and the bits of 400
+made-up postures through bend, lean, pelvis, legs and arms (test `anim`). The run on Windows is pending.
 
 ### What the comparison taught
 
@@ -1282,6 +1295,45 @@ The computer gives most of its restarts no power: 30 of 31 free kicks and 11 of 
 - Low free kicks without power (action kinds 19 and 22) are not compared.
 - Not read: how the computer chooses target, power, curl and lift, and how a person's controller reaches the stick value and the target.
 - PS4: `ps4ref.py win` has no pair for the four functions. The Windows code was clear and is checked by calls, so no PS4 reading was done.
+
+## A change of possession ends every task (2027-01-02)
+
+Confirmed by the machine code, 0x1404F78DB: in the frame in which the ball changes sides the team clears the task of each of its eleven men, before it gives any new one (+536 of the team's data is 0
+then; it counts the frames since). The port lacked this. Men kept the covering task after their own team had won the ball and stood more than 30 m from their places for as long as it had it, so that the man
+with the ball found nobody to pass to: in the test of two whole teams one side kept the ball for 1,051 of 1,350 frames with one pass. The test `practice` showed it by its rule that nobody may stay far from
+his place without coming nearer. The same number replaces the match's own frame counter in the marker's rule (`MarkerSight::since_turnover`), where it had been taken for something else.
+
+## Who runs, and the run past the man with the ball (2027-01-02)
+
+**Who is sent (confirmed in the live checks).** Every second frame (frame & 1 equals the side) the original goes through its kinds of runs (0x140525530), before it gives the marking tasks. A kind looks for its
+men, and each run is then written into the man's order as a task with a small set of flags (+648 of the team's data) that say which way he goes. Ported and equal to the original: the full back who overlaps
+(task 48), the run to a cross, the run beside the goal and the free rooms they need (`runs.h`, `run_overlap.cpp`, `run_to_cross.cpp`, `run_beside_goal.cpp`, `free_rooms.h`). Only the overlap is used in the match: for the
+others the way of running is not ported, and nobody is sent into the box until it is (`RunSight::into_the_box`, PH-21).
+
+**How he runs (0x1426369B0, `run_past.h`).** The goal is a place 5 m behind the last defender, outside everybody who is ahead of him on his side, at least as wide as the penalty area and at most 32 m from the
+middle. If he is behind the ball he first goes to the outside of the man who has it. He waits before the line while the way for a pass is not open. He changes his mind in three stages: he looks, he goes inside, he
+goes straight; once straight, always straight.
+
+- *The line of offside "in a moment" (0x1405997F0).* Asked with 0 frames it does not mean now. It means the moment at which a ball played to this man would reach him (`RunRules::frames_to_play`).
+- *One fault of the original that the port keeps:* beside the man with the ball it counts the opponents near the line, and those who are not on the pitch count too.
+- *A man who is himself at the ball* looks up his own distance in his own list of neighbours. He does not stand in it, so the original reads the last, empty entry, which is 0 m in a running match. The two cases in
+  which pace differed came from our made-up scenes, which had 1,000,000 there. The port reads the same entry.
+
+**Not ported, and registered:** the slowing down just before the line (0x140592120, 2,330 instructions; also missing in `walk_joining.cpp`), and the way round other men (0x140518CD0).
+
+## A coach's game plan and a man's styles as the match reads them (2027-01-02)
+
+0x141FC1590 turns the coach's record into the game plan of the match. What counts of it is chosen by 0x1408C5920: the three formations (kick-off, with the ball, without it) only with "Fluid Formation", else the first
+for all three.
+
+- *Places (confirmed, 180 of 180 equal to the bit, all three tactics of both teams of the recorded match).* The editor's two numbers are steps: the pitch has seven strips of 15 steps in each direction, and a place is
+  the middle of its step (0x14051B3F0). The goalkeeper stands at x = -50.
+- *A line-up with too few or too many men in a row is corrected (read only, probable):* exactly one goalkeeper, two to five defenders, one to six midfielders, one to five forwards.
+- *Byte +0x1469 of the plan is "Fluid Formation".* It had been taken for "a man who stays before the defence".
+- *The three values at +436 of a man in the list (confirmed, 22 of 22 men)* are the stars of the squad list for dribbling, low and lofted passes (0x141513A50), which the interface has already.
+- *Playing styles (14 of 21 seen in the recorded match, the rest probable):* the bits follow the order of the game's own list, not the numbers in his data. 0x142613D20 says in which roles each counts.
+- *The computer's seven styles (confirmed for those 22 men):* bits 0 to 6 are the fields 60, 62, 61, 65, 63, 66 and 64.
+- *The men are numbered in the order of the places* of the line-up, the goalkeeper first.
 
 ## 2026-12-25: the ball of recorded matches, and what recordings hold (slice A)
 

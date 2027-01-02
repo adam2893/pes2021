@@ -825,6 +825,7 @@ PlayerFrame move_player_frame(MatchState& state, int player, const PlayerOrder& 
   if (action.dribble.long_touch_rest != 0) --action.dribble.long_touch_rest;
   action.behind_line = behind_goal_line(action.behind_line, motion.position, match.pitch);
   action.task_frames = action.task == listens.work ? std::min(action.task_frames + 1, kMostFrames) : 0;
+  if (action.task != listens.work) action.task_before = action.task;
   action.task = listens.work, action.target = listens.target, action.pace = listens.pace, action.style = order.move.style;
   out.kick_taken = kick_taken;
   return out;

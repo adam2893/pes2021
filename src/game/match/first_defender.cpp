@@ -15,7 +15,7 @@ using math::ramp_down;
 using math::turn;
 
 namespace {
-constexpr int32_t kGetsPass = 5, kCutsOff = 61;                             // kinds of work
+constexpr int32_t kGetsPass = 5;                             // kinds of work
 constexpr int32_t kGoalKickTaken = 3, kPass = 1, kKicksHigh = 10;              // kinds of restart, of touch and of action
 constexpr size_t i(int32_t n) { return static_cast<size_t>(n); }
 
@@ -196,7 +196,7 @@ int32_t press_or_delay(const DefenderSight& d, int man) {
     if (n == man || !t.men[i(n)].on_pitch || level(h.p, w.place(other)) >= 15.0f) continue;
     const int32_t does = w.walker(other).work;
     const bool tight = t.attack_level < 3 || (*d.markers)[i(n)].alone != 0;
-    if (!(does == Task::covers || does == kDelay || does == kCutsOff || (does == Task::base && t.attack_level >= 3) || (does == Task::marks && (!tight || t.men[i(n)].next_task == Task::covers)))) continue;
+    if (!(does == Task::covers || does == kDelay || does == Task::shuts_out || (does == Task::base && t.attack_level >= 3) || (does == Task::marks && (!tight || t.men[i(n)].next_task == Task::covers)))) continue;
     const float near = ramp(along, 5.0f - pen_x, 15.0f - pen_x) * 6.0f + 6.0f, wide = deep ? -40.0f : work == kPress ? 15.0f : 0.0f;
     if (near * near >= level_squared(w.place(other), h.ball) && (wide + 90.0f > angle(home, direction(h.ball, w.place(other))) || does == kDelay)) return kPress;
   }

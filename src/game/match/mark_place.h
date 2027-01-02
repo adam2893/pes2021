@@ -31,7 +31,7 @@ struct MarkerSight {
   std::array<MarkerOther, kShapeMen> others;
   std::array<int32_t, kShapeMen> followed{}; // whom each man looked after before this frame, 0 to 21; 255: nobody
   int32_t level = 0;                         // +41620: how good the computer plays, 0 to 600
-  int32_t thinks_since = 0;                  // +536: frames (probable)
+  int32_t since_turnover = 0;                // +536: frames since the ball changed sides (Turnover::frames)
   // As they are in this frame.
   int32_t attack_level = 2;
   bool presses = false, secures_result = false;

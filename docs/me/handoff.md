@@ -1,11 +1,16 @@
 # Match engine handoff
 
-Updated 2027-01-01. Scope, decisions and criteria: `docs/me/README.md`. Evidence: `docs/me/findings.md`, `docs/me/animation.md`.
+Updated 2027-01-02. Scope, decisions and criteria: `docs/me/README.md`. Evidence: `docs/me/findings.md`, `docs/me/animation.md`.
 
 ## State
 
+- **Slice D, state (2027-01-02, branch `worktree-me-slice-d`, not merged):** eleven against eleven play by themselves (`pes_host --control` recordings with `teams`, and the view). On portable code and compared with the original: the team's shape, keeping the place, marking, who presses and who delays, covering, closing passing lanes, standing behind the one who goes, going for a free ball, getting a pass,
+  the wait before a man reacts, what the man with the ball does, and the full back's run past him. Missing: the other runs (PH-21), the team's ideas and moods (PH-11), the teams of a career (PH-13), restarts, clock and result (slice E). The flow of the match is not the original's yet (ME-D1, with the measurements so far). Obligations: ME-D1 to ME-D3, ME-C17, PH-10 to PH-21 in `docs/s1b-obligations.md`.
+  Work folder: `private-reference/me/work`; stored calls of the original for the tests: `private-reference/me/port-d`.
+  The user's recordings (`private-reference/playtest/me-v2/recordings`) end on this build in: alone f757913a0dc0ceb4, block 5296bc62b85a9a27, defend ede804527f81e139, duel 6a74be5cd6de065d, hands 3cba61c009498649, keeper 7e32c0ba4524589f, solo 08f8d6cc19b50a9e, team 3df0095240a59f97, watch 2c0cbe9de11c2067. They change with every rule that is added; equal values mean that nothing changed.
+- **Three sessions, one game:** the graphics session keeps the branch `integration` with the latest compatible work of all three and the joint report. What this branch owes it: the two teams of a match from `match::Setup`, then clock, restarts and result (slice E).
 - **Slice C, state (2027-01-01):** one against one with a goalkeeper on portable code: two bodies meet, tackle, slide, press, block, duel, stagger, fall; the goalkeeper moves, saves, catches, throws and kicks; penalties. **Merged into master on 2027-01-01 with open points** (`README.md` 72). Report: `slice-c-report.md`; details: `slice-c.md`.
-  **Not fully verified:** the overlap of two bodies reaches 73 % instead of 99 % (C-1); ragdoll and the 49 other misses are mandatory open work (ME-C4, ME-C14, milestone M10). No blocking dependency for slice D was found; duels last longer or shorter because of it. The ball's speed after a parry is not the original's (ME-C16). The user's tests V1 to V3 passed on 2027-01-01 except V3 task 4 (the goalkeeper in the user's hands); a steered opponent was not tried either. Both are in the retest.
+  **Not fully verified:** the overlap of two bodies reaches 73 % instead of 99 % (C-1); ragdoll and the 49 other misses are mandatory open work (ME-C4, ME-C14, milestone M10). No blocking dependency for slice D was found; duels last longer or shorter because of it. The ball's speed after a parry is not the original's (ME-C16). The user's tests V1 to V3 passed on 2027-01-01 except V3 task 4 (the goalkeeper in the user's hands); a steered opponent was not tried either. Both passed in the retest of 2027-01-02. Open from it: slow running and close control (ME-C17).
 - **Slice B, state:** merged on 2026-12-28 with open points (`README.md` 63 to 68; ME-B5, B6, B10, B16, B17). One player is played with controller or keyboard: he runs, turns, dribbles, traps, kicks and does skill moves. Report: `slice-b-report.md`; details and named gaps: `slice-b.md`.
 - **Slice A, state:** contacts, kicks and the whole frame of the ball are portable C++ (`src/game/match/`). In running matches from six images the port took the place of the original for 514 frames without a difference. From the recorded kicks alone it carried the ball
   through 38 recorded matches, 1,232,990 frames equal in every byte. `pes_host --data <dir> --kick <file>` plays one kick without the original. Players, their decisions and their animations are inputs until slices B to D.
@@ -41,11 +46,12 @@ Updated 2027-01-01. Scope, decisions and criteria: `docs/me/README.md`. Evidence
 
 ## Next
 
-1. The user's retest (`private-reference/playtest/me-v2/RETEST.md`: goalkeeper after a catch, eyes on the ball, steered opponent), beside the work. A finding is repeated from its recording, then compared with the original.
-2. Estimate slice D anew as more of the original's frames are measured (`README.md` 73), from the pace of slice C (156,000 instructions between 27 December and 1 January) and from the functions that exist already. Aim: the shortest path, supported by evidence, to a match of eleven against eleven that can be watched (`README.md` 70). What the computer's players are
-   told to do most in running matches gives the order: keep their place (63 % of the man-frames), mark (19), wait (5), delay, run to a cross, cover, dribble, get a pass.
-3. Slice D is in work on branch `worktree-me-slice-d`. It begins with the formation: where each of the eleven belongs at every moment. Being led to the ball (ME-B7) is part of going to the ball, the third layer.
-4. M10 (ragdoll, last millimetres of the overlap) after the first match to watch and before slice D is accepted.
+1. The teams of a match from `match::Setup` (formation, roles, sliders, instructions, abilities and styles), so that the interface can start a match of two real teams (PH-13).
+2. Runs into the box for a cross (behaviour of work 38), then the slowing down before the offside line (ME-D3). Measure the match again, then a build to watch with the graphics session's picture.
+3. A new estimate of slice D from the functions that run in more of the original's frames, in four parts: implementation, verification, M10, open fidelity obligations.
+4. The other runs (PH-21), the team's ideas, the remaining tasks of the team (PH-11); then autonomous matches against the original's (ME-D1).
+5. Slow running and close control (ME-C17), the three cases of a free ball (ME-D2).
+6. M10 (ragdoll, last millimetres of the overlap) before slice D is accepted.
 
 Later:
 

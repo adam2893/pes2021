@@ -24,6 +24,7 @@ struct ReactionScene {
   std::array<int32_t, 2> level{};            // MoveMatch::level
   std::array<int32_t, 2> first{kNoPlayer, kNoPlayer};   // NextPlay::first
   int32_t plays_next = kNoPlayer;            // NextPlay::player
+  int32_t receiver = kNoPlayer;              // of the last touch, if it was a pass
   bool high = false;                         // the last touch is a pass through the air, but for a low cross;
   bool cross = false;                        // and it is a cross
   bool ball_placed = false;                  // FlightCause::Placed
@@ -45,10 +46,14 @@ struct ReactionView {
   bool dips = false;                         // shot_dips(), or the shot's record has one of the marks 13, 14, 15 and 17
   int32_t offensive_awareness = 40, defensive_awareness = 40, gk_awareness = 40;   // 40 to 99
   int32_t waited = 0;                        // match frames that his work has been the same
+  int32_t follows = kNoPlayer;               // the opponent whom he looks after
+  bool intercepts = false;                   // Skill::Interception
+  int32_t shuts_out = kNoPlayer, set_on = kNoPlayer;   // the opponent to whom he closes the way of the ball, and the one on whom his team is set
 };
 
 // The time that is left after this frame, match frames.
-// shortcut: all eleven are on the pitch, and nobody has an opponent to look after, who would shorten it; add that with the decisions of slice D.
+// shortcut: all eleven are on the pitch.
+// shortcut: a man who looks after an opponent by the plan, or by one of the instructions 13 and 14, reacts sooner still (0x1408C50A0, 0x140A63950); add that when the match knows the sheets of the teams.
 // shortcut: a direct free kick has a rule of its own in the frame after it (0x1404FC0D0); add it with the restarts (slice E).
 // Left out: a time for somebody who had stopped the ball and loses it, which a switch in the game's own data turns off (pes15Test.o, number 9).
 int32_t next_reaction(const ReactionScene& scene, const ReactionView& view);

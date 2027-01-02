@@ -497,7 +497,7 @@ void place_markers(const MarkerSight& now, MarkMemory& marks, MarkerMemories& me
     MarkerMemory& it = memory[n];
     const int opponent = whom % kShapeMen;
     it.sees = false;
-    if (whom != it.saw || now.followed[n] != whom || now.thinks_since <= period || orders[n].task != t.men[n].task) it.saw = kNobodyInShape, it.went = it.stood = {}, period = 1;
+    if (whom != it.saw || now.followed[n] != whom || now.since_turnover <= period || orders[n].task != t.men[n].task) it.saw = kNobodyInShape, it.went = it.stood = {}, period = 1;
     const int32_t defends = t.men[n].defending;
     int32_t every = defends > 95 || now.men[n].marks_strictly ? 1 : defends > 90 ? 2 : defends > 80 ? 4 : defends > 70 ? 6 : 8;
     if (told_to) every = std::min(every, 2);

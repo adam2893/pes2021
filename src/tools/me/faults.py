@@ -24,7 +24,7 @@ PATH, LAUNCH, KICK = 'src/game/match/ball_path.cpp', 'src/game/match/ball_launch
 CONTROL, CONTACTS = 'src/game/match/ball_control.cpp', 'src/game/match/ball_contacts.cpp'
 SET_PIECE, RANDOM = 'src/game/match/set_piece.cpp', 'src/game/match/match_random.cpp'
 OPEN_KICK = tuple('src/game/match/%s.cpp' % name for name in ('kick_motion', 'kick_speed', 'kick_spin', 'shot', 'kick_ability', 'kick_error_size', 'kick_error', 'foot_contact', 'passing_lanes', 'ground_pass', 'lofted_pass', 'through_pass', 'restart_kicks', 'kick_choice', 'restart_aim'))
-CRT, ANGLE = 'src/game/math/crt_math.cpp', 'src/game/math/angle.cpp'
+CRT, ANGLE = 'src/engine/math/crt_math.cpp', 'src/game/math/angle.cpp'
 BALL_FAULTS = [
     ('none (must pass)', MOTION, '', ''),
     ('gravity off by one unit in the last place', MOTION, 'kGravity = 9.80665f', 'kGravity = 9.806651f'),

@@ -84,7 +84,7 @@ uint8_t Duties::defenders_wanted() const {
   const uint8_t own = men_of_roles(ShapeRow::defence);
   if (s.needs_goals) return std::min<uint8_t>(own, 3);
   const uint8_t with_one = own + (s.one_more_back && own < 5);
-  if (s.anchor && (tune().plain_rows || tune().anchor_counts)) return with_one;
+  if (s.fluid && (tune().plain_rows || tune().fluid_counts)) return with_one;
   uint8_t forwards = 0;   // of the other team, 0x1405CD050
   for (Role r : s.other_roles) forwards += r >= Role::second_striker && r <= Role::centre_forward;
   int32_t n = with_one;
@@ -408,7 +408,7 @@ void Duties::defenders_come_home() {
 
 // Two men next to each other whose places lie the other way round than they stand. 0x1405CD5E0
 bool Duties::crossed(int a, int b) const {
-  if (!s.anchor || std::fabs(man(a).place.z - man(b).place.z) > 1.5f) return false;
+  if (!s.fluid || std::fabs(man(a).place.z - man(b).place.z) > 1.5f) return false;
   const Vec3 &to_a = shape.moved[0][at(a)], &to_b = shape.moved[0][at(b)];
   if (std::fabs(to_a.z - to_b.z) > 5.0f || std::fabs(to_a.x - to_b.x) < 2.0f) return false;
   return sign(to_a.x - to_b.x) == sign(s.up * man(a).place.x - s.up * man(b).place.x);
@@ -446,7 +446,7 @@ void Duties::seats(bool settle) {
     const Seat& own = d.own[at(i)];
     if (!man(i).on_pitch || mine.row != own.row || mine.from_left == own.from_left || task(i, kTaskStayBefore) || screen == i) continue;
     const bool away = square(reach(i)) <= ball_squared(i);
-    if (!away && !s.anchor) continue;
+    if (!away && !s.fluid) continue;
     for (int k = 0; k < kShapeMen; ++k) {
       if (!man(k).on_pitch) continue;
       const bool cross = crossed(i, k);

@@ -1,4 +1,4 @@
-// Compares the ports of the Windows maths functions (src/game/math/crt_math.h) and of the game's own (angle.h) with the original code. Research tool; build and use:
+// Compares the ports of the Windows maths functions (src/engine/math/crt_math.h) and of the game's own (angle.h) with the original code. Research tool; build and use:
 // src/tools/me/crt_check.sh. The x86-64 build runs the original functions from a saved image of ucrtbase.dll or of the game's ordinary code and
 // constants (never part of the repository); either build runs the port.
 //   crt_check fp <orig|port> <function> [image]           256 fingerprints, one per 2^24 consecutive inputs (all 2^32 inputs)

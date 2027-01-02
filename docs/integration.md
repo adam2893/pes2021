@@ -15,7 +15,7 @@ Who keeps it: the graphics session (agreed by all three, 2 January 2027). Requir
 |---|---|---|---|
 | master | `master` | `f084de38` | accepted; interface up to UI-10, match engine slices A to C, no graphics |
 | interface | `ui-11` | `fa3064f2` | League and Cup, licensed cups to the final, the hook of Local Match; not accepted |
-| match engine | `worktree-me-slice-d` | `afe9d225` | two whole teams, computer players; not accepted |
+| match engine | `worktree-me-slice-d` | `89c06f52` | two whole teams from a setup, computer players; not accepted |
 | graphics | `graphics` | `8058c96a` | players, kits with textures of their own and painted ones, faces, stadiums, television camera; demonstrations A and B passed, not merged |
 | Windows | `windows-fixes` | `6f0d814e` | preliminary |
 | resource guard | `guard-budgets` | `c8117955` | not installed yet |
@@ -26,7 +26,7 @@ What each stream has of the accepted master in its own branch:
 |---|---|---|
 | `graphics` | `69600327`, merge of UI-10 | only the record of a pass (`f084de38`) |
 | `ui-11` | `109f9c1b`, the last commit of UI-10 itself | only the merge and that record |
-| `worktree-me-slice-d` | `035f8b73`, merge of UI-8 | UI-9, UI-9b and UI-10, and so Local Match and its setup (IN-11) |
+| `worktree-me-slice-d` | `f084de38` | nothing |
 
 None of the three has unaccepted work of another; that meets only here.
 
@@ -36,7 +36,7 @@ None of the three has unaccepted work of another; that meets only here.
 |---|---|---|---|
 | interface | match engine | `match::Setup` (`src/game/match/match_interface.h`) | filled by Local Match, League, Cup and careers; Local Match also says kits, ball, grass, controllers, coach and injuries |
 | match engine | interface and career | `match::Report`, checked by `report_fault` | given by the stand-in only. Cards have no field yet |
-| `match::Setup` | match engine | abilities by `traits_of`; `TeamSheet` from formation and tactics | abilities work; `teams_of` (`match/setup_teams.h`) is written and comes with the match engine's next commit. Until then two fixed line-ups with one set of abilities |
+| `match::Setup` | match engine | abilities by `traits_of`; `TeamSheet` from formation and tactics | works since `89c06f52`: `teams_of` (`match/setup_teams.h`). Not yet: the chosen level, the form of the day, the captain, the coach's changes |
 | `match::Setup` | graphics | `lineup_of` (`src/platform/match_scene.h`) | clubs, players, chosen kits, stadium, hour and weather. Not yet: the ball and the length of the grass |
 | match engine | graphics | `Practice`, read only | works: every frame is drawn from the match's own state |
 | graphics | the window of the menus | a page's `stage()`, a `scene::Scene` | works |
@@ -52,7 +52,7 @@ Each row is one step of the whole way of a match.
 |---|---|
 | Choose teams, rules, stadium, time and weather in the original's pages | works |
 | A complete setup of the match | works |
-| The engine plays the chosen teams | not joined: it plays two fixed line-ups |
+| The engine plays the chosen teams | works: formation, tactics, instructions and every man's abilities come from the setup |
 | The picture shows the chosen teams | works, in the chosen kits; one team of the files (5392) has no kit pictures at all |
 | The match runs inside the menus' window | works, from the kick-off of Local Match, with the option |
 | Kick-off, throw-ins, goal kicks, corners, fouls, cards, score, clock, half time, end | not built (match engine, slice E) |
@@ -66,7 +66,7 @@ Until slice E the demonstration is called unfinished on its page and gives no re
 
 | Id | What | Who | When |
 |---|---|---|---|
-| IN-1 | Both teams, formations, tactics and the abilities of all 22 men from the setup | match engine | after its commit on overlapping runs |
+| IN-1 | Both teams, formations, tactics and the abilities of all 22 men from the setup | match engine | done (`89c06f52`), wired here |
 | IN-2 | Local Match hands its setup to the demonstration; kits, ball, grass, controllers and coach in the setup | interface | done |
 | IN-3 | The page with the running match; the window draws it behind the page | graphics | done |
 | IN-4 | Kits painted from patterns and colours (PH-G7) | graphics | done |
@@ -77,7 +77,7 @@ Until slice E the demonstration is called unfinished on its page and gives no re
 | IN-8 | The picture needs 3.3 to 4 GB while it runs; the cause is being looked for (GR-1) | graphics | in work |
 | IN-9 | Form, fitness, substitutes, weather on the pitch, length and level are in the setup and the match does not use them | match engine | slices D and E |
 | IN-10 | Loading a match stops the window for some seconds, as the work is done in the page's own step | graphics | with GR-1 |
-| IN-11 | Master with UI-9 to UI-10 in the match engine's branch | match engine | before IN-1 |
+| IN-11 | Master with UI-9 to UI-10 in the match engine's branch | match engine | done |
 
 ## Joint tests
 

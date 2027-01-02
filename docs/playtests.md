@@ -419,9 +419,10 @@ Buttons everywhere:
 - **Known limits:** `docs/me/slice-b.md`, "Not ported" under B6 to B8.
 - **Try with an emulated DualShock 4 (user, 29 December 2026; phone app PadLink, two recordings, repeated without a window):** the user reports that the buttons work. The second recording confirms it for short, through and long pass, shot, sprint and "ball back"; two skill moves started. Skill moves are hard to judge from above without animations.
   - *Finding 1: slow, steady (RT / R2) changes nothing while he dribbles.* The recording repeated without that button gives the same pace and the same touches. **No fault as far as compared:** the original, run twice from one state for 120 frames with and without the button (match-engine session, same day), gives the same place, speed, facing, action and clip in every frame. The button only sets a mark in the message; who reads it, perhaps near an opponent, is not read yet (slice C).
-  - *Finding 2, known gap:* the line "not ported yet" appears while the right stick alone is held in a dribble (shielding the ball, **probable**; needs opponents, slice C). It also shows for a moment before a skill move that works, which misleads.
+  - *Finding 2, known gap, closed 30 December 2026:* the line "not ported yet" appeared while the right stick alone was held in a dribble. That is the dribble with close control ("Finesse Dribble" in the game's own command list). It is part of the engine since slice C; see "Slow movement and close control" below.
 - **Verdict (user, 1 January 2027, program 878fcedd, keyboard):** **passed**, 5 of 5 tasks; `play.sh alone` (V2 task 5) passed as well. A real controller is still untried (UI-P8).
   - *Finding 3: Space changes nothing while dribbling.* The recording (9,000 frames) holds Space more than twenty times, the longest for four seconds: the key arrives. The pace asked for stays 16 km/h with the ball. **Not a fault of the engine as far as compared (finding 1); our instructions were wrong:** they called the button "slow". In the original the pace of a dribble is 16 km/h, or 28 with sprint; neither this button nor the tilt of the stick changes it. The button belongs to the man without the ball, whose eyes stay on the ball while he side-steps. Instructions and help text are corrected. Retest: `play.sh defend`, part B of `RETEST.md` in the folder.
+- **Retest, part B (user, 2 January 2027, `defend-2027-01-02_09-45-18.txt`):** **passed**: Space while defending.
 
 ## Match engine V2: one against one, with two users (passed by the user 1 January 2027; the steered opponent is not covered yet)
 
@@ -445,6 +446,7 @@ Buttons everywhere:
 - **Verdict (user, 1 January 2027, program 878fcedd):** **passed**, 4 of 4 tasks of the duel and 2 of 2 alone; nothing unexpected.
   - *What the recording covers:* it holds the buttons of one user only (16,279 frames, keyboard, no controller). Nobody steered the opponent; he moved 11 metres in all and tackled 55 frames long by the engine's own rules when the ball came near him. So an opponent who presses, runs shoulder to shoulder, slides or steps into a shot has **not been tried by a person yet**.
   - *Repair of the test:* since 1 January a start file with buttons steers the player with the ball and the user steers the opponent, so one person with a keyboard is enough: `play.sh defend`, `play.sh block`. Retest: part C of `RETEST.md`.
+- **Retest, part C (user, 2 January 2027, `defend-2027-01-02_09-45-18.txt`, `block-2027-01-02_09-46-59.txt`):** **passed**: pressing, contact, slide tackle and blocked shot all worked with the opponent steered by a person.
 
 ## Match engine V3: the goalkeeper and the penalty (tasks 1 to 3 and 5 passed 1 January 2027; task 4 is tried again)
 
@@ -465,6 +467,22 @@ Buttons everywhere:
 - **Known limits:** in the penalty nobody else stands on the pitch and there is no run-up to choose; register ME-C1, ME-C2, ME-C6.
 - **Verdict (user, 1 January 2027, program 878fcedd):** tasks 1, 2, 3 and 5 **passed**. Task 4 **open**: the user never noticed that the goalkeeper was theirs.
   - *Finding 4:* the recording (10,852 frames) has one catch. The goalkeeper was the user's for 7.5 seconds and walked almost 7 metres as the keys said; no throw or punt was pressed, and he punted by himself. **A fault of the test view, not of the engine or the keys:** nothing on the screen said that the goalkeeper was theirs, and the help text said that he decides for himself. Repaired: a yellow ring and the buttons appear while he is the user's, and the view follows him. Without a window every button works after a catch: walking, throw, throw into space, punt, ball down, punt by himself. Retest: `play.sh hands`, part A of `RETEST.md`; the first shot there is caught.
+- **Retest, part A (user, 2 January 2027, `hands-2027-01-02_09-37-02.txt`):** **passed**: all six actions of the goalkeeper worked. With that all five tasks are passed.
+
+## Slow movement and close control (investigation, open; asked for by the user 2 January 2027)
+
+The user misses the slower running and the dribble with close control that they remember from PES 2021. Three inputs are looked at one by one, always in the original program first: one recorded match, one state, the player with the ball (S5, player 5), 30 frames with the full stick, then 150 frames of the case. One scene, one player: **confirmed** for that scene, **probable** for every other.
+
+| Input, with the ball | The original | Our engine | Finding |
+|---|---|---|---|
+| left stick tilted 1/4, 1/2, full | same pace (14 to 17 km/h), same seven touches, equal in every printed value | the same: 16 km/h asked for | no mechanic in this version: nothing to port |
+| R2 held, full stick and stick 0.4 | equal to the run without R2 | equal | no slow dribble on R2 in this version. The texts still hold an older help line for a dribble on R2 ("Deft Touch Dribble") that no code refers to, so the memory is **probably** of an older PES |
+| L1 held, full stick | an ordinary dribble, 14 to 17 km/h | not compared yet | no slow pace from L1 in this scene |
+| right stick held, alone or together with the left, fully or half way | after about one second the dribble changes: 9 to 12 km/h, the ball 0.25 to 0.45 m away, the player keeps facing where he faced | the same change, same three clips, 7 to 15 km/h; touches some frames apart (known difference of the touch chain, slice B) | the mechanic the user remembers, **probable**. It is built. The keyboard has it on the **arrow keys**; the instructions never said so |
+
+- In the user's own recording of V1 (`solo-2027-01-01_16-21-55.txt`) it ran: from frame 8027 an arrow key is held for 236 frames, and the engine goes over to the close dribble at 5 to 12 km/h. An arrow key that is only tapped starts a skill move instead. A scripted run of the test program confirms the task given to the user (`RETEST.md`, part D): straight ahead 11 to 13 km/h instead of 16, sideways 8 to 10 km/h with the facing unchanged, the ball 0.25 to 0.4 m away.
+- **Still to be answered by the original:** the same three inputs without the ball (our engine jogs at 11 km/h below a tilt of 0.7 and with R2; a keyboard always tilts fully), and close control near an opponent, sprint.
+- **Closed when:** each of these cases is run in the original and in our engine from the same state and the pace agrees or the difference has a row in the register (ME-C17), and the user has tried the held arrow key.
 
 ## MD1, part 6: the match engine's window beside the career (prepared 27 December 2026, accepted 28 December 2026 after a repair)
 

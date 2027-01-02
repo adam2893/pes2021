@@ -2,6 +2,7 @@
 #pragma once
 
 #include "anim/animation_data.h"
+#include "match/ball_ahead.h"
 #include "match/ball_reach.h"
 #include "match/player_move_rules.h"
 #include "match/trap_choice.h"
@@ -59,6 +60,9 @@ class TrapRules {
   TrapRules(const PlayerMovement& motion, const TrapView& view) : p(motion), view(view), s(view.around), animation(view.around.animation) {}
 
   TrapChoice fill(const TrapOrder& order) const;                          // 0x14084DB00
+  // The same for a pace with which he comes, a frame of the touch and a way of the ball that are given. 0x14084E930
+  TrapChoice fill(const TrapOrder& order, int32_t pace, int32_t touch, BallComes comes, bool calmly = false) const;
+  float metres_ahead(const AheadQuestion& question) const;                // ball_ahead.h
 
   static float play_speed_extra(const Runner& runner);                    // 0x1407987F0
   float play_speed_extra() const { return play_speed_extra(s.runner); }
@@ -111,6 +115,8 @@ class TrapRules {
   bool with_foot(int32_t clip) const;                                     // 0x140847F40
 
  private:
+  bool take_first_allowed(TrapChoice& c) const;                           // 0x140856AA0
+
   const PlayerMovement& p;
   const TrapView& view;
   const MoveSituation& s;

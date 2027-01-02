@@ -83,6 +83,7 @@ struct PlayerTraits {
   uint8_t offensive_awareness = 40;   // ability 20
   uint8_t defensive_awareness = 40;   // ability 21; it enters the rules of his reaction, too
   KeeperAbilities keeping;
+  uint32_t playing_style = 0, computer_styles = 0;   // Abilities has them, a bit each
   int32_t skill_controls = -1;  // SkillView::controls
   RunningStyle running;
   Proportions proportions;

@@ -31,6 +31,7 @@ AnimationData load_animation_data(const vfs::Vfs& files, const std::vector<std::
   const auto rig = files.read(std::string(kFolder) + "FoxAnim/Body/CharacterAssets/body_skel.frig");
   return {load_clips(files, names),
           read_skeleton(files.read(std::string(kFolder) + "FoxAnim/Body/CharacterAssets/body_anim_skel.ask")),
+          read_rest_turns(files.read(std::string(kFolder) + "FoxAnim/Body/CharacterAssets/body_render_skel.ask")),
           read_motion_info([&](std::string_view name) { return files.read(std::string(kFolder) + "Mbinfo/bin/" + std::string(name) + ".bin"); }),
           ClipChoices(table("Animetable")),
           DribbleClips(table("Slidedribble")),

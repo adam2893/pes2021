@@ -49,7 +49,7 @@ ShapeSight shape_sight(Packed& in) {
   for (Role& r : s.roles) r = in.next<Role>();
   s.extents = in.next<Extents>();
   s.rate = real(), s.line_moves = flag(), s.line_way = real(), s.line_given = flag(), s.given_line = real(), s.line_mode = flag(), s.front_tier = number(), s.secures_result = flag();
-  s.follows_ball = flag(), s.anchor = flag(), s.long_kick_out = flag(), s.since_kick_off = in.next<uint32_t>(), s.restart_detail = number(), s.restart_along = real();
+  s.follows_ball = flag(), s.fluid = flag(), s.long_kick_out = flag(), s.since_kick_off = in.next<uint32_t>(), s.restart_detail = number(), s.restart_along = real();
   s.holder = number(), s.other_nearest = number(), s.ball_velocity = in.next<Vec3>(), s.facing = in.next<std::array<float, 22>>();
   for (ShapeOther& o : s.others) o.on_pitch = flag(), o.place = in.next<Vec3>(), o.task = number();
   for (Role& r : s.other_roles) r = in.next<Role>();

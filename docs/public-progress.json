@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "reviewed_at": "2027-01-02",
-  "focus": "Every way of playing the game outside a career except the player's own career and training can now be started from the original's menus on the Mac: single matches, the match between two drawn squads, and, newly built, League and Cup with all their competitions, several people and saves of their own. League and Cup have passed the project owner's test and wait for the full check. The match itself is still decided by a simple stand-in until the match engine is ready; level, minutes and cards therefore change nothing yet. Beside it the match engine goes on with the computer's decisions, and the graphics with players and stadiums. Next in the menus comes the editor.",
+  "focus": "Every way of playing the game outside a career except the player's own career and training can now be started from the original's menus on the Mac: single matches, the match between two drawn squads, and, newly built, League and Cup with all their competitions, several people and saves of their own. League and Cup are accepted after the project owner's test and a full check. The match itself is still decided by a simple stand-in until the match engine is ready; level, minutes and cards therefore change nothing yet. Beside it the match engine goes on with the computer's decisions, and the graphics with players and stadiums. Next in the menus come music and sounds, then the editor.",
   "areas": [
     {
       "name": "Standard career creation",
@@ -102,7 +102,7 @@
       "runtime": "The parts of more than 100 recorded pictures have their counterparts in ours within one pixel, apart from named exceptions. A transfer window played by buttons gave exactly the same career as the same steps typed as commands, at 58 of 58 points.",
       "uncertainties": "Pages nobody recorded, such as the offers of national teams; Japanese and Chinese line breaks; windows of another shape than 16:9; a real controller.",
       "blocked": "",
-      "next": "League and Cup (UI-11) are built and have passed the test by hand; the full check is open. Then the sound of the menus, then the editor (UI-12). Later, menus the original does not have shall look and work like its own (UI-16, registered only).",
+      "next": "Music and sounds of the menus, then the editor (UI-12). Later, menus the original does not have shall look and work like its own (UI-16, registered only).",
       "verification": [
         "runtime",
         "static"
@@ -1033,6 +1033,11 @@
       "date": "2027-01-02",
       "title": "Single matches through the original's menus",
       "text": "Outside a career the project now offers Local Match, the European Championship and the Random Selection Match with their teams, sides, strips, grounds, game plans and the draw and exchange of players, and a career's match day opens the same menu as the original. The match itself is still decided by a stand-in, and the page says so; the choices of ground, strip and camera do not change it yet. All tests pass and the project owner's test passed."
+    },
+    {
+      "date": "2027-01-02",
+      "title": "League and Cup accepted",
+      "text": "Both modes can be played through the original's menus from the choice of the competition to its end, with several people and saves of their own. The match itself is still decided by a stand-in. All checks passed and existing careers give the same results as before."
     }
   ],
   "roadmap": [
@@ -1104,7 +1109,7 @@
       "id": "UI",
       "name": "Original interface",
       "status": "active",
-      "summary": "Ten stages are finished and the eleventh, League and Cup, is built, has passed its test by hand and waits for the full check. A whole career, single matches, a league season and a cup can be played through the original's menus with keyboard or controller. Of 572 offline pages in all modes 185 are complete, 35 have something missing and 352 are missing; most of these wait for the match, 3D graphics or sound, the others belong to the editor and the player career.",
+      "summary": "Eleven stages are finished, the last one League and Cup. A whole career, single matches, a league season and a cup can be played through the original's menus with keyboard or controller. Of 572 offline pages in all modes 185 are complete, 35 have something missing and 352 are missing; most of these wait for the match, 3D graphics or sound, the others belong to the editor and the player career.",
       "reviewed_at": "2027-01-02",
       "track": "reconstruction"
     },
@@ -1120,7 +1125,7 @@
       "id": "AU",
       "name": "Original audio",
       "status": "pending",
-      "summary": "Not begun. The study of the menus' part is done: menu sounds and songs of the player's own game files can be decoded, and the way the original chooses them is partly read. Building the menus' part is approved and follows after League and Cup; crowd, commentary and the sounds of play come later, on the same sound system.",
+      "summary": "Not begun. The study of the menus' part is done: menu sounds and songs of the player's own game files can be decoded, and the way the original chooses them is read. Building the menus' part is the next work; crowd, commentary and the sounds of play come later, on the same sound system.",
       "reviewed_at": "2027-01-02",
       "track": "reconstruction"
     },
@@ -1176,10 +1181,10 @@
       "id": "interface",
       "name": "Interface",
       "status": "active",
-      "scope": "branch",
-      "stage": "UI-11",
-      "summary": "UI-1 to UI-10 accepted. League and Cup (UI-11) built on its branch; acceptance is pending.",
-      "next": "Edit mode, Become a Legend, match and presentation pages.",
+      "scope": "accepted",
+      "stage": "UI-12",
+      "summary": "UI-1 to UI-11 accepted. In League and Cup, level, minutes and cards act only once the match engine is joined.",
+      "next": "Edit mode (study begun), Become a Legend, match and presentation pages.",
       "reviewed_at": "2027-01-02",
       "milestones": [
         {
@@ -1197,14 +1202,14 @@
         {
           "id": "UI-11",
           "description": "League and Cup",
-          "status": "branch-built",
-          "note": "Acceptance pending"
+          "status": "accepted",
+          "note": ""
         },
         {
           "id": "UI-12",
           "description": "Edit mode",
           "status": "planned",
-          "note": ""
+          "note": "Order of original data, mods, edit data and saves is proposed"
         },
         {
           "id": "UI-13",

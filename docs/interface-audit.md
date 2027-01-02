@@ -8,7 +8,7 @@ Asked for by the user before UI-7. Program: master `91a7d6b2` (UI-6 merged). Eve
 The interface is far from complete. Nearly all that works belongs to one mode, the Master League.
 
 - The original's files name **667 offline pages**. **95** of them never come up in this version or need Konami's servers (section 6). **572 belong to the goal.**
-- Of these 572, **185 work fully, 35 partly, 352 are missing** (count with stage UI-11, whose play test passed on 2 January 2027 and which waits for its full pass and its merge; after UI-10 157, 29 and 386). A page whose values have no effect before the match engine counts as partly.
+- Of these 572, **185 work fully, 35 partly, 352 are missing** (after stage UI-11, accepted on 3 January 2027; after UI-10 157, 29 and 386). A page whose values have no effect before the match engine counts as partly.
 - Of the 438: **234 can be built now**; 98 depend on the match engine; 106 on graphics, animation or sound. Of those last two groups 43 pages can be shown before their effect exists; 22 of them, those of the settings, options and the first start, are built in UI-8.
 - Whole modes that are missing: Local Match, Random Selection Match, Co-op, Versus, League, Cup, Training, Become a Legend, Edit. In the register they stood in half a sentence of PH-6 ("outside the present roadmap"). They have rows of their own now (UI-A1 to UI-A17).
 
@@ -52,7 +52,7 @@ The interface is far from complete. Nearly all that works belongs to one mode, t
 | UI-8 | s164b | passed | 2027-01-01 |
 | UI-9 | s165a, s166a | passed | 2027-01-02 |
 | UI-10 | s167b, s168a | passed | 2027-01-02 |
-| UI-11 | open | passed 2 January 2027 | no |
+| UI-11 | s169b | passed | 2027-01-03 |
 
 ## 3. Every menu entry
 
@@ -229,7 +229,7 @@ If a page turns out to appear after all, it returns to the count.
 | **UI-8 Settings and start** (closed and merged 1 January 2027) | System Settings, Options, Personal Preset, theme, title and first start, offline answers of online entries | | every row opens; values survive a restart and equal the original's defaults and limits; rows without effect say so | 10 to 14 |
 | **UI-9 Master League, the rest, with UI-9b, the news** (closed and merged 2 January 2027) | national squad (S1E-9), schedule, mails, competitions, comments, diary and news | | a national post is played by buttons; careers without a person stay identical to the references | 10 to 15 |
 | **UI-10 Matches outside the career** (closed and merged 2 January 2027) | Local Match, EURO 2020, Random Selection Match, sides, match menu, Save Team Data, loading pages | stand-in | each way leads to kick-off and back with a result; the draw's rule is read, not invented | 14 to 21 |
-| **UI-11 League and Cup** (built, play test passed 2 January 2027; pass and merge open) | both modes from choice to the end, their saves | UI-10 | a league season and a cup to the final by buttons; tables and draws by the rules already verified | 14 to 21 |
+| **UI-11 League and Cup** (accepted 3 January 2027) | both modes from choice to the end, their saves | UI-10 | a league season and a cup to the final by buttons; tables and draws by the rules already verified | 14 to 21 |
 | **AU, part 1: sound of the menus** (approved 2 January 2027, comes before UI-12) | music, menu sounds, triggers, loops, transitions, volumes, soundtrack, on one sound architecture that the match can use later; `docs/audio-study.md` | UI-11 accepted; Local Match handed over to the integration | every sound number of a page comes from the original's data; decoded samples agree with a second decoder; songs, fades and volumes compared with a recording; play test by ear | 8 to 14 |
 | **UI-12 Edit, data** | own edit data, players, teams, transfers, competitions, import and export | UI-7 | a change is seen in every mode; the installation is not touched; an edit file of the original is read | 23 to 34 |
 | **UI-13 Become a Legend** | **approved for study and planning only:** rules, fidelity criteria, measured estimate; then a separate decision. Its menus alone do not count as the mode | UI-9, UI-10 | the study names every rule of the mode, where it stands in the program, and what needs the played match | study 4 to 8; building to be estimated by it (24 to 38 was a guess) |

@@ -8,6 +8,7 @@ Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.
   - First the match-engine session's work in master goes into `ui-11`, then the full pass. If all required tests pass, the reference careers are unchanged and nothing new is broken: merge into master, push, checks after the merge, formal closing, without another word.
   - Register, handoff, obligations and public progress keep accepted functions and open limits apart.
   - Then the sound of the menus, then UI-12, without waiting for an answer, under the existing acceptance rules.
+  - **Carried out on 3 January 2027:** pass s169b green (283 of 283 tests, reference careers unchanged), merged and closed.
 - Session 149, **UI-11 approved from the play test** (2027-01-02, user; a pasted text beginning "UI-11 manual playtest completed"): all eleven tasks passed, the named limits left out. The remaining checks and the closing go on; the merge waits for the green full pass and the user's word for it.
 - Session 149, **sound of the menus approved for building (milestone AU, part 1)** (2027-01-02, user; a pasted text beginning "Menu audio implementation is approved after"):
   - **Order:** the handover of Local Match to the integration, the acceptance of UI-11, sound of the menus, then UI-12. Neither the integration nor UI-11 is interrupted for it.

@@ -41,8 +41,8 @@ Windows only so far: the functions are ordinary code and read clearly. The PS4 p
 | 5 several participants | built; the pages of two people whose teams meet are not seen (UI-L2) |
 | 6 saves | places of their own for both modes; damaged, cut off and other modes' files refused (test `menu_modes`) |
 | 7 stand-in named | yes, in the title of the window |
-| 8 careers identical | open until the full pass |
+| 8 careers identical | yes, full pass s169b: every reference career the same |
 | 9 compared with captures | see FINDINGS, entry of 2 January 2027; not seen in the original: the pages of a round in the AFC Champions League, the draw of its quarter-finals, menus of the American and the Asia-Oceanian cup |
-| 10 pass, play test, the user's word | open |
+| 10 pass, play test, the user's word | pass s169b green (283 of 283 tests), play test passed (11 of 11), merge approved in advance under these conditions; **closed on 3 January 2027** |
 
 Pages between two days: of the twelve the Master League never shows, League and Cup can reach one, the draw of the quarter-finals of the AFC Champions League. It is built.

@@ -51,6 +51,7 @@ int main() {
     for (int area = 0; area < 7; ++area) CHECK(complete({training_area_text(area), {}}));
     for (int field = 0; field < 0x6C; ++field) CHECK(complete({player_field_text(field), {}}));
     CHECK(player_field_text(0x10) != player_field_text(0x6C) && player_field_text(-1) == player_field_text(0x6C));
+    CHECK(names.line(w, {}, "M").empty());   // the round of a cup of one match has no name
     const CareerNames american(vfs, "use");   // the name in the text's language, and the league that a phase belongs to
     CHECK(names.competition(27) == "Netherlands Cup" && american.competition(27) == "Dutch Cup");
     CHECK(american.competition(155) == "Regular season" && american.whole_competition(155) == "Jupiler Pro League" && american.whole_competition(17) == "English League");

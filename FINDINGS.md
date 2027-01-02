@@ -11219,6 +11219,7 @@ Gameplay: "Local Match", "UEFA EURO 2020" and "Random Selection Match" lead by b
 - **Live update (confirmed, seen).** "Yes" shows two messages without the game's server, that the service cannot be reached and that the data cannot be used, and goes on to the teams.
 - **Loading ring (confirmed, one capture and six pictures).** The program draws it from two named parts of the common texture, 54 pixels about (169, 950), one turn a second. It stands still while the machine is busy; ours always turns.
 - **Grey buttons (confirmed, seen).** The focus stands on "General Settings" in a career's match menu and on "Replay" in the pause menu, though neither can be taken.
+- **Corrected.** A cup of one match has no name for its round; the results page showed "[text 0]" there and now leaves the strip empty. The original's page on such a day was not seen.
 - **Corrected.** In the career's menu the two entries "Participant Settings" and "Proceed to Match in Coach Mode" had changed places in the port.
 
 **Not known:** how a player's form is drawn when "Condition" is "Random"; in which order the original lists a drawn squad and which shirt numbers it gives (the port's order follows one lab picture); when the badge of a competition stands between the teams (the port follows what was seen); how long a loading page stands.

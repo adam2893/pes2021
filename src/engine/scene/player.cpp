@@ -56,6 +56,16 @@ void take_over(fmdl::Model& model, const std::vector<uint16_t>& bone, const skl:
   }
 }
 
+// The lists of boots and gloves: pairs of a player's number and that of what he wears, in the order of the players.
+std::optional<uint32_t> number_in(std::span<const uint8_t> list, uint32_t player) {
+  for (size_t at = 0; at + 8 <= list.size(); at += 8) {
+    std::array<uint32_t, 2> row;
+    std::memcpy(row.data(), &list[at], sizeof row);
+    if (row[0] == player) return row[1];
+  }
+  return std::nullopt;
+}
+
 }  // namespace
 
 Rig::Rig(Assets& assets)
@@ -186,8 +196,9 @@ std::vector<Affine> Rig::bend(const Joints& joints, const Point& at, float facin
 }
 
 Appearance appearance_of(Assets& assets, uint32_t player) {
-  // 60 bytes for each player, in the order of their numbers; the number first, then the sliders. That byte 37 is the skin: docs/gfx/plan.md.
-  constexpr size_t kRow = 60, kSlidersAt = 4, kSkinAt = 37;
+  // 60 bytes for each player, in the order of their numbers; the number first, then the sliders. That byte 37 is the skin: docs/gfx/plan.md. What he wears is read
+  // as the original reads it (0x141AD9220); the lengths of the socks in the order of its table of parts (0x141A91D70), the shirt as at 0x141A8A830.
+  constexpr size_t kRow = 60, kSlidersAt = 4, kWearsAt = 12, kSkinAt = 37;
   const auto rows = fpk::plain(assets.files().read("common/character0/model/character/appearance/PlayerAppearance.bin"));
   Appearance out;
   for (size_t at = 0; at + kRow <= rows.size(); at += kRow) {
@@ -196,8 +207,18 @@ Appearance appearance_of(Assets& assets, uint32_t player) {
     if (number != player) continue;
     if (const int skin = rows[at + kSkinAt] & 7; skin >= 1 && skin <= 6) out.skin = skin;
     out.sliders = sliders_of(std::span<const uint8_t, 8>(&rows[at + kSlidersAt], 8));
+    uint32_t wears;
+    std::memcpy(&wears, &rows[at + kWearsAt], sizeof wears);
+    if (const uint32_t sleeves = wears >> 6 & 3) out.long_sleeves = sleeves != 1;
+    constexpr std::array<const char*, 4> kSocks{"middle", "long", "short", "middle"};
+    out.socks = kSocks[wears >> 10 & 3];
+    out.tucked = !(wears >> 14 & 1);
     break;
   }
+  const auto four = [](uint32_t n) { const std::string s = std::to_string(n); return std::string(s.size() < 4 ? 4 - s.size() : 0, '0') + s; };
+  const std::string folder = "common/character0/model/character/";
+  if (const auto n = number_in(fpk::plain(assets.files().read(folder + "boots/BootsList.bin")), player)) out.boots = "k" + four(*n);
+  if (const auto n = number_in(fpk::plain(assets.files().read(folder + "glove/GloveList.bin")), player)) out.gloves = "g" + four(*n).substr(1);
   return out;
 }
 
@@ -291,8 +312,7 @@ std::shared_ptr<const Model> player(Assets& assets, const Rig& rig, const Wardro
   const kit::Sleeve& worn = look.long_sleeves ? made->long_sleeve : made->short_sleeve;
   if (worn.kind == kit::SleeveKind::half) part("arm_half", of_skin(arms));
   else if (worn.kind == kit::SleeveKind::short_one) part("arm", of_skin(arms));
-  part("hand_l", of_skin(arms));
-  part("hand_r", of_skin(arms));
+  if (look.gloves.empty()) for (const char* hand : {"hand_l", "hand_r"}) part(hand, of_skin(arms));  // a glove takes the place of the hand, as in the original (0x141A90200)
   part("thigh_" + look.socks, of_skin(assets.picture(kSkin + ("thigh_" + skin) + "_bsm.ftex")));
   part("socks_" + look.socks, cloth);
   part(look.tucked ? "pants_in_sub" : made->tight ? "pants_out_sub_tight" : "pants_out_sub", on_shorts);  // the shorts down to their hem, which is a part of its own
@@ -319,6 +339,7 @@ std::shared_ptr<const Model> player(Assets& assets, const Rig& rig, const Wardro
   };
   package("Asset/model/character/face/real/" + std::to_string(look.face) + "/#Win/face.fpk");
   package("Asset/model/character/boots/" + look.boots + "/#Win/boots.fpk");
+  if (!look.gloves.empty()) package("Asset/model/character/glove/" + look.gloves + "/#Win/glove.fpk");
   return model;
 }
 

@@ -47,3 +47,13 @@ pes_test(stadium_golden tests/engine/stadium_golden_test.cpp LIBS pes_engine DAT
 pes_test(scene_unit tests/engine/scene_unit_test.cpp LIBS pes_engine)
 pes_test(scene_golden tests/platform/scene_golden_test.cpp DATA TIMEOUT 600)
 pes_test(match_scene_golden tests/platform/match_scene_golden_test.cpp src/platform/match_scene.cpp src/platform/match_cli.cpp src/platform/practice.cpp DATA TIMEOUT 600)
+
+# Measures for two systems (src/tools/windows/README.md); built only by name.
+add_executable(match_states EXCLUDE_FROM_ALL tests/platform/match_states.cpp src/platform/match_cli.cpp src/platform/practice.cpp)
+target_link_libraries(match_states PRIVATE pes_platform)
+add_executable(library_maths EXCLUDE_FROM_ALL src/tools/windows/library_maths.cpp)
+target_link_libraries(library_maths PRIVATE pes_platform)
+if(TARGET scene_drawing)
+  add_executable(match_speed EXCLUDE_FROM_ALL src/tools/windows/match_speed.cpp src/platform/match_scene.cpp src/platform/match_cli.cpp src/platform/practice.cpp)
+  target_link_libraries(match_speed PRIVATE scene_drawing menu_drawing pes_platform)
+endif()

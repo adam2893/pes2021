@@ -183,7 +183,19 @@ class Reaction {
     if (kick && !has) time += (b.rate / 48.0f) * (v.goalkeeper ? delay_of_level(level) : delay_of_others(level));
     if (s.cross && s.expects_cross[side]) time *= 0.3f;
     if (last.kind == kThroughPass && s.expects_through_pass[side]) time *= 0.3f;
-    if (kick && he.work == kDelays51) time *= 0.8f;
+    if (is_player(v.follows)) {
+      const bool good = level / 100 >= 4;
+      if (he.work == kDelays51) time *= kick ? 0.4f : 0.5f;
+      if (kick) {
+        if (s.receiver == v.follows && (v.intercepts || good)) time *= 0.5f;
+        // A pass to the one to whom he closes the way, while the team is set on that one. As a rule there is nobody like that, and the original takes a kick to nobody for a pass to him.
+        const auto same = [](int32_t a, int32_t other) { return a == other || (!is_player(a) && !is_player(other)); };
+        if (same(s.receiver, v.shuts_out) && same(v.shuts_out, v.set_on)) time *= 0.2f;
+        if (by == v.follows && good) time *= 0.5f;
+      }
+    } else if (kick && he.work == kDelays51) {
+      time *= 0.8f;
+    }
     if (level / 100 == 6) time *= 0.3f;
     else if (level / 100 == 5 && !v.goalkeeper && before_own_goal()) time *= kick ? 0.2f : 0.8f;
     time = std::max(static_cast<float>(left), time <= 0.0f || time >= 1.0f ? time + 0.5f : 1.0f);
@@ -265,6 +277,7 @@ void renew_reactions(MatchState& state, std::span<const PlayerTraits, 22> traits
   const MatchBoard board = board_of(state, match, setting);
   const BallHistory::Touch& last = state.history.touches[0];
   ReactionScene scene{.board = board, .history = state.history, .constants = setting.saving, .level = match.level, .first = state.next_play.first, .plays_next = state.next_play.player,
+                      .receiver = last.kind <= kLoftedPass || last.kind == kTouch16 ? state.ball_report.published.kick.receiver : kNoPlayer,
                       .cross = last.cross != 0, .ball_placed = state.ball_report.published.cause == FlightCause::Placed, .ball_before = state.ball.last_velocity,
                       .helped = {match.user_plays(0, 2), match.user_plays(1, 2)}};
   const KickRecord& kick = state.ball_report.published.kick;
@@ -280,7 +293,8 @@ void renew_reactions(MatchState& state, std::span<const PlayerTraits, 22> traits
     const bool keeps_goal = match.goalkeepers[p / 11] == player;
     state.reactions.next[p] = next_reaction(scene, {.player = player, .left = state.reactions.published[p], .goalkeeper = keeps_goal, .user = traits[p].help.by_user,
                                                     .dips = keeps_goal && last.kind == TouchKind::kShot && dips_before(board, player, last.place), .offensive_awareness = traits[p].offensive_awareness, .defensive_awareness = traits[p].defensive_awareness,
-                                                    .gk_awareness = traits[p].keeping.awareness, .waited = keeps_goal ? state.keepers[p / 11].task_frames : state.actions[p].task_frames});
+                                                    .gk_awareness = traits[p].keeping.awareness, .waited = keeps_goal ? state.keepers[p / 11].task_frames : state.actions[p].task_frames, .follows = state.teams[p / 11].marks.follows[p % 11],
+                                                    .intercepts = traits[p].kicking.has(Skill::Interception), .shuts_out = state.teams[p / 11].shuts_out[p % 11]});
   }
 }
 

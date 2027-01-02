@@ -13,10 +13,13 @@
 
 namespace pes::match {
 
+struct CoverTuning;
+
 struct CloserSight {
   const DefenderSight* defenders = nullptr;
   const BallPath* path = nullptr;
   const PressConstants* pressing = nullptr;
+  const CoverTuning* covering = nullptr;
   struct Player {
     float sends_to = 0;                      // ActionState +284: the way his action sends him or the ball (probable)
     bool bends = false;                      // the way he is on was laid with a bend (PlayerData +0; the name is a guess)
@@ -29,6 +32,7 @@ struct CloserSight {
     int32_t style = 8;                       // in which he stands or goes now (PlayerData +1544): MoveOrder::style
   };
   std::array<Player, kPlayersOnPitch> players;
+  std::array<Vec3, kPlayersOnPitch> looks_at;  // what each of them watches (PlayerData +1516)
   std::array<int32_t, kShapeMen> shuts_out = nobody();   // +1568: to whom of the others each man is to close the way
   std::array<int32_t, kShapeMen> plays_at = nobody();    // ActB +80 (open)
   std::array<float, 4> round_ways{};         // +42332: by which way each of DefenderSight::round_ball comes

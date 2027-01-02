@@ -82,7 +82,7 @@ class DelayCheck(DefenderCheck):
             for n in range(count): put(d + 24 + 12 * n, '3f', x + r.gauss(0, 4), 0, z + r.gauss(0, 4))
             put(d + 8, '3f', *(x + r.gauss(0, 4), 0, z + r.gauss(0, 4)) if r.random() < 0.7 else (x, 0, z)), put(d + 20, 'f', 0)
             put(s.action[p] + 284, 'f', r.uniform(0, 360)), put(s.stats[p] + 80, 'I', r.choice((NOBODY, NOBODY, r.randrange(22))))
-            put(s.stats[p] + 4772, 'i', r.choice((0, 1, 2, 3, 3, 4, 4)))
+            put(s.stats[p] + 4772, 'B', r.choice((0, 1, 2, 3, 3, 4, 4)))
             if r.random() < 0.3: put(s.action[p] + 1, 'B', r.choice((4, 5, 6)))
         for n in range(MEN): put(team + 1568 + 4 * n, 'I', anybody(0.3, second))
         put(team + 42332, '4f', *(r.uniform(0, 360) for _ in range(4)))

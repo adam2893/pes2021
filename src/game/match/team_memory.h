@@ -15,6 +15,8 @@
 #include "match/match_random.h"
 #include "match/numbers_at_back.h"
 #include "match/press.h"
+#include "match/press_helper.h"
+#include "match/run_into_box.h"
 #include "match/run_past.h"
 #include "match/shape_team.h"
 #include "match/way_plan.h"
@@ -35,6 +37,8 @@ struct ManPlay {
   GetBallMemory gets;
   WaitMemory waits;
   RunPastMemory past;
+  RunIntoBoxMemory box;
+  int32_t broke_away = -100000;              // the match frame in which he last started from a stand to get free (RunOrder::breaks_away)
   float heads_to = 0;                        // direction to where he was sent, whatever his way there; his facing when he was asked for something that does not leave him on his feet (ActB +56)
 };
 
@@ -67,6 +71,7 @@ struct TeamPlay {
   MarkMemory marks;                          // whom they look after,
   MarkerMemories markers;                    // and where they stand for that,
   CoverMemory cover;                         // who covers the first man at the ball,
+  HelperMemory helps;                        // who helps him,
   std::array<int32_t, kShapeMen> shuts_out = nobody();   // and to whom of the others each closes the way, 0 to 21; 255: to nobody
   // shortcut: one a side; when two of a side decide at once (the one who kicks and the one who is next), one for each man.
   BallManPlay at_ball;
@@ -80,11 +85,11 @@ struct TeamPlay {
     return none;
   }
 };
-static_assert(sizeof(ManPlay) == 4 * sizeof(int32_t) + sizeof(WayPlan) + sizeof(Vec3) + sizeof(MoveOrder) + sizeof(DelayMemory) + sizeof(TeamPressMemory) + sizeof(GetBallMemory) + sizeof(WaitMemory) + sizeof(RunPastMemory) + sizeof(float));
+static_assert(sizeof(ManPlay) == 5 * sizeof(int32_t) + sizeof(WayPlan) + sizeof(Vec3) + sizeof(MoveOrder) + sizeof(DelayMemory) + sizeof(TeamPressMemory) + sizeof(GetBallMemory) + sizeof(WaitMemory) + sizeof(RunPastMemory) + sizeof(RunIntoBoxMemory) + sizeof(float));
 static_assert(sizeof(ShapeMemory) == sizeof(TeamShape) + sizeof(DefendingRows) + sizeof(Turnover) + 2 * sizeof(ShapePlaces));
 static_assert(sizeof(TeamShape) == 5 * sizeof(ShapePlaces) + 4 * kShapeMen * sizeof(int32_t) + 6 * (4 * sizeof(float) + sizeof(int32_t)) + 2 * kShapeMen * 2 * sizeof(int32_t) + 7 * sizeof(float) + 6 * sizeof(int32_t));
 static_assert(sizeof(Turnover) == 2 * kShapeMen * sizeof(float) + 2 * sizeof(int32_t));
-static_assert(sizeof(TeamPlay) == sizeof(ShapeMemory) + 3 * sizeof(int32_t) + kShapeMen * sizeof(ManPlay) + sizeof(TeamOrders) + sizeof(MarkMemory) + sizeof(MarkerMemories) + sizeof(CoverMemory) + kShapeMen * sizeof(int32_t) + sizeof(BallManPlay) + sizeof(RunMemory) + sizeof(MatchRandom));
+static_assert(sizeof(TeamPlay) == sizeof(ShapeMemory) + 3 * sizeof(int32_t) + kShapeMen * sizeof(ManPlay) + sizeof(TeamOrders) + sizeof(MarkMemory) + sizeof(MarkerMemories) + sizeof(CoverMemory) + sizeof(HelperMemory) + kShapeMen * sizeof(int32_t) + sizeof(BallManPlay) + sizeof(RunMemory) + sizeof(MatchRandom));
 static_assert(std::has_unique_object_representations_v<MatchRandom> && sizeof(BallManPlay) == sizeof(int32_t) + sizeof(HolderMind) + sizeof(HolderOrder) + sizeof(Vec3) + 2 * sizeof(float));
 
 }  // namespace pes::match

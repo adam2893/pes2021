@@ -63,7 +63,6 @@ struct Holding {
   float off_up(float way) const { return std::fabs(turn(up_way, way)); }
   const auto& others_near() const { return w.pitch->near[at(me)][at(1 - t.side)]; }
 
-  bool alone_ahead() const;
   float room_ahead() const;
   bool breaks_past() const;
   bool is_found() const;
@@ -71,16 +70,6 @@ struct Holding {
   bool somebody_goes_along(const Walker& way, int32_t pace) const;
 };
 
-// Nobody is near before him who could play him offside or catch him. 0x1405A5400
-bool Holding::alone_ahead() const {
-  if (r.guarded(me, up_way, 100.0f, 20.0f, false)) return false;
-  for (const Neighbour& he : others_near()) {
-    if (!RunRules::is_player(he.player)) continue;
-    const Vec3& his = w.place(he.player);
-    if ((he.player != w.their_keeper || up * his.x <= up * w.their_line()) && std::fabs(his.z - own.z) <= 6.5f && ahead_of(own.x, his.x, -3.8f, up)) return false;
-  }
-  return true;
-}
 // 0 to 1: how far to the side whoever is level with him stands. 0x140597BD0
 float Holding::room_ahead() const {
   if (r.guarded(me, up_way, 100.0f, 20.0f, false)) return 0.0f;
@@ -185,7 +174,7 @@ bool runs_offside(const RunRules& r, int man, const Walker& way, int32_t pace, f
       else step_on(way, speed, place, next);
     }
   }
-  float before = std::min(he.alone_ahead() ? -0.5f : 0.0f, -he.room_ahead());
+  float before = std::min(r.alone_ahead(he.man) ? -0.5f : 0.0f, -he.room_ahead());
   if (metres >= 0.0f && std::fabs(metres) > std::fabs(before)) before = -metres;
   return ahead_of(line, place.x, before, r.up);
 }
@@ -212,7 +201,7 @@ void run_with_last_man(const RunRules& r, int man, const Walker& way, int32_t& p
     if (!RunRules::is_player(he) || std::fabs(w.place(he).x - line) > 5.0f || !runs(he) || me.off_up(w.moves_to(he)) > 45.0f) return;
   }
   const Vec3& there = w.place(he);
-  const float his_way = w.moves_to(he), allowed = std::min(me.alone_ahead() ? -1.0f : 0.0f, me.room_ahead() * -2.5f);
+  const float his_way = w.moves_to(he), allowed = std::min(r.alone_ahead(me.man) ? -1.0f : 0.0f, me.room_ahead() * -2.5f);
   const bool mine_straight = r.beyond(man, -1.2f) && me.off_up(moves) < 85.0f, his_straight = up * there.x > up * line - up * 1.2f && me.off_up(his_way) < 85.0f;
   for (int32_t tried = 4; tried > pace && tried > 2; --tried) {
     if (tried <= 3 && std::fabs(me.own.x - there.x) > 2.7f) return;

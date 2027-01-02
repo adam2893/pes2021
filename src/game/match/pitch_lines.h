@@ -25,4 +25,8 @@ bool in_lane(const Vec3& place, const Vec3& from, float way, float half_width, f
 // is a metre further. 0x1406F6CE0
 int32_t behind_goal_line(int32_t before, const Vec3& at, const PitchMeasures& pitch);
 
+// Which of the 33 strips of two metres a place is in, counted from the touch line at +z. 0x140A71560
+inline constexpr int kStrips = 33;
+int strip_of(const PitchMeasures& pitch, float z);
+
 }  // namespace pes::match

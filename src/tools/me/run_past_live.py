@@ -2,7 +2,7 @@
 """How a full back goes past the man with the ball (run_past.h) against the original in a recorded match: each time a team thinks, all of its men are asked what they would do in that work.
 
 usage: run_past_live.py <library> <exe> <image>[+<state>] <ucrtbase.img> <frames> [print=<n>] [made_up=<n>] [seed=<n>] [pad=1] [store=<file> [stored=<n>]]
-The options are those of marking_live.py. The original's hold-back before the offside line and its search for a way round the others are left out on its side (the two shortcuts of run_past.h).
+The options are those of marking_live.py. The original's search for a way round the others is left out on its side (ME-D4).
 Research tool (docs/me/slice-d.md).
 """
 from __future__ import annotations
@@ -17,12 +17,13 @@ from runs_live import RunsCheck
 from shape_live import MEN, NOBODY, call
 
 METHODS, PLACE, WAY, MANNER, PACE, LOOKS, STYLE = 0x1426369B0, 0x140994090, 0x140994C30, 0x1409959B0, 0x140995400, 0x140993EB0, 0x140994070
-HOLDS_BACK, GOES_ROUND, HOLDER, SIZE = 0x140592120, 0x140518CD0, 0x140A627E0, 4096
-ANSWER = (('memory', 0, 12, 'iii'), ('place', 12, 24, '3f'), ('way', 24, 72, 'i' * 3 + 'f' * 9), ('pace', 72, 76, 'i'), ('action', 76, 80, 'i'), ('style', 80, 84, 'i'), ('look', 84, 96, '3f'))
+GOES_ROUND, HOLDER, SIZE = 0x140518CD0, 0x140A627E0, 4096
+ANSWER = (('memory', 0, 12, 'iii'), ('place', 12, 24, '3f'), ('way', 24, 72, 'i' * 3 + 'f' * 9), ('pace', 72, 76, 'i'), ('action', 76, 80, 'i'), ('style', 80, 84, 'i'), ('look', 84, 96, '3f'), ('arrives', 96, 100, 'f'))
 
 
 class RunPastCheck(RunsCheck):
     WORK, ANSWER = 'run_past', ANSWER
+    LEFT_OUT = (GOES_ROUND,)
     TALLIES = (('stage', 0), ('waits', 4), ('keeps his way', 24), ('corners', 28), ('pace', 72), ('action', 76), ('style', 80))
 
     def begin(self) -> None:
@@ -33,7 +34,7 @@ class RunPastCheck(RunsCheck):
         def leave(result: int) -> None:
             sp = m.reg('rsp')
             m.reg('rax', result), m.reg('rsp', sp + 8), m.mu.reg_write(UC_X86_REG_RIP, m.pointer(sp))
-        for left_out in (HOLDS_BACK, GOES_ROUND): m.on(left_out, lambda e: self.asking and leave(0))
+        for left_out in self.LEFT_OUT: m.on(left_out, lambda e: self.asking and leave(0))
         m.on(HOLDER, lambda e: self.asking and self.invented is not None and m.reg('rdx') & 0xFFFFFFFF and leave(self.invented['had it last']))
         m.mu.ctl_flush_tb()
 
@@ -78,7 +79,7 @@ class RunPastCheck(RunsCheck):
         self.asking = False
         corners = 0 if keeps else g(way + 1012, 'B')
         return (struct.pack('<3i', g(at + 8, 'i'), g(at + 0x58C, 'B'), g(at + 0x35, 'B')) + m.read(target, 12) + struct.pack('<3i', bool(keeps), corners, 0 if keeps else g(way, 'B'))
-                + b''.join(m.read(way + 288 + 36 * k, 12) for k in range(corners)).ljust(36, b'\0') + m.read(pace, 8) + struct.pack('<i', style) + m.read(look, 12))
+                + b''.join(m.read(way + 288 + 36 * k, 12) for k in range(corners)).ljust(36, b'\0') + m.read(pace, 8) + struct.pack('<i', style) + m.read(look, 12) + struct.pack('<f', g(way + 316 + 36 * (corners - 1), 'f') if corners else -1.0))
 
     def each(self, name: str, at: int, asked: int, team: int) -> None:
         m, s, g, r = self.m, self.s, self.s.get, self.r
@@ -87,14 +88,14 @@ class RunPastCheck(RunsCheck):
         kept = [(at_, m.read(team + at_, size)) for at_, size in ((46920, 44), (46860, 1), (41632, 44))]
         for at_, data in kept: m.write(team + at_, m.read(s.team[side] + at_, len(data)))
         given = [*self.given(at, asked, team, context, side, 0), self.defender(at, asked, team, context, side), self.closer(at, asked, team, context, side), m.read(s.ball, 10640), self.runs(context, side, team)]
-        past, me = self.past(context, side), self.room + 128
+        past, me, touch = self.past(context, side), self.room + 128, m.read(s.ask(0x140A3E190, m.pointer(context + 224), 0) + 56, 4)
         for at_, data in kept: m.write(team + at_, data)
         for n in range(MEN):
             if not g(s.info + 5960 + MEN * side + n, 'B'): continue
             m.write(me, bytes(4) + struct.pack('<I', MEN * side + n) + bytes(48) + struct.pack('<Q', context))
             memory = struct.pack('<3i', 0, 0, 0) if name == 'real' else struct.pack('<3i', r.choice((0, 0, 0, 1, 2)), r.random() < 0.15, r.random() < 0.4)
             want = self.original(me, memory)
-            blocks = [*given, struct.pack('<i', n) + memory + past, bytes(len(want))]
+            blocks = [*given, touch + struct.pack('<i', n) + memory + past, bytes(len(want))]
             out = call(self.port, b'run_past', blocks)[13]
             if out == want: self.calls[self.WORK].append([(b, want if k == 13 else b) for k, b in enumerate(blocks)])
             about = side, n, 'kept', *struct.unpack('<3i', memory), 'flags', g(s.team[side] + 648 + 64 * n, 'B'), 'holder', s.whom(HOLDER, context, 0), 'next', g(m.pointer(context + 24) + 149564, 'I'), 'stage', struct.unpack_from('<i', want)[0]

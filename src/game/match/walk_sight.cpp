@@ -2,8 +2,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <vector>
 
+#include "math/ramp.h"
+#include "match/pitch_lines.h"
 #include "match/section_reader.h"
 #include "match/shape_helpers.h"
 
@@ -96,15 +99,17 @@ Vec3 place_after(const WalkSight& s, int32_t player, int32_t frames) {
   return place;
 }
 
-float offside_line_now(const WalkSight& s) {
+float offside_line_now(const WalkSight& s, bool for_others) {
   const ShapeSight& t = *s.team;
-  float line = s.their_line();
+  const float up = for_others ? -t.up : t.up;
+  const int32_t nearest = for_others ? t.other_nearest : t.nearest_to_ball;
+  float line = for_others ? t.own_lines().offside : s.their_line();
   if (t.holder < kPlayersOnPitch) return line;
-  if (ahead_of(line, t.ball.x, 0.0f, t.up)) line = t.ball.x;
-  if (t.nearest_to_ball < kPlayersOnPitch) {
+  if (ahead_of(line, t.ball.x, 0.0f, up)) line = t.ball.x;
+  if (nearest < kPlayersOnPitch) {
     constexpr int32_t kGetsBall = 5;
-    const Walker& he = s.walker(t.nearest_to_ball);
-    if (he.work == kGetsBall && ahead_of(line, he.way_end.x, 0.0f, t.up)) line = he.way_end.x;
+    const Walker& he = s.walker(nearest);
+    if (he.work == kGetsBall && ahead_of(line, he.way_end.x, 0.0f, up)) line = he.way_end.x;
   }
   return line;
 }
@@ -121,6 +126,28 @@ float offside_line_soon(const WalkSight& s, int32_t frames) {
   const float x = place_after(s, second, frames).x, along = ball * up;
   if (!(along <= up * x || along <= up * line)) return ball;
   return up * x > up * line ? x : line;
+}
+
+bool crosses_holder(const WalkSight& s, int man, const Vec3& target, int32_t pace, float room) {
+  const ShapeSight& t = *s.team;
+  const int32_t me = s.player(man);
+  if (t.holder >= kPlayersOnPitch) return false;
+  for (const Neighbour& n : s.pitch->near[at(t.holder)][at(t.side)])
+    if (n.player == me && n.distance_squared > 36.0f) return false;
+  const Vec3 &from = s.place(t.holder), &p = s.place(me);
+  Vec3 far = from, beyond = target;
+  go(far, math::wrapped_degrees(direction(from, s.walker(t.holder).way_end)), 100.0f);
+  const Vec3 step = s.expected(t.holder);
+  const float way = direction(p, target), sprint = s.metres_at(12.9f), speed = std::sqrt((step.y * step.y + step.x * step.x) + step.z * step.z);
+  const float needs = math::ramp_up(speed, s.metres_at(32.7f), sprint * 0.8f) * 7.0f + 3.5f + room;
+  go(beyond, math::wrapped_degrees(way), 25.0f);
+  const std::optional<Vec3> cross = ways_cross(p, beyond, from, far);
+  if (!cross) return false;
+  const bool turns = angle(s.moves_to(me), way) > 60.0f;
+  const float squared_there = level_squared(from, *cross);
+  if (squared_there > square((turns ? 15.0f : 5.0f) + needs)) return false;
+  const float own = std::sqrt(level_squared(p, *cross)) / (pace == 4 ? sprint : s.metres_at(22.5f));
+  return std::sqrt(squared_there) / sprint <= static_cast<float>(s.frames(turns ? 0.5f : 0.2f)) + own;
 }
 
 bool may_run_past(const WalkSight& s, int man, const Vec3& target) {

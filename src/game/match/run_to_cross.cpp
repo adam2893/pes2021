@@ -374,7 +374,7 @@ bool CrossRuns::ends(int man) const {
   if (!RunRules::is_player(by)) return true;
   const Vec3 &p = r.his(man), &ball = t.ball;
   if (stage == 7 && r.s.men[i(man)].way_left < 0.5f) return true;
-  if (r.m.players[i(by)].kicks_to == he && kicks_in_play(r.s.men[i(by % kShapeMen)].next_action) && r.s.men[i(by % kShapeMen)].next_action != 10) return false;
+  if (r.m.players[i(by)].kicks_to == he && kicks_in_play(r.plans_of(by).next_action) && r.plans_of(by).next_action != 10) return false;
   if (r.through_for(man, true) || r.cross_for(man)) return false;
   if (runs_back(man) || cross_is_off(man)) return true;
   const int32_t lasted = r.way_lasts(man);

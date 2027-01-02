@@ -113,8 +113,9 @@ add_library(pes_game STATIC
   src/game/match/gait.cpp
   src/game/match/next_play.cpp
   src/game/match/wait_to_react.cpp src/game/match/get_ball.cpp src/game/match/get_ball_path.cpp src/game/match/get_ball_routes.cpp src/game/match/get_ball_run.cpp src/game/match/ball_ahead.cpp
-  src/game/match/press.cpp src/game/match/closing_in.cpp src/game/match/closer_sight.cpp src/game/match/cover.cpp src/game/match/stand_behind.cpp src/game/match/pass_lanes.cpp
-  src/game/match/free_rooms.cpp src/game/match/runs.cpp src/game/match/run_rules.cpp src/game/match/run_ways.cpp src/game/match/run_overlap.cpp src/game/match/run_past.cpp src/game/match/hold_before_line.cpp src/game/match/run_to_cross.cpp src/game/match/run_beside_goal.cpp
+  src/game/match/press.cpp src/game/match/closing_in.cpp src/game/match/closer_sight.cpp src/game/match/cover.cpp src/game/match/stand_behind.cpp src/game/match/pass_lanes.cpp src/game/match/press_helper.cpp
+  src/game/match/free_rooms.cpp src/game/match/runs.cpp src/game/match/run_rules.cpp src/game/match/run_ways.cpp src/game/match/run_overlap.cpp src/game/match/run_past.cpp src/game/match/hold_before_line.cpp src/game/match/pitch_cells.cpp src/game/match/open_ways.cpp src/game/match/run_into_box.cpp src/game/match/run_into_box_cells.cpp src/game/match/run_into_box_places.cpp src/game/match/run_into_box_stages.cpp src/game/match/run_to_cross.cpp src/game/match/run_beside_goal.cpp
+  src/game/match/space_rules_told.cpp src/game/match/space_rules_mates.cpp src/game/match/space_rules_pass.cpp src/game/match/space_rules_way.cpp src/game/match/space_rules_worth.cpp src/game/match/space_runs.cpp
   src/game/match/delay.cpp src/game/match/follow_opponent.cpp
   src/game/match/pitch_lines.cpp
   src/game/match/block_choice.cpp

@@ -382,7 +382,7 @@ class MarkCheck:
             return
         self.seen[name + ': ANOTHER'] += 1
         if self.seen[name + ': ANOTHER'] <= self.prints:
-            form = form if len(form) * 4 == len(want) else form * (len(want) // 4)
+            form = form if struct.calcsize('<' + form) == len(want) else form * (len(want) // struct.calcsize('<' + form))
             print(name, self.play.m.n if hasattr(self.play.m, 'n') else '', about, 'original', struct.unpack('<' + form, want), 'port', struct.unpack('<' + form, out), flush=True)
 
 

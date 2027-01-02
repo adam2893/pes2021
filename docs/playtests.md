@@ -11,6 +11,27 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
+## Demonstration C: two real teams from Local Match, played by the match engine in 3D (open; branch `integration` only)
+
+- **Milestone:** the first joining of interface, match engine and graphics (`docs/integration.md`). About 20 minutes.
+- **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/demo-c/play.sh`. Your careers and the game's own folder are not touched. The start waits for a place among the large programs; `heavy status` shows for whom.
+- **What it is:** an **unfinished match**. The computer plays both teams; you watch. There is no clock, no score, no referee, no throw-in, corner or goal kick: two seconds after the ball has left the pitch everybody stands at the beginning again. It never ends by itself and gives no result. Back (B, Escape) leads to the match's menu.
+
+Buttons as in the table of UI-10 below.
+
+| # | Task | Where to look, what to expect |
+|---|---|---|
+| 1 | "Kick Off", "Local Match", choose two clubs that you know well, "OK", "Kick Off" | the tip page (the first time it stands for some seconds), then the pitch from the original's camera |
+| 2 | Look at the line-ups at the beginning, also directly after the ball has left the pitch | are the formations those of the "Game Plan" page? Is each man where he belongs: shirt number, name on the back, skin, hair? |
+| 3 | Watch two minutes | does it look like these teams play football? What is the first thing that looks wrong? |
+| 4 | Go back, change the home formation in "Game Plan", "Kick Off" again | the other formation on the pitch |
+| 5 | Go back, "Strip": another kit; "Stadium": another ground, night or rain; "Kick Off" | the chosen kit and ground |
+| 6 | The camera: does it follow the play as the original does with its first setting? | jerks, loss of the ball, too near or too far |
+| 7 | Leave it on for five minutes | does it become slower? |
+
+- **Known, not a finding:** everything under "What it is"; the level that was chosen, form, captain and substitutes do not count yet; hair and face of players who have no face of their own in the game are all alike (PH-G4); light and sky (PH-G2); no crowd, no seats (PH-G9); ball and length of the grass are always the same (IN-12); camera settings have no effect; no sound.
+- **Verdict:** open.
+
 ## Graphics, demonstration A: one original player on an original pitch (done by the user 2 January 2027; passed)
 
 - **Milestone:** G1 (`docs/gfx/plan.md`). Task list and build: `docs/gfx/demo-a.md`.

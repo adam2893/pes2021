@@ -208,6 +208,7 @@ CareerSession& MenuApp::session() {
   if (!career_) {
     career_ = std::make_unique<CareerSession>(o_.data_dir, o_.saves_dir, o_.language, o_.mods_dir);
     if (o_.chance) career_->chance(*o_.chance);
+    if (o_.show_match) career_->shown_match = [this](Pages& pages, std::shared_ptr<const match::Setup> setup, uint32_t now) { o_.show_match(pages, *career_, std::move(setup), now); };
   }
   return *career_;
 }

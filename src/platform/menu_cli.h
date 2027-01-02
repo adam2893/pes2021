@@ -2,6 +2,8 @@
 #pragma once
 #include <string>
 
+#include "menu_app.h"
+
 namespace pes::platform {
 
 struct MenuProgram {
@@ -11,6 +13,7 @@ struct MenuProgram {
   long frames = -1;               // for checks without a person: closes after so many pictures
   std::string snapshot;           // the last picture as a BMP
   std::string mods_dir;           // the user's mods (vfs/mods.h)
+  decltype(MenuApp::Options::show_match) show_match = nullptr;   // MenuApp::Options
 };
 int run_menu(const MenuProgram& p);   // the program's exit code
 

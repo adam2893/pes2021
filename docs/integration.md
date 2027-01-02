@@ -14,9 +14,9 @@ Who keeps it: the graphics session (agreed by all three, 2 January 2027). Requir
 | Stream | Branch | Commit | State |
 |---|---|---|---|
 | master | `master` | `f084de38` | accepted; interface up to UI-10, match engine slices A to C, no graphics |
-| interface | `ui-11` | `c96dd4f9` | League and Cup; not accepted. Known fault: a licensed cup with groups ends after its groups (fixed there, commit to come) |
+| interface | `ui-11` | `fa3064f2` | League and Cup, licensed cups to the final, the hook of Local Match; not accepted |
 | match engine | `worktree-me-slice-d` | `afe9d225` | two whole teams, computer players; not accepted |
-| graphics | `graphics` | `d4ca54aa` | players, kits, faces, stadiums, television camera; demonstrations A and B passed, not merged |
+| graphics | `graphics` | `8058c96a` | players, kits with textures of their own and painted ones, faces, stadiums, television camera; demonstrations A and B passed, not merged |
 | Windows | `windows-fixes` | `6f0d814e` | preliminary |
 | resource guard | `guard-budgets` | `c8117955` | not installed yet |
 
@@ -34,13 +34,13 @@ None of the three has unaccepted work of another; that meets only here.
 
 | From | To | Joint | State |
 |---|---|---|---|
-| interface | match engine | `match::Setup` (`src/game/match/match_interface.h`) | filled by Local Match, League, Cup and careers. To come (interface): kits, ball, grass, who sits at which controller, coach, injuries on or off |
+| interface | match engine | `match::Setup` (`src/game/match/match_interface.h`) | filled by Local Match, League, Cup and careers; Local Match also says kits, ball, grass, controllers, coach and injuries |
 | match engine | interface and career | `match::Report`, checked by `report_fault` | given by the stand-in only. Cards have no field yet |
 | `match::Setup` | match engine | abilities by `traits_of`; `TeamSheet` from formation and tactics | abilities work; `teams_of` (`match/setup_teams.h`) is written and comes with the match engine's next commit. Until then two fixed line-ups with one set of abilities |
-| `match::Setup` | graphics | `lineup_of` (`src/platform/match_scene.h`) | clubs, players, stadium, hour and weather; kits once the setup has them |
+| `match::Setup` | graphics | `lineup_of` (`src/platform/match_scene.h`) | clubs, players, chosen kits, stadium, hour and weather. Not yet: the ball and the length of the grass |
 | match engine | graphics | `Practice`, read only | works: every frame is drawn from the match's own state |
 | graphics | the window of the menus | a page's `stage()`, a `scene::Scene` | works |
-| interface | the running match | `CareerSession::shown_match`, option `--unfinished-match` | the interface's next commit |
+| interface | the running match | `CareerSession::shown_match`, option `--unfinished-match` (`MenuApp::Options::show_match`) | works for Local Match, EURO 2020 and Random Selection. The wiring is on this branch only, until UI-11 is in master |
 
 Rule: no stream keeps players, teams, kits or match data of its own beside these. The number of a man is 11 times his side plus his place in the formation.
 
@@ -51,10 +51,10 @@ Each row is one step of the whole way of a match.
 | Step | State |
 |---|---|
 | Choose teams, rules, stadium, time and weather in the original's pages | works |
-| A complete setup of the match | works, without kits, ball and controllers |
+| A complete setup of the match | works |
 | The engine plays the chosen teams | not joined: it plays two fixed line-ups |
-| The picture shows the chosen teams | joined on graphics; 226 of 648 teams have only painted kits and cannot be drawn yet |
-| The match runs inside the menus' window | works, with two clubs given by a test; Local Match does not lead there yet |
+| The picture shows the chosen teams | works, in the chosen kits; one team of the files (5392) has no kit pictures at all |
+| The match runs inside the menus' window | works, from the kick-off of Local Match, with the option |
 | Kick-off, throw-ins, goal kicks, corners, fouls, cards, score, clock, half time, end | not built (match engine, slice E) |
 | A report of a real match; career, League and Cup go on with it | only with the stand-in |
 | Menus during a match, pause, substitutions | not built |
@@ -67,10 +67,11 @@ Until slice E the demonstration is called unfinished on its page and gives no re
 | Id | What | Who | When |
 |---|---|---|---|
 | IN-1 | Both teams, formations, tactics and the abilities of all 22 men from the setup | match engine | after its commit on overlapping runs |
-| IN-2 | Local Match hands its setup to the demonstration; kits, ball, grass, controllers and coach in the setup | interface | next commit |
-| IN-3 | The page with the running match; the window draws it behind the page | graphics | in work |
-| IN-4 | Kits painted from patterns and colours (PH-G7) | graphics | after IN-3 |
-| IN-5 | The chosen kit of each side, and the goalkeeper's | graphics | after IN-2 |
+| IN-2 | Local Match hands its setup to the demonstration; kits, ball, grass, controllers and coach in the setup | interface | done |
+| IN-3 | The page with the running match; the window draws it behind the page | graphics | done |
+| IN-4 | Kits painted from patterns and colours (PH-G7) | graphics | done |
+| IN-5 | The chosen kit of each side | graphics | done. The goalkeeper's kit is not chosen in the setup; always his first |
+| IN-12 | The chosen ball and the length of the grass in the picture | graphics | with the stages on the grass and on props |
 | IN-6 | Rules of the match, clock, score and a real report | match engine | slice E |
 | IN-7 | League, Cup and careers use the real match | interface, with the match engine | after IN-6 |
 | IN-8 | The picture needs 3.3 to 4 GB while it runs; the cause is being looked for (GR-1) | graphics | in work |
@@ -85,6 +86,7 @@ Until slice E the demonstration is called unfinished on its page and gives no re
 | `menu_local_match` | Local Match by buttons, with the stand-in | see the log below |
 | `match_scene_golden` | the picture follows the engine's state and does not change it; a setup decides who is drawn | see the log below |
 | `match_demonstration_golden` | one setup, engine and picture in the menus' window | see the log below |
+| `local_match_shown` | by buttons from the main menu through Local Match to the running match with the chosen clubs and kit, and back without a result | see the log below |
 | Setup of Local Match, match engine, `report_fault` | the whole way back | waits for IN-6 |
 
 ## Log

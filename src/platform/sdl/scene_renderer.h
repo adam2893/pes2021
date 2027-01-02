@@ -38,7 +38,11 @@ class SceneRenderer {
 
  private:
   struct Texture { SDL_GPUTexture* texture; size_t bytes; };
-  struct Mesh { SDL_GPUBuffer *vertices = nullptr, *indices = nullptr; size_t bytes = 0; };
+  struct Mesh {
+    SDL_GPUBuffer *vertices = nullptr, *indices = nullptr;
+    size_t bytes = 0;
+    std::vector<std::vector<scene::Box>> boxes;  // of each part
+  };
 
   struct Bound { SDL_GPUTexture* texture; SDL_GPUSampler* sampler; };
 

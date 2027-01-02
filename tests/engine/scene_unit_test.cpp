@@ -43,6 +43,20 @@ int main() {
   const auto sliders = sliders_of(own);
   CHECK(is(sliders[neck_length], -1) && is(sliders[neck_thickness], 1) && sliders[shoulder] == 0 && is(sliders[arm_length], 1 / 7.0f) && is(sliders[arm_thickness], 2 / 7.0f) && is(sliders[head_depth], -1));
 
+  // Who leaves out what is beside the picture keeps what is partly in it, and follows each bone.
+  const auto corner = [](float x, uint16_t bone) { pes::fmdl::Vertex v; v.at = {x, 0, 0}; v.weights = {255, 0, 0, 0}, v.bones = {bone, 0, 0, 0}; return v; };
+  Model model{{corner(0, 0), corner(1, 0), corner(2, 1)}, {0, 1, 2}, {}, 3};
+  const Part stiff{{}, 0, 3, {}}, bent{{}, 0, 3, {2, 1}};  // the second bone of the part is the second of the model, the first one the third
+  const auto whole = boxes_of(model, stiff), each = boxes_of(model, bent);
+  CHECK(whole.size() == 1 && is(whole[0].middle.x, 1) && whole[0].half.x >= 1 && whole[0].half.x < 1.1f);
+  CHECK(each.size() == 2 && is(each[0].middle.x, 0.5f) && is(each[1].middle.x, 2));
+  const std::array<std::array<float, 4>, 1> right_of_ten{{{1, 0, 0, -10}}};
+  const auto at = [](float x) { return affine({0, 0, 0, 1}, {x, 0, 0}); };
+  CHECK(may_be_seen(whole, stiff, {at(8.5f)}, right_of_ten) && !may_be_seen(whole, stiff, {at(7.5f)}, right_of_ten));
+  CHECK(may_be_seen(each, bent, {at(0), at(8.5f), at(0)}, right_of_ten) && !may_be_seen(each, bent, {at(50), at(7.5f), at(8.5f)}, right_of_ten) && may_be_seen(each, bent, {at(0), at(0), at(9.5f)}, right_of_ten));
+  const std::array<std::array<float, 4>, 2> nowhere{{{1, 0, 0, -10}, {-1, 0, 0, 5}}};
+  CHECK(!may_be_seen(whole, stiff, {at(8.5f)}, nowhere));
+
   std::printf("%s\n", failures ? "scene_unit: failed" : "scene_unit: ok");
   return failures != 0;
 }

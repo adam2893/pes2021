@@ -345,9 +345,10 @@ void SceneRenderer::bring(const scene::Scene& scene) {
     const auto model = key.lock();
     if (mesh.vertices || !model) continue;
     const size_t vertices = model->vertices.size() * sizeof model->vertices[0], indices = model->indices.size() * sizeof model->indices[0];
-    mesh = {upload(pass, model->vertices.data(), vertices, SDL_GPU_BUFFERUSAGE_VERTEX), upload(pass, model->indices.data(), indices, SDL_GPU_BUFFERUSAGE_INDEX), vertices + indices};
+    mesh = {upload(pass, model->vertices.data(), vertices, SDL_GPU_BUFFERUSAGE_VERTEX), upload(pass, model->indices.data(), indices, SDL_GPU_BUFFERUSAGE_INDEX), vertices + indices, {}};
     bytes_ += mesh.bytes;
     for (const scene::Part& p : model->parts) {
+      mesh.boxes.push_back(scene::boxes_of(*model, p));
       const scene::Surface& s = p.surface;
       picture(s.base());  // for its shadow
       if (!s.seen) continue;
@@ -399,6 +400,10 @@ void SceneRenderer::draw_parts(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass
   SystemBlock system{};
   system.info = {float(width_ - 1), float(height_ - 1), 0, 0};
   system.size = {float(width_), float(height_), 1 / float(width_), 1 / float(height_)};
+  // What lies beside the picture is left out. Nothing is by its distance: the card draws it at the nearest or the farthest place, and shadows come from any height.
+  std::array<Row, 4> sides;
+  for (size_t i = 0; i < 4; ++i)
+    for (size_t k = 0; k < 4; ++k) sides[i][k] = eye.both[3][k] + (i % 2 ? -1 : 1) * eye.both[i / 2][k];
   const Way* last = nullptr;
   for (size_t n = 0; n < scene.instances.size(); ++n) {
     const scene::Instance& one = scene.instances[n];
@@ -407,9 +412,11 @@ void SceneRenderer::draw_parts(SDL_GPUCommandBuffer* commands, SDL_GPURenderPass
     const std::vector<scene::Affine>& then = n < before_.size() && before_[n].first.lock() == one.model ? before_[n].second : one.bones;
     const Mesh& mesh = meshes_.find(one.model)->second;
     bool ready = false;
-    for (const scene::Part& p : m.parts) {
+    for (size_t i = 0; i < m.parts.size(); ++i) {
+      const scene::Part& p = m.parts[i];
       const scene::Surface& s = p.surface;
       if (shadows ? !s.casts : !s.seen || s.shading.layer != layer) continue;
+      if (!scene::may_be_seen(mesh.boxes[i], p, one.bones, sides)) continue;
       const Way* way = shadows ? nullptr : &ways_.of(s);
       if (way && way != last) SDL_BindGPUGraphicsPipeline(pass, way->pipeline), last = way;
       if (!ready) {

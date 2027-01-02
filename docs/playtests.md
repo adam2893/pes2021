@@ -11,6 +11,23 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
+## Graphics, demonstration A: one original player on an original pitch (done by the user 2 January 2027; passed)
+
+- **Milestone:** G1 (`docs/gfx/plan.md`). Task list and build: `docs/gfx/demo-a.md`.
+- **Verdict (project owner):** all 7 tasks passed. Play: accepted. Automated correctness, fidelity and integration keep their own open points (register PH-G1 to PH-G9).
+
+## Graphics, demonstration B: the match engine with original players (done by the user 2 January 2027; passed, with a concern about speed)
+
+- **Milestone:** G2 (`docs/gfx/plan.md`). Task list and build: `docs/gfx/demo-b.md`.
+- **Verdict (project owner):** all 6 tasks passed. Play: accepted for this stage. Automated correctness, fidelity and integration keep their own open points.
+
+| # | Finding | Class | What became of it |
+|---|---|---|---|
+| 1 | Changing the size of the window works | none | none |
+| 2 | The graphics are still somewhat rough, acceptable for this stage | placeholder | PH-G1 to PH-G9; stages G4, G7, G8 and G9 |
+| 3 | Few pictures a second with eleven against eleven, and clearly more the longer the match stays open | handling | cause found the same day, one plain fault repaired (everything was drawn, seen or not); measurements and what is left: `docs/gfx/speed.md`, register GR-1 |
+| 4 | The game looks considerably more like PES 2021 | none | none |
+
 ## UI-9b: the news report (done by the user 2 January 2027; passed; one observation was a fault of these instructions, its retest passed the same day)
 
 - **Milestone:** UI-9, second part (`docs/ui9-plan.md`). About 15 minutes.

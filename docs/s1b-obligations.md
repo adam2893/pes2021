@@ -257,3 +257,9 @@ Parts that stand in for something not yet reconstructed (guide 18.15). They are 
 | PH-16 | What the man with the ball of a computer's side is told without the match knowing it: two random numbers of its own, nothing of what the team has ordered, of cards and restarts, and no long touch in a run (`TeamsInFrame::look_at_ball`); a goalkeeper with the ball in his hands knows of nobody who asks for it, of no plan and no quick counter (`TeamsInFrame::keeps_goal`) | the sources of these fields (registry +864, TeamData, the log's kinds 12 and 37) | match engine, D; the rest E |
 | PH-14 | The man with the ball never answers a mate who asks for it, never passes at random, never thinks of a feint, of a move that the team has rehearsed or of a set piece; a goalkeeper never sends his men forward (`src/game/match/holder_mind.h`) | 0x14212B230, 0x14212AFD0, 0x14212D910, 0x142133C80, 0x142135C50, 0x142133950 | match engine, D; the set pieces E |
 | PH-N1 | News report: a story whose picture the original builds in 3D (a scene with its player) shows the badge of the story's club on the original's plate, as the original does itself for these stories in "Become a Legend" | the scene with the player | graphics milestone (UI-9b, 2 January 2027) |
+
+## 11. Graphics: open work that is not a placeholder
+
+| # | What | Why it matters | Where it belongs |
+|---|---|---|---|
+| GR-1 | Speed of the match picture on the owner's M1 MacBook Air (`docs/gfx/speed.md`): now about 60 pictures a second, but the card is busy for nine tenths of the time. Open: the original's rule for coarser models at a distance, shadows of what never moves, the wait for shaders before the first picture, 54 pictures of the match on a screen of 60, a measurement on a quiet machine | light, crowd, grass and weather are to come and need room; no fidelity is given up for it | graphics, measured again with every stage; levels of detail with G8, shadows with G7 |

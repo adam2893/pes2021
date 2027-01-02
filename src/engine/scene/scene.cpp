@@ -1,6 +1,7 @@
 #include "scene/scene.h"
 
 #include <algorithm>
+#include <limits>
 
 namespace pes::scene {
 
@@ -59,6 +60,40 @@ anim::Rotation between(const anim::Rotation& a, const anim::Rotation& b, float s
   const float angle = std::acos(cosine), sine = std::sin(angle);
   const float p = sine > 1e-4f ? std::sin((1 - share) * angle) / sine : 1 - share, q = side * (sine > 1e-4f ? std::sin(share * angle) / sine : share);
   return {a.x * p + b.x * q, a.y * p + b.y * q, a.z * p + b.z * q, a.w * p + b.w * q};
+}
+
+std::vector<Box> boxes_of(const Model& model, const Part& part) {
+  constexpr float kFar = std::numeric_limits<float>::max();
+  const Point most{kFar, kFar, kFar}, least{-kFar, -kFar, -kFar};
+  std::vector<std::pair<Point, Point>> ends(std::max<size_t>(1, part.bones.size()), {most, least});
+  for (uint32_t i = part.first; i < part.first + part.count; ++i) {
+    const fmdl::Vertex& v = model.vertices[model.indices[i]];
+    for (size_t k = 0; k < 4; ++k) {
+      if (k > 0 && (part.bones.empty() || !v.weights[k])) continue;
+      auto& [low, high] = ends[part.bones.empty() ? 0 : v.bones[k]];
+      low = {std::min(low.x, v.at[0]), std::min(low.y, v.at[1]), std::min(low.z, v.at[2])};
+      high = {std::max(high.x, v.at[0]), std::max(high.y, v.at[1]), std::max(high.z, v.at[2])};
+    }
+  }
+  constexpr float kSlack = 0.02f;  // for what rounding moves
+  std::vector<Box> boxes;
+  for (const auto& [low, high] : ends)
+    boxes.push_back(low.x > high.x ? Box{{}, {-1, -1, -1}} : Box{{(low.x + high.x) / 2, (low.y + high.y) / 2, (low.z + high.z) / 2}, {(high.x - low.x) / 2 + kSlack, (high.y - low.y) / 2 + kSlack, (high.z - low.z) / 2 + kSlack}});
+  return boxes;
+}
+
+bool may_be_seen(std::span<const Box> boxes, const Part& part, const std::vector<Affine>& bones, std::span<const std::array<float, 4>> sides) {
+  return std::ranges::all_of(sides, [&](const std::array<float, 4>& side) {
+    for (size_t i = 0; i < boxes.size(); ++i) {
+      const Box& b = boxes[i];
+      if (b.half.x < 0) continue;  // a bone that moves nothing here
+      const Affine& m = bones[part.bones.empty() ? 0 : part.bones[i]];
+      const auto along = [&](size_t n) { return side[0] * m[0][n] + side[1] * m[1][n] + side[2] * m[2][n]; };
+      const float x = along(0), y = along(1), z = along(2);
+      if (x * b.middle.x + y * b.middle.y + z * b.middle.z + along(3) + side[3] + std::abs(x) * b.half.x + std::abs(y) * b.half.y + std::abs(z) * b.half.z >= 0) return true;
+    }
+    return false;
+  });
 }
 
 }  // namespace pes::scene

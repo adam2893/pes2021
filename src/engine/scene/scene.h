@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -86,6 +87,13 @@ struct Instance {
   std::shared_ptr<const Model> model;
   std::vector<Affine> bones;        // from the space of the model to the pitch, one for each bone
 };
+
+// What a part fills before it is bent or placed: one box for each of its bones, or a single one if it does not bend.
+struct Box { Point middle, half; };
+std::vector<Box> boxes_of(const Model& model, const Part& part);
+// Whether a part may lie between `sides`: planes on the pitch, with the inside where x, y, z times the first three numbers plus the last is not below 0.
+// It never says no to what is partly inside.
+bool may_be_seen(std::span<const Box> boxes, const Part& part, const std::vector<Affine>& bones, std::span<const std::array<float, 4>> sides);
 
 struct Camera {
   Point eye{0, 2, 6}, target{0, 1, 0};

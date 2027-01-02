@@ -1,6 +1,7 @@
 #include "screens/random_selection_view.h"
 
 #include <algorithm>
+#include <iterator>
 #include <utility>
 
 #include "screens/emblems.h"

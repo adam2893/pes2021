@@ -12,7 +12,10 @@
 #include <vector>
 
 #include "match/pitch_math.h"
+#include "gpu.h"
 #include "match_cli.h"
+#include "match_picture.h"
+#include "menu_renderer.h"
 #include "pc/career_names.h"
 
 namespace pes::platform {
@@ -93,6 +96,7 @@ class Picture {
   bool scripted = false;                // a file steers the player, the user his opponent
   const ViewedMatch* match = nullptr;   // whose players stand on the pitch; nullptr: the practice alone
   size_t who = 0;                       // of the user's eleven: the one he steers
+  MatchPicture* original = nullptr;     // draws the match with the original's models; nullptr: lines and discs
   void draw(const PlayerFrame& played, bool paused);
 
  private:
@@ -131,6 +135,7 @@ class Picture {
     SDL_RenderDebugTextFormat(r, x / size, y / size, format, values...);
     SDL_SetRenderScale(r, 1, 1);
   }
+  void plain(int32_t mine);
   void lines() const;
   void player(const MatchState& state, int number, const Colour& shirt) const;
   void others() const;
@@ -181,7 +186,7 @@ void Picture::words() const {
   const Vec3& ball = practice.state().ball.now.position;
   if (std::abs(ball.x) > pitch.goal.line || std::abs(ball.z) > pitch.half_width) text(16, 86, 2, kWarning, "%s", "The ball is out. Backspace or Start brings it back.");
   if (!match) {
-    text(16, kHeight - 80, 1.5f, kText, "%s", practice.has_teams() ? "Test view: two teams, no referee. Ball out: both begin again. Ring: the man at the ball." : practice.plays(Practice::kKeeper) ? "Test view. The goalkeeper decides for himself; no team mates, no referee." : "Test view: no goalkeeper, no team mates, no referee.");
+    text(16, kHeight - 80, 1.5f, kText, "%s", practice.has_teams() ? "Test view: two teams, no referee. Ball out: both begin again. Marked: the man at the ball." : practice.plays(Practice::kKeeper) ? "Test view. The goalkeeper decides for himself; no team mates, no referee." : "Test view: no goalkeeper, no team mates, no referee.");
   } else {
     const ViewedPlayer& p = match->eleven()[who];
     text(16, kHeight - 124, 2, kText, "%s  %s   (N or cross right: start again with the next player)", kPositions[p.position], fold_name(p.name).c_str());
@@ -194,20 +199,12 @@ void Picture::words() const {
   text(16, kHeight - 20, 1.5f, kText, "%s", "Ball back: Start/Backspace   View: Back/Tab   Pause: P   End: Esc   Defending, face the ball: RT/Space");
 }
 
-void Picture::draw(const PlayerFrame& played, bool paused) {
+// The match from above, as lines and discs.
+void Picture::plain(int32_t mine) {
   const MatchState& state = practice.state();
   const bool teams = practice.has_teams();
-  const int32_t his = practice.men_at_ball()[0], mine = on_pitch(his) ? his : Practice::kPlayer;
   const PlayerMovement& motion = state.motion[static_cast<size_t>(mine)];
-  const PlayerAction& action = state.actions[static_cast<size_t>(mine)];
   const Vec3& ball = state.ball.now.position;
-  const float half_x = kWidth / 2.0f / kNear, half_z = kHeight / 2.0f / kNear;
-  scale = near ? kNear : kWhole;
-  const bool keeper = practice.keeper_has_ball();   // the user has him then
-  const Vec3& seen = keeper || teams || practice.plays(Practice::kOpponent) ? ball : motion.position;   // two users look at the same picture
-  middle_x = near ? std::clamp(seen.x, half_x - pitch.net_back_at_ground - 3.0f, pitch.net_back_at_ground + 3.0f - half_x) : 0;
-  middle_z = near ? std::clamp(seen.z, half_z - pitch.half_width - 5.0f, pitch.half_width + 5.0f - half_z) : 0;
-
   colour(kGrass), SDL_RenderClear(r);
   lines();
   if (match) others();
@@ -224,18 +221,36 @@ void Picture::draw(const PlayerFrame& played, bool paused) {
       if (n % kShapeMen != 0) disc(place.x, place.z, 2.0f, team_of(n) == 0 ? kShirt : kOther);
     }
     for (int n = 0; n < kPlayers; ++n) player(state, n, n % kShapeMen == 0 ? kKeepers : team_of(n) == 0 ? kShirt : kOther);
-    if (on_pitch(his)) colour(kWarning), ring(motion.position.x, motion.position.z, 1.2f);
+    if (on_pitch(practice.men_at_ball()[0])) colour(kWarning), ring(motion.position.x, motion.position.z, 1.2f);
   } else {
     if (practice.plays(Practice::kKeeper)) player(state, Practice::kKeeper, kKeepers);
     if (practice.plays(Practice::kOpponent)) player(state, Practice::kOpponent, kOther);
     player(state, Practice::kPlayer, kShirt);
   }
   if (match && !near) ring(motion.position.x, motion.position.z, 1.5f);   // small there, among 21 others
-  if (const Vec3& there = state.motion[static_cast<size_t>(practice.user_keeper())].position; keeper) colour(kWarning), ring(there.x, there.z, 1.5f);
+  if (const Vec3& there = state.motion[static_cast<size_t>(practice.user_keeper())].position; practice.keeper_has_ball()) colour(kWarning), ring(there.x, there.z, 1.5f);
 
   const float size = std::max(kBallRadius * scale, 3.0f);
   disc(ball.x, ball.z, size, kShadow);
   disc(ball.x, ball.z - ball.y * 0.5f, size * (1.0f + std::min(ball.y, 10.0f) * 0.12f), kBall);   // a high ball is drawn larger, away from its shadow
+}
+
+void Picture::draw(const PlayerFrame& played, bool paused) {
+  const MatchState& state = practice.state();
+  const bool teams = practice.has_teams();
+  const int32_t his = practice.men_at_ball()[0], mine = on_pitch(his) ? his : Practice::kPlayer;
+  const PlayerMovement& motion = state.motion[static_cast<size_t>(mine)];
+  const PlayerAction& action = state.actions[static_cast<size_t>(mine)];
+  const Vec3& ball = state.ball.now.position;
+  const float half_x = kWidth / 2.0f / kNear, half_z = kHeight / 2.0f / kNear;
+  scale = near ? kNear : kWhole;
+  const bool keeper = practice.keeper_has_ball();   // the user has him then
+  const Vec3& seen = keeper || teams || practice.plays(Practice::kOpponent) ? ball : motion.position;   // two users look at the same picture
+  middle_x = near ? std::clamp(seen.x, half_x - pitch.net_back_at_ground - 3.0f, pitch.net_back_at_ground + 3.0f - half_x) : 0;
+  middle_z = near ? std::clamp(seen.z, half_z - pitch.half_width - 5.0f, pitch.half_width + 5.0f - half_z) : 0;
+
+  if (original) original->draw(practice, near, kWidth, kHeight), colour(kWarning), original->mark(keeper ? practice.user_keeper() : mine, kWidth, kHeight);
+  else plain(mine);
 
   text(16, 14, 2, kText, "%s   %.1f km/h", name_of(action.kind), static_cast<double>(kmh_from(level(motion.position, motion.position_before), Practice::kRate)));
   text(16, 38, 2, kText, "ball %.1f km/h, %.1f m high", static_cast<double>(3.6f * math::length(state.ball.now.velocity)), static_cast<double>(std::max(ball.y - kBallRadius, 0.0f)));
@@ -305,6 +320,8 @@ class Recording {
   int32_t last_ = -1;
 };
 
+struct Release { void operator()(SDL_GPUDevice* device) const { SDL_DestroyGPUDevice(device); } };
+
 bool save(SDL_Renderer* renderer, const std::string& path) {
   SDL_Surface* picture = SDL_RenderReadPixels(renderer, nullptr);
   const bool saved = picture && SDL_SaveBMP(picture, path.c_str());
@@ -315,12 +332,16 @@ bool save(SDL_Renderer* renderer, const std::string& path) {
 }
 
 // Without a window, for checks: the buttons of the file.
-int run_unseen(Practice& practice, const Controlled& start, const PracticeOptions& options) {
-  SDL_Surface* surface = SDL_CreateSurface(kWidth, kHeight, SDL_PIXELFORMAT_RGBA32);
-  SDL_Renderer* renderer = surface ? SDL_CreateSoftwareRenderer(surface) : nullptr;
+int run_unseen(const std::string& data_dir, Practice& practice, const Controlled& start, const PracticeOptions& options) {
+  if (options.original && !SDL_Init(SDL_INIT_VIDEO)) return std::fprintf(stderr, "practice: %s\n", SDL_GetError()), 1;
+  const std::unique_ptr<SDL_GPUDevice, Release> device(options.original ? menu_device() : nullptr);
+  SDL_Surface* surface = device ? nullptr : SDL_CreateSurface(kWidth, kHeight, SDL_PIXELFORMAT_RGBA32);
+  SDL_Renderer* renderer = device ? SDL_CreateGPURenderer(device.get(), nullptr) : surface ? SDL_CreateSoftwareRenderer(surface) : nullptr;
   if (!renderer) return std::fprintf(stderr, "practice: %s\n", SDL_GetError()), 1;
+  if (device) SDL_SetRenderTarget(renderer, SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET, kWidth, kHeight));   // the renderer frees it
+  auto original = device ? std::make_unique<MatchPicture>(renderer, data_dir, options.mods_dir, options.ground) : nullptr;
   Picture picture(renderer, practice);
-  picture.near = !practice.has_teams();
+  picture.near = !practice.has_teams(), picture.original = original.get();
   Pads pads;
   bool saved = true;
   for (int32_t n = 0; n < options.frames; ++n) {
@@ -331,6 +352,7 @@ int run_unseen(Practice& practice, const Controlled& start, const PracticeOption
   }
   if (!options.snapshot.empty()) saved = save(renderer, options.snapshot);
   std::printf("practice: %ld frames, state %016llx\n", options.frames, static_cast<unsigned long long>(checksum(practice.state())));
+  original.reset();
   SDL_DestroyRenderer(renderer), SDL_DestroySurface(surface);
   return saved ? 0 : 1;
 }
@@ -338,16 +360,24 @@ int run_unseen(Practice& practice, const Controlled& start, const PracticeOption
 // Returns the frames that were played. `match`: whose eleven the user steers in turn, or nullptr; `reset_to` puts the player and the ball back
 // to where they begin, with a match the player of that number; `play`: one frame with what the users hold; `script`: a file that steers the player,
 // from the last reset on, while the first user steers his opponent.
-long run_seen(Practice& practice, const ViewedMatch* match, const PracticeOptions& options, const std::function<void(size_t)>& reset_to, const std::function<PlayerFrame(const Pads&)>& play,
+long run_seen(const std::string& data_dir, Practice& practice, const ViewedMatch* match, const PracticeOptions& options, const std::function<void(size_t)>& reset_to, const std::function<PlayerFrame(const Pads&)>& play,
               const Controlled* script = nullptr) {
   SDL_Window* window = nullptr;
   SDL_Renderer* renderer = nullptr;
-  if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD) || !SDL_CreateWindowAndRenderer(match ? "PES 2021 match engine: test view" : "PES 2021 match engine: practice", kWidth, kHeight, SDL_WINDOW_RESIZABLE, &window, &renderer))
+  const char* title = match ? "PES 2021 match engine: test view" : "PES 2021 match engine: practice";
+  if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) throw std::runtime_error(SDL_GetError());
+  std::unique_ptr<SDL_GPUDevice, Release> device(options.original ? menu_device() : nullptr);
+  if (device) {
+    window = gpu::need(SDL_CreateWindow(title, kWidth, kHeight, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY), "window");
+    renderer = gpu::need(SDL_CreateGPURenderer(device.get(), window), "window");
+  } else if (!SDL_CreateWindowAndRenderer(title, kWidth, kHeight, SDL_WINDOW_RESIZABLE, &window, &renderer)) {
     throw std::runtime_error(SDL_GetError());
+  }
   SDL_SetRenderVSync(renderer, 1);
   SDL_SetRenderLogicalPresentation(renderer, kWidth, kHeight, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+  auto original = device ? std::make_unique<MatchPicture>(renderer, data_dir, options.mods_dir, options.ground) : nullptr;
   Picture picture(renderer, practice);
-  picture.near = !practice.has_teams();
+  picture.near = !practice.has_teams(), picture.original = original.get();
   picture.match = match, picture.who = match ? match->first() : 0, picture.scripted = script != nullptr;
   Recording recording(options.recording, options.start);
   std::array<SDL_Gamepad*, 2> controllers{};   // with an opponent and one controller, the keyboard is his
@@ -377,6 +407,7 @@ long run_seen(Practice& practice, const ViewedMatch* match, const PracticeOption
       if (e.key.scancode == SDL_SCANCODE_ESCAPE) runs = false;
       if (e.key.scancode == SDL_SCANCODE_BACKSPACE) reset = true;
       if (e.key.scancode == SDL_SCANCODE_TAB) picture.near = !picture.near;
+      if (e.key.scancode == SDL_SCANCODE_V) picture.original = picture.original ? nullptr : original.get();
       if (e.key.scancode == SDL_SCANCODE_P) paused = !paused;
       if (e.key.scancode == SDL_SCANCODE_N) next();
     }
@@ -403,7 +434,8 @@ long run_seen(Practice& practice, const ViewedMatch* match, const PracticeOption
   if (!options.snapshot.empty()) picture.draw(played, paused), save(renderer, options.snapshot);
   for (SDL_Gamepad* c : controllers)
     if (c) SDL_CloseGamepad(c);
-  SDL_DestroyRenderer(renderer), SDL_DestroyWindow(window), SDL_Quit();
+  original.reset();
+  SDL_DestroyRenderer(renderer), SDL_DestroyWindow(window), device.reset(), SDL_Quit();
   return frame;
 }
 }  // namespace
@@ -414,8 +446,8 @@ int run_practice(const std::string& data_dir, const PracticeOptions& options) tr
   else start = parse_control(options.start);
   Practice practice(data_dir, start.traits, start.seed);
   set_up(practice, start);
-  if (options.frames >= 0) return run_unseen(practice, start, options);
-  run_seen(practice, nullptr, options, [&](size_t) { set_up(practice, start); }, [&](const Pads& pads) { return play_frame(practice, start, pads); },
+  if (options.frames >= 0) return run_unseen(data_dir, practice, start, options);
+  run_seen(data_dir, practice, nullptr, options, [&](size_t) { set_up(practice, start); }, [&](const Pads& pads) { return play_frame(practice, start, pads); },
            start.opponent && !start.pads.empty() ? &start : nullptr);
   return 0;
 } catch (const std::exception& e) {
@@ -426,7 +458,7 @@ int run_practice(const std::string& data_dir, const PracticeOptions& options) tr
 double run_match_view(const std::string& data_dir, const ViewedMatch& match) {
   const auto practice = std::make_unique<Practice>(data_dir, match.eleven().at(match.first()).traits, 1);
   take_over(*practice, match.eleven()[match.first()]);
-  return static_cast<double>(run_seen(*practice, &match, {}, [&](size_t who) { take_over(*practice, match.eleven()[who]); }, [&](const Pads& pads) { return practice->frame(pads[0]); })) /
+  return static_cast<double>(run_seen(data_dir, *practice, &match, {}, [&](size_t who) { take_over(*practice, match.eleven()[who]); }, [&](const Pads& pads) { return practice->frame(pads[0]); })) /
          static_cast<double>(Practice::kRate);
 }
 

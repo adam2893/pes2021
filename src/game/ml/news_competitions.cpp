@@ -1,6 +1,7 @@
 // The stories of competitions (process::InfoNewsCompe 0x1412AFE50), first half; the second is news_titles.cpp. Told: 0 to 8, 180, 181, 188 and 189 (a competition begins, 0x14129E300), 78 to 81, 295
 // and 296 (draws and the group of death, 0x1412AA680), 302 and 303 (a group stage, 0x14129D450), 322 to 333 (half of the league is over, 0x1412AD730).
 #include <algorithm>
+#include <cstdlib>
 #include <tuple>
 
 #include "competition/continental_draw.h"

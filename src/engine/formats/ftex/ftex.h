@@ -21,7 +21,8 @@ struct Texture {
   uint32_t width = 0, height = 0, depth = 1, mip_count = 0;
   uint32_t texture_type = 0;   // raw flag word; bit 2 = cube map
   bool cube = false;
-  // Face-major: faces * mip_count entries (1 face, or 6 for a cube map). Each is exactly the
+  uint32_t layers = 1;         // of an array (bit 4 of the flag word), such as the fabrics of clothes
+  // Face-major: faces * mip_count entries (1 face, 6 for a cube map, or one for each layer). Each is exactly the
   // size the format needs for that level (short data is zero padded, long data truncated).
   std::vector<std::vector<uint8_t>> mips;
 };

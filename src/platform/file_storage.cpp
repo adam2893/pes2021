@@ -1,11 +1,12 @@
 #include "file_storage.h"
 
 #ifdef _WIN32
-#error "file_storage: no Windows version yet (FlushFileBuffers and MoveFileExW with MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)"
-#endif
-
+#define NOMINMAX
+#include <windows.h>
+#else
 #include <fcntl.h>
 #include <unistd.h>
+#endif
 
 #include <algorithm>
 #include <cerrno>
@@ -20,6 +21,18 @@ namespace {
 
 constexpr const char* kTemporary = ".tmp";
 
+#ifdef _WIN32
+[[noreturn]] void fail(const std::string& what, const std::string& path, DWORD error = GetLastError()) {
+  throw std::runtime_error(what + " " + path + ": error " + std::to_string(error) + " of Windows");
+}
+
+std::wstring wide(const std::string& path) { return std::filesystem::path(reinterpret_cast<const char8_t*>(path.c_str())).wstring(); }
+
+struct File {
+  HANDLE handle;
+  ~File() { if (handle != INVALID_HANDLE_VALUE) CloseHandle(handle); }
+};
+#else
 [[noreturn]] void fail(const std::string& what, const std::string& path) {
   throw std::runtime_error(what + " " + path + ": " + std::strerror(errno));
 }
@@ -35,6 +48,7 @@ bool flush(int fd) {
 #endif
   return ::fsync(fd) == 0;
 }
+#endif
 
 bool ends_with(const std::string& s, const std::string& end) { return s.size() >= end.size() && s.compare(s.size() - end.size(), end.size(), end) == 0; }
 
@@ -56,6 +70,51 @@ std::vector<std::string> FileStorage::names() {
   return v;
 }
 
+#ifdef _WIN32
+std::optional<std::vector<uint8_t>> FileStorage::read(const std::string& name) {
+  const std::string p = path(name);
+  const File f{CreateFileW(wide(p).c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr)};
+  if (f.handle == INVALID_HANDLE_VALUE) {
+    if (GetLastError() == ERROR_FILE_NOT_FOUND) return std::nullopt;
+    fail("cannot open", p);
+  }
+  std::vector<uint8_t> bytes;
+  for (size_t have = 0;;) {
+    bytes.resize(have + (size_t(1) << 20));
+    DWORD n = 0;
+    if (!ReadFile(f.handle, bytes.data() + have, DWORD(bytes.size() - have), &n, nullptr)) fail("cannot read", p);
+    have += n;
+    if (n == 0) { bytes.resize(have); return bytes; }
+  }
+}
+
+void FileStorage::write(const std::string& name, const std::vector<uint8_t>& bytes) {
+  const std::string p = path(name), t = p + kTemporary;
+  const auto give_up = [&](const char* what) {
+    const DWORD error = GetLastError();
+    DeleteFileW(wide(t).c_str());
+    fail(what, p, error);
+  };
+  bool written = true;
+  {
+    const File f{CreateFileW(wide(t).c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr)};
+    if (f.handle == INVALID_HANDLE_VALUE) fail("cannot create", t);
+    for (size_t done = 0; written && done < bytes.size();) {
+      DWORD n = 0;
+      written = WriteFile(f.handle, bytes.data() + done, DWORD(std::min(bytes.size() - done, size_t(1) << 30)), &n, nullptr);
+      done += n;
+    }
+    written = written && FlushFileBuffers(f.handle);
+  }  // an open file cannot be removed
+  if (!written) give_up("cannot write");
+  if (!MoveFileExW(wide(t).c_str(), wide(p).c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) give_up("cannot replace");
+}
+
+void FileStorage::remove(const std::string& name) {
+  const std::string p = path(name);
+  if (!DeleteFileW(wide(p).c_str()) && GetLastError() != ERROR_FILE_NOT_FOUND) fail("cannot remove", p);
+}
+#else
 std::optional<std::vector<uint8_t>> FileStorage::read(const std::string& name) {
   const std::string p = path(name);
   const File f{::open(p.c_str(), O_RDONLY | O_CLOEXEC)};
@@ -100,5 +159,6 @@ void FileStorage::remove(const std::string& name) {
   const std::string p = path(name);
   if (::unlink(p.c_str()) != 0 && errno != ENOENT) fail("cannot remove", p);
 }
+#endif
 
 }  // namespace pes::platform

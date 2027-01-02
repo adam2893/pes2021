@@ -101,7 +101,15 @@ struct Clip {
 std::vector<Clip> read_clips(std::span<const uint8_t> archive);
 // A mask of the rig by its name. The rig: +12 u32 parts, +28 u32 way to the masks; there u32 parts, u32 masks, then a u32 way to each, counted from there. A mask:
 // u32 key of the name, 12 characters of the name, a float for each part.
-Mask read_mask(std::span<const uint8_t> rig, std::string_view name);
+std::vector<float> read_mask_parts(std::span<const uint8_t> rig, std::string_view name);
+Mask read_mask(std::span<const uint8_t> rig, std::string_view name);  // of the body
 Skeleton read_skeleton(std::span<const uint8_t> file);
+
+// For clips with other bones than the body's (part_clip.h): one channel of a clip, and its value at a frame. Empty when the clip has no such channel.
+int frames_of(std::span<const uint8_t> clip);
+Track<Rotation> turns_of(std::span<const uint8_t> clip, int channel);
+Track<Point> places_of(std::span<const uint8_t> clip, int channel);
+Rotation value_at(const Track<Rotation>& track, float frame);
+Point value_at(const Track<Point>& track, float frame);
 
 }  // namespace pes::anim

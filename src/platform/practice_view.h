@@ -12,6 +12,9 @@ struct PracticeOptions {
                           // in the window too if it has an opponent: the user steers him then
   std::string recording;  // the user's buttons go here, in the same form, so that --control plays them again
   std::string snapshot;   // the last picture as BMP
+  bool original = false;     // drawn with the original's models (match_scene.h) instead of lines and discs; V changes between the two
+  std::string mods_dir;      // for that: folder of the user's mods, or empty
+  std::string ground = "st002";  // and the stadium (scene/stadium.h, ground_of)
   long frames = -1;       // no window: so many frames, then the end. For checks without a person
 };
 int run_practice(const std::string& data_dir, const PracticeOptions& options);

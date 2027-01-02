@@ -17,7 +17,7 @@ using namespace forming;
 using math::ramp_up, math::turn, math::wrapped_degrees;
 
 namespace {
-constexpr int32_t kSentKind = 48, kInsidePlay = 13, kGoesInside = 21;   // WalkMan::kind; numbers of a play and of what somebody does in it (open)
+constexpr int32_t kInsidePlay = 13, kGoesInside = 21;   // numbers of a play and of what somebody does in it (open)
 constexpr int32_t kPassTouch = 2, kStays = 18;                          // the kind of the last touch; the first number of his manner (open)
 constexpr int32_t kLooks = 0, kInside = 1, kStraight = 2;               // RunPastMemory::stage
 constexpr int32_t kRuns = 2, kWatches = 3;                              // kinds of action
@@ -46,7 +46,6 @@ struct RunPast {
         line(r.w.their_line()), with_ball(RunRules::is_player(r.t.holder) ? r.t.holder : r.t.nearest_to_ball) {}
 
   bool excepted() const { return r.s.men[at(man)].always_overlaps; }
-  bool sent() const { return r.w.men[at(man)].kind == kSentKind; }
   bool should_wait() const;
   Vec3 waiting_place() const;
   bool goes_straight(const Vec3& his) const;
@@ -58,9 +57,8 @@ struct RunPast {
   void manner(RunOrder& order, RunTimes& times) const;
 };
 
-// The way for a pass behind the line is not open yet, and nobody else needs him.
+// The way for a pass behind the line is not open yet, and nobody else needs him. Somebody who does not run yet would also need an order for it (another caller, 0x1409B22CF).
 bool RunPast::should_wait() const {
-  if (!(orders.manner[17] != 0 || sent())) return false;
   if (r.w.touch_kind == kPassTouch && r.m.kick_for == me) return false;
   if (r.through_for(man, true)) return false;
   if (orders.manner[0] == kStays) return false;

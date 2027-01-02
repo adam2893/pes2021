@@ -139,4 +139,11 @@ std::vector<uint8_t> Archive::extract(const Entry& e) const {
   return out;
 }
 
+std::vector<uint8_t> Archive::extract(const Entry& e, uint64_t from, uint64_t size) const {
+  if (from > e.extracted_size || size > e.extracted_size - from) throw Error("cpk: a part past the end of an entry");
+  if (e.stored_size == e.extracted_size) return read_at(*in_, size_, e.offset + from, size);
+  const auto all = extract(e);
+  return {all.begin() + std::ptrdiff_t(from), all.begin() + std::ptrdiff_t(from + size)};
+}
+
 }  // namespace pes::cpk

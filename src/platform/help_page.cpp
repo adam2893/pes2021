@@ -16,6 +16,7 @@ class HelpPage : public Page {
   HelpPage(Pages& pages, const What& what, uint32_t now) : pages_(pages), view_(pages.lib(), what, now) {}
 
   void act(const MenuInput& in, uint32_t now) override {
+    if (in.step || in.confirm || in.back) pages_.own_sound(in.step ? kHelpMoved : in.confirm ? kHelpConfirmed : kHelpCancelled);
     if (in.step && view_.move(*in.step, now)) return;
     if (in.back) {
       if (!view_.back(now)) pages_.close(now);

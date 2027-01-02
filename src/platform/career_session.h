@@ -62,6 +62,9 @@ struct CareerSession {
   // A new career in place of the open one: "New" of the menus and of the typed commands. Throws std::runtime_error when it cannot be; the open one then
   // stands. second_seed: of the program's second generator, which otherwise goes on.
   void begin(uint32_t club, const CareerSettings& settings, std::string manager_name, uint32_t seed, std::optional<uint32_t> second_seed = std::nullopt);
+  // The kind of music of a page about a competition, or about his next match (0x140E9FE70, 0x140E9FF20); 0, the songs, where the game names none.
+  int music_of(int competition) const;
+  int music_of_next_match() const;
   void opened();                   // the world has just been loaded or built
 
  private:

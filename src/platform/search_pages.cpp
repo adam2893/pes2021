@@ -80,7 +80,7 @@ class AmountPage : public Page {
       : pages_(pages), taken_(std::move(taken)), view_(pages.lib(), std::move(title), std::move(sign), amount, now) {}
 
   void act(const MenuInput& in, uint32_t now) override {
-    if (in.step) { view_.move(*in.step, now); return; }
+    if (in.step) { pages_.own_sound(kAmount); view_.move(*in.step, now); return; }
     if (in.confirm) taken_(view_.amount());
     if (in.confirm || in.back) pages_.close(now);
   }
@@ -109,6 +109,7 @@ class RangePage : public Page {
     }
     if (!in.step || view_.move(*in.step, now) || kind_ == RangeDialogView::Kind::amounts) return;
     const int by = in.step->direction == ui::Direction::right ? 1 : in.step->direction == ui::Direction::left ? -1 : 0;
+    pages_.own_sound(kValue);
     view::set_end(range_, most, (most ? range_.high : range_.low) + by, bounds_);
     view_.ends(ends(), now);
   }
@@ -165,6 +166,7 @@ class ConditionPage : public Page {
       if (view_.move(*in.step, now)) return;
       const int by = in.step->direction == ui::Direction::right ? 1 : in.step->direction == ui::Direction::left ? -1 : 0;
       if (!by) return;
+      pages_.own_sound(kValue);
       if (!at) *c_.method = *c_.method == SearchMethod::all ? SearchMethod::any : SearchMethod::all;
       else if (rows_[*at].choice) c_.turned(*at, by);
       again(now);
@@ -213,6 +215,7 @@ class SearchPage : public Page {
       if (view_.move(*in.step, now)) return;
       const int by = in.step->direction == ui::Direction::right ? 1 : in.step->direction == ui::Direction::left ? -1 : 0;
       if (!by || (at != style && at != special)) return;
+      pages_.own_sound(kValue);
       const auto turned = [&](size_t from, size_t of) { return (from + (by > 0 ? 1 : of - 1)) % of; };
       if (at == style) c().style = turned(c().style, view::kPlayingStyles);
       else c().special = view::SpecialSearch(turned(size_t(c().special), size_t(view::SpecialSearch::created) + 1));

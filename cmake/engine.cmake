@@ -1,6 +1,8 @@
 # The engine: file formats, archives, interface files. No platform headers, no SDL.
 add_library(pes_engine STATIC
   src/engine/anim/animation_data.cpp
+  src/engine/audio/mixer.cpp src/engine/audio/music.cpp
+  src/engine/formats/acb/acb.cpp
   src/engine/formats/afp/afp.cpp
   src/engine/formats/afp/byte_order.cpp
   src/engine/formats/afp/movie.cpp src/engine/formats/afp/script.cpp
@@ -14,6 +16,7 @@ add_library(pes_engine STATIC
   src/engine/formats/cpk/utf_table.cpp
   src/engine/formats/ftex/ftex.cpp
   src/engine/formats/geom/geom.cpp
+  src/engine/formats/hca/clhca.c src/engine/formats/hca/hca.cpp
   src/engine/formats/pesdb/pesdb.cpp
   src/engine/formats/dds/dds.cpp
   src/engine/formats/png/png.cpp

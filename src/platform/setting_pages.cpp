@@ -40,6 +40,7 @@ class RowsPage : public Page {
     if (view_.move(*in.step, now)) { row_help(); return; }
     const int by = sideways(in);
     if (!by) return;
+    pages_.own_sound(kValue);
     const size_t row = view_.focus();
     const int value = settings_.get(page_, row), count = int(settings_.choices(page_, row, custom_).size());
     if (count) settings_.set(page_, row, uint8_t((value + by + count) % count));   // the last word is followed by the first
@@ -83,6 +84,7 @@ class CameraPage : public Page {
     if (in.back) { leave(now); return; }
     const int by = sideways(in);
     if (!by) return;
+    pages_.own_sound(kValue);
     const auto kinds = menu::camera_kinds();
     settings_.set(SettingPage::cameras, row_, kinds[(place() + size_t(int(kinds.size()) + by)) % kinds.size()].number);
     view_.rows(rows(), now);
@@ -155,6 +157,7 @@ class BrightnessPage : public Page {
     if (row >= menu::info(SettingPage::brightness).rows.size()) {
       if (in.confirm) done_(now);
     } else if (const int value = settings_.get(SettingPage::brightness, row) + sideways(in); sideways(in) && value >= 0) {
+      pages_.own_sound(kValue);
       settings_.set(SettingPage::brightness, row, uint8_t(value));
       view_.values(values(), now);
     }

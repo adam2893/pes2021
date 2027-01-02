@@ -32,6 +32,7 @@ class SettingsPage : public Page {
     if (!view_.move(*in.step, now)) {
       const int by = in.step->direction == ui::Direction::right ? 1 : in.step->direction == ui::Direction::left ? -1 : 0;
       if (!by) return;
+      pages_.own_sound(kValue);
       settings_.turn(Row(view_.focus()), by);
       view_.rows(rows(), now);
     }

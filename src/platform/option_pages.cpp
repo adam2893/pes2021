@@ -29,7 +29,7 @@ using screens::SettingsView;
 constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029, kNo = 0x6C0007, kYes = 0x6C0006, kOk = 0x6C0019, kReset = 7078207, kProceed = 7077914;
 constexpr uint32_t kSystemFile = 3473609, kSaving = 16318505, kOverwrite = 15728677;
 constexpr uint32_t kUser = 4521995, kMainPreset = 4522048, kIsMain = 18219398, kEditPreset = 4522016, kPresetName = 4521987, kPresetNameHelp = 18415703, kResetSettings = 13500716;
-constexpr uint32_t kMenuSongs = 3276827, kHighlightSongs = 720918, kRevert = 15990784, kPlay = 458818, kRecord = 43254035;
+constexpr uint32_t kMenuSongs = 3276827, kHighlightSongs = 720918, kRevert = 15990784, kPlay = 2490486, kStop = 1638990, kRecord = 43254035;
 constexpr uint32_t kDataVersion = 19661384, kVersion = 32964855, kDataPack = 2949236, kAssetData = 60948788, kUnimplemented = 13500684;
 constexpr menu::HelpTopic kPresetHelp{7864385, 7995444}, kSongHelp{19661380, 7995569};   // the table at 0x1427CD610
 
@@ -77,7 +77,7 @@ class CommandsPage : public Page {
       return;
     }
     if (view_.focus() == CommandsView::movement) {
-      if (sideways(in)) { preset_.cross = !preset_.cross; show(now); }
+      if (sideways(in)) { pages_.own_sound(kValue); preset_.cross = !preset_.cross; show(now); }
     } else if (in.confirm && view_.focus() == CommandsView::ok) {
       done_(now);
     } else if (in.confirm) {
@@ -177,6 +177,7 @@ class PresetPage : public Page {
     } else if (const int by = sideways(in); by && row > 1) {
       const auto& r = menu::preset_rows()[row - 1];
       const int count = r.most + 1;
+      pages_.own_sound(kValue);
       preset().rows[row - 1] = uint8_t((preset().rows[row - 1] + by + count) % count);
       show(now);
     }
@@ -256,17 +257,39 @@ class PresetListPage : public Page {
   screens::PresetListView view_;
 };
 
-// --- songs. What is ticked is kept; nothing plays yet, so "Play" says so.
+// --- songs. What is ticked is kept. The music of the menus is silent here, and one song can be listened to.
 
 class SongsPage : public Page {
  public:
   SongsPage(Pages& pages, menu::SystemSettings& settings, playlist::Playlist songs, uint32_t now) : pages_(pages), settings_(settings), songs_(std::move(songs)) { open(now); }
 
   void act(const MenuInput& in, uint32_t now) override {
-    if (in.step && view_->move(*in.step, now)) return;
-    if (in.back) { pages_.close(now); return; }
-    if (in.turn) {
+    if (in.step && view_->move(*in.step, now)) {
+      hint_ = view_->focus() == heard_ ? kStop : kPlay;   // 0x140CB87D0: also of a song that has been stopped
+      return;
+    }
+    const size_t at = view_->focus();
+    if (in.back) {   // 0x140B24F20
+      pages_.play_song(std::nullopt, 2000);
+      pages_.name_no_song();
+      pages_.play(kSongsOfMenus);
+      pages_.close(now);
+      return;
+    }
+    if (in.x && at < ids().size()) {   // 0x140CB8C40
+      const bool stops = at == heard_ && plays_;
+      plays_ = !stops;
+      hint_ = stops ? kPlay : kStop;
+      if (stops) { pages_.play_song(std::nullopt, 0); return; }
+      heard_ = at;
+      pages_.play_song(ids()[at], 500);
+      if (const playlist::Song* s = songs_.song(ids()[at])) pages_.name_song(s->title, s->artist, now);
+    } else if (in.turn) {
       list_ = 1 - list_;
+      pages_.play_song(std::nullopt, 1000);   // 0x140B26D20
+      heard_.reset();
+      plays_ = false;
+      hint_ = kPlay;
       open(now);
     } else if (in.y) {
       pages_.ask({"", pages_.text(kRevert), {{pages_.text(kNo)}, {pages_.text(kYes)}}}, [this](size_t answer, uint32_t then) {
@@ -277,6 +300,7 @@ class SongsPage : public Page {
       }, 0, now);
     } else if (in.confirm && view_->focus() < ids().size()) {
       const int id = ids()[view_->focus()];
+      pages_.own_sound(kTicked);
       if (!settings_.silent[list_].erase(id)) settings_.silent[list_].insert(id);
       view_->rows(rows(), now);
     }
@@ -284,7 +308,7 @@ class SongsPage : public Page {
   ui::DrawList draw(uint32_t now, bool covered) const override { return view_->draw(now, nullptr, covered); }
   const menu::HelpTopic* help() const override { return &kSongHelp; }
   std::vector<ui::ButtonHint> hints() const override {
-    return {{ui::kMenuButton, pages_.text(kPlay)}, {ui::kConfirmButton, pages_.text(kConfirm)}, {ui::kReturnButton, pages_.text(kReturn)}, {ui::kYButton, pages_.text(kReset)}};
+    return {{ui::kMenuButton, pages_.text(hint_)}, {ui::kConfirmButton, pages_.text(kConfirm)}, {ui::kReturnButton, pages_.text(kReturn)}, {ui::kYButton, pages_.text(kReset)}};
   }
 
  private:
@@ -308,6 +332,9 @@ class SongsPage : public Page {
   playlist::Playlist songs_;
   size_t list_ = menu::SystemSettings::in_menus;
   std::optional<screens::TrackListView> view_;
+  std::optional<size_t> heard_;   // the song played last
+  bool plays_ = false;
+  uint32_t hint_ = kPlay;
 };
 
 class RecordPage : public Page {
@@ -395,6 +422,7 @@ void open_soundtrack(Pages& pages, const UserSettings& user, uint32_t now) {
   auto songs = playlist::parse({reinterpret_cast<const char*>(bytes.data()), bytes.size()});
   open_saving(pages, user);
   pages.open(std::make_shared<SongsPage>(pages, user.values, std::move(songs), now));
+  pages.play(kSilence);
 }
 
 void open_com_record(Pages& pages, uint32_t) { pages.open(std::make_shared<RecordPage>(pages)); }

@@ -137,6 +137,7 @@ bool open_groups(Pages& pages, const CareerSession& session, const CareerScreens
   const ml::view::GroupStageView stage = ml::view::group_stage(session.career.world, competition);
   if (!shown_as_groups(stage)) return false;
   pages.open(std::make_shared<GroupsPage>(pages, std::move(head), session.names.competition_picture(competition), groups(session, contents, stage), stage.own, nullptr));
+  pages.play(session.music_of(competition));
   return true;
 }
 
@@ -150,6 +151,7 @@ void open_draw(Pages& pages, const CareerSession& session, const CareerScreens& 
   pages.open(std::make_shared<TurnedPage<ResultsView>>(pages, without_name(screens::competition_head(pages.lib(), round_competition(session, round), session.names.competition(round.competition))),
                                                        ResultsView(pages.lib(), session.names.line(session.career.world, round.title, session.manager), contents.results(round.ties), {}, true), kNext,
                                                        std::move(done)));
+  pages.play(session.music_of(round.competition));
 }
 
 bool open_table(Pages& pages, const CareerSession& session, const CareerScreens& contents, int competition, const screens::CompetitionName* shown) {
@@ -158,6 +160,7 @@ bool open_table(Pages& pages, const CareerSession& session, const CareerScreens&
   open_list(pages, {RankingView(pages.lib(), contents.ranking(table))},
             shown ? screens::competition_head(pages.lib(), shown->competition, shown->name)
                   : screens::competition_head(pages.lib(), session.names.competition_picture(competition), session.names.competition(competition)));
+  pages.play(session.music_of(competition));
   return true;
 }
 
@@ -183,11 +186,13 @@ void open_scorers(Pages& pages, const CareerSession& session, const CareerScreen
     rows.push_back({std::to_string(r.rank), int(ml::view::player_view(w, session.tables.development, r.player).position), session.names.listed_player(w, r.player),
                     ml::view::team_id(r.team), contents.club(r.team), std::to_string(r.value), r.team == own});
   open_list(pages, {screens::ScorersView(pages.lib(), assists, std::move(rows))}, screens::competition_head(pages.lib(), shown.competition, shown.name));
+  pages.play(session.music_of(competition));
 }
 
 void open_last_table(Pages& pages, const CareerSession& session, const CareerScreens& contents, const ml::view::TableView& table, int competition, std::function<void(uint32_t)> done) {
   pages.open(std::make_shared<TurnedPage<RankingView>>(pages, screens::competition_head(pages.lib(), session.names.competition_picture(competition), session.names.competition(competition)),
                                                        RankingView(pages.lib(), contents.ranking(table)), kConfirm, std::move(done)));
+  pages.play(session.music_of(competition));
 }
 
 void open_round(Pages& pages, const CareerSession& session, const CareerScreens& contents, const ml::view::RoundView& round, std::function<void(uint32_t)> done, uint32_t now) {
@@ -196,12 +201,14 @@ void open_round(Pages& pages, const CareerSession& session, const CareerScreens&
   };
   std::function<void(uint32_t)> then = std::move(done);
   if (shown_as_groups(round.groups))
-    then = [&pages, head, picture = session.names.competition_picture(round.competition), shown = groups(session, contents, round.groups), own = round.groups.own, next = std::move(then)](uint32_t) {
+    then = [&pages, head, music = session.music_of(round.competition), picture = session.names.competition_picture(round.competition), shown = groups(session, contents, round.groups), own = round.groups.own, next = std::move(then)](uint32_t) {
       pages.open(std::make_shared<GroupsPage>(pages, head(pages.lib()), picture, shown, own, next));
+      pages.play(music);
     };
   else if (round.table.rows.size() > kGroup || (round.groups.groups.empty() && !round.table.rows.empty()))
-    then = [&pages, head, rows = contents.ranking(round.table), next = std::move(then)](uint32_t) {
+    then = [&pages, head, music = session.music_of(round.competition), rows = contents.ranking(round.table), next = std::move(then)](uint32_t) {
       pages.open(std::make_shared<TurnedPage<RankingView>>(pages, head(pages.lib()), RankingView(pages.lib(), rows), kConfirm, next));
+      pages.play(music);
     };
   const auto matches = contents.results(round.ties);
   const std::string title = session.names.line(session.career.world, round.title, session.manager);
@@ -211,6 +218,7 @@ void open_round(Pages& pages, const CareerSession& session, const CareerScreens&
     const std::vector<ResultsView::Match> some(matches.begin() + long(first), matches.begin() + long(std::min(matches.size(), first + ResultsView::kMost)));
     then = [&pages, head, title, some, asian, next = std::move(then)](uint32_t) {
       pages.open(std::make_shared<TurnedPage<ResultsView>>(pages, asian ? without_name(head(pages.lib())) : head(pages.lib()), ResultsView(pages.lib(), title, some, {}, asian), kNext, next));
+      pages.play(kMusicOfResults);   // 0x140CA2060
     };
     if (first == 0) break;
   }

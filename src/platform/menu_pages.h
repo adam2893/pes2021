@@ -6,6 +6,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "menu/help_topics.h"
@@ -44,7 +45,17 @@ class Page {
   virtual Behind behind() const { return Behind::named; }
   virtual std::shared_ptr<const ui::Scene> backdrop() const { return nullptr; }   // instead of the usual moving background
   virtual bool european() const { return false; }                                 // ui::PageHead::european
+  virtual std::optional<int> comes_with() const { return std::nullopt; }          // the sound it makes by itself when it begins to come in, not when it is come back to
+  std::optional<int> music;                                          // see Pages::play
 };
+
+// Kinds of music by the original's numbers, where a page names one.
+enum MenuMusic : int { kSongsOfMenus = 0, kMusicOfResults = 21, kMusicOfTitle = 32, kSilence = 36 };
+// Sounds of the menus by the original's numbers (the order of its table of cues, 0x1427B6660).
+enum MenuCue : int { kRefused = 0, kConfirmed = 1, kCancelled = 2, kPopUp = 3, kXButton = 4, kMoved = 5, kValue = 6, kPageTurned = 7, kTriggered = 11, kStickPressed = 12, kTicked = 13,
+  kTextComes = 8, kLetterComes = 10, kMonthComes = 31, kLastDayComes = 32, kChoiceComes = 164,                                      // windows that open by themselves
+  kChosen = 16, kTitleLeft = 19, kKickOff = 20, kSubmenuOpened = 21, kSubmenuLeft = 23, kMenuMoved = 24, kSubmenuMoved = 25,   // of the title, the match menu and the main menu
+  kHelpConfirmed = 66, kHelpCancelled = 67, kHelpMoved = 68, kAmount = 72, kCalendarComes = 85, kDivisionsChange = 109, kDayPasses = 110 };
 
 // The background alone: what lies below a question that has no page of its own.
 class EmptyPage : public Page {
@@ -92,6 +103,10 @@ class Pages {
   // The folder at the bottom right of whatever is shown, while a file is written: from one picture until another, and a little longer.
   void writes(uint32_t from, uint32_t until);
 
+  // The strip at the bottom right with what begins to play now.
+  void name_song(const std::string& title, const std::string& artist, uint32_t now);
+  void name_no_song() { song_.reset(); }
+
   // Not a message of the original: it stands outside its picture, in the window's title (placeholder PH-6).
   void notice(std::string text);
   void missing(const std::string& what) { notice("\"" + what + "\" is not available in this program yet"); }
@@ -101,6 +116,18 @@ class Pages {
   // A picture behind the pages in place of the moving shapes and the game's name, until it is taken away with nullptr: the title's, at the start.
   void stand_before(std::shared_ptr<const ui::Scene> picture, bool european = false) { picture_ = std::move(picture); european_ = european; }   // european: ui::PageHead::european
   void quit() { over_ = true; }
+
+  // What is to be heard, for whoever plays it. What the user presses makes the sound of its button by itself (0x140E3C810); a page asks for others.
+  void sound(int number, uint32_t at = 0) { sounds_.push_back({number, at}); }   // at: not before that moment
+  void own_sound(int number) { own_ = number; }                     // in place of that, when the button did something (0x140E41880)
+  std::vector<int> take_sounds(uint32_t now);                       // what is due
+  // The kind of music of the topmost page, by the original's number: from now on, and again when that page is come back to. Of any other page what played goes on.
+  void play(int kind) { stack_.back()->music = music_ = kind; }
+  int music() const { return music_; }
+  // One song of the playlist by itself, or none any more. The one before it dies away within fade_ms. The kind of music should be silence then.
+  struct SongAsked { std::optional<int> id; uint32_t fade_ms; };
+  void play_song(std::optional<int> id, uint32_t fade_ms) { song_asked_ = {id, fade_ms}; }
+  std::optional<SongAsked> take_song() { return std::exchange(song_asked_, std::nullopt); }
   bool over() const { return over_; }
 
   // While pages or dialogs come and go, nothing is taken: what is pressed then is lost, as in the original.
@@ -129,6 +156,8 @@ class Pages {
   static size_t lowest(const Stack& s);        // the page that the topmost one lies over, or itself
   Layers layers(const Stack& s, uint32_t now) const;
   void change(Layers from, const Stack& before, bool confirmed, uint32_t now);
+  static bool same(const Layers& a, const Layers& b);
+  std::optional<int> button_sound(const MenuInput& in, const std::vector<ui::ButtonHint>& named, bool effect) const;
   std::vector<std::pair<const Window*, ui::Place>> closing(const Change& c, uint32_t now) const;   // the windows not yet gone, the topmost last
   ui::DrawList background(const ui::Scene& backdrop, uint32_t now) const;
 
@@ -140,7 +169,14 @@ class Pages {
   std::optional<Change> change_;
   std::optional<ui::Scene> folder_;
   uint32_t writes_from_ = 0, writes_until_ = 0;
+  std::optional<ui::Scene> song_;
+  uint32_t song_from_ = 0;
   std::string notice_;
+  struct Asked { int number; uint32_t at; };
+  std::vector<Asked> sounds_;
+  std::optional<int> own_;                     // during act
+  int music_ = kSilence;
+  std::optional<SongAsked> song_asked_;
   bool over_ = false;
 };
 

@@ -50,6 +50,7 @@ class OfferPage : public Page {
       if (!left && in.step->direction != ui::Direction::right) { view_.move(*in.step, now); return; }
       const OfferRow* row = item ? sheet_.row(*item) : nullptr;
       if (!row || row->kind == OfferRow::Kind::box) return;
+      pages_.own_sound(kValue);
       int at = row->at + (left ? -1 : 1);
       if (row->kind == OfferRow::Kind::choice) at = (at + row->last + 1) % (row->last + 1);   // the lengths go round, the bars do not
       if (ml::set_row(sheet_, *item, at)) show(now);

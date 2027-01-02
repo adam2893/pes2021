@@ -72,6 +72,7 @@ class ManagerSettingsPage : public Page {
     if (in.step) {
       if (view_.move(*in.step, now) || view_.focus() != View::attire) return;
       const int by = in.step->direction == ui::Direction::right ? 1 : in.step->direction == ui::Direction::left ? -1 : 0;
+      pages.own_sound(kValue);
       Attire& worn = s_->general.preferences.attire;
       worn = Attire((int(worn) + by + int(kAttire.size())) % int(kAttire.size()));
       again(now);

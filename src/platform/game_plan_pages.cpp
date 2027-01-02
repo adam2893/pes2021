@@ -43,7 +43,7 @@ class ListPage : public PlanPage {
     if (in.step) {
       const Direction d = in.step->direction;
       if (d == Direction::up || d == Direction::down) { if (at_.move(*in.step, rows_.size(), View::kRows)) moved(now); }
-      else if (rows_[at_.focus].enabled) change(d == Direction::right ? 1 : -1, now);
+      else if (rows_[at_.focus].enabled) { d_->pages.own_sound(kValue); change(d == Direction::right ? 1 : -1, now); }
     } else if (in.back) back(now);
     else if (in.confirm) taken(now);
   }

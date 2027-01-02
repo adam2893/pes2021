@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include <tuple>
 
 #include "vfs/vfs.h"
 
@@ -28,6 +29,23 @@ int main() {
   bool threw = false;
   try { v.read("d/nope.bin"); } catch (const pes::cpk::Error&) { threw = true; }
   VCHECK(threw);
+  // A part of a file, of an archive's entry and of one in a folder of a mod; past the end it is refused.
+  {
+    namespace fs = std::filesystem;
+    const fs::path mod = fs::temp_directory_path() / "pes_vfs_part_test";
+    fs::create_directories(mod);
+    std::ofstream(mod / "long.bin", std::ios::binary) << "0123456789";
+    v.begin_mods();
+    v.mount_files("mod", mod.string(), {"long.bin"});
+    VCHECK(v.size("long.bin") == 10 && v.read_part("long.bin", 3, 4) == (Bytes{'3', '4', '5', '6'}) && v.read_part("long.bin", 10, 0).empty());
+    VCHECK(v.size("d/e/two.bin") == 2 && v.read_part("d/e/two.bin", 1, 1) == Bytes{2});
+    for (const auto& [path, from, size] : {std::tuple{"long.bin", 8u, 3u}, {"long.bin", 11u, 0u}, {"d/e/two.bin", 1u, 2u}, {"none", 0u, 0u}}) {
+      bool refused = false;
+      try { v.read_part(path, from, size); } catch (const pes::cpk::Error&) { refused = true; }
+      VCHECK(refused);
+    }
+    fs::remove_all(mod);
+  }
   // regression: a missing directory is recorded, not thrown
   {
     pes::vfs::Vfs m;

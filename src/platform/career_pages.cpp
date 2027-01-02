@@ -135,6 +135,7 @@ class CareerPage : public Page {
         }, std::nullopt, after);
       });
     }, asks ? std::nullopt : std::optional<size_t>(0), now);
+    pages_.sound(asks ? kChoiceComes : kTextComes, now);   // 0x140BAA2C0, 0x140CB24D0
   }
 
   // What the career's menu has to explain, one letter after the other.
@@ -240,6 +241,7 @@ class CareerPage : public Page {
           ml::change_settings(s_.career.world, changed);
           s_.unsaved = true;
         }, nullptr}, now);
+        pages_.play(s_.music_of_next_match());
         return;
       case CareerEntry::import_player:   // what the original says without its server
         pages_.open(std::make_shared<EmptyPage>());

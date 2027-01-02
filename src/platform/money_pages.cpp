@@ -156,6 +156,7 @@ class BudgetSettingsPage : public Page {
     if (in.step) {
       if (view_.move(*in.step, now)) return;
       if (in.step->direction != ui::Direction::left && in.step->direction != ui::Direction::right) return;
+      pages_.own_sound(kValue);
       Budget& b = chosen_[view_.focus()];
       b = b == Budget::transfers ? Budget::salaries : Budget::transfers;
       view_.rows(rows(), now);

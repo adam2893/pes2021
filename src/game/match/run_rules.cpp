@@ -439,8 +439,8 @@ bool RunRules::may_go_in(int man, bool settled) const {
   return true;
 }
 
-int32_t RunRules::frames_to(int32_t player, const Vec3& to) const {
-  const Vec3 &from = w.place(player), step = w.expected(player);
+int32_t RunRules::frames_to(int32_t player, const Vec3& to, const Vec3& from) const {
+  const Vec3 step = w.expected(player);
   const float metres = level(from, to), way = direction(from, to), moves = math::direction_degrees(step), speed = across(step);
   const float sprint = w.metres_at(12.9f), run = w.metres_at(22.5f), jog = w.metres_at(32.7f), walk = w.metres_at(72.0f);
   const float fast = ramp_up(kmh_from(speed, t.rate), 11.0f, 22.0f), least = (1.0f - fast) * 35.0f + 30.0f, off = std::fabs(turn(moves, way));

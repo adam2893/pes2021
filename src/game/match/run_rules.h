@@ -47,7 +47,8 @@ struct RunRules {
   bool midfield_goes(int man) const;         // 0x140644320: all the others of the midfield before him are on their way
   bool may_leave(int man) const;             // 0x140596240
   bool may_go_in(int man, bool settled) const;     // 0x1405A8290
-  int32_t frames_to(int32_t player, const Vec3& to) const;   // 0x140655660, 0x140654E60
+  int32_t frames_to(int32_t player, const Vec3& to) const { return frames_to(player, to, w.place(player)); }   // 0x140655660
+  int32_t frames_to(int32_t player, const Vec3& to, const Vec3& from) const;   // 0x140654E60; `from`: where he starts, if not where he is
   int32_t frames_to_play(int man, int32_t by) const;         // 0x1405997F0: until a ball that `by` plays to him is there; by: 255 for nobody
   float line_at_pass(int man) const { return offside_line_soon(w, frames_to_play(man, w.at_ball)); }   // 0x140599E90, asked without a number of frames
 

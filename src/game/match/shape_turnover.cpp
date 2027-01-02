@@ -106,18 +106,20 @@ bool shut_in(const ShapeSight& s) {
 }
 }  // namespace
 
-float cuts_way(const Vec3& from, const Vec3& to, const Vec3& target, const Vec3& man, float speed, float rate) {
+float cuts_way(const Vec3& from, const Vec3& to, const Vec3& target, const Vec3& man, float speed, float rate, bool target_counts) {
   float dx = to.x - from.x, dz = to.z - from.z;
   if (const float length = std::sqrt(dz * dz + dx * dx); length != 0.0f) dx = dx / length, dz = dz / length;
   const float to_side = -dz, start_along = -(from.z * dz + from.x * dx), start_side = -(from.z * dx + to_side * from.x);
   const float side = (to_side * man.x + man.z * dx) - (from.z * dx + to_side * from.x);
   const float along = (man.z * dz + man.x * dx) - (from.z * dz + from.x * dx);
   if (along < 0.0f && std::fabs(along) > 0.5f) return -1.0f;
-  if (square(man.z - from.z) + square(man.x - from.x) > square(from.z - to.z) + square(from.x - to.x) &&
-      square(to.z - man.z) + square(to.x - man.x) > square(to.z - target.z) + square(to.x - target.x)) return -1.0f;
-  const float target_side = (target.z * dx + to_side * target.x) + start_side, target_along = (target.z * dz + target.x * dx) + start_along;
-  if ((std::fabs(math::turn(direction(from, target), direction(from, to))) < 20.0f || target_side < 0.7f) && along > target_along) {
-    if (std::fabs(side - target_side) < 1.5f || std::fabs(side) > std::fabs(target_side)) return -1.0f;
+  if (target_counts) {
+    if (square(man.z - from.z) + square(man.x - from.x) > square(from.z - to.z) + square(from.x - to.x) &&
+        square(to.z - man.z) + square(to.x - man.x) > square(to.z - target.z) + square(to.x - target.x)) return -1.0f;
+    const float target_side = (target.z * dx + to_side * target.x) + start_side, target_along = (target.z * dz + target.x * dx) + start_along;
+    if ((std::fabs(math::turn(direction(from, target), direction(from, to))) < 20.0f || target_side < 0.7f) && along > target_along) {
+      if (std::fabs(side - target_side) < 1.5f || std::fabs(side) > std::fabs(target_side)) return -1.0f;
+    }
   }
   const float reach = rate * ((100.0f / (rate * 17.7f)) * (along / speed)) + 0.6f;
   return std::fabs(side) > 0.5f && std::fabs(side) > reach ? -1.0f : std::fabs(side);

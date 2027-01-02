@@ -1,5 +1,5 @@
 // The way of a player whom no user moves: laid when his decision names another target, kept while he is on it, and ended as soon as he would come to rest at its end.
-// Source: PES2021.exe 1.01.00, 0x142106110 (the part without a user), 0x140A76440, 0x140A75C40, 0x140A76920; for a way with a bend 0x140A75030, 0x140A750A0, 0x140A94DA0, 0x140A94950, 0x140A94540;
+// Source: PES2021.exe 1.01.00, 0x142106110 (the part without a user), 0x140A76440, 0x140A75C40, 0x140A76920; for a way with a bend 0x140A75030, 0x140A750A0, 0x140A94DA0, 0x140A94950, 0x140A94460, 0x140A94540;
 // 0x1421066D0 with 0x1406B8E40 (stop_offset).
 // fidelity: exact against the original functions run in the emulation oracle (way_plan_check.py). Not included: the memory of a way that has just ended (byte 336 of the action's record; set
 // for one field player in two of the five states looked at, never for a goalkeeper), and a player whose movement is taken over by the finer search for his next steps (0x1407028A0; not seen).
@@ -23,11 +23,12 @@ struct WayPlan {
   Vec3 end;                                  // where it ends; also after it has
   int32_t pace = 0;                          // 0 to 4, that he was asked for on it
   int32_t watches = false;                   // and that with his eyes on something else
+  float arrives_by = -1;                     // the direction in which he comes to its end, 0 to 360; below 0: that of its last part
 
   int32_t pace_now() const { return corners == 0 ? 0 : pace; }
   bool watching() const { return corners != 0 && watches != 0; }
 };
-static_assert(sizeof(WayPlan) == 4 * sizeof(int32_t) + 4 * sizeof(Vec3));
+static_assert(sizeof(WayPlan) == 5 * sizeof(int32_t) + 4 * sizeof(Vec3));
 
 struct WayPoints {
   std::array<Vec3, 20> point;
@@ -53,6 +54,7 @@ struct WayWish {
   int32_t sharp = 1;                         // MoveOrder::early_turn; with 0 he goes to the very end instead of coming to rest there
   int32_t corners = 0;                       // a way with a bend: 2 or 3 points, beginning with his place
   std::array<Vec3, 3> corner;
+  float arrives_by = -1;                     // WayPlan::arrives_by
 };
 void plan_way(WayPlan& way, const WayWalker& he, const WayWish& wish);
 // Where he is to go in this frame.

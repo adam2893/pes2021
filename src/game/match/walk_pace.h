@@ -12,7 +12,13 @@ namespace pes::match {
 int32_t holding_pace(const WalkSight& sight, int man, const Vec3& target, RunTimes& times);
 // Of a man who goes with the attack. 0x140958D00
 // `first_point`: where he goes first on his way there.
-int32_t joining_pace(const WalkSight& sight, int man, const Vec3& target, const Vec3& first_point, RunTimes& times);
+// What it takes to hold back before the offside line (hold_before_line.h). Without it he does not.
+struct RunRules;
+struct HoldsBack {
+  const RunRules* rules = nullptr;
+  const Walker* way = nullptr;               // the one that has just been laid for him
+};
+int32_t joining_pace(const WalkSight& sight, int man, const Vec3& target, const Vec3& first_point, RunTimes& times, const HoldsBack& holds = {});
 // The own goalkeeper has the ball in his hands, and there is time. 0x14095ABD0
 bool waits_for_keeper(const WalkSight& sight, int man, const Vec3& target);
 // The pace of holding_pace() when he is tired or defends badly: he spares himself over short ways. 0x1405C0B90

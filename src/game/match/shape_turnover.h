@@ -24,6 +24,6 @@ bool presses_at_once(const ShapeSight& sight);
 
 // Can `man` get to the way of a ball that goes from `from` to `to` with so many metres a second? His distance from that way, or -1. 0x14069CD40 with its last
 // argument 1; `target`, who should get the ball, does not count as in the way.
-float cuts_way(const Vec3& from, const Vec3& to, const Vec3& target, const Vec3& man, float speed, float rate);
+float cuts_way(const Vec3& from, const Vec3& to, const Vec3& target, const Vec3& man, float speed, float rate, bool target_counts = true);
 
 }  // namespace pes::match

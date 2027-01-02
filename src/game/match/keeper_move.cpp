@@ -2,6 +2,8 @@
 // where the frame turns him and takes him.
 #include "match/keeper_move_rules.h"
 
+#include <cmath>
+
 #pragma STDC FP_CONTRACT OFF
 
 namespace pes::match {

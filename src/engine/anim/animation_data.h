@@ -17,6 +17,7 @@ namespace pes::anim {
 struct AnimationData {
   std::vector<Clip> clips;  // by clip number
   Skeleton skeleton;
+  RestTurns rest_turns;
   MotionInfo info;
   ClipChoices choices;
   DribbleClips dribbles;

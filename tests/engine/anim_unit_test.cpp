@@ -127,6 +127,10 @@ int main() {
     bones[collar].at = {0.05f * side, 0.2f, 0}, bones[collar + 1].at = {0.12f * side, 0, 0}, bones[collar + 2].at = {0.28f * side, 0, 0}, bones[collar + 3].at = {0.26f * side, 0, 0};
     stands.turns[collar + 2] = {0, -side * std::sin(0.2f), 0, std::cos(0.2f)};
   }
+  // The bones' own axes: along the trunk up, along an arm outwards, a quarter turn from those of the body.
+  a::RestTurns rest{};
+  rest[a::kBelly] = rest[a::kChest] = rest[a::kNeck] = rest[a::kHead] = {-0.5f, -0.5f, 0.5f, 0.5f};
+  for (size_t bone = a::kLeftCollar; bone <= a::kLeftHand; ++bone) rest[bone] = {0.70710678f, 0, 0, 0.70710678f}, rest[bone + 4] = {0, -0.70710678f, -0.70710678f, 0};
   const auto joint = [&](const a::Pose& pose, size_t bone) { return a::joints_of(pose, bones)[bone].at; };
   for (const bool left : {true, false}) {
     const size_t mine = left ? a::kLeftHand : a::kRightHand, his = left ? a::kRightHand : a::kLeftHand;
@@ -146,7 +150,7 @@ int main() {
     const auto arm = [&](const a::Bends::Arm& bends) {
       a::Bends all;
       all.arms[left ? 0 : 1] = bends;
-      const a::Pose pose = a::bent(stands, bones, all);
+      const a::Pose pose = a::bent(stands, rest, all);
       CHECK(apart(joint(pose, his), joint(stands, his)) == 0);
       return std::pair{joint(pose, mine), apart(joint(pose, mine), joint(pose, mine - 2))};
     };
@@ -154,8 +158,34 @@ int main() {
     CHECK(arm({.ahead = 20}).first.z > from.z + 0.1f && arm({.up = 10}).first.y > from.y + 0.05f && std::fabs(arm({.ahead = 20}).second - long_way) < 1e-5f);
     CHECK(arm({.closed = 45}).second < long_way - 0.05f && std::fabs(arm({.closed = -90}).second - 0.54f) < 1e-5f);   // straight, and no farther
   }
-  const a::Pose leans = a::bent(stands, bones, {.hips_back = 5, .belly_back = 15, .chest_back = 15});
+  const a::Pose leans = a::bent(stands, rest, {.hips_back = 5, .belly_back = 15, .chest_back = 15});
   CHECK(joint(leans, a::kLeftHand).z < joint(stands, a::kLeftHand).z - 0.1f && apart(ankle(leans, true), before) < 1e-5f);
+
+  // Every system has to calculate the same bits (WIN-1): 400 made-up postures through everything that bends a body. The number comes from the Mac; that the rules are
+  // right is shown by the checks above and by bend_check.py, this one only shows that two builds agree.
+  uint32_t dice = 1, bits = 2166136261u;
+  const auto any = [&] { return static_cast<float>(static_cast<int32_t>((dice = dice * 1664525u + 1013904223u) >> 16) - 32768) / 32768.0f; };  // -1 to 1
+  for (int n = 0; n < 400; ++n) {
+    a::Pose pose = stands;
+    for (a::Rotation& turn : pose.turns) {
+      const a::Rotation by{0.3f * any(), 0.3f * any(), 0.3f * any(), 1};
+      const float size = std::sqrt(by.x * by.x + by.y * by.y + by.z * by.z + 1);
+      turn = a::after({by.x / size, by.y / size, by.z / size, 1 / size}, turn);
+    }
+    a::Bends all{.hips_back = 30 * any(), .belly_back = 30 * any(), .chest_back = 30 * any(), .neck_back = 30 * any(), .head_back = 30 * any(), .turned = 30 * any()};
+    for (a::Bends::Arm& arm : all.arms) arm = {.ahead = 90 * any(), .up = 90 * any(), .turned = 90 * any(), .closed = 90 * any(), .hand = {.turned = 45 * any(), .ahead = 45 * any(), .up = 45 * any()}};
+    pose = a::bent(pose, rest, all);
+    a::lean(pose, bones, 40 * any()), a::turn_pelvis(pose, bones, 0.5f * any());
+    for (const bool left : {true, false}) {
+      const a::Point foot = ankle(pose, left), hand = joint(pose, left ? a::kLeftHand : a::kRightHand);
+      a::lead_foot(pose, bones, left, {foot.x + 0.3f * any(), foot.y + 0.3f * any(), foot.z + 0.3f * any()}, {0.1f * any(), 0.1f * any(), 0.1f * any()}, 0.5f + 0.5f * any());
+      a::lead_hand(pose, bones, left, {hand.x + 0.3f * any(), hand.y + 0.3f * any(), hand.z + 0.3f * any()}, 0.5f + 0.5f * any());
+    }
+    for (const a::Joint& at : a::joints_of(pose, bones))
+      for (const float v : {at.at.x, at.at.y, at.at.z, at.turned.x, at.turned.y, at.turned.z, at.turned.w}) bits = (bits ^ std::bit_cast<uint32_t>(v)) * 16777619u;
+  }
+  std::printf("anim: bits of 400 postures %08x\n", bits);
+  CHECK(bits == 0xc5615271u);
 
   CHECK(pes::strcode32("run_2_0") == 1914981404u && pes::strcode32("kick_long_4_0_inside_y0_000_punch") == 1649381241u);
   std::printf("anim: %d failures\n", failures);

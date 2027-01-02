@@ -29,6 +29,8 @@ constexpr std::array<const char*, 33> kShaped{  // 0x142AAAE40
 FaceShape read_face_shape(std::span<const uint8_t> file);  // throws std::runtime_error on a file of another kind
 // Of the face in the folder of that number. One without the file keeps the common places.
 FaceShape face_shape_of(Assets& assets, int face);
+// Of a face built from parts: only its eyes and its lips leave the common places (0x141A770F0).
+FaceShape face_shape_of(const BuiltFace& face, const Rig& rig);
 
 // What a lid's turn becomes for a player whose open eyes have it at `open` (FaceShape::lids), degrees.
 float lid_of(float turn, float open, bool lower);

@@ -21,3 +21,18 @@
 0x141ea3190	Uniform_Record_Apply	probable	no	reads a kit's record into the parameters of a player's clothes: 96 bytes (painted from patterns and colours) or 120 bytes (textures of its own); every field of both read, docs/formats/kit.md
 0x1419e1750	Uniform_Painted_Compose	probable	no	1024 x 1024: shirt and five patterns, shorts and four, socks and three, collar and two, each in one colour, then the user's emblem; same calls in the same order as PS4 0x2135520
 0x14195e340	Uniform_Painted_Init	probable	no	sets the parameters of a painted kit to nothing and names the folder uniform/edit (only function with that string)
+0x141991260	MontageFace_Build	confirmed	yes	makes the 1,600 points of a built face and the record of what moves with it (eyes +0x40 to +0x80, mouth +0x90, lids +0xA0, lips in the list at +0x20); run in the emulator for 61 players, ours equal to the bit in places, and equal to ten men of a captured match
+0x141ada240	MontageFace_ReadValues	confirmed	yes	76 values from the bit fields of a PlayerAppearance row; run in the emulator for 61 players, equal to the bit
+0x1419da900	MontageFace_ClampValues	confirmed	yes	keeps the 76 values within the limits of their table, except 7 and 13 when they are 0 in the row; same runs
+0x1419ceb50	MontageFace_MeanPlaces	probable	no	mean place of the points that each list of facebonepoint.bin names, in the finished model
+0x1419cf270	MontageFace_LidAngle	confirmed	yes	how steep the edge of a lid stands over the eye's middle, plus 15 degrees (lower edge 0.00025 lower); ours within 0.000005 degrees for 61 players
+0x141a770f0	Face_ApplyBuilt	probable	no	gives a built face's record to the face's bones: eyes, nine bones of the lips, mouth, lids, then six bones of the ears that only the neck uses
+0x141a76e70	Face_ApplyReal	probable	no	the same from face_diff.bin for a face with a model of its own: 33 bones by the names at 0x142AAAE40
+0x1419f1b00	Skeleton_MoveBone	probable	no	moves the resting place of a bone by a way in the axes of another bone and takes back the one it had before
+0x141ad73b0	MontageFace_PaintColours	confirmed	yes	lays the skin's colours, make-up and beard over each other (canvas 512 x 512); ours against ten men of a captured match: mean 2.4 of 255 a point, explained by the game's packing into blocks
+0x141ad9bf0	MontageHair_Files	confirmed	yes	which model, scalp and strands of hair belong to a PlayerAppearance row; the points of the hair of ten captured men equal those of the files we name
+0x141a79c30	MontageHead_SetSkin	probable	no	pictures of the materials fox_skin_mat and fox_skin_edit_mat by the colour of the skin; the pictures agree with a captured match
+0x141a7cf90	MontageHead_SetHair	probable	no	pictures and colours of the materials of the hair; the values agree with a captured match
+0x141a7a5d0	Eye_SetColour	probable	no	picture eye_color_sub_<number> by word 13 bits 0 to 3 of the row; the ten colours in a captured match agree
+0x141a029c0	MontageHair_Dye	probable	no	three colours for each of eight dyes of the hair
+0x141a86ca0	Skin_SetIncidence	probable	no	light at a flat angle by the colour of the skin, three sets; the values agree with a captured match

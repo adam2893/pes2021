@@ -14,6 +14,7 @@
 #include "formats/skl/skl.h"
 #include "scene/assets.h"
 #include "scene/body_build.h"
+#include "scene/built_face.h"
 #include "scene/helper_bones.h"
 #include "scene/letters.h"
 
@@ -62,19 +63,23 @@ struct Appearance {
   std::optional<bool> long_sleeves;  // none: as the season asks
   bool tucked = false;
   std::string socks = "middle", boots = "k0062", gloves = "g001";  // gloves are for goalkeepers only
+  int eyes = 0;                                                    // their colour, 0 to 10
+  std::optional<std::array<uint32_t, 14>> row;                     // as the table has it, without the number: what a face without a model of its own is built from
 };
 Appearance appearance_of(Assets& assets, uint32_t player);  // as above for somebody who is not in it
 
-// The kits of the game, with what is needed to print on them. Throws std::runtime_error when a file is missing.
+// The kits of the game, with what is needed to print on them and to build faces. Throws std::runtime_error when a file is missing.
 class Wardrobe {
  public:
   explicit Wardrobe(Assets& assets);
   const kit::Records& records() const { return records_; }
   const Letters& letters() const { return letters_; }
+  const FaceKit& faces() const { return faces_; }
 
  private:
   kit::Records records_;
   Letters letters_;
+  FaceKit faces_;
 };
 
 struct Look {
@@ -85,11 +90,15 @@ struct Look {
   bool long_sleeves = false, tucked = false;
   int skin = 1;                 // 1 to 6; as appearance_of says for this face
   int face = 7511;              // folder of a player's own face
+  std::optional<std::array<uint32_t, 14>> built;  // instead of it: a face put together from this row of the table of appearances
+  int eyes = 0;                 // colour, 0 to 10
   std::string boots = "k1071", gloves;  // no gloves: bare hands
   std::string socks = "long";   // long, middle or short: his legs come in the same lengths, so that no skin lies under the socks
 };
 // His parts as one model over the bones of the rig. Throws when the team has no such kit with textures of its own. Which of this belongs to
 // which player: appearance_of.
+// The face of a player without a model of his own, with what moves with it.
+BuiltFace built_face(Assets& assets, const Wardrobe& wardrobe, AppearanceRow row);
 std::shared_ptr<const Model> player(Assets& assets, const Rig& rig, const Wardrobe& wardrobe, const Look& look);
 
 }  // namespace pes::scene

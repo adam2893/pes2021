@@ -30,6 +30,10 @@ Parts of models that lie wholly beside the picture, or beside the sun's picture 
 
 First picture after the start: 2.5 to 3.6 s for reading models, then 0.4 to 0.7 s of drawing states, or several seconds when the system has not seen the program's shaders before.
 
+## Memory (2 January 2027)
+
+The match view in its window holds 1.85 GB after the start and 1.96 GB after several minutes, then no more: 974 MB of the card's memory, 603 MB copies of the pictures on the processor's side, about 250 MB for the rest. The 3.3 to 4 GB seen first came from the measuring mode without a window: nothing waited for the card there, so memory of finished pictures was never given back. That mode now waits. The copies of the pictures could go after they are handed to the card; that is a gain for later, not a fault.
+
 ## Left for later (register GR-1)
 
 - The card is still busy for about nine tenths of the time, and light, crowd, grass and weather (G7, G9) are to come.

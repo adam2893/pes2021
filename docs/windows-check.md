@@ -38,6 +38,8 @@ The ports of the Windows mathematics in `src/game/math/crt_math.h` exist so that
 
 Trial, not committed: the ports in `player_body`, `body_push`, `body_parts` (match) and `limb`, `bends`, `clip` (engine, animation). All nine recordings then end equal on both systems. The change alters the end states that the tests expect, so it belongs to the match engine's session, which has the patch.
 
+**Settled on 2 January 2027.** The match engine's session put the ports in for good (`89c06f52`; they are the original's own functions, so its behaviour decides, not only equality). Afterwards all nine recordings were run on both systems and the fingerprint of every frame compared (`src/tools/windows/matches.bat`, `states_diff.py`; joint state `29e809c7`): 80,461 frames, no difference.
+
 ## Other sources
 
 Asked for by the project owner on 2 January 2027: sine and cosine need not be the only operations that depend on the system. The sources were searched, 1,218 files without `src/platform/sdl`; nothing of this was measured anew. "Seen" means that a comparison showed a difference.

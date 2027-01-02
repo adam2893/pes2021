@@ -120,8 +120,10 @@ MatchScene::MatchScene(const std::string& data_dir, const std::string& mods_dir,
     }
     figures_[n].carries.clear();  // his joints are where the match engine has them (placeholder PH-G4: it does not know yet who he is)
     if (files_.exists("Asset/model/character/face/real/" + std::to_string(man.id) + "/#Win/face.fpk")) look.face = int(man.id);
+    else look.built = seen.row;
+    look.eyes = seen.eyes;
     players_[n] = scene::player(assets_, *rig_, wardrobe, look);
-    shapes_[n] = scene::face_shape_of(assets_, look.face);
+    shapes_[n] = look.built ? scene::face_shape_of(scene::built_face(assets_, wardrobe, *look.built), *rig_) : scene::face_shape_of(assets_, look.face);
   }
   if (!given) for (const auto& p : players_) if (!p) throw std::runtime_error("a team of the test view has fewer than eleven players");
 }

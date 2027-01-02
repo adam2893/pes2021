@@ -2,6 +2,10 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 149, **merge and closing of UI-11 approved under conditions** (2027-01-02, user; a pasted text beginning "Approved. Once the match engine work is merged into master"):
+  - First the match-engine session's work in master goes into `ui-11`, then the full pass. If all required tests pass, the reference careers are unchanged and nothing new is broken: merge into master, push, checks after the merge, formal closing, without another word.
+  - Register, handoff, obligations and public progress keep accepted functions and open limits apart.
+  - Then the sound of the menus, then UI-12, without waiting for an answer, under the existing acceptance rules.
 - Session 149, **UI-11 approved from the play test** (2027-01-02, user; a pasted text beginning "UI-11 manual playtest completed"): all eleven tasks passed, the named limits left out. The remaining checks and the closing go on; the merge waits for the green full pass and the user's word for it.
 - Session 149, **sound of the menus approved for building (milestone AU, part 1)** (2027-01-02, user; a pasted text beginning "Menu audio implementation is approved after"):
   - **Order:** the handover of Local Match to the integration, the acceptance of UI-11, sound of the menus, then UI-12. Neither the integration nor UI-11 is interrupted for it.

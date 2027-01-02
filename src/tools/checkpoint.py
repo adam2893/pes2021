@@ -26,7 +26,7 @@ BIG = 10 * 1024 * 1024
 # A checkpoint leaves this Mac, so an untracked file is taken only where our own work lies and only as text of our own kinds; the game's files,
 # mods and what comes from them never go to this repository (CLAUDE.md "Private backup"). Everything else is named as left out.
 PLACES = ('src/', 'tests/', 'docs/', 'cmake/', 'db/seeds/')
-KINDS = ('.cpp', '.h', '.hpp', '.c', '.py', '.sh', '.ps1', '.cmd', '.cdb', '.cmake', '.md', '.tsv', '.txt', '.json', '.js', '.css', '.html', '.frag', '.vert', '.glsl', '.comp', '.swift')
+KINDS = ('.cpp', '.h', '.hpp', '.c', '.py', '.sh', '.ps1', '.cmd', '.bat', '.cdb', '.cmake', '.md', '.tsv', '.txt', '.json', '.js', '.css', '.html', '.frag', '.vert', '.glsl', '.comp', '.swift')
 LABEL = 'com.pes2021.checkpoint'
 
 

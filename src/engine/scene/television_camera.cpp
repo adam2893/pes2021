@@ -9,7 +9,7 @@ namespace {
 
 constexpr float kRate = 54;
 // The original's numbers for this camera (its table at 0x1434A00C0).
-constexpr float kAngle = 14.41f, kLooksAt = 0.5f;
+constexpr float kAngle = 14.41f, kLooksAt = 0.5f, kNearest = 25;   // what is nearer is not drawn: in many stadiums the stand that it looks over
 constexpr std::array<float, 3> kTurnsAt{0.4f, 1, 2};                              // of the distance to go, as a share of the reach: where the two curves bend
 constexpr std::array<float, 4> kFollows{0.044f, 0.044f, 0.05f, 0.05f}, kPulls{0, 0.0003f, 0.0006f, 0.0006f};
 constexpr float kGrid = 0.05f, kQuickest = 0.0204f, kSpeedShare = 0.04f, kAside = 0.1f;
@@ -207,6 +207,7 @@ const Camera& TelevisionCamera::follow(const Play& play) {
   camera_.target = at_;
   camera_.eye = {at_.x * turns_with_, high_, back_};
   camera_.angle = kAngle * zoom_;
+  camera_.nearest = kNearest;
   return camera_;
 }
 

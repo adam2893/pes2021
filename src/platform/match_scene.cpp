@@ -193,7 +193,7 @@ void MatchScene::look_at(const Practice& practice, bool near) {
     const float share = other || std::hypot(target.x - c.target.x, target.z - c.target.z) > 25 ? 1 : 0.08f;
     c.target = {c.target.x + (target.x - c.target.x) * share, target.y, c.target.z + (target.z - c.target.z) * share};
     c.eye = {c.target.x, 4.2f, c.target.z + 13};
-    c.angle = 32;
+    c.angle = 32, c.nearest = 0.5f;
   } else if (other || frames_passed_ > 0) {
     scene::TelevisionCamera::Play play;
     play.ball = {ball.x, ball.y, ball.z};
@@ -212,7 +212,7 @@ void MatchScene::look_at(const Practice& practice, bool near) {
     if (other) television_.jump();
     for (uint32_t i = 0; i < std::clamp(frames_passed_, 1u, 60u); ++i) c = television_.follow(play);
   }
-  c.nearest = 0.5f, c.farthest = 300;
+  c.farthest = 300;
   scene_.shadow_middle = c.target;
   scene_.shadow_reach = near ? 14 : 42;
 }

@@ -349,6 +349,8 @@ int run_unseen(const std::string& data_dir, Practice& practice, const Controlled
     press(start, n, pads);
     const PlayerFrame played = play_frame(practice, start, pads);
     picture.draw(played, false);
+    SDL_FlushRenderer(renderer);                          // what a window does with every picture that it shows; or else the orders of all pictures pile up,
+    if (device) SDL_WaitForGPUIdle(device.get());         // and the card's memory for the pictures that it has not drawn yet
   }
   if (!options.snapshot.empty()) saved = save(renderer, options.snapshot);
   std::printf("practice: %ld frames, state %016llx\n", options.frames, static_cast<unsigned long long>(checksum(practice.state())));

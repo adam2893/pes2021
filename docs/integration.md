@@ -74,7 +74,7 @@ Until slice E the demonstration is called unfinished on its page and gives no re
 | IN-12 | The length of the grass in the picture (the chosen ball is shown since 2 January 2027) | graphics | with the stage on the grass |
 | IN-6 | Rules of the match, clock, score and a real report | match engine | slice E |
 | IN-7 | League, Cup and careers use the real match | interface, with the match engine | after IN-6 |
-| IN-8 | The picture needs 3.3 to 4 GB while it runs; the cause is being looked for (GR-1) | graphics | in work |
+| IN-8 | The match view needs about 2 GB in the window (1.85 to 1.96 GB, steady). The 3.3 to 4 GB seen first came only from measuring without a window, where the card's memory was never given back; repaired | graphics | done; smaller with GR-1 |
 | IN-9 | Form, fitness, substitutes, weather on the pitch, length and level are in the setup and the match does not use them | match engine | slices D and E |
 | IN-10 | Loading a match stops the window for some seconds, as the work is done in the page's own step | graphics | with GR-1 |
 | IN-11 | Master with UI-9 to UI-10 in the match engine's branch | match engine | done |
@@ -95,3 +95,6 @@ Until slice E the demonstration is called unfinished on its page and gives no re
 |---|---|---|
 | 2 January 2027 | the six heads above; conflicts in the obligations, CLAUDE.md, the tests of the tools and the incident report, all of them both sides added | layers 1,217 files, 0 faults; names 3,248, 0 gaps; built |
 | 2 January 2027 | graphics `d4ca54aa`: the running match in the menus' window | joint tests 10 of 10: `practice`, `menu_window`, `menu_renderer`, `menu_start`, `random_selection`, `menu_local_match`, `menu_match_day`, `television_camera_unit`, `match_scene_golden`, `match_demonstration_golden` |
+| 2 January 2027 | the match engine's teams from the setup and the lasting mathematics (`89c06f52`), `ui-11` with the hook of Local Match, graphics `760ea94a`: near limit of the television camera, chosen kits and ball | joint tests 11 of 12; the twelfth was a bound of the check (a foot lifted 16 cm in a fall), corrected. All 49 grounds photographed from the television camera: no stand stands in the way |
+| 2 January 2027 | graphics `4ac49b78` | `29e809c7`: `match_scene_golden`, `match_demonstration_golden`, `local_match_shown` 3 of 3; packed as demonstration C (`docs/playtests.md`) |
+| 2 January 2027 | Windows, the same state of the sources: all nine recorded matches frame by frame | 80,461 states equal on Windows and Mac, no difference (WIN-1) |

@@ -3,6 +3,7 @@
 #pragma once
 #include <SDL3/SDL_gpu.h>
 
+#include <functional>
 #include <map>
 #include <memory>
 #include <vector>
@@ -26,8 +27,10 @@ class MenuRenderer {
   MenuRenderer(const MenuRenderer&) = delete;
   MenuRenderer& operator=(const MenuRenderer&) = delete;
 
-  // Clears the target to black and draws the list at the target's own resolution. Pictures stay on the card as long as somebody else holds them.
-  void draw(SDL_GPUCommandBuffer* commands, const ui::DrawList& list, SDL_GPUTexture* target, uint32_t width, uint32_t height);
+  // Fills the picture before the list is drawn over it. The format is the one of the constructor.
+  using Below = std::function<void(SDL_GPUCommandBuffer* commands, SDL_GPUTexture* target, uint32_t width, uint32_t height)>;
+  // Clears the target to black, or has it filled, and draws the list at the target's own resolution. Pictures stay on the card as long as somebody else holds them.
+  void draw(SDL_GPUCommandBuffer* commands, const ui::DrawList& list, SDL_GPUTexture* target, uint32_t width, uint32_t height, const Below& below = {});
 
   size_t picture_bytes() const { return picture_bytes_; }   // on the card
 
@@ -66,6 +69,6 @@ class MenuRenderer {
 };
 
 // The same picture without a window, as rows of RGBA: for a file, and for the comparison with the software drawer.
-std::vector<uint8_t> menu_picture(SDL_GPUDevice* device, const ui::DrawList& list, uint32_t width, uint32_t height);
+std::vector<uint8_t> menu_picture(SDL_GPUDevice* device, const ui::DrawList& list, uint32_t width, uint32_t height, const MenuRenderer::Below& below = {});
 
 }  // namespace pes::platform

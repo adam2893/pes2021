@@ -273,7 +273,7 @@ void MenuRenderer::make_second_picture(SDL_GPUCommandBuffer* commands) {
   }
 }
 
-void MenuRenderer::draw(SDL_GPUCommandBuffer* commands, const ui::DrawList& list, SDL_GPUTexture* target, uint32_t width, uint32_t height) {
+void MenuRenderer::draw(SDL_GPUCommandBuffer* commands, const ui::DrawList& list, SDL_GPUTexture* target, uint32_t width, uint32_t height, const Below& below) {
   bring_pictures(list);
   const StagePlace at = stage_place(width, height);
   bring_corners(commands, list, at, width, height);
@@ -281,7 +281,8 @@ void MenuRenderer::draw(SDL_GPUCommandBuffer* commands, const ui::DrawList& list
   match_size(width, height, softens);
   SDL_GPUTexture* const drawn = softens ? window_ : target;
 
-  SDL_GPURenderPass* pass = begin(commands, drawn, at, true);
+  if (below) below(commands, drawn, width, height);
+  SDL_GPURenderPass* pass = begin(commands, drawn, at, !below);
   uint32_t first = kWholeStage + uint32_t(std::size(ui::kBlurSteps)) * kStepCorners;
   for (const ui::Draw& d : list) {
     const uint32_t count = uint32_t(d.vertices.size()), start = std::exchange(first, first + count);
@@ -314,7 +315,7 @@ void MenuRenderer::draw(SDL_GPUCommandBuffer* commands, const ui::DrawList& list
   SDL_BlitGPUTexture(commands, &show);
 }
 
-std::vector<uint8_t> menu_picture(SDL_GPUDevice* device, const ui::DrawList& list, uint32_t width, uint32_t height) {
+std::vector<uint8_t> menu_picture(SDL_GPUDevice* device, const ui::DrawList& list, uint32_t width, uint32_t height, const MenuRenderer::Below& below) {
   MenuRenderer renderer(device, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
   SDL_GPUTextureCreateInfo info{};
   info.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
@@ -326,7 +327,7 @@ std::vector<uint8_t> menu_picture(SDL_GPUDevice* device, const ui::DrawList& lis
   SDL_GPUTexture* target = need(SDL_CreateGPUTexture(device, &info), "picture");
   SDL_GPUTransferBuffer* buffer = need(SDL_CreateGPUTransferBuffer(device, &back), "picture");
   SDL_GPUCommandBuffer* commands = need(SDL_AcquireGPUCommandBuffer(device), "commands");
-  renderer.draw(commands, list, target, width, height);
+  renderer.draw(commands, list, target, width, height, below);
   SDL_GPUCopyPass* pass = SDL_BeginGPUCopyPass(commands);
   SDL_GPUTextureRegion from{};
   from.texture = target;

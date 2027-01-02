@@ -1,6 +1,7 @@
 // The pace of a man who holds the shape. The distance gives a first one; then rules one after the other make it one step faster or slower: what the ball does, who is behind him, the offside line.
 // Source: PES2021.exe 1.01.00, 0x1409589F0 and the functions named in walk_pace_rules.h; the names of the rules are probable.
 // fidelity: exact against the original functions in a recorded match, also with the situation changed at random (walk_live.py). Not included: the pace at a restart and in the training modes.
+#include "match/pitch_lines.h"
 #include "match/walk_pace.h"
 
 #include <algorithm>
@@ -247,14 +248,7 @@ void PaceRules::close_strip() {
   const float metres = std::sqrt(squared);
   for (int32_t n = first; n < first + kShapeMen; ++n) marked |= to_target(n) < 144.0f, close |= t.others[at(n - first)].on_pitch && std::sqrt(to_target(n)) <= metres + 7.0f;
   if (!marked || !close) return;
-  float edge = t.pitch.half_width, nearest = 200.0f;      // 0x140A71560
-  int strip = 0;
-  for (int k = 0; k < 33; ++k) {
-    edge = edge - 2.0f;
-    const float apart = std::fabs(target.z - edge);
-    if (nearest <= apart) break;
-    strip = k, nearest = apart;
-  }
+  const int strip = strip_of(t.pitch, target.z);
   uint8_t busy = 0;                          // it runs over, a fault of the original
   for (int k = std::max(strip - 1, 0); k <= std::min(strip + 1, 32); ++k) busy = static_cast<uint8_t>(busy + s.strips[at(k)]);
   if (static_cast<uint8_t>(2 * busy + 1) >= 80) ++pace;

@@ -61,7 +61,7 @@ void choose_runs(const RunSight& s, RunMemory& memory, TeamOrders& orders) {
   };
   give_up(Run::overlap, past), give_up(Run::to_cross, cross);
   past.choose();
-  if (s.into_the_box) cross.choose();
+  cross.choose();
 }
 
 }  // namespace pes::match

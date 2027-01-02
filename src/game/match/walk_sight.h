@@ -97,7 +97,7 @@ struct WalkSight {
   int32_t throws_to = kNobodyInShape;                 // to whom a goalkeeper plays the ball out of his hands
   bool nearest_goes_to_it = false;                    // the action of the own man nearest to the ball is of the kinds that go to a ball (0x140A6E050)
   std::array<int32_t, 3> holder_wishes{};             // the three values in the roster at +436, of who has the ball or is nearest (0x140A50250)
-  int32_t at_ball = kNobodyInShape;                   // the own man who has the ball, gets it or is nearest to it (0x1405969B0),
+  int32_t at_ball = kNobodyInShape;                   // who has the ball, of either side, or the own man who gets it or is nearest to it (0x1405969B0),
   float at_ball_frames = 0;                           // and the frames he needs to it
   Vec3 played_from;                                   // where the ball was touched last by somebody else than who has it now,
   int32_t played_frames = 0;                          // and how long ago
@@ -124,7 +124,7 @@ struct WalkSight {
   int32_t frames(float seconds) const { return static_cast<int32_t>(team->rate * seconds + 0.5f); }
   float metres_at(float seconds_for_100) const { return 100.0f / (team->rate * seconds_for_100); }   // in a frame; 0x14043C430
   // How many of a side will be so near to there. Also those who are not on the pitch any more, a fault of the original. 0x140A4E250, 0x140A4F720
-  int32_t side_within(int32_t side, const Vec3& place, float metres, int32_t frames) const;
+  int32_t side_within(int32_t side, const Vec3& place, float metres, int32_t frames, uint32_t left_out = 0) const;    // `left_out`: a bit for each who does not count
   // How many of a side stand in a fan before a place now, but not nearer to it than `near`; `keepers`: its goalkeeper counts too. 0x140A4FEA0
   int32_t count_in_fan(int side, const Vec3& from, float way, float width, float metres, float near, bool keepers) const;
   int32_t mates_in_fan(const Vec3& from, float way, float width, float metres, bool keepers) const { return count_in_fan(team->side, from, way, width, metres, 0.0f, keepers); }
@@ -138,10 +138,12 @@ std::pair<int32_t, int32_t> last_two(const WalkSight& sight, int side);
 bool beyond_line(const WalkSight& sight, int man, float metres);
 // Where somebody will be on his way after so many frames. 0x140597FF0
 Vec3 place_after(const WalkSight& sight, int32_t player, int32_t frames);
-// The offside line for a man of this team in this frame, as x on the pitch: with the ball free, whoever goes to it from beyond the line makes it later. 0x140599D90
-float offside_line_now(const WalkSight& sight);
+// The offside line for a man of this team in this frame, as x on the pitch: with the ball free, whoever goes to it from beyond the line makes it later. `for_others`: for a man of the other team. 0x140599D90
+float offside_line_now(const WalkSight& sight, bool for_others = false);
 // The offside line for a man of this team in so many frames, as x on the pitch. 0x140599E90
 float offside_line_soon(const WalkSight& sight, int32_t frames);
+// The man at the ball runs, and the way of this man to `target` crosses his: does he get there first? `pace`: this man's; `room`: metres more between the two. 0x1405A1310
+bool crosses_holder(const WalkSight& sight, int man, const Vec3& target, int32_t pace, float room);
 // On his way to `target` he need not wait for the offside line. 0x14063FF90
 bool may_run_past(const WalkSight& sight, int man, const Vec3& target);
 // He goes with the attack, and does not hold the shape. 0x140640460

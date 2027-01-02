@@ -98,7 +98,9 @@ class TeamsInFrame {
   const CloserSight& closing(size_t side);   // of the frame before, like all that the men go by
   void look_at_defence(size_t side, const WalkSight& around, const ShapePlaces& homes, const TeamOrders& others_told, bool has_ball, Defence& out) const;
   void count_defence();
-  PlayerDecision runs(int32_t player, RunTimes& times);
+  PlayerDecision runs(int32_t player, int32_t work, RunTimes& times);
+  OpenWays ways_from_ball() const;
+  RunOrder runs_in(size_t side, int man, const RunSight& seen, RunTimes& times);
   RunSight runs_of(size_t side, const CloserSight& closer, const TeamOrders& before, bool has_ball) const;
   MarkSight marks_of(size_t side, const WalkSight& around, const ShapePlaces& homes, const TeamOrders& others_told, bool has_ball) const;
   ShapeSight look(size_t side, const TeamSheet& sheet, const TeamTuning& tuning) const;
@@ -110,7 +112,7 @@ class TeamsInFrame {
   std::array<GetBallSight::Man, 22> going_for_it() const;
   // `homes`: ShapeMemory::of_phase[0] of the frame before; `told`, `others_told`: the orders of both teams as they were then.
   void give_tasks(size_t side, const WalkSight& around, const ShapePlaces& homes, const TeamOrders& told, const TeamOrders& others_told, bool has_ball);
-  void send_first_man(size_t side, const MarkMemory& marks, TeamOrders& orders) const;
+  int32_t send_first_man(size_t side, const MarkMemory& marks, TeamOrders& orders) const;   // whom, 0 to 21; 255: nobody
 
   MatchState& state_;
   const std::array<TeamSheet, 2>& sheets_;
@@ -130,6 +132,6 @@ class TeamsInFrame {
 
 // In which part of the pitch the ball is for a team that has not got it: 0 before the other team's midfield, 1 before the own midfield, 2 beside the penalty area, 3 between the own midfield and
 // the defence, 4 behind it. `seats`: of the defending shape; `before`: the answer of the last frame. 0x140A510F0
-int32_t ball_zone_of(const ShapeSight& sight, const std::array<Seat, kShapeMen>& seats, int32_t before);
+int32_t ball_zone_of(const ShapeSight& sight, const Vec3& ball, const std::array<Seat, kShapeMen>& seats, int32_t before);
 
 }  // namespace pes::match

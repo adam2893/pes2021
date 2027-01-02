@@ -16,6 +16,7 @@
 #include "match/player_frame_kick.h"
 #include "match/player_move_rules.h"
 #include "match/reach_time.h"
+#include "match/run_rules.h"
 #include "match/shape_team.h"
 #include "match/stand_behind.h"
 #include "match/wait_to_react.h"
@@ -88,8 +89,7 @@ float midfield_line(const ShapeSight& s, const std::array<Seat, kShapeMen>& seat
 
 }  // namespace
 
-int32_t ball_zone_of(const ShapeSight& s, const std::array<Seat, kShapeMen>& seats, int32_t before) {
-  const Vec3& ball = s.ball;
+int32_t ball_zone_of(const ShapeSight& s, const Vec3& ball, const std::array<Seat, kShapeMen>& seats, int32_t before) {
   const TeamLines &own = s.own_lines(), &other = s.lines[at(1 - s.side)];
   const float along = s.up * ball.x;
   const auto line = [&](float x, float metres) { return s.up * (s.up * metres + x); };
@@ -111,6 +111,10 @@ TeamsInFrame::TeamsInFrame(MatchState& state, const std::array<TeamSheet, 2>& sh
     : state_(state), sheets_(sheets), tuning_(tuning), traits_(traits), match_(with_ball(match, state)), setting_(setting), board_(board_of(state, match, setting)), pitch_(view_of(state, setting, match)), going_for_it_(going_for_it()) {
   for (size_t side = 0; side < 2; ++side) lines_[side] = lines_of(state, match, side, &at_line_[side]);
   for (size_t side = 0; side < 2; ++side) sights_[side] = look(side, sheets[side], tuning), walks_[side] = look_around(side, sheets[side], tuning);
+  if ((match_.frame & 3) == 3) {             // the original fills them in every fourth frame, before the teams think
+    state_.cells = PitchCells(match_.pitch).men(pitch_, state_.distances, match_.rate);
+    state_.rooms = room_cells(pitch_, match_.pitch, lines_[0].offside, lines_[1].offside, match_.rate);
+  }
 }
 
 ShapeSight TeamsInFrame::look(size_t side, const TeamSheet& sheet, const TeamTuning& tuning) const {
@@ -233,7 +237,7 @@ PlayerDecision TeamsInFrame::goes_to_place(int32_t player) {
   const MoveSituation around = situation(state_, player, {}, traits_[p], match_, setting_);
   OwnTimes times(state_, around);
   const int32_t task = state_.teams[side].orders[at(man)].task;
-  if (task == Run::overlap) return runs(player, times);
+  if (task == Run::overlap || task == Run::to_cross) return runs(player, task, times);
   if (task == Task::marks || task == Task::covers || task == Task::shuts_out) {
     const auto decide = task == Task::marks ? follow_opponent : task == Task::covers ? stand_behind : stand_in_lane;
     Going goes = closely(task, decide(closing(side), man, times));
@@ -241,7 +245,9 @@ PlayerDecision TeamsInFrame::goes_to_place(int32_t player) {
     goes.walk.target = kept_out_of_goals(board_.players[p].place, goes.walk.target, match_.pitch);
     return goes_as_told(player, goes);
   }
-  const WalkOrder walk = walk_to_place(sight, man, times);
+  const RunSight around_him = runs_of(side, closing(side), state_.teams[side].orders, state_.teams[side].has_ball != 0);
+  const RunRules rules(around_him);
+  const WalkOrder walk = walk_to_place(sight, man, times, &rules);
   return goes_as_told(player, {.work = kBasePosition, .walk = walk, .looks_at = ball, .style = kNoStyle, .early = turns_early(sight, man, walk), .eases = may_ease_off(sight, man, walk)});
 }
 
@@ -278,7 +284,7 @@ PlayerDecision TeamsInFrame::goes_as_told(int32_t player, const Going& going) {
   float metres = level(he.place, walk.target);
   o.action = walk.action;
   if (walk.corners != 0) {
-    const WayPoints points = way_points({.corners = walk.corners, .corner = walk.corner});
+    const WayPoints points = way_points({.corners = walk.corners, .corner = walk.corner, .arrives_by = walk.arrives_by});
     o.move.route_points = points.count, o.move.route_end = points.point[at(points.count - 1)];
     Vec3 from = he.place;
     metres = 0.0f;
@@ -290,7 +296,7 @@ PlayerDecision TeamsInFrame::goes_as_told(int32_t player, const Going& going) {
                       .first = sight.team->nearest_to_ball == player, .attack_side = sight.team->up}, o.action, pace);
   mine.stops = stop_offset(state_.motion[p], state_.bodies[p], mine.way, he.expected, action.kind, match_.rate);
   plan_way(mine.way, {.place = he.place, .expected = he.expected, .stops = mine.stops, .action = action.kind, .before = action.before, .work = action.task, .style = mine.move.style, .asked = mine.action, .rate = match_.rate},
-           {.work = going.work, .action = o.action, .target = walk.target, .pace = pace, .sharp = going.early, .corners = walk.corners, .corner = walk.corner});
+           {.work = going.work, .action = o.action, .target = walk.target, .pace = pace, .sharp = going.early, .corners = walk.corners, .corner = walk.corner, .arrives_by = walk.arrives_by});
   o.move.target = next_point(mine.way), o.move.speed = mine.way.pace_now(), o.move.kmh = kPaceKmh[at(o.move.speed)], o.move.exact = mine.way.corners == 0, o.move.early_turn = going.early;
   if (o.move.speed == 0) o.action = kWatches;
   o.move.look_elsewhere = o.action == kWatches;
@@ -310,7 +316,7 @@ void TeamsInFrame::think() {
     if (!can_place_block(s)) continue;
     follow_turnover(s, team.formed.shape, mixes, changed, match_.frame, team.formed.turnover);
     run_team_shape(s, mixes, match_.frame, team.formed);
-    team.ball_zone = has ? TeamPlay::kOwnBall : ball_zone_of(s, before[side].shape.seats[0], team.ball_zone);
+    team.ball_zone = has ? TeamPlay::kOwnBall : ball_zone_of(s, s.ball, before[side].shape.seats[0], team.ball_zone);
     if (has && changed) team.won_at = match_.frame;
     team.has_ball = has;
     if (match_.phase != 1) {

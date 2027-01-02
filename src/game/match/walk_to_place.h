@@ -1,7 +1,7 @@
 // A man without a more urgent task goes to his place in the team's shape: where exactly, by which way, how fast, and whether he turns into a run or keeps his eyes on the ball.
 // Source: PES2021.exe 1.01.00, the behaviour "base position" (0x14095E890 with 0x140956C30, 0x140957630, 0x14095EB10); the names are probable.
 // fidelity: exact against the original functions in a recorded match, also with the situation changed at random (walk_live.py), for what can_walk_to_place() accepts and with these exceptions,
-// each of which is counted by the check: the search for a way around other men (0x140518CD0), which never found one in the recorded matches looked at; the ways of the kinds of work 10 and 32 and
+// each of which is counted by the check: the search for a way around other men (0x140518CD0), which found one for 2 of 28 men in one stretch of the recorded match and for none in the others; the ways of the kinds of work 10 and 32 and
 // of a pass and go, whose orders come from parts of the team's thinking that are not here yet; the way back into the field after a corner (0x14095A770); and that a man waits with his run until
 // the ball can be played (0x140592120), which changed the pace in 3 of 3,690 situations, all but 90 of them made up.
 #pragma once

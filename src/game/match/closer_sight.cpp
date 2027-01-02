@@ -5,6 +5,7 @@
 #include "match/action_groups.h"
 #include "match/match_board.h"
 #include "match/pitch_lines.h"
+#include "match/player_move_rules.h"
 #include "math/ramp.h"
 
 #pragma STDC FP_CONTRACT OFF
@@ -82,6 +83,22 @@ bool is_tired(const CloserSight& c, int man) {
   return percent < 60.0f && level_squared(c.around().place(t.player(man)), t.ball) > square(ramp_up(percent, 20.0f, 60.0f) * 45.0f + 5.0f);
 }
 Vec3 next_on_way(const Walker& he) { return he.way.count != 0 ? he.way.point[i(he.next)] : he.way_end; }
+
+Vec3 along_way(const Walker& he, const Vec3& from, int32_t frames, float metres, float rate) {
+  if (!(((rate * 60.0f) * 60.0f) / 1000.0f * metres > 1.0f) || he.way.count < 2) return from;
+  Vec3 place = from;
+  for (int32_t n = he.next; n < he.way.count; ++n) {
+    const Vec3& point = he.way.point[i(n)];
+    const auto there = static_cast<int32_t>(level(place, point) / metres);
+    if (frames > there) {
+      place = point, frames -= there;
+    } else {
+      go_on(place, direction(place, point), static_cast<float>(frames) * metres);
+      frames = 0;
+    }
+  }
+  return frames > 0 ? he.way.point[i(he.way.count - 1)] : place;
+}
 
 std::optional<Vec3> corner_for_presser(const CloserSight& c, int man, const Vec3& target) {
   const WalkSight& w = c.around();

@@ -13,7 +13,7 @@ namespace pes::match {
 
 struct Task {
   static constexpr int32_t none = 0, base = 1, waits = 17, offers_himself = 34, supports_throw = 35, pass_and_go = 36, overlaps = 39, covers = 50, delays = 51, presses = 52, marks = 54, to_ball = 58,
-                           guards_goal = 60, in_wall = 109;
+                           guards_goal = 60, shuts_out = 61, in_wall = 109;
 };
 // 0 to 5; the lowest goes before all others. `man`: whose present task is `present`.
 int32_t rank_of(int32_t task, int32_t present, const WalkMan& man);

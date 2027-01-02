@@ -26,6 +26,8 @@ enum PitchArea : uint32_t {
   kMiddle = 0x4000,
 };
 uint32_t pitch_area(const PitchMeasures& pitch, float x, float z, int side);
+// 1 beside the penalty area, from eight metres before it to the goal line, and less in the `edge` metres round that. 0x140A72FB0 with 12
+float wing_share(const PitchMeasures& pitch, const Vec3& place, float edge);
 
 // What the match is told about the ball, beside its path. Part of the match state (match_state.h): plain values, no padding.
 struct BallReport {

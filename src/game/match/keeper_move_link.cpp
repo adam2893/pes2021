@@ -1,6 +1,8 @@
 // The search for a clip that joins the way and the gait a goalkeeper has to those he is to have. 0x140708FA0
 #include "match/keeper_move_rules.h"
 
+#include <cmath>
+
 #pragma STDC FP_CONTRACT OFF
 
 namespace pes::match {

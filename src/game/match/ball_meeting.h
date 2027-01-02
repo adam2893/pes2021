@@ -29,6 +29,10 @@ enum class BallSource : int32_t {
   to_his_action = 6,      // he traps, kicks or stops it already
 };
 
+// Up to where he can play a ball that comes so. 0x140A4EB80
+namespace ball_height { enum : int32_t { low = 0, lower_half = 1, hip = 2, chest = 3, head = 4, over_head = 5, jump = 6, high_jump = 7, hands = 8 }; }
+float plays_up_to(const BoardPlayer& player, int32_t height);   // metres
+
 struct BallMeeting {
   bool found = false;             // false: he never gets to it, and the place is the end of its way
   bool with_opponent = false;     // an opponent has it

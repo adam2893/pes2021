@@ -342,7 +342,7 @@ The clips alone do not give the direction of a player's trunk. Two layers of the
 - **Second clip over the upper body** (arms that reach for an opponent, gestures): which parts it moves is a mask of the rig file `body_skel.frig` (15 parts; number of parts at +12, way to the masks at +28). `UBody` has 0.3 for the belly and 1 from the chest to the hands;
   `UBodyLArm` and `UBodyRArm` are its versions for one arm. It is laid on before lean and look.
 - **Running form** (layer `AnimModifyPlugin`): whole degrees in front of the clip's own rotations, by the player's form of running and by his speed; see `slice-c.md`, "Running form". The bend itself is ported (`anim::bent`, 0x141B17960) for hips, belly, chest and
-  both arms, because saves use it; each angle turns its part about an axis at rest, after the clip's rotation: hips, belly and chest about x, upper arm and elbow about the vertical, the lift of the arm about the axis across its bone. An elbow never opens
+  both arms, because saves use it; each angle turns its part about a fixed axis of the bone as it lies in the body at rest (`body_render_skel.ask`), after the clip's rotation; bit for bit as the original (`bend_check.py`). An elbow never opens
   beyond the straight arm, and the legs do not follow leaning hips. The choice of the angles for running: `next_form` (`running_form.h`).
 - The action object keeps the direction of the trunk (+40) one frame late.
 - **When he looks:** while moving (0x1406F0C20) and while dribbling (0x1407C1AD0) under conditions on pace, step and clip; not in a trap (0x14079C130), a kick (0x140726C80), a feint (0x1407E06D0) or a dodge (0x14073DD10).

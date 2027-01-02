@@ -11239,6 +11239,20 @@ Gameplay: nine of ten players have no face of their own in the game's files. Unt
 
 **Cross-platform coverage.** Windows is the source here because its own code could run in the emulator and a captured picture of the same program could be compared. The PS4 program was read for the shape of the skull (`MontageSkullJob`), where its names and tables agree with Windows; it was not asked for the colours.
 
+## 2027-01-03: the original's sun, shadows and lamps (graphics, stage G7b, Track C)
+
+Gameplay: the 3D match is now lit by the original's own light programs. The sun stands where the original has it for the stadium, its date and its hour; the stands throw their shadow on the pitch; by night, and in covered grounds by day, the stadium's own lamps burn. Beside the original's picture of the same corner at Camp Nou the grass has nearly the same colours. What remains simplified is listed below.
+
+- **The sun (confirmed).** 0x141953890, 0x1419539F0 and 0x141953580 are a published almanac (Jensen and others 2001) with one number ten times too large and about another axis, which moves the sun by up to 1.3 degrees. Ours keeps that: 300 random places and dates in the emulator differ by less than 0.0001 degrees. 0x141818B30 builds its matrices.
+- **The captured match by day ran in st084 (confirmed).** All its 184 different lamps, the brightness of its boards (1100) and its sun (27.53 degrees high, 151.7 round, at 16:50 by the hour's own clock) are that stadium's. This answers what stage G7a left open: the strength of 150,000 lux is `sunLux` of `TppAtmosphere`, and there is no step to a later hour. Capture 142802 is st002 at an hour of the evening.
+- **The lamps (confirmed).** One rule gives colour, place, direction, reach and edges of all 200 different lamps of both captures to one in 100,000, and which of them burn (`docs/formats/light.md`). One factor, 0.6889179, has no known source.
+- **Two readings of one picture (confirmed).** The original writes the colours of a scene as they are and reads them, when it joins them with the light, through a view that undoes the curve of sRGB. SDL has no such views. Without that step everything came out about ten times too bright; ours now builds it into the translated program.
+- **Boards and screens (confirmed for three numbers, probable for the rule by names).** The hour's settings replace the brightness that the materials carry.
+
+**Simplified still (PH-G2):** light from all sides is one value for day and one for night; the exposure is that of the captures; the air's colour of a low sun is counted more simply; boxes that shade lamps, players' shadows by night, mirror light, sky and haze are missing.
+
+**Cross-platform coverage.** Windows only. The evidence is two captured pictures of the Windows program, its compiled shaders and its almanac run in the emulator; the PS4 program's patch is a later one with shaders in another form. The PS4 reference was not asked.
+
 ## 2027-01-03: from light to the screen, and the hour of a match (graphics, stage G7a, Track C)
 
 Gameplay: the 3D match now ends in the original's own glow and colour tables, chosen by stadium, day or night, and weather. Until now one plain curve of ours stood for all of them. Where the light itself comes from (sun, sky, lamps) is still simplified and comes next.
@@ -11247,6 +11261,6 @@ Gameplay: the 3D match now ends in the original's own glow and colour tables, ch
 - **Which hour (probable, assembly read).** 0x14191C040 looks at how the names of the hours end, 0x14191C800 chooses. Every stadium gives an hour for day and night; two name no table by day (st019, st063) and keep our plain curve.
 - **The place of the sun (probable).** 0x1419554B0, 0x141953B50 and 0x1419543E0 are an ordinary almanac, turned by the stadium's own angle; run in the emulator it agrees with a calculation of our own within 0.3 degrees.
 
-**Not known:** which stadium the captured match by day shows, and with it the source of its sun's strength (150,000 lux against 30,000 to 100,000 in the files) and of half a degree of its height. What the number of the match's state is that moves the hour one step on. Capture 142802 is a repeated scene under floodlights with the table for such scenes, not a match by day as earlier notes say.
+**Not known** (the stadium of the captured match by day, the strength of its sun and the missing half degree were found the same day, see stage G7b above): what the number of the match's state is that moves the hour one step on. Capture 142802 is a repeated scene under floodlights with the table for such scenes, not a match by day as earlier notes say.
 
 **Cross-platform coverage.** Windows only: the evidence is a captured picture of the Windows program and its compiled shaders, which the PS4 program holds in another form. The PS4 reference was not asked.

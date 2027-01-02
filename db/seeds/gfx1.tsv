@@ -39,5 +39,10 @@
 0x14191c040	TimeOfDay_BuildSlotMapper	probable	no	assembly read: for each TimeSpan the end of its name (_day, _night, _day_s, _day_w, _night_s, _night_w) sets which of four slots (+0x28 day summer, +0x2C day winter, +0x30 night summer, +0x34 night winter) has its index; +8 the TimeAdvanceMode
 0x14191c800	TimeOfDay_ChooseSpan	probable	no	assembly read: request 0 day, 1 night, 2 hour and minute given; season 0 summer, 1 winter; by night, and with a given hour in mode 1, one span further when +0x18 of the match state is above 2
 0x1419554b0	Atmosphere_PlaceSunAndMoon	probable	no	decompiled: longitude, latitude, date and time zone of the settings through the two functions below into the directions of sun and moon
-0x141953b50	Astronomy_SunAndMoonAt	probable	no	decompiled, and run in the emulator for three stadiums: height and compass direction within 0.3 degrees of an almanac
+0x141953b50	Astronomy_SunAndMoonAt	probable	no	decompiled, and run in the emulator: for 300 random places and dates equal to our own writing of it (sun_at) within 0.0001 degrees
 0x1419543e0	Astronomy_TurnToStadium	probable	no	decompiled: turns both directions about the upright axis by northAngle; the fourth number says whether they rise or set
+0x141953890	Astronomy_SetUp	confirmed	no	decompiled and run in the emulator: time in centuries at +0x118 (with 65 s) and +0x120, sidereal angle +0x108, with longitude +0x110; the turns of the earth's axis with -0.1118, 0.00972 and -0.01118 a century; then sun and moon
+0x1419539f0	Astronomy_CenturiesSince2000	confirmed	no	run in the emulator for 24 dates: days since noon of 1 January 2000 / 36525, with 0.000752 days more when the first argument is not 0
+0x141953580	Astronomy_Sun	confirmed	no	decompiled; our writing of it gives the same place within 0.0001 degrees: length along the ecliptic at +0xF0, direction to the east, up and south at +0x170
+0x141952ef0	Astronomy_Moon	probable	no	decompiled: the many sine terms of the moon in Jensen and others, A Physically-Based Night Sky Model (2001)
+0x141818b30	Astronomy_Matrices	probable	no	decompiled, and two of its three results taken apart in the emulator: horizon from the equator and from the ecliptic, with the slow turns of the axis

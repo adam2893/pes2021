@@ -7,6 +7,7 @@
 #include <utility>
 #include <vector>
 
+#include "formats/fox2/fox2.h"
 #include "scene/assets.h"
 
 namespace pes::scene {
@@ -20,6 +21,9 @@ struct Occasion {
 
 // From words as a user gives them: "st002", "st002:night", "st002:night:rain:winter". Throws on any other word.
 std::pair<std::string, Occasion> ground_of(const std::string& words);
+
+// Where an entity of a scene file stands, with everything it hangs on. Throws when they hang on each other in a ring.
+Affine place_of(const fox2::File& scene, const fox2::Entity& entity, int depth = 0);
 
 struct Stadium {
   std::vector<Instance> instances;

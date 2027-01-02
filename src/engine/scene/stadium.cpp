@@ -8,6 +8,7 @@
 #include <stdexcept>
 
 #include "formats/fox2/fox2.h"
+#include "scene/light.h"
 
 namespace pes::scene {
 namespace {
@@ -17,28 +18,13 @@ constexpr const char* kBackgrounds = "Asset/model/bg/";
 // The numbers of the original's class StadiumModel; the program gives them these names itself (docs/formats/stadium.md).
 enum { kDemo = 15 };                              // StadiumModel_Kind: only in cut scenes
 enum { kShadowOnly = 1, kDisableShadow = 2 };     // StadiumModel_DrawMode
-enum { kInherits = 1, kVisible = 2 };             // flags of an entity with a place
-
-Affine place_of(const fox2::File& scene, const fox2::Entity& e, int depth = 0) {
-  if (depth > 16) throw std::runtime_error("the entities of a scene file hang on each other in a ring");
-  Affine own = kStill;
-  if (const fox2::Entity* t = scene.at(e["transform"].entity)) {
-    const auto &scale = (*t)["transform_scale"].four, &turn = (*t)["transform_rotation_quat"].four, &at = (*t)["transform_translation"].four;
-    own = affine({turn[0], turn[1], turn[2], turn[3]}, {at[0], at[1], at[2]});
-    for (auto& row : own) for (size_t k = 0; k < 3; ++k) row[k] *= scale[k];
-  }
-  if (const fox2::Entity* p = scene.at(e["pivotTransform"].entity)) {  // the point that turn and scale leave where it is
-    const auto &pivot = (*p)["pivotTransform_pivot"].four, &moved = (*p)["pivotTransform_pivotTranslation"].four;
-    for (size_t r = 0; r < 3; ++r) own[r][3] += moved[r] + pivot[r] - own[r][0] * pivot[0] - own[r][1] * pivot[1] - own[r][2] * pivot[2];
-  }
-  const fox2::Entity* parent = scene.at(e["parent"].entity);
-  return parent && int(e["flags"].number) & kInherits ? after(place_of(scene, *parent, depth + 1), own) : own;
-}
+enum { kVisible = 2 };                            // one of the flags of an entity with a place
 
 struct Maker {
   vfs::Vfs& files;
   Assets& assets;
   const Occasion& occasion;
+  std::optional<Shine> shine;
   Stadium out;
 
   // Everything that the scene files of a package place. `path`: without its ending. False when there is no such package.
@@ -56,7 +42,7 @@ struct Maker {
         const int mode = int(e["drawMode"].number);
         auto& model = made[{file, mode}];
         if (!model) model = read(*models, file, mode);
-        if (model && !model->indices.empty()) out.instances.push_back({model, {place_of(scene, e)}});
+        if (model && !model->indices.empty()) out.instances.push_back({model, {place_of(scene, e)}, true});
       }
     }
     return true;
@@ -71,6 +57,9 @@ struct Maker {
       if (!occasion.rain && s.material.technique.find("Puddle") != std::string::npos) return false;
       if (mode == kShadowOnly) s.seen = false;
       if (mode == kDisableShadow) s.casts = false;
+      if (shine && s.material.technique == "pes3DFW_Constant_SRGB_Bill")
+        for (fmdl::Parameter& p : s.material.parameters)
+          if (p.name == "SelfColorIntensity") p.value[0] = s.material.name.starts_with("bill") ? shine->boards : s.material.name.starts_with("tv") ? shine->screens : shine->adverts;
       return true;
     });
     return model;
@@ -94,6 +83,22 @@ int number(std::string_view element, std::string_view name) {
 }
 
 }  // namespace
+
+Affine place_of(const fox2::File& scene, const fox2::Entity& e, int depth) {
+  if (depth > 16) throw std::runtime_error("the entities of a scene file hang on each other in a ring");
+  Affine own = kStill;
+  if (const fox2::Entity* t = scene.at(e["transform"].entity)) {
+    const auto &scale = (*t)["transform_scale"].four, &turn = (*t)["transform_rotation_quat"].four, &at = (*t)["transform_translation"].four;
+    own = affine({turn[0], turn[1], turn[2], turn[3]}, {at[0], at[1], at[2]});
+    for (auto& row : own) for (size_t k = 0; k < 3; ++k) row[k] *= scale[k];
+  }
+  if (const fox2::Entity* p = scene.at(e["pivotTransform"].entity)) {  // the point that turn and scale leave where it is
+    const auto &pivot = (*p)["pivotTransform_pivot"].four, &moved = (*p)["pivotTransform_pivotTranslation"].four;
+    for (size_t r = 0; r < 3; ++r) own[r][3] += moved[r] + pivot[r] - own[r][0] * pivot[0] - own[r][1] * pivot[1] - own[r][2] * pivot[2];
+  }
+  const fox2::Entity* parent = scene.at(e["parent"].entity);
+  return parent ? after(place_of(scene, *parent, depth + 1), own) : own;
+}
 
 std::pair<std::string, Occasion> ground_of(const std::string& words) {
   std::pair<std::string, Occasion> out;
@@ -143,7 +148,8 @@ Stadium stadium(vfs::Vfs& files, Assets& assets, const std::string& name, const 
     if (files.exists(kBackgrounds + archive + ".cpk")) files.mount_inside(kBackgrounds + archive + ".cpk");
   const std::string folder = kBackgrounds + name + "/", main = folder + "#Win/" + name;
   if (!files.exists(main + ".fpk")) throw std::runtime_error("there is no stadium " + name);
-  Maker make{files, assets, occasion, {}};
+  const auto light = light_file(assets, name, occasion);
+  Maker make{files, assets, occasion, light ? shine_of(*light, occasion) : std::nullopt, {}};
   make.want(main);
   if (!make.add(folder + "pitch/#Win/pitch_" + name) && !make.add(folder + "#Win/pitch_" + name)) make.out.missing.push_back("the pitch of " + name);
   make.add(main + (occasion.night ? "_n" : "_d") + (occasion.rain ? "r" : "f"));

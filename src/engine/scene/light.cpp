@@ -1,6 +1,9 @@
 #include "scene/light.h"
 
 #include <algorithm>
+#include <cmath>
+#include <numbers>
+#include <set>
 #include <string_view>
 #include <vector>
 
@@ -49,17 +52,92 @@ std::string table_path(const std::string& asset) {
   return texture_path(asset.substr(0, cut), asset.substr(cut));
 }
 
+// The colour of something that glows at so many degrees Kelvin, with brightness 1 and 6500 as white (Kang and others, 2002).
+std::array<double, 3> glowing(double t) {
+  const auto colour = [](double k) {
+    const double x = k <= 4000 ? -0.2661239e9 / (k * k * k) - 0.2343589e6 / (k * k) + 0.8776956e3 / k + 0.179910 : -3.0258469e9 / (k * k * k) + 2.1070379e6 / (k * k) + 0.2226347e3 / k + 0.240390;
+    const double y = k <= 2222 ? ((-1.1063814 * x - 1.34811020) * x + 2.18555832) * x - 0.20219683 : k <= 4000 ? ((-0.9549476 * x - 1.37418593) * x + 2.09137015) * x - 0.16748867 : ((3.0817580 * x - 5.87338670) * x + 3.75112997) * x - 0.37001483;
+    const double a = x / y, b = (1 - x - y) / y;
+    return std::array{3.2404542 * a - 1.5371385 - 0.4985314 * b, -0.9692660 * a + 1.8760108 + 0.0415560 * b, 0.0556434 * a - 0.2040259 + 1.0572252 * b};
+  };
+  const auto one = colour(t), white = colour(6500);
+  return {one[0] / white[0], one[1] / white[1], one[2] / white[2]};
+}
+
 }  // namespace
 
-std::shared_ptr<const Finish> finish_of(Assets& assets, const std::string& stadium, const Occasion& occasion) {
+std::optional<fox2::File> light_file(Assets& assets, const std::string& stadium, const Occasion& occasion) {
   const auto path_of = [&](const char* weather) { return "Asset/model/bg/" + stadium + "/light/#Win/light_" + stadium + weather + ".fpkd"; };
   std::string path = path_of(occasion.rain ? "_ar" : "_af");
   if (!assets.files().exists(path)) path = path_of("_af");  // six stadiums have no file for rain; that the original then takes this one is a guess
-  if (!assets.files().exists(path)) return nullptr;
+  if (!assets.files().exists(path)) return std::nullopt;
   const auto package = assets.package(path);
   const auto scene = std::ranges::find_if(package->files(), [](const fpk::File& f) { return f.path.ends_with(".fox2"); });
-  if (scene == package->files().end()) return nullptr;
-  const fox2::File file = fox2::parse(package->bytes(*scene));
+  if (scene == package->files().end()) return std::nullopt;
+  return fox2::parse(package->bytes(*scene));
+}
+
+std::optional<double> clock_of(const fox2::File& file, const Occasion& occasion) {
+  const Hour now = hour_of(file, occasion);
+  if (!now.all) return std::nullopt;
+  return now.value("overrideDateTime", "dateTimeHour").number + now.value("overrideDateTime", "dateTimeMinute").number / 60;
+}
+
+std::optional<Shine> shine_of(const fox2::File& file, const Occasion& occasion) {
+  const Hour now = hour_of(file, occasion);
+  const auto number = [&](const char* name) { return float(now.value("overrideModelIntensity", name).number); };
+  if (!now.all || (!(*now.all)["overrideModelIntensity"].number && !(now.own && (*now.own)["overrideModelIntensity"].number))) return std::nullopt;
+  return Shine{number("modelIntensityTvBox"), number("modelIntensityBillNormal"), number("modelIntensityAd")};
+}
+
+std::vector<Lamp> lamps_of(const fox2::File& file, const Occasion& occasion) {
+  // Each span has a list of what shows in it. What stands on any such list, or hangs on something that does, shows only in the spans that name it.
+  const fox2::Entity* span = span_of(file, occasion);
+  std::set<uint64_t> switched, now;
+  for (const fox2::Entity& e : file.entities)
+    if (const fox2::Property* objects = e.type == "TimeOfDayObjectProxy" ? e.find("targetObjects") : nullptr)
+      for (const fox2::Value& v : objects->values) {
+        switched.insert(v.entity);
+        if (span && e["parent"].entity == span->address) now.insert(v.entity);
+      }
+  const auto shows = [&](const fox2::Entity* e) {
+    for (int depth = 0; e && depth < 16; ++depth, e = file.at((*e)["parent"].entity)) if (switched.contains(e->address) && !now.contains(e->address)) return false;
+    return true;
+  };
+  std::vector<Lamp> out;
+  for (const fox2::Entity& e : file.entities) {
+    if (e.type != "SpotLight" || !e["enable"].number || !e["showObject"].number || e["dimmer"].number || !shows(&e)) continue;
+    const auto number = [&](const char* name) { return e[name].number; };
+    const auto half = [&](const char* name) { return std::cos(number(name) * std::numbers::pi / 360); };
+    Lamp l;
+    const Affine place = place_of(file, e);
+    const Point down = moved(place, {0, -1, 0});
+    l.at = moved(place, {});
+    const double x = down.x - l.at.x, y = down.y - l.at.y, z = down.z - l.at.z, length = std::sqrt(x * x + y * y + z * z);
+    l.towards = {float(x / length), float(y / length), float(z / length)};
+    l.reach = float(number("outerRange"));
+    l.inner = float(number("innerRange"));
+    const double edge = half("umbraAngle"), full = half("penumbraAngle");
+    if (!(length > 0 && l.reach > 0 && full > edge)) continue;
+    l.edge = float(edge);
+    l.sharp = float(1 / (full - edge));
+    l.fall = float(number("attenuationExponent"));
+    const double size = number("lightSize");
+    l.size = float(size / std::sqrt(size * size + 4));
+    l.mirrors = e["hasSpecular"].number;
+    // All its light spread over the cone. Where the last number comes from is not known; every captured lamp has it, whatever its cone.
+    const double strength = number("lumen") * number("powerScale") / (2 * std::numbers::pi * (1 - edge)) * 0.6889179;
+    const auto colour = glowing(number("temperature"));
+    for (size_t i = 0; i < 3; ++i) l.colour[i] = float(strength * colour[i] * e["color"].four[i]);
+    out.push_back(l);
+  }
+  return out;
+}
+
+std::shared_ptr<const Finish> finish_of(Assets& assets, const std::string& stadium, const Occasion& occasion) {
+  const auto read = light_file(assets, stadium, occasion);
+  if (!read) return nullptr;
+  const fox2::File& file = *read;
   const Hour now = hour_of(file, occasion);
   if (!now.all) return nullptr;
 

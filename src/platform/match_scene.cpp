@@ -8,7 +8,7 @@
 #include "match/pitch_math.h"
 #include "match/pitch_view.h"
 #include "pc/exe_tables.h"
-#include "scene/light.h"
+#include "scene/sunlight.h"
 #include "scene/stadium.h"
 #include "vfs/mods.h"
 
@@ -79,6 +79,7 @@ MatchScene::MatchScene(const std::string& data_dir, const std::string& mods_dir,
   occasion.home = int(lineup.sides[0].team);
   scene_.instances = scene::stadium(files_, assets_, stadium, occasion).instances;
   scene_.light.finish = scene::finish_of(assets_, stadium, occasion);
+  scene_.light.lighting = scene::lighting_of(assets_, stadium, occasion);
   const std::string common = "Asset/model/bg/common/";
   const auto posts = model_of(assets_, common + "goal/#Win/goal_post.fpk", "goal.fmdl");
   scene_.instances.push_back({posts, {scene::kStill}});

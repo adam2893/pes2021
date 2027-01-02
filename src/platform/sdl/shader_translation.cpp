@@ -1,8 +1,11 @@
 #include "shader_translation.h"
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cmath>
+#include <set>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -75,6 +78,58 @@ std::vector<uint32_t> to_spirv(std::span<const uint8_t> code, const shaders::Slo
   std::vector<uint32_t> words(size / 4);
   out.getSpirvBinary(size, words.data());
   return words;
+}
+
+// Makes a shader take what it reads from one picture as a screen's coded colours: behind each reading, the curve of sRGB is undone. Direct3D does so when a picture is
+// looked at in another format than it was drawn in; SDL's pictures have one format.
+std::vector<uint32_t> decoded(const std::vector<uint32_t>& words, uint32_t set, uint32_t place) {
+  constexpr uint32_t kImport = 11, kInstruction = 12, kFloat = 22, kVector = 23, kImage = 25, kPointer = 32, kConstant = 43, kComposite = 44, kFunction = 54, kVariable = 59, kLoad = 61,
+                     kDecorate = 71, kInsert = 82, kExtract = 81, kSampledImage = 86, kFirstSample = 87, kLastSample = 88, kFetch = 95, kAdd = 129, kTimes = 133, kBinding = 33, kSet = 34, kPower = 26, kMix = 46, kStep = 48;
+  uint32_t next = words[3], library = 0, number = 0, four = 0;
+  std::set<uint32_t> images, pointers, at_place, in_set, variables, pictures;  // `pictures`: loaded ones, with their sampler or without
+  std::vector<uint32_t> out(words.begin(), words.begin() + 5);
+  const auto put = [&](uint32_t what, std::initializer_list<uint32_t> rest) { out.push_back(uint32_t(rest.size() + 1) << 16 | what), out.insert(out.end(), rest); };
+  std::array<uint32_t, 6> constants{};
+  const std::array values{1 / 12.92f, 1 / 1.055f, 0.055f / 1.055f, 2.4f, 0.04045f};
+  for (size_t i = 5; i < words.size(); i += words[i] >> 16) {
+    const uint32_t what = words[i] & 0xffff, *w = &words[i];
+    if (what == kImport && std::string_view(reinterpret_cast<const char*>(w + 2)) == "GLSL.std.450") library = w[1];
+    if (what == kFloat && w[2] == 32) number = w[1];
+    if (what == kVector && w[2] == number && w[3] == 4) four = w[1];
+    if (what == kImage) images.insert(w[1]);
+    if (what == kPointer && images.contains(w[3])) pointers.insert(w[1]);
+    if (what == kDecorate && w[2] == kBinding && w[3] == place) at_place.insert(w[1]);
+    if (what == kDecorate && w[2] == kSet && w[3] == set) in_set.insert(w[1]);
+    if (what == kVariable && pointers.contains(w[1]) && at_place.contains(w[2]) && in_set.contains(w[2])) variables.insert(w[2]);
+    if (what == kFunction && !constants[0]) {
+      if (!library || !four || variables.empty()) break;
+      for (size_t k = 0; k < values.size(); ++k) {
+        const uint32_t one = next++;
+        put(kConstant, {number, one, std::bit_cast<uint32_t>(values[k])});
+        constants[k] = next++;
+        put(kComposite, {four, constants[k], one, one, one, one});
+      }
+    }
+    if ((what == kLoad && variables.contains(w[3])) || (what == kSampledImage && pictures.contains(w[3]))) pictures.insert(w[2]);
+    const bool reads = (what == kFirstSample || what == kLastSample || what == kFetch) && pictures.contains(w[3]);
+    out.insert(out.end(), w, w + (w[0] >> 16));
+    if (!reads) continue;
+    if (w[1] != four) throw std::runtime_error("a shader of the original reads coded colours in an unknown way");
+    const uint32_t raw = next, low = next + 1, part = next + 2, sum = next + 3, high = next + 4, side = next + 5, mixed = next + 6, rest = next + 7;
+    next += 8;
+    out[out.size() - (w[0] >> 16) + 2] = raw;
+    put(kTimes, {four, low, raw, constants[0]});
+    put(kTimes, {four, part, raw, constants[1]});
+    put(kAdd, {four, sum, part, constants[2]});
+    put(kInstruction, {four, high, library, kPower, sum, constants[3]});
+    put(kInstruction, {four, side, library, kStep, constants[4], raw});
+    put(kInstruction, {four, mixed, library, kMix, low, high, side});
+    put(kExtract, {number, rest, raw, 3});
+    put(kInsert, {four, w[2], rest, mixed, 3});
+  }
+  if (next == words[3] || next == words[3] + 2 * values.size()) throw std::runtime_error("a shader of the original does not read the coded colours");
+  out[3] = next;
+  return out;
 }
 
 #ifdef __APPLE__
@@ -162,11 +217,12 @@ std::string to_metal(std::vector<uint32_t> words, const shaders::Needs& needs, b
 
 }  // namespace
 
-OriginalShader original_shader(SDL_GPUDevice* device, std::span<const uint8_t> code, bool vertex) {
+OriginalShader original_shader(SDL_GPUDevice* device, std::span<const uint8_t> code, bool vertex, std::optional<uint32_t> coded) {
   OriginalShader made;
   made.needs = pes::shaders::needs(code);
   const shaders::Slots& slots = made.needs.slots;
-  const std::vector<uint32_t> words = to_spirv(code, slots, vertex);
+  std::vector<uint32_t> words = to_spirv(code, slots, vertex);
+  if (coded) words = decoded(words, vertex ? 0 : 2, uint32_t(std::ranges::find(slots.textures, *coded) - slots.textures.begin()));
   SDL_GPUShaderCreateInfo info{};
   info.stage = vertex ? SDL_GPU_SHADERSTAGE_VERTEX : SDL_GPU_SHADERSTAGE_FRAGMENT;
   info.num_samplers = made.samplers();

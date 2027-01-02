@@ -13,9 +13,11 @@ and 142802, a repeated scene under floodlights.
 | `TimeOfDaySettings` | one for all hours and one per span: sun, exposure, tone curve, colours, haze, brightness of screens and boards. Each group counts only where its `override…` switch is on | colours read |
 | `ColorGrading` | tables of colours | the one for a match without a wide screen |
 | `PesPluginSettings` | glow: from which brightness, how much | read |
-| `TppAtmosphere`, `TppSky` | place on earth, date, the way the stadium is turned, air; the sky | not yet |
-| `SpotLight`, `PointLight`, `LightOccludeCube` | lamps and what shades them | not yet |
-| `ReflectionProbe`, `GrShadowSettings`, `.atsh`, `.pcsp`, `.rpd` | mirror pictures, shadows, air and sky counted beforehand, parts for the indirect light | not yet |
+| `TppAtmosphere` | place on earth, date, the way the stadium is turned, strength of the sun (`sunLux`); air | sun read; the air only through one captured match |
+| `SpotLight` | lamps | read, except `lightArea`, `castShadow` and the way single things are shaded |
+| `TimeOfDayObjectProxy` | what shows, or burns, only in some spans | read for lamps |
+| `PointLight`, `LightOccluder`, `LightOccludeCube` | lamps to all sides; boxes inside which lamps count less | not yet |
+| `TppSky`, `ReflectionProbe`, `.atsh`, `.pcsp`, `.rpd` | the sky, mirror pictures, air and sky counted beforehand, parts for the indirect light | not yet |
 
 ## Which hour a match has (confirmed by reading the assembly)
 
@@ -24,8 +26,11 @@ and 142802, a repeated scene under floodlights.
 o'clock, by stadium.
 
 0x14191C800 then chooses for a match "by day", "by night" or at a given hour and minute (the last span that has begun). By night, and with a given hour where `timeAdvanceMode` is PROGRESSIVE,
-it goes one span further when a number of the match's state is above 2 (probable: a later part of the match; its source is not read). The captured match by day may show this: its sun stands nearly where
-the files have it at 16 o'clock, one span after the `_day` of 15 o'clock. Ours stays in the first span (placeholder PH-G2).
+it goes one span further when a number of the match's state is above 2 (probable: a later part of the match; its source is not read). Both
+captures ran in the span their stadium's names give; ours stays in it (placeholder PH-G2).
+
+The hour for which the sun is counted is not the name of the span but `dateTimeHour` and `dateTimeMinute` of the span's own settings where `overrideDateTime` is on: 16:50 in `TimeSpan1600_day` of
+st084.
 
 ## From light to the screen (confirmed: the original's programs, run with the captured numbers)
 
@@ -40,11 +45,54 @@ The tables lie in the nested archive `Asset/model/bg/common.cpk` at `Asset/model
 with a wide range). The captured tables are `lut_s_day_game` and `lut_s_night_demo`, without one differing number. The numbers of a film-like curve in the settings (`acesFilm…`) have no effect with a table.
 Two stadiums name no table by day (st019 at 15 o'clock, st063); there ours keeps a plain curve. The program `ColorCorrection_DrawLut_Gen` probably makes one from the film-like numbers then.
 
-## The place of the sun (probable)
+## The sun (place confirmed, strength confirmed, colour from one capture)
 
-0x1419554B0 takes longitude, latitude, difference to GMT and date from `TppAtmosphere` and the hour from the span, and gives height and compass direction as any almanac does (0x141953B50; run in the
-emulator for three stadiums, within 0.3 degrees of a calculation of our own). 0x1419543E0 turns it by `northAngle` n: with direction a, clockwise from north, and height h the sun stands at
-(sin(a - n) cos h, sin h, -cos(a - n) cos h) in the axes of the stadium.
+0x1419554B0 takes longitude, latitude, difference to GMT and date from `TppAtmosphere` and the clock from the span. 0x141953890 and 0x141953580 are the almanac of Jensen and others, "A
+Physically-Based Night Sky Model" (2001), with one difference: of the three slow turns of the earth's axis, the third is by 0.1118 a century about the axis to the spring point, where the paper has 0.01118 about
+the axis of the earth. This moves the sun by up to 1.3 degrees in our years. It is the original's and ours does the same: run in the emulator for 300 random places and dates, 0x141953B50 and ours
+differ by less than 0.0001 degrees. 0x1419543E0 turns the result by `northAngle` n: with direction a, clockwise from north, and height h the sun stands at (sin(a - n) cos h, sin h, -cos(a - n) cos h)
+in the axes of the stadium.
 
-The captured sun stands 151.7 degrees round and 27.5 high. Counted for 16 o'clock at the 20 stadiums that share Barcelona's place and a north angle of 80: 151.7 and 28.0. The missing half degree and the
-strength (the captured one needs 150,000 lux, the files of these stadiums say 30,000 to 100,000 at that hour) are not explained.
+The captured match by day ran in st084: every lamp and the brightness of its boards are those of that stadium. Its sun, 27.53 degrees high and 151.7 round, is ours for 16:50 on 20 August 2020. Its
+strength, 150,000 lux, is `sunLux` of `TppAtmosphere`; the hour's own `sunLux` has no part in the direct light. Times pi, in thousands, and thinned by exp(-b d) with b = 0.0058, 0.0135, 0.0331 a
+kilometre and d = 36.0 km it gives the captured colour. The original reads d from tables of the air; for other heights of the sun ours takes the way through air of one density (placeholder PH-G2).
+
+## The lamps (confirmed on all 200 different lamps of both captures, to one in 100,000)
+
+For a `SpotLight` with its place, turned and moved with everything it hangs on:
+
+- it shines along its axis (0, -1, 0);
+- its colour is `lumen` x `powerScale` / (2 pi (1 - cos(`umbraAngle` / 2))) x 0.6889179 x `color` x the colour of a glowing body at `temperature` (Kang and others 2002), divided by that for 6500 K. Where the number
+  0.6889179 comes from is not known;
+- at distance r it counts 1 / r^2 - r^2 / `outerRange`^4; within `innerRange` it does not grow further;
+- between `penumbraAngle` and `umbraAngle` it fades, with `attenuationExponent` as a power;
+- `lightSize` s softens its gloss as s / sqrt(s^2 + 4); `hasSpecular` off: no gloss at all.
+
+A lamp burns when `enable` is on, `dimmer` is 0 and it stands in no `TimeOfDayObjectProxy`, or in one that belongs to the span of the match (the same for everything above it). Lamps with an `outerRange` above 80
+go to the card six (or four) at a time by `SSLighting_MultiSpot6_NoShadow`, which has neither inner range nor exponent nor size; the others one by one by `SSLighting_Spot_NoShadow`. That the distance
+decides is a guess from both captures.
+
+Boxes named `LightOccluder` weaken lamps, for example at the benches (`LightOccluder` draws them into a picture the lamps' programs read). Ours has a white picture there (placeholder PH-G2).
+
+## The passes (confirmed: programs, order and numbers of both captures)
+
+1. What is solid goes into five pictures: colour, direction, matter, movement, light of its own. The light of the next steps is added to the last.
+2. From all sides: `EnlightenPPPI`, with volumes counted beforehand. Ours has one value above and one below for day and for night, taken from the captures (placeholder PH-G2).
+3. The lamps.
+4. The sun with its shadows, `SSLighting_Sun_PrecomputeShadow`. What moves: three pictures of 1024 x 1024 that follow the camera, for 1 to 36, 36 to 68 and 68 to 128 m, each around the sphere that holds its
+   part of the view; within 0.5 % of the captured sizes. What stands still: one picture of 4096 x 4096 of the whole stadium, softened by `VSM_Generate`, `VSM_HBlur`, `VSM_VBlur`, and drawn only once. By night
+   this step falls away.
+5. `DR_VolFog_TppTonemap_SpecShift` joins colour, light, gloss and haze. It reads the picture of colours through a view that undoes the curve of sRGB, though they were written without one. SDL's pictures
+   have one format, so ours puts that step into the program when it is translated (`shader_translation.cpp`).
+6. What shines by itself and what one can look through.
+
+Everything is drawn with an exposure already multiplied in: 0.00584 by day and 0.00636 by night in the captures. The original finds it from the last picture (0x1416824A0), between 2^-10 and 2^-7; ours keeps the two
+captured numbers (placeholder PH-G2).
+
+Not built: shadows from the players by night (`ShadowCombiner1`, four directions at once), mirror light of the surroundings, soft shade in corners.
+
+## Boards and screens (confirmed for boards, the large screens and one advert; the rule by names is probable)
+
+Where the hour or all hours have `overrideModelIntensity` on, the number `SelfColorIntensity` of every material with the technique `pes3DFW_Constant_SRGB_Bill` is replaced: by `modelIntensityBillNormal` for
+materials named `bill_led…`, by `modelIntensityTvBox` for `tv_…`, by `modelIntensityAd` for the others. Captured: 1100, 2000 and 3000 in st084. `modelIntensityBillMovie` belongs to boards that show a film
+(6000 in the captured match at st002; ours shows no films yet). To what `modelIntensityTvLine` belongs is not known; it differs from `modelIntensityTvBox` in 9 of 268 settings.

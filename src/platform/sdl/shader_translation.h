@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <optional>
 #include <span>
 
 #include "formats/shaders/shaders.h"
@@ -21,7 +22,8 @@ struct OriginalShader {
 // How much finer a picture the original's sampler of this number takes: 8 to 11 and 15 as it is, the others a quarter of a level (all 780 draws of a captured match).
 constexpr float level_shift(uint32_t sampler) { return sampler < 8 || (sampler >= 12 && sampler <= 14) ? -0.25f : 0.0f; }
 
-// Throws std::runtime_error when it cannot be translated or the card refuses it.
-OriginalShader original_shader(SDL_GPUDevice* device, std::span<const uint8_t> code, bool vertex);
+// Throws std::runtime_error when it cannot be translated or the card refuses it. `coded`: the number of a picture that holds a screen's coded colours (sRGB) and that the
+// original looks at as such, which SDL cannot.
+OriginalShader original_shader(SDL_GPUDevice* device, std::span<const uint8_t> code, bool vertex, std::optional<uint32_t> coded = {});
 
 }  // namespace pes::platform

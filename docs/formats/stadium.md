@@ -23,7 +23,8 @@ DEMO_ROUTE, STAND, OTHER_CAMERAMAN, OTHERS, NOT_DEMO1, OUTSIDE. DEMO models are 
 
 - Place: scale, turn, shift, then the parent's, if the entity has one. A pivot is the point that turn and scale leave in place (probable: photographers and chairs stand right). The
   shear of 80 entities is not applied.
-- Flags: bit 1 means visible, bit 0 that the parent's place counts (probable: the models without bit 1 are second copies made of all others of a group).
+- Flags: bit 1 means visible (probable: the models without it are second copies made of all others of a group). Bit 0 is not read: the captured lamps hang on their parents although it is off,
+  and no model in six stadiums has a parent (2,069 looked at).
 - A name with `_ForSnow` is a snow model (0x1419b1730, confirmed). Puddles are known here by their shader and left out in dry weather (guess).
 
 **Boards.** `common/bg/model/bg/bill/config/config.xml` is a list of conditions. The first one that fits counts (0x141a0bcd0, confirmed): each of `stid`, `compeid`, `region`, `language`,

@@ -87,12 +87,14 @@ class CareerPage : public Page {
   uint32_t ends_itself(uint32_t now) const override { return view_->list_closed(now) ? view_->kListGone : 0; }
   Behind behind() const override { return Behind::moving; }
   std::optional<int> comes_with() const override { return kModeOpens; }   // 0x140CD1EA0
+  void again(uint32_t) override { if (music) pages_.play(s_.music_of_next_match()); }   // a friendly may come first now
 
   // Shows the scenes of this stop one by one. A plain question in the place of the original's film and conversation (placeholder PH-7).
   void scenes(uint32_t now) {
     const int id = ml::career_scene(s_.career, s_.tables);
     if (id < 0) {
       build(now);
+      pages_.play(s_.music_of_next_match());   // 0x140CD11A0: asked by the menu, which the original builds after the scenes
       if (std::exchange(arrived_, false) && s_.save_itself()) show_saving(pages_, [this](uint32_t then) { explain(then); });
       else explain(now);
       return;
@@ -320,6 +322,7 @@ class CareerPage : public Page {
 
   // kick_off: from the menu before his match, which is then shown; without it the match is skipped.
   void go_on(uint32_t now, std::optional<menu::KickOff> kick_off = std::nullopt) {
+    music.reset();   // until the menu stands again (scenes), what the pages in between ask for goes on
     std::optional<ml::view::SeasonTurn> turn;
     int eleven = -1;
     if (contents_.day().kind == menu::CareerDay::Kind::season_end && s_.career.world.manager_club != ml::view::kNoTeam)

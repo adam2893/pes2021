@@ -8,7 +8,9 @@
 
 #include "button_player.h"
 #include "ml/competition_day.h"
+#include "ml/career_view.h"
 #include "ml/competition_mode.h"
+#include "ml/competition_view.h"
 #include "ml/date.h"
 #include "ml/played_match.h"
 #include "ml/world_state.h"
@@ -22,11 +24,12 @@ static int fails = 0;
 namespace {
 using enum Key;
 using Kind = World::Mode::Kind;
+constexpr int kResults = 21;                 // a kind of music
 constexpr size_t kTip = 300, kFile = 400;   // pictures until the page with a tip, or the windows over a list of saves, have gone
 
 struct Visitor : ButtonPlayer {
   Kind kind;
-  Visitor(const char* data, const std::string& saves, Kind k) : ButtonPlayer{MenuApp({data, saves, "eng", {}, 9, {}, {}}), std::ofstream()}, kind(k) {}
+  Visitor(const char* data, const std::string& saves, Kind k, uint32_t seed = 9) : ButtonPlayer{MenuApp({data, saves, "eng", {}, seed, {}, {}}), std::ofstream()}, kind(k) {}
   const World& world() const { return career().world; }
   bool stands() const { return app.career() && app.career()->open && world().mode.kind == kind && app.depth() == kCareer; }
   // "Kick Off", then the mode: its three ways to begin.
@@ -41,7 +44,8 @@ struct Visitor : ButtonPlayer {
     }
   }
   // The next match, or whatever stands over the menu, as it is offered.
-  void on() { press({take}), wait(kTip); }
+  void on() { press({take}), wait(kTip), results = results || app.music() == kResults; }
+  bool results = false;                        // their music was heard
   void to_menu() {
     for (int n = 0; !stands(); ++n) {
       if (n > 40) throw std::runtime_error("a page cannot be left: " + std::to_string(app.depth()) + " pages");
@@ -113,6 +117,7 @@ int main(int argc, char** argv) try {
     for (int n = 0; !cup_over(v.world()) && n < 40; ++n) v.on();
     v.to_menu();
     CHECK(cup_over(v.world()) && v.world().matches.size() == 4);
+    CHECK(v.results && v.app.music() == v.app.career()->music_of(view::game_competition(v.world())));   // the menu asks for its own again
     const uint32_t end = v.world().date;
     v.save(2);                                 // from "Game Plan": nothing comes next in a cup that is over
     CHECK(v.world().date == end);
@@ -132,6 +137,35 @@ int main(int argc, char** argv) try {
     saves_of(data, saves, v, kLeagueFiles, kCupFiles);
     v.on(), v.to_menu();                       // "Go to Next Season"; of three teams one does not play on the first matchday
     CHECK(date_year(v.world().date) == 2021 && date_month(v.world().date) == 8 && !regulation_complete(v.world(), kKonamiLeagueTable));
+  }
+  {
+    // The AFC Champions League, until a club comes to its first quarter-final: what was drawn is shown before the menu, with the cup's music.
+    constexpr int kAsianMusic = 8;
+    const auto ahead = [](const Visitor& v) { return !cup_over(v.world()) && match_of_today(v.world()); };
+    bool shown = false;
+    const std::string fresh = saves + "/asia";   // without a save "New" is the first
+    fs::create_directories(fresh);
+    for (uint32_t seed = 0; seed < 40 && !shown; ++seed) {
+      Visitor v(data, fresh, Kind::cup, seed);
+      v.entry(), v.press({take}), v.wait(60), v.press({take}), v.wait(60), v.press(down, 4), v.press({take}), v.wait(60);
+      for (int n = 0; !v.stands() && n < 20; ++n) v.on();
+      CHECK(v.stands() && v.world().mode.competition == kAsianMusic && v.app.music() == kAsianMusic);
+      while (v.stands() && ahead(v) && !view::drawn_today(v.world())) {
+        const uint32_t day = v.world().date;
+        v.results = false;
+        for (int n = 0; v.world().date == day && !cup_over(v.world()) && n < 20; ++n) v.on();
+        if (view::drawn_today(v.world())) {    // the results, then the draw, then the menu
+          for (int n = 0; (!v.results || v.app.music() == kResults) && n < 8; ++n) v.on();
+          shown = !v.stands() && v.app.music() == kAsianMusic;
+          v.on();
+          CHECK(shown && v.stands() && v.app.music() == kAsianMusic);
+          std::printf("AFC Champions League: first quarter-final with seed %u\n", seed);
+          break;
+        }
+        v.to_menu();
+      }
+    }
+    CHECK(shown);
   }
   {
     // Two people in the English League, whose teams do not meet on the first matchday: the second one's menu follows at once, and the results after his match.

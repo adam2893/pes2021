@@ -7,7 +7,8 @@ common face: it mixes the skin's shape and seven parts, sets the bones of the sk
 buffer of the points (read, write, lock) and the choice of the files, read in 0x141AD9220 and 0x14198ED30. Writes what tests/engine/built_face_unit_test.cpp
 compares with; the file holds material of the game and stays in private-reference/. The file: u32 players, u32 points, the points before (10 floats: place,
 normal, tangent); for each player his row (60 bytes), 76 values (float) and whether they are set (76 bytes), then lift and scale (2 floats), the eyes
-(3 times 4 floats: left, right, size) and the points after.
+(3 times 4 floats: left, right, size), the mouth's way (4 floats), the turns of the open lids (4 floats), the ways of the nine bones of the lips (3 floats
+each) and the points after.
 
 usage: spec_built_face.py <PES2021.exe> <folder montage> <PlayerAppearance.bin> <out file> [--players N]
 """
@@ -47,7 +48,9 @@ class Face(Head):
     def __init__(self, exe: str, folder: str) -> None:
         super().__init__(exe, folder); e = self.e; self.folder, self.kept = folder, {}
         b = open(os.path.join(folder, 'facial.points'), 'rb').read(); self.before = [list(struct.unpack_from('<10f', b, 40 * i)) for i in range(len(b) // 40)]
-        for a in (LOCK, UNLOCK, DIRTY, 0x14198BF30, 0x141993D30): e.replace(a, lambda _: None)
+        for a in (LOCK, UNLOCK, DIRTY, 0x14198BF30): e.replace(a, lambda _: None)
+        self.lips = []  # the program keeps them in a growing list: the name's hash, then at +16 how far the bone goes
+        e.replace(0x141993D30, lambda _: self.lips.append(e.read(self.u64(e.reg('rdx')) + 16, 12)))
         for mark, rows in ONCE.items():
             e.define(mark, bytes(4), 'once-only mark', 'zero: its table is filled below')
             for to, source in rows.items(): e.define(to, e.read(source, 16), 'table of the face', 'as the once-only part of the function copies it')
@@ -75,10 +78,11 @@ class Face(Head):
         at = zero(64); e.write(at, row[4:] + bytes(8)); values = zero(24); run(NEW_VALUES, values); run(VALUES, values, at); e.mu.reg_write(UC_X86_REG_XMM1, 0); run(LIMITS, values)
         box = self.u64(values + 16); v = e.read(self.u64(box + 8), 608)
         self.points = [list(p) for p in self.before]; mesh = zero(1024); e.write(mesh + 8, struct.pack('<I', 1000)); e.write(mesh + 696, struct.pack('<I', len(self.points)))
-        out, files, turn, model = zero(256), zero(1024), zero(64), zero(64); e.write(out, struct.pack('<2Q', mesh, mesh)); e.write(turn, struct.pack('<16f', *(float(i % 5 == 0) for i in range(16))))
+        self.lips = []; out, files, turn, model = zero(256), zero(1024), zero(64), zero(64); e.write(out, struct.pack('<2Q', mesh, mesh)); e.write(turn, struct.pack('<16f', *(float(i % 5 == 0) for i in range(16))))
         for i, n in enumerate(files_of(row)): e.write(files + 64 * i + 48, struct.pack('<QI', *self.file(n)))
         run(MODEL, model); run(JOB, out, 0, files, 0, values, 0, 0, turn, model)
-        return (row + b''.join(v[8 * i:8 * i + 4] for i in range(76)) + bytes(v[8 * i + 4] for i in range(76)) + e.read(box + 0x14, 8) + e.read(out + 96, 48)
+        if len(self.lips) != 9: sys.exit('%d bones of the lips instead of nine' % len(self.lips))
+        return (row + b''.join(v[8 * i:8 * i + 4] for i in range(76)) + bytes(v[8 * i + 4] for i in range(76)) + e.read(box + 0x14, 8) + e.read(out + 96, 80) + b''.join(self.lips)
                 + b''.join(struct.pack('<10f', *p) for p in self.points))
 
 

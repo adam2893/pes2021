@@ -1,5 +1,7 @@
 // Which hair a head gets that is put together from parts, by made-up rows of the table of appearances; with PES_DATA and the argument "files" by all its rows:
 // every file that is named is there.
+#include <array>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -24,6 +26,20 @@ struct Row {
     return hair_of(r);
   }
 };
+
+void colours() {
+  std::array<uint32_t, 14> r{};
+  const auto near = [](const pes::fmdl::Float4& a, float x, float y, float z) { return std::fabs(a[0] - x) < 1e-4f && std::fabs(a[1] - y) < 1e-4f && std::fabs(a[2] - z) < 1e-4f; };
+  r[10] = 5u << 14 | 4u << 20 | 3u << 26, r[12] = 1u << 9;
+  auto c = pes::scene::hair_colours(r);
+  CHECK(near(c.colour, 0.0929f, 0.0775f, 0.0620f) && near(c.screen, 0, 0, 0) && near(c.multiply, 0, 0, 0) && near(c.band, 0.1701f, 0.1701f, 0.1701f));
+  r[13] = 3u << 12 | 7;  // a dye, as one man of the captured picture has it
+  c = pes::scene::hair_colours(r);
+  CHECK(near(c.colour, 0.0774f, 0.0620f, 0.0466f) && near(c.screen, 0.4275f, 0.2941f, 0.1843f) && near(c.multiply, 0.5176f, 0.4392f, 0.3294f));
+  CHECK(pes::scene::eye_colour(r) == 7);
+  r[13] = 11;
+  CHECK(pes::scene::eye_colour(r) == 0);
+}
 
 int files() {
   const char* data = std::getenv("PES_DATA");
@@ -53,6 +69,7 @@ int files() {
 
 int main(int argc, char**) try {
   if (argc > 1) return files();
+  colours();
   const Hair usual{"vs_nr_up_00_NM", "S_st1_O_NM_pt10", "st1_sb3", "st1"};
   CHECK(Row{}.hair() == usual);
   const Row plain{.kind = 1, .cut = 3, .length = 5, .wave = 6, .fall = 3, .amount = 6, .strands = 4, .line = 3, .width = 2};

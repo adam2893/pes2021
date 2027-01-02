@@ -38,6 +38,24 @@ FaceShape face_shape_of(Assets& assets, int face) {
   return file ? read_face_shape(package->bytes(*file)) : FaceShape{};
 }
 
+FaceShape face_shape_of(const BuiltFace& face, const Rig& rig) {
+  FaceShape out;
+  out.eyes = {face.eye_size, face.eye_size, face.eye_size};
+  out.lids = face.lids;
+  out.mouth = {face.mouth[0], face.mouth[1], face.mouth[2]};
+  out.moved.resize(kShaped.size());
+  const Affine to_head = inverse(rig.skeleton().bones[size_t(rig.bone_of_joint(anim::kHead))].rest);
+  const auto move = [&](std::string_view bone, const montage::Vec3& by) {
+    Point& to = out.moved[size_t(std::ranges::find(kShaped, bone) - kShaped.begin())];
+    std::array<float, 3> turned;
+    for (size_t i = 0; i < 3; ++i) turned[i] = to_head[i][0] * by[0] + to_head[i][1] * by[1] + to_head[i][2] * by[2];
+    to = {turned[0], turned[1], turned[2]};
+  };
+  move("skf_eye_l", face.left_eye), move("skf_eye_r", face.right_eye);
+  for (size_t i = 0; i < kBuiltLips.size(); ++i) move(kBuiltLips[i], face.lips[i]);
+  return out;
+}
+
 float lid_of(float turn, float open, bool lower) {
   if (!lower) {
     if (turn > 0 && turn < 50) turn = turn >= 25 ? (turn - 25) / 25 * (50 - open) + open : turn / 25 * open;

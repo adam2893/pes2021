@@ -11225,3 +11225,16 @@ Gameplay: "Local Match", "UEFA EURO 2020" and "Random Selection Match" lead by b
 **Not known:** how a player's form is drawn when "Condition" is "Random"; in which order the original lists a drawn squad and which shirt numbers it gives (the port's order follows one lab picture); when the badge of a competition stands between the teams (the port follows what was seen); how long a loading page stands.
 
 **Cross-platform coverage.** Windows only: the pages, the draw's rule and the lab copy belong to the same PC program, and every rule above could be read or seen there; the PS4 program was not asked.
+
+## 2027-01-03: the faces of players without a model of their own (graphics, stage G4, Track C)
+
+Gameplay: nine of ten players have no face of their own in the game's files. Until now they all shared one general face in the 3D match; now each has the face, beard, hair and eyes that the original gives him.
+
+- **The face is built from one common model (confirmed).** A row of `PlayerAppearance.bin` names a skin, seven parts and 76 values (0x141ADA240, 0x1419DA900); the job 0x141991260 moves the 1,600 points. Ours equals the program's own code for 61 players to the bit in the places, and ten men of a captured match.
+- **The colours are layers (confirmed).** Skin, make-up and beard are laid over each other by 0x141AD73B0 on 512 x 512 points, without any change of brightness in between. Against ten captured men: 2.4 of 255 a point, which the game's packing into blocks explains. The picture of the surface is the skin's own file.
+- **Hair (confirmed).** 0x141AD9BF0 names model, scalp and strands. The models of all ten captured men are the ones we name, drawn with the points of the files. Colours and dyes: 0x141A7CF90, 0x141A029C0. Skin and its gloss: 0x141A79C30, 0x141A86CA0. Eyes: 0x141A7A5D0.
+- **What moves (confirmed against the program's code, 61 players).** Only eyes, lids, mouth and nine bones of the lips leave the common places (0x141A770F0, 0x1419F1B00), where a face with a model of its own moves 33 bones (0x141A76E70). The lids stand open by the angle of their own edge over the eye (0x1419CF270, points from 0x1419CEB50).
+
+**Not known:** who gets one of the other three shades of the eye; what turns the eyes by word 9 of the row; whether the matrix that turns the ways into the head's axes is the resting head's (probable: 0x141A770F0 uses them like those of `face_diff.bin`).
+
+**Cross-platform coverage.** Windows is the source here because its own code could run in the emulator and a captured picture of the same program could be compared. The PS4 program was read for the shape of the skull (`MontageSkullJob`), where its names and tables agree with Windows; it was not asked for the colours.

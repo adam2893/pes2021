@@ -9,6 +9,7 @@
 
 #include "career_session.h"
 #include "menu_pages.h"
+#include "menu_sound.h"
 #include "profile.h"
 #include "screens/main_menu_view.h"
 #include "start_pages.h"
@@ -26,6 +27,7 @@ class MenuApp {
     std::string mods_dir;                  // the folder of the user's mods (vfs/mods.h); empty or not there: none
     std::function<void(const std::string&)> tell_of_mod_file;   // a sentence about a file of a mod that cannot be used as it is
     bool title = false;                    // begins with the title, and with the questions of a first start; otherwise with the main menu
+    std::optional<uint32_t> sound;         // the menus are to be heard (sound()); the order of the songs comes from this number
   };
   // Throws std::runtime_error when the game's files cannot be used.
   explicit MenuApp(const Options& options);
@@ -37,6 +39,10 @@ class MenuApp {
   std::string title() const;
   size_t depth() const { return pages_->depth(); }           // pages that lie on each other; 1: the main menu alone
   const vfs::ModSet& mods() const { return mods_; }
+  // What the pages asked for with the last call of act, by the original's numbers, whether or not it is played.
+  const std::vector<int>& asked_sounds() const { return asked_; }
+  int music() const { return pages_->music(); }
+  MenuSound* sound() const { return sound_.get(); }          // null without Options::sound, or when the game's sound files cannot be used
   CareerSession* career() const { return career_.get(); }   // null until one has been asked for
 
  private:
@@ -61,6 +67,8 @@ class MenuApp {
   std::optional<ui::Library> lib_;
   std::optional<Pages> pages_;
   std::unique_ptr<CareerSession> career_;
+  std::unique_ptr<MenuSound> sound_;
+  std::vector<int> asked_;
 };
 
 }  // namespace pes::platform

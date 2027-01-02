@@ -21,6 +21,7 @@ class LetterPage : public Page {
     read(now);
   }
   std::vector<ui::ButtonHint> hints() const override { return {ui::dialog_hints(pages_.lib()).front()}; }
+  std::optional<int> comes_with() const override { return kLetterComes; }   // 0x140CD9780, 0x140CB7330
 
  private:
   Pages& pages_;

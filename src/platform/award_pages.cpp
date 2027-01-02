@@ -143,6 +143,7 @@ class AnnouncedEleven : public HeadedPage {
 
 void open_award_list(Pages& pages, const CareerSession& session, const CareerScreens& contents, uint32_t now) {
   pages.open(std::make_shared<AwardListPage>(pages, session, contents, now));
+  pages.play(session.music_of_next_match());
 }
 
 void open_titles(Pages& pages, const CareerSession& s, const CareerScreens& contents, int regulation, ui::PageHead head) {

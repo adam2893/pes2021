@@ -29,6 +29,7 @@ class DeadlinePage : public Page {
   ui::DrawList draw(uint32_t now, bool) const override { return view_.draw(now); }
   std::vector<ui::ButtonHint> hints() const override { return {ui::dialog_hints(pages_.lib()).front()}; }
   Behind behind() const override { return Behind::moving; }
+  std::optional<int> comes_with() const override { return kLastDayComes; }   // 0x1421822B0
 
  private:
   Pages& pages_;

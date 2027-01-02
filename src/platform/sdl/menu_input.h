@@ -29,7 +29,7 @@ class MenuButtons {
 
   Source keys_, cross_, stick_;
   ui::DirectionRepeat::Buttons pressed_{};                  // since the last picture
-  bool confirm_ = false, back_ = false, y_ = false, x_ = false, stick_pressed_ = false, help_ = false;
+  bool confirm_ = false, back_ = false, y_ = false, x_ = false, stick_pressed_ = false, help_ = false, menu_ = false;
   std::array<bool, 2> confirming_{};                        // the button is down: of the keyboard, of the controller
   std::array<float, 2> lean_{};                             // of the left stick
   int turn_ = 0, trigger_ = 0, flick_ = 0;

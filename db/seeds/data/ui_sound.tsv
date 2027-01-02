@@ -1,0 +1,6 @@
+0x1427b6660	table	Sound_CueNames	probable	no	172 rows of 16 bytes: name of the cue and two marks; the place in the table is the number of a sound; Windows assembly, 2 and 3 January 2027
+0x1434fb0c0	table	Music_Kinds	probable	no	37 rows of 16 bytes: name of the cue and the way (1 a list of songs, 2 a cue, 8 silence); Windows assembly, 2 and 3 January 2027
+0x143700b80	table	Music_Changes	probable	no	nine cases of three numbers in thousandths of a second: dies away, pause, comes in; filled at the start of the program; Windows assembly, 2 and 3 January 2027
+0x1434faae0	table	Sound_VolumeCategories	probable	no	names of the seven categories whose volume the user sets, in the order of the settings page; Windows assembly, 2 and 3 January 2027
+0x1427c5018	vtable	SoundTitle_Vtable	probable	no	class of the strip with the song's name; Windows assembly, 2 and 3 January 2027
+0x1434fb380	table	Sound_Banks	probable	no	rows of 24 bytes: number, name of the bank, priority; DP, DP_Mode and the other data pack banks 1, the rest 0; Windows assembly, 3 January 2027

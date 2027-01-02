@@ -151,6 +151,30 @@ std::vector<uint8_t> Vfs::read_game(const std::string& path) const {
   return read(*slot);
 }
 
+uint64_t Vfs::size(const std::string& path) const {
+  const Slot* slot = find(path);
+  if (!slot) throw cpk::Error("vfs: no such path: " + path);
+  const Source& s = sources_[slot->source];
+  if (s.archive) return s.archive->entries()[slot->entry].extracted_size;
+  std::error_code bad;
+  const auto n = fs::file_size(fs::path(s.folder) / s.files[slot->entry], bad);
+  if (bad) throw cpk::Error("vfs: cannot be read: " + path);
+  return n;
+}
+
+std::vector<uint8_t> Vfs::read_part(const std::string& path, uint64_t from, uint64_t size) const {
+  const Slot* slot = find(path);
+  if (!slot) throw cpk::Error("vfs: no such path: " + path);
+  const Source& s = sources_[slot->source];
+  if (s.archive) return s.archive->extract(s.archive->entries()[slot->entry], from, size);
+  if (const uint64_t all = this->size(path); from > all || size > all - from) throw cpk::Error("vfs: a part past the end of " + path);
+  std::ifstream in(fs::path(s.folder) / s.files[slot->entry], std::ios::binary);
+  std::vector<uint8_t> out(size_t(size), 0);
+  in.seekg(std::streamoff(from));
+  if (!in.read(reinterpret_cast<char*>(out.data()), std::streamsize(size))) throw cpk::Error("vfs: cannot be read: " + path);
+  return out;
+}
+
 std::string Vfs::source(const std::string& path) const {
   const Slot* slot = find(path);
   return slot ? labels_[slot->source] : std::string();

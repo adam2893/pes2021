@@ -59,11 +59,16 @@ class MenuApp::MainPage : public Page {
     view_.emplace(*app_.lib_, menu_, background, now, !app_.o_.title ? std::nullopt : std::optional(app_.has_played() ? kImport : kWelcome));
   }
   void act(const MenuInput& in, uint32_t now) override {
+    Pages& pages = *app_.pages_;
+    if (in.step) pages.own_sound(menu_.in_submenu() ? kSubmenuMoved : kMenuMoved);
     if (in.step && view_->move(*in.step, now)) return;   // the original looks at the other buttons only when the focus stays
+    if (in.back) pages.own_sound(kSubmenuLeft);
     if (in.back) view_->back(now);
     if (!in.confirm) return;
+    pages.own_sound(kSubmenuOpened);
     const MainChoice* taken = view_->confirm(now);
     if (!taken) return;
+    pages.own_sound(kChosen);
     if (taken->kind == MainChoice::Kind::quit) {
       asked_ = true;
       app_.pages_->ask({"", app_.pages_->text(kQuitQuestion), {{app_.pages_->text(kNo)}, {app_.pages_->text(kYes)}}}, [this](size_t answer, uint32_t) { if (answer == 1) app_.pages_->quit(); }, 0, now);
@@ -141,6 +146,12 @@ MenuApp::MenuApp(const Options& options) : o_(options), files_(mounted(o_.data_d
     o_.language = there ? profile.language : "eng";
   }
   begin(o_.title ? From::title : From::menu, 0);
+  if (o_.sound) try {
+    sound_ = std::make_unique<MenuSound>(files_, read_sound_tables(o_.data_dir + "/../PES2021.exe"), *o_.sound);
+    for (const std::string& f : sound_->failed()) std::printf("no sound from %s\n", f.c_str());
+  } catch (const std::exception& e) {   // the menus go on without
+    std::printf("no sound: %s\n", e.what());
+  }
 }
 
 // The pages from a place on, with everything in the language of now.
@@ -160,7 +171,10 @@ void MenuApp::begin(From from, uint32_t now) {
   }
 }
 
-void MenuApp::open_menu(bool settings, uint32_t now) { pages_->open(std::make_shared<MainPage>(*this, settings, now)); }
+void MenuApp::open_menu(bool settings, uint32_t now) {
+  pages_->open(std::make_shared<MainPage>(*this, settings, now));
+  pages_->play(kSongsOfMenus);   // 0x140AAFE10
+}
 
 bool MenuApp::has_played() const {
   FileStorage own(o_.saves_dir);
@@ -218,6 +232,13 @@ bool MenuApp::act(const MenuInput& in, uint32_t now) {
     if (to_language_) change_language(now);
   } catch (const std::exception& e) {   // a career that cannot go on or be loaded stands as it was
     pages_->notice(e.what());
+  }
+  asked_ = pages_->take_sounds(now);
+  if (sound_) {
+    sound_->follow(settings_);
+    if (const auto one = pages_->take_song()) sound_->play_song(one->id, one->fade_ms);
+    sound_->step(asked_, pages_->music(), now);
+    if (const auto* song = sound_->begun()) pages_->name_song(song->title, song->artist, now);
   }
   return !pages_->over();
 }

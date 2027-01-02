@@ -329,6 +329,7 @@ class RoundsPage : public Page {
   void act(const MenuInput& in, uint32_t now) override {
     const bool on_row = view_.focus() == 0;
     if (in.step && on_row && (in.step->direction == ui::Direction::left || in.step->direction == ui::Direction::right)) {
+      s_->pages.own_sound(kValue);
       chosen_.rounds = (chosen_.rounds + (in.step->direction == ui::Direction::right ? 1 : ml::kMostTradeRounds)) % (ml::kMostTradeRounds + 1);
       view_.rows(rows(), now);
     } else if (in.step) {

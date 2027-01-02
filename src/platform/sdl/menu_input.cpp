@@ -82,6 +82,7 @@ void MenuButtons::take(const SDL_Event& e) {
         case SDL_SCANCODE_PERIOD: if (down) flick_ = 1; break;
         case SDL_SCANCODE_R: stick_pressed_ |= down; break;
         case SDL_SCANCODE_B: help_ |= down; break;
+        case SDL_SCANCODE_M: menu_ |= down; break;
         case SDL_SCANCODE_Q:
         case SDL_SCANCODE_PAGEUP: if (down) turn_ = -1; break;
         case SDL_SCANCODE_E:
@@ -109,6 +110,7 @@ void MenuButtons::take(const SDL_Event& e) {
         case SDL_GAMEPAD_BUTTON_WEST: x_ |= down; break;
         case SDL_GAMEPAD_BUTTON_RIGHT_STICK: stick_pressed_ |= down; break;
         case SDL_GAMEPAD_BUTTON_BACK: help_ |= down; break;
+        case SDL_GAMEPAD_BUTTON_START: menu_ |= down; break;
         case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: if (down) turn_ = -1; break;
         case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: if (down) turn_ = 1; break;
         default: break;
@@ -161,7 +163,7 @@ void MenuButtons::take(const SDL_Event& e) {
 MenuInput MenuButtons::next(uint64_t now_ms) {
   ui::DirectionRepeat::Buttons held;
   for (size_t i = 0; i < held.size(); ++i) held[i] = keys_.held[i] || cross_.held[i] || stick_.held[i] || pressed_[i];   // a short tap counts too
-  MenuInput in{repeat_.step(now_ms, held, pressed_), std::exchange(confirm_, false), std::exchange(back_, false), std::exchange(y_, false), std::exchange(turn_, 0), std::exchange(trigger_, 0), std::exchange(x_, false), std::exchange(typed_, {}), std::exchange(erase_, false), confirming_[0] || confirming_[1], lean_, std::exchange(flick_, 0), std::exchange(stick_pressed_, false), std::exchange(help_, false), {}, held};
+  MenuInput in{repeat_.step(now_ms, held, pressed_), std::exchange(confirm_, false), std::exchange(back_, false), std::exchange(y_, false), std::exchange(turn_, 0), std::exchange(trigger_, 0), std::exchange(x_, false), std::exchange(typed_, {}), std::exchange(erase_, false), confirming_[0] || confirming_[1], lean_, std::exchange(flick_, 0), std::exchange(stick_pressed_, false), std::exchange(help_, false), std::exchange(menu_, false), {}, held};
   for (size_t i = 0; i < guests_.size(); ++i) {
     in.guests[i] = std::exchange(guests_[i].pressed, {});
     in.guests[i].connected = guests_[i].pad != nullptr;

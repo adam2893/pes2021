@@ -130,6 +130,7 @@ class DrawPage : public HeadedPage {
         s->pages.close(then);
       }, 0, now);
     } else if (in.x) {
+      s_->pages.own_sound(s_->groups() ? kGroupsDrawn : kDrawn);
       s_->draw(true);
       show(now);
     } else if (view_->on_button()) {
@@ -309,7 +310,7 @@ class PersonPresetPage : public Page {
   void act(const MenuInput& in, uint32_t now) override {
     if (in.step) view_.move(*in.step, now);
     if (in.back) s_->pages.close(now);
-    else if (in.x) edits_ = true, open_preset(s_->pages, s_->user.values, view_.focus(), now);
+    else if (in.x) s_->pages.own_sound(kPresetOpens), edits_ = true, open_preset(s_->pages, s_->user.values, view_.focus(), now);
     else if (in.confirm && !taken_[view_.focus()]) chosen_(uint8_t(view_.focus()), now);
   }
   void again(uint32_t now) override {

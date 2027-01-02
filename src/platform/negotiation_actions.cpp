@@ -218,6 +218,7 @@ class PlayerMenu : public std::enable_shared_from_this<PlayerMenu> {
     ask(action_question(s_, contents_, a, list_, player_), [c = *c, a](PlayerMenu& m, uint32_t then) { m.run(c, a, then); }, now);
   }
   void run(const ml::UserCommand& c, A a, uint32_t now) {
+    if (a == A::accept_renewal) pages_.own_sound(kTalksEnd);   // 0x140CC19D0
     screens::StaffReport letter = deal_report(s_, contents_, a, list_, player_);
     const ml::ValidatedCommand v = ml::run_validated_command(world(), s_.tables, c, nullptr, &s_.career.rng);
     if (refused(v, c, now)) return;

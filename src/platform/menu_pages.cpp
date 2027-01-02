@@ -41,14 +41,15 @@ class DialogPage : public Page {
 }  // namespace
 
 void Pages::close(uint32_t now) {
-  stack_.pop_back();
-  if (!stack_.empty()) stack_.back()->again(now);
+  close_to(stack_.size() - 1, now);
 }
 
 void Pages::close_to(size_t depth, uint32_t now) {
   if (stack_.size() <= depth) return;
   stack_.resize(depth);
-  if (!stack_.empty()) stack_.back()->again(now);
+  if (stack_.empty()) return;
+  music_ = stack_.back()->music.value_or(music_);
+  stack_.back()->again(now);
 }
 
 void Pages::ask(screens::Question q, std::function<void(size_t, uint32_t)> taken, std::optional<size_t> on_back, uint32_t now) {
@@ -75,6 +76,7 @@ constexpr uint32_t kFooterLeft = 2;                      // the footer is taken 
 constexpr uint32_t kWindowWaits = 2;                     // where the dark sheet goes first, the window follows after so many
 constexpr uint32_t kOwnFade = 15;                        // a picture of the page's own behind it
 constexpr const char* kOwnPicture = "main/base/bg_";
+constexpr uint32_t kAtRest = 120;                        // so long after a button the page's own movements are over, and what it changed is seen
 }  // namespace
 
 size_t Pages::lowest(const Stack& s) {
@@ -124,12 +126,54 @@ void Pages::act(const MenuInput& in, uint32_t now) {
   if (in.step || in.confirm || in.back || in.help) notice_.clear();
   const Stack before = stack_;
   // Pressing something can change what the pages of before show, so their picture is taken first; a page that goes on by itself is looked at afterwards.
-  const bool pressed = in.confirm || in.back || in.x || in.y || in.stick_pressed || in.help;
+  const bool pressed = in.confirm || in.back || in.x || in.y || in.stick_pressed || in.help || in.menu;
+  const bool audible = pressed || in.step || in.turn || in.trigger;
   Layers from = pressed ? layers(before, now) : Layers{};
+  const Layers rests = audible ? layers(before, now + kAtRest) : Layers{};
+  const auto named = audible ? before.back()->hints() : std::vector<ui::ButtonHint>{};
+  own_.reset();
   if (in.help && before.back()->explains()) before.back()->explain(*this, now);
   else before.back()->act(in, now);   // it may close itself
+  if (audible)
+    if (const auto s = button_sound(in, named, stack_ != before || !same(rests, layers(stack_, now + kAtRest)))) sound(*s);
   if (stack_ == before || stack_.empty()) return;
   change(pressed ? std::move(from) : layers(before, now), before, in.confirm, now);
+}
+
+std::vector<int> Pages::take_sounds(uint32_t now) {
+  std::vector<int> due;
+  for (const Asked& s : sounds_) if (now >= s.at) due.push_back(s.number);
+  std::erase_if(sounds_, [now](const Asked& s) { return now >= s.at; });
+  return due;
+}
+
+bool Pages::same(const Layers& a, const Layers& b) {
+  const auto equal = [](const ui::DrawList& x, const ui::DrawList& y) {
+    return std::equal(x.begin(), x.end(), y.begin(), y.end(), [](const ui::Draw& p, const ui::Draw& q) {
+      return p.image == q.image && std::equal(p.mul, p.mul + 4, q.mul) && std::equal(p.add, p.add + 4, q.add) && p.vertices.size() == q.vertices.size() &&
+             std::equal(p.vertices.begin(), p.vertices.end(), q.vertices.begin(), [](const ui::Vertex& v, const ui::Vertex& w) {
+               return v.x == w.x && v.y == w.y && v.u == w.u && v.v == w.v && std::equal(v.colour, v.colour + 4, w.colour);
+             });
+    });
+  };
+  return equal(a.page, b.page) && equal(a.header, b.header) && std::equal(a.windows.begin(), a.windows.end(), b.windows.begin(), b.windows.end(), [&](const Window& v, const Window& w) { return equal(v.draws, w.draws); });
+}
+
+// The original asks its buttons in this order and the first that does something is heard. One that does nothing is silent, but the one for "confirm" on something
+// that cannot be taken. Whether something was done is seen from the picture here: no page has to say so.
+std::optional<int> Pages::button_sound(const MenuInput& in, const std::vector<ui::ButtonHint>& named, bool effect) const {
+  const bool confirms = std::any_of(named.begin(), named.end(), [](const ui::ButtonHint& h) { return h.button_text == ui::kConfirmButton; });
+  if (!effect) return in.confirm && confirms ? std::optional<int>(kRefused) : std::nullopt;
+  if (own_) return own_;
+  if (in.confirm) return kConfirmed;
+  if (in.back) return kCancelled;
+  if (in.x) return kXButton;
+  if (in.y) return kPopUp;
+  if (in.turn) return kPageTurned;
+  if (in.trigger) return kTriggered;
+  if (in.stick_pressed) return kStickPressed;
+  if (in.step) return kMoved;
+  return std::nullopt;
 }
 
 void Pages::change(Layers from, const Stack& before, bool confirmed, uint32_t now) {
@@ -179,6 +223,7 @@ void Pages::change(Layers from, const Stack& before, bool confirmed, uint32_t no
   c.end = std::max({c.taken_from + ui::kVeilFade, c.footer_at + ui::kFooterFade, c.sheet_goes + ui::kVeilFade});
   if (c.pages) c.end = std::max(c.end, c.page_comes + kShapesFade);
   if (c.pages) stack_[new_page]->arrives(c.page_comes);
+  if (const auto s = stack_.back()->comes_with(); s && !c.back) sound(*s, c.opens ? c.window_at : c.page_comes);
   change_ = std::move(c);
 }
 
@@ -209,14 +254,31 @@ void Pages::writes(uint32_t from, uint32_t until) {
   writes_until_ = until;
 }
 
+// 0x140E7E660, 0x140E7E960: it comes in, stands for 2,417 thousandths of a second and goes, whatever the page.
+void Pages::name_song(const std::string& title, const std::string& artist, uint32_t now) {
+  lib_.open("common/menu/system/cmnPartsHud.bin");
+  song_.emplace(lib_, "cmnBgmBar");
+  song_->part("main").label = "bgmBar_frameIn";
+  song_->part("main/title/title").text = title;
+  song_->part("main/artist/artist").text = artist;
+  song_from_ = now;
+}
+
 ui::DrawList Pages::draw(uint32_t now) const {
-  constexpr uint32_t kStays = 8, kGoes = 6;   // 0x140E84390, and the length of "bgAutoSave_hide"
+  constexpr uint32_t kStays = 8, kGoes = 6;              // 0x140E84390, and the length of "bgAutoSave_hide"
+  constexpr uint32_t kSongMoves = 31, kSongStays = 146;  // the lengths of "bgmBar_frameIn" and "_frameOut", and name_song
   ui::DrawList out = draw_pages(now);
+  const auto add = [&out](ui::DrawList d) { out.insert(out.end(), std::make_move_iterator(d.begin()), std::make_move_iterator(d.end())); };
+  if (song_ && now >= song_from_ && now < song_from_ + 2 * kSongMoves + kSongStays) {
+    ui::Scene strip = *song_;
+    const uint32_t age = now - song_from_;
+    if (age >= kSongMoves + kSongStays) strip.play("bgmBar_frameIn", "bgmBar_frameOut", kSongMoves + kSongStays);
+    add(strip.draw(std::min(age, age < kSongMoves + kSongStays ? kSongMoves - 1 : age)));
+  }
   if (!folder_ || now < writes_from_ || now >= writes_until_ + kStays + kGoes) return out;
   ui::Scene folder = *folder_;
   if (now >= writes_until_ + kStays) folder.play("bgAutoSave_show", "bgAutoSave_hide", writes_until_ + kStays - writes_from_);
-  ui::DrawList icon = folder.draw(now - writes_from_);
-  out.insert(out.end(), std::make_move_iterator(icon.begin()), std::make_move_iterator(icon.end()));
+  add(folder.draw(now - writes_from_));
   return out;
 }
 

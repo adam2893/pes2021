@@ -26,9 +26,18 @@ int main() {
     const std::string team = name.substr(0, name.find('_')), path = teams + team + "/" + name;
     if (files.exists(path)) { ++single; const auto alone = fpk::plain(files.read(path)); wrong += !std::ranges::equal(alone, record); }
     const auto k = kit::parse(record);
-    if (!k) { ++painted; continue; }
-    ++own;
-    for (const std::string& t : {k->colours, k->colours + "_srm", k->back_file, k->chest_file, k->leg_file, k->name_file}) if (!t.empty()) need(folder + "texture/#windx11/" + t + ".ftex");
+    if (!k) { ++wrong; continue; }
+    ++(k->paint ? painted : own);
+    if (k->paint) {
+      std::vector<kit::Layer> all = k->paint->cloth;
+      all.insert(all.end(), {k->paint->back, k->paint->chest, k->paint->leg, k->paint->name});
+      for (const kit::Layer& l : all) {
+        const size_t slash = l.picture.find('/');
+        need(folder + "edit/" + (slash == std::string::npos ? "" : "font/") + "#windx11/" + l.picture.substr(slash + 1) + ".ftex");
+      }
+    } else {
+      for (const std::string& t : {k->colours, k->colours + "_srm", k->back_file, k->chest_file, k->leg_file, k->name_file}) if (!t.empty()) need(folder + "texture/#windx11/" + t + ".ftex");
+    }
     const std::string tight = k->tight ? "_tight" : "";
     for (const kit::Sleeve& s : {k->short_sleeve, k->long_sleeve}) need(folder + "nocloth/#Win/" + kSleeves[size_t(s.kind)] + tight + three(s.number) + ".fmdl");
     for (const int c : {k->short_collar, k->long_collar}) need(folder + "nocloth/#Win/" + (team == "referee" ? "referee_collar" : "collar") + three(c) + ".fmdl");
@@ -41,7 +50,7 @@ int main() {
     ++named;
     empty += wardrobe.letters().of(p.names[1], 101, false).empty();
   }
-  std::printf("%zu kits with textures of their own, %zu painted ones (not read), %zu records also alone, %zu of them different; %zu files missing; %zu names, %zu without a letter\n", own, painted, single, wrong, missing.size(), named, empty);
+  std::printf("%zu kits with textures of their own, %zu painted ones, %zu records also alone, %zu of them different; %zu files missing; %zu names, %zu without a letter\n", own, painted, single, wrong, missing.size(), named, empty);
   size_t shown = 0;
   for (const auto& m : missing) if (shown++ < 10) std::printf("missing %s\n", m.c_str());
   // The game's own list names three kits of team 5392 whose textures it does not have.

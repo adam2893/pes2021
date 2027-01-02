@@ -10,6 +10,7 @@
 
 #include "scene/faces.h"
 #include "scene/marking.h"
+#include "scene/painted_kit.h"
 
 namespace pes::scene {
 namespace {
@@ -231,15 +232,29 @@ Wardrobe::Wardrobe(Assets& assets)
       }()) {}
 
 std::shared_ptr<const Model> player(Assets& assets, const Rig& rig, const Wardrobe& wardrobe, const Look& look) {
-  const std::string record = std::to_string(look.team) + "_DEF_" + look.kit + "_realUni.bin";
-  const auto made = kit::parse(wardrobe.records().find(record));
+  // A club has one of the two; where the files hold both, the kit with textures of its own is taken.
+  const std::string record = std::to_string(look.team) + "_DEF_" + look.kit;
+  auto made = kit::parse(wardrobe.records().find(record + "_realUni.bin"));
+  if (!made) made = kit::parse(wardrobe.records().find(record + ".bin"));
   if (!made) throw std::runtime_error("no kit " + record);
   auto model = std::make_shared<Model>();
   model->bones = rig.bones();
   const std::string skin = std::to_string(look.skin), folder = "Asset/model/character/uniform/texture/#windx11/";
   const auto of_kit = [&](const std::string& name) { return name.empty() ? nullptr : assets.picture(folder + name + ".ftex"); };
-  const Picture colours = of_kit(made->colours), gloss = of_kit(made->colours + "_srm");
-  const Sheets sheets{of_kit(made->back_file), of_kit(made->chest_file), of_kit(made->leg_file), of_kit(made->name_file), of_kit(made->name_file + "_ex")};
+  Picture colours, gloss;
+  Sheets sheets;
+  if (made->paint) {
+    const PatternFile pattern = [&](const std::string& name) {
+      const size_t slash = name.find('/');
+      return assets.picture("Asset/model/character/uniform/edit/" + (slash == name.npos ? "#windx11/" + name : name.substr(0, slash) + "/#windx11/" + name.substr(slash + 1)) + ".ftex");
+    };
+    const auto letters = [&](const char* of, const kit::Layer& l) { return assets.picture("painted " + record + of, [&] { return coloured(l, pattern); }); };
+    colours = assets.picture("painted " + record, [&] { return painted(made->paint->cloth, pattern); });
+    sheets = {letters(" back", made->paint->back), letters(" chest", made->paint->chest), letters(" leg", made->paint->leg), letters(" name", made->paint->name), nullptr};
+  } else {
+    colours = of_kit(made->colours), gloss = of_kit(made->colours + "_srm");
+    sheets = {of_kit(made->back_file), of_kit(made->chest_file), of_kit(made->leg_file), of_kit(made->name_file), of_kit(made->name_file + "_ex")};
+  }
   const auto shirt = shirt_marking(*made, sheets, look.number, wardrobe.letters().of(look.name, look.team, sheets.name_more != nullptr));
   const auto shorts = shorts_marking(*made, sheets, look.number);
   const Picture arms = assets.picture(kSkin + ("arm_" + skin) + "_bsm.ftex");

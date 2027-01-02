@@ -17,6 +17,13 @@ struct Sleeve { SleeveKind kind = SleeveKind::short_one; int number = 1; };
 struct Number { float size = 1, x = 0.5f, y = 0.5f; };
 struct Name { float y = 0.8f, size = 1, stretch = 1; int shape = 0; };  // shape: 0 straight, 1 to 3 bent more and more, above: none is printed
 
+struct Colour { uint8_t red = 0, green = 0, blue = 0; };
+struct Layer { std::string picture; Colour colour; };  // a white picture of the folder uniform/edit, shown in this colour where it is opaque
+struct Paint {
+  std::vector<Layer> cloth;           // from the lowest to the highest: shirt, shorts, socks, collar; each begins with its whole area
+  Layer back, chest, leg, name;       // digits and letters
+};
+
 struct Kit {
   Sleeve short_sleeve, long_sleeve;
   int short_collar = 1, long_collar = 1, shorts = 1, pattern = 0;
@@ -25,10 +32,11 @@ struct Kit {
   float spacing = 0;                  // between the digits, 0 to 1
   Number back, chest, leg;            // of the back only size and y count
   Name name;
+  std::optional<Paint> paint;         // painted from patterns; the names below are then empty
   std::string colours, back_file, chest_file, leg_file, name_file;  // names of textures, without an ending; empty: none
 };
 
-// A kit with textures of its own (120 bytes). Nothing for the other sort (96 bytes), which the original paints from patterns and colours: not read yet.
+// A kit with textures of its own (120 bytes) or one that is painted from patterns and colours (96 bytes). Nothing for any other length.
 std::optional<Kit> parse(std::span<const uint8_t> record);
 
 // UniformParameter.bin: all records by name, such as "101_DEF_1st_realUni.bin". Throws std::runtime_error when it is damaged.

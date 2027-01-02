@@ -23,8 +23,10 @@ import temp_rule
 MARK = 'Checkpoint: not verified'
 REFS = 'refs/checkpoints/'
 BIG = 10 * 1024 * 1024
-# never in this repository (CLAUDE.md "Private backup"): what is the game's, or comes from it
-NEVER = ('.cpk', '.exe', '.dll', '.i64', '.idb', '.dmp', '.sqlite', '.img', '.gz', '.zip', '.7z', '.rar', '.bin', '.dds', '.ftex', '.fmdl')
+# A checkpoint leaves this Mac, so an untracked file is taken only where our own work lies and only as text of our own kinds; the game's files,
+# mods and what comes from them never go to this repository (CLAUDE.md "Private backup"). Everything else is named as left out.
+PLACES = ('src/', 'tests/', 'docs/', 'cmake/', 'db/seeds/')
+KINDS = ('.cpp', '.h', '.hpp', '.c', '.py', '.sh', '.ps1', '.cmd', '.cdb', '.cmake', '.md', '.tsv', '.txt', '.json', '.js', '.css', '.html', '.frag', '.vert', '.glsl', '.comp', '.swift')
 LABEL = 'com.pes2021.checkpoint'
 
 
@@ -44,14 +46,15 @@ def name_of(tree: pathlib.Path) -> str:
 
 def save(tree: pathlib.Path, push=True) -> str:
     tree = pathlib.Path(git(tree, 'rev-parse', '--show-toplevel')); ref = REFS + name_of(tree)
+    if tree == main_checkout(tree): raise RuntimeError('the main checkout holds mods and tools of others; only worktrees are saved')
     changed = git(tree, 'diff', '--name-only', '--diff-filter=ACMRT', '-z', 'HEAD').split('\0')
     fresh = git(tree, 'ls-files', '-o', '--exclude-standard', '-z').split('\0')
     gone = [p for p in git(tree, 'diff', '--name-only', '--diff-filter=D', '-z', 'HEAD').split('\0') if p]
     take, left = [], []
     for p in filter(None, [*changed, *fresh]):
         f = tree / p
-        ours = p.startswith('private-reference') or p in fresh and p.lower().endswith(NEVER)
-        if ours or not f.is_symlink() and (not f.is_file() or f.stat().st_size > BIG): left.append(p)
+        foreign = p.startswith('private-reference') or p in fresh and not (p.startswith(PLACES) and p.lower().endswith(KINDS))
+        if foreign or not f.is_symlink() and (not f.is_file() or f.stat().st_size > BIG): left.append(p)
         else: take.append(p)
     last, head = git(tree, 'rev-parse', '-q', '--verify', ref, check=False), git(tree, 'rev-parse', 'HEAD')
     state = head
@@ -126,14 +129,14 @@ def main(args: list[str]) -> int:
     if what == 'clean':
         bad = holds_checkpoint(here, args[1]); print('checkpoint in the history: ' + '; '.join(bad[:3]) if bad else 'no checkpoint in the history'); return bool(bad)
     if what == 'status':
-        for t in worktrees(here): print(name_of(t), git(t, 'log', '-1', '--format=%cd %h', '--date=format:%m-%d %H:%M', REFS + name_of(t), check=False) or 'no checkpoint', sep='\t')
+        for t in worktrees(here)[1:]: print(name_of(t), git(t, 'log', '-1', '--format=%cd %h', '--date=format:%m-%d %H:%M', REFS + name_of(t), check=False) or 'no checkpoint', sep='\t')
         on = subprocess.run(['launchctl', 'print', f'gui/{os.getuid()}/{LABEL}'], capture_output=True).returncode == 0
         print('timer', 'runs' if on else 'DOES NOT RUN: src/tools/checkpoint.py install'); return not on
     if what not in ('all', 'temp'): print(__doc__); return 2
     private = main_checkout(here) / 'private-reference'; found = rescue(private / 'rescued'); bad = 0
     print(time.strftime('%Y-%m-%d %H:%M'), f'{len(found)} files of work in temporary folders, now in private-reference/rescued:', *found[:20])
     if what == 'all':
-        for t in worktrees(here):
+        for t in worktrees(here)[1:]:
             try: print(' ', save(t))
             except (RuntimeError, OSError) as e: bad = 1; print(f'  {name_of(t)}: FAILED: {e}')
         sys.stdout.flush(); bad |= subprocess.run(['/bin/sh', str(here / 'src/tools/privref_backup.sh'), 'tools']).returncode != 0

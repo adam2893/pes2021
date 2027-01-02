@@ -6,17 +6,20 @@ import checkpoint as c, temp_rule
 
 temp_rule.self_test()
 with tempfile.TemporaryDirectory() as d:
-    d = pathlib.Path(d).resolve(); t = d / 'work'; server = d / 'server'
-    subprocess.run(['git', 'init', '-q', '--bare', str(server)], check=True); subprocess.run(['git', 'init', '-q', '-b', 'master', str(t)], check=True)
-    for k, v in (('user.name', 'test'), ('user.email', 'test@example.invalid')): c.git(t, 'config', k, v)
-    c.git(t, 'remote', 'add', 'origin', str(server))
+    d = pathlib.Path(d).resolve(); main = d / 'main'; t = d / 'work'; server = d / 'server'
+    subprocess.run(['git', 'init', '-q', '--bare', str(server)], check=True); subprocess.run(['git', 'init', '-q', '-b', 'master', str(main)], check=True)
+    for k, v in (('user.name', 'test'), ('user.email', 'test@example.invalid')): c.git(main, 'config', k, v)
+    c.git(main, 'remote', 'add', 'origin', str(server)); c.git(main, 'commit', '-qm', 'empty', '--allow-empty'); c.git(main, 'worktree', 'add', '-q', '-b', 'mine', str(t))
+    (main / 'mod.py').write_text('x')
+    try: c.save(main); raise SystemExit('the main checkout was saved')
+    except RuntimeError as e: assert 'main checkout' in str(e)
     (t / 'a.cpp').write_text('one'); (t / 'old.cpp').write_text('old'); (t / '.gitignore').write_text('build/\n'); c.git(t, 'add', '-A'); c.git(t, 'commit', '-qm', 'start')
     assert 'nothing unsaved' in c.save(t)
-    (t / 'a.cpp').write_text('two'); (t / 'old.cpp').unlink(); (t / 'new file.cpp').write_text('new'); (t / 'build').mkdir(); (t / 'build/x').write_text('x')
+    (t / 'a.cpp').write_text('two'); (t / 'old.cpp').unlink(); (t / 'src').mkdir(); (t / 'src/new file.cpp').write_text('new'); (t / 'mod').mkdir(); (t / 'mod/theirs.py').write_text('x'); (t / 'src/face.bin').write_text('x'); (t / 'build').mkdir(); (t / 'build/x').write_text('x')
     (t / 'game.cpk').write_text('game'); (t / 'private-reference').mkdir(); (t / 'private-reference/n.md').write_text('n'); (t / 'big.txt').write_bytes(b'0' * (c.BIG + 1))
     before = c.git(t, 'status', '--porcelain'), c.git(t, 'rev-parse', 'HEAD'), c.git(t, 'for-each-ref', 'refs/heads')
     print(c.save(t)); ref = c.REFS + 'work'
-    assert c.git(t, 'ls-tree', '-r', '--name-only', ref).split('\n') == ['.gitignore', 'a.cpp', 'new file.cpp'], c.git(t, 'ls-tree', '-r', '--name-only', ref)
+    assert c.git(t, 'ls-tree', '-r', '--name-only', ref).split('\n') == ['.gitignore', 'a.cpp', 'src/new file.cpp'], c.git(t, 'ls-tree', '-r', '--name-only', ref)
     assert c.git(t, 'show', ref + ':a.cpp') == 'two' and c.MARK in c.git(t, 'log', '-1', '--format=%B', ref)
     assert before == (c.git(t, 'status', '--porcelain'), c.git(t, 'rev-parse', 'HEAD'), c.git(t, 'for-each-ref', 'refs/heads')), 'the worktree, index and branches stay'
     first = c.git(t, 'rev-parse', ref); assert c.git(server, 'rev-parse', ref) == first and c.git(server, 'for-each-ref', 'refs/heads') == ''

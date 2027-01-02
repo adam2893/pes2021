@@ -35,6 +35,10 @@ std::string CareerScreens::date(view::Day d) const { return d ? s_.names.text(kD
 std::string CareerScreens::club(uint32_t team) const { return team == kNoTeam ? "" : s_.names.team(team); }
 
 bool CareerScreens::managed(uint32_t team) const {
+  if (world().mode.kind != pes::ml::World::Mode::Kind::career) {   // of several people each
+    const pes::ml::Team* t = team == kNoTeam ? nullptr : world().team_of(team);
+    return t && t->user;
+  }
   const view::ManagerView m = view::manager_view(world());
   return team != kNoTeam && (team == m.club || team == m.nation);
 }

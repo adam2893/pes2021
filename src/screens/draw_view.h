@@ -20,7 +20,7 @@ class DrawView {
   static DrawView table(ui::Library& lib, const std::vector<Team>& teams, uint32_t now);                   // throws std::invalid_argument for more than its places
   static DrawView tree(ui::Library& lib, const std::vector<Team>& teams, bool third_place, uint32_t now);  // ... and for a number the tree has no places for
   struct Group { std::string name; std::vector<Team> teams; };
-  static DrawView groups(ui::Library& lib, const std::vector<Group>& groups, uint32_t now);                // two to eight of four teams; a choice's number counts through them
+  static DrawView groups(ui::Library& lib, const std::vector<Group>& groups, uint32_t now);                // two to eight, or twelve, of four teams; a choice's number counts through them
   static DrawView people(ui::Library& lib, const std::vector<Team>& people, uint32_t now);                 // up to 32; emblem 0: nobody's yet
 
   bool move(ui::Step step, uint32_t now);

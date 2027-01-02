@@ -29,3 +29,20 @@ Roadmap: `docs/interface-audit.md` section 7. Begun on 2 January 2027, branch `u
 ## 3. Cross-platform coverage
 
 Windows only so far: the functions are ordinary code and read clearly. The PS4 program is asked where a Windows body is relocated and not listed.
+
+## 4. State (2 January 2027)
+
+| Point of section 1 | State |
+|---|---|
+| 1 menus from the choice to the mode's menu | built: League (27 leagues and the KONAMI League), Cup (nine licensed cups and the KONAMI Cup), rules, kind of card rules, general settings, participants, teams, groups and bracket with exchange, other team and lot |
+| 2 played by buttons with shared competition code | built; the rules of cups and leagues stand in `src/game/` and are the careers' own |
+| 3 no career parts in a day | test `competition_mode`: after a season of a League squads, budgets, contracts, age, growth, morale, news and mails are as before; only results, tables, calendar, condition, line-ups and rankings change |
+| 4 the end | champion, clubs that go up and down, next season; a cup stays in its menu with the place reached |
+| 5 several participants | built; the pages of two people whose teams meet are not seen (UI-L2) |
+| 6 saves | places of their own for both modes; damaged, cut off and other modes' files refused (test `menu_modes`) |
+| 7 stand-in named | yes, in the title of the window |
+| 8 careers identical | open until the full pass |
+| 9 compared with captures | see FINDINGS, entry of 2 January 2027; not seen in the original: the pages of a round in the AFC Champions League, the draw of its quarter-finals, menus of the American and the Asia-Oceanian cup |
+| 10 pass, play test, the user's word | open |
+
+Pages between two days: of the twelve the Master League never shows, League and Cup can reach one, the draw of the quarter-finals of the AFC Champions League. It is built.

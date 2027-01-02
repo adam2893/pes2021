@@ -51,6 +51,13 @@ int main() {
 
   CareerMenu nothing(career_tabs(day), no, yes);
   CHECK(!nothing.confirm() && !nothing.entry());
+  // The modes League and Cup (the program's tables, and seen in the original on 2 January 2027).
+  const auto tabs = [](const ModeDay& d) { std::vector<std::vector<int>> out; for (const CareerTab& t : mode_tabs(d)) out.push_back(ids(t)), out.back().insert(out.back().begin(), t.title.id); return out; };
+  using Tabs = std::vector<std::vector<int>>;
+  CHECK((tabs({.match = true}) == Tabs{{2, 9, 10}, {18}, {4, 39, 38, 74, 76}, {7, 60, 61, 88}, {8, 64, 65, 67}}));
+  CHECK((tabs({.several = true}) == Tabs{{2, 12}, {18}, {4, 39, 38, 74, 76}, {7, 60, 61}, {8, 64, 65, 67}}));
+  CHECK((tabs({.own_rules = true, .season_end = true}) == Tabs{{14}, {18}, {4, 39, 38, 74, 76}, {7, 60, 61}, {8, 64, 65, 67}}));
+  CHECK((tabs({.cup = true, .match = true}) == Tabs{{2, 9, 10}, {18}, {7, 60, 61}, {8, 64, 65, 67}}));
   std::printf(failures ? "career menu unit: FAILED\n" : "career menu unit: ok\n");
   return failures ? 1 : 0;
 }

@@ -39,12 +39,14 @@ class CareerMatchPage : public MatchMenuPage {
       if (const auto own = strips.find(ml::view::team_id(out.teams[k])); own != strips.end()) out.strips[k] = own->second;
     for (size_t i = 0; i < SideChoice::kPads; ++i)
       if (const auto& p = sides.pad(i); p.connected && p.coach && p.place != SideChoice::Place::middle) out.coached[p.place == SideChoice::Place::away] = true;
+    out.pads = pads_of(sides);
     return out;
   }
 
   void leaves(uint32_t now) override { pages_.close(now); }
   void play(uint32_t now) override {
-    const menu::KickOff k = menu::settle_fixture(match_.place.settings(), ground_, [this](uint32_t n) { return std::uniform_int_distribution<uint32_t>(0, n - 1)(session_.lots); });
+    menu::KickOff k = menu::settle_fixture(match_.place.settings(), ground_, [this](uint32_t n) { return std::uniform_int_distribution<uint32_t>(0, n - 1)(session_.lots); });
+    add_sides(k);
     open_loading(pages_, session_, false, [&pages = pages_, depth = pages_.depth() - 1, k, kick_off = kick_off_](uint32_t then) {
       pages.close_to(depth, then);
       kick_off(k, then);
@@ -97,6 +99,7 @@ WentOn go_on(CareerSession& s, const CareerScreens& contents, const std::optiona
   }
   out.run = run([&](const ml::RunEvent& e, const ml::World& w, const auto&) {
     if (e.stage == ml::RunStage::AfterDay && match && !out.round) out.round = ml::view::round_view(w, match->match);
+    if (e.stage == ml::RunStage::AfterDay && !out.drawn) out.drawn = ml::view::drawn_today(w);
   });
   if (out.run.steps) s.unsaved = true;
   return out;

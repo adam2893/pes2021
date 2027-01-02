@@ -141,8 +141,7 @@ class SavesPage : public Page {
   // A league: the team with the competition, and the date. A cup: the team, the competition, and how far it is.
   std::vector<std::string> game_lines(const ml::World& w) const {
     const ml::Match* today = ml::match_of_today(w);
-    const auto own = ml::view::own_competitions(w);
-    const std::string name = own.empty() ? "" : s_.names.whole_competition(own.front().competition);
+    const std::string name = s_.names.whole_competition(ml::view::game_competition(w));
     const std::string team = contents_.club(w.manager_club), date = contents_.date(ml::view::day_of(w.date));
     if (of_ == Of::leagues) return {team + " / " + name, date};
     return {team, name, ml::cup_over(w) ? pages_.text(kAllPlayed) : today ? s_.names.line(w, ml::round_text(w, *today), s_.manager) : date};

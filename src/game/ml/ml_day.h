@@ -61,6 +61,8 @@
 #include "team/tactics.h"
 #include "team/weekly_roll.h"
 
+namespace pes::competition { struct GroupDrawTeam; }
+
 namespace pes::ml {
 
 // Team-record fields the search reads that ml::Team does not hold (loaded by the platform, one per team record, in w.teams order): +0x63C raw,
@@ -582,6 +584,7 @@ struct World {
     uint8_t teams = 0, two_legs = 0;           // two_legs: 0 single matches, 1 home and away but for the final, 2 home and away
     uint8_t cards = 1, standings = 1;          // the numbers of the types the pages offer
     bool third_place = false;
+    std::vector<uint32_t> further;             // a European cup played without the other: the eight clubs that join its knockout (ml/cup_draw.h)
     bool tires() const { return kind == Kind::career || fatigue; }
     bool hurts() const { return kind == Kind::career || injuries; }
     bool operator==(const Mode&) const = default;
@@ -748,6 +751,8 @@ struct PlayoffRow { uint32_t team = 0; int points = 0; bool has_parent = false; 
 // Competition_Team_AssociationKey (see ml_day.cpp): the first league-type regulation holding the club maps its area to a
 // country code, else the club's own country.
 int32_t association_key(const World& w, uint32_t h);
+// A club as the group draw looks at it, with the place the caller gives it in the order of strength.
+pes::competition::GroupDrawTeam group_draw_team(const World& w, uint32_t h, uint32_t rank);
 
 // Record builders of the next-season continental competitions (run_day uses them on 31 December and in February).
 // make_group_stage: children (k << 10) | base of a 4(k-1)..4k-1 split of `order` (base 9 or 15), 12 matches each on the

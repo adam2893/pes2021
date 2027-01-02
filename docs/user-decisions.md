@@ -2,6 +2,10 @@
 
 Binding user decisions, newest first. Moved verbatim from `docs/session-handoff.md` at commit 8947b77 (handoff consolidation, session 129, 2026-12-15); the full previous handoff stays in Git (`git show 8947b77:docs/session-handoff.md`). Add new decisions at the top of the list; a decision superseded by a later one stays, marked as superseded. Permanent rules live in CLAUDE.md; this file holds the dated decisions and their conditions.
 
+- Session 149, **additions to the interface registered as milestone UI-16** (2027-01-02, user; a pasted text beginning "Add a future interface extensibility requirement"):
+  - New menus, settings pages and controls that look and work like the original's are to be possible later, without changes to unrelated original menus and without a second drawing or navigation. Rules and acceptance: `docs/interface-audit.md` section 10.
+  - The original stays the default; enhancements act only when switched on. Whether mods may register pages by data is part of the milestone's study.
+  - Documented only. UI-11 and the existing order are not interrupted; building needs its own approval.
 - Session 149, **roadmap of the whole interface approved, UI-7 to UI-12** (2027-01-01, user; two pasted texts, "I approve merging the interface audit into master" and "I approve all three additions"):
   - The audit is merged and published; its table stays as a living register of coverage (`docs/interface-audit.tsv`), with full, partly, missing and blocked kept apart.
   - **UI-7 to UI-12 may begin without another approval.** Merging and closing a stage still need a green full pass, the user's play test where one applies, and the user's explicit word. While a stage waits, the next goes on in a branch of its own, without doubled work.

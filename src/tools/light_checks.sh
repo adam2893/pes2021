@@ -13,5 +13,6 @@ grep -E 'tests passed|\*\*\*Failed|\(Skipped\)|Not Run' "$B/light_tests.log"
 part names python3 -I src/tools/check_names.py
 part dashboard python3 docs/build_data.py --check
 part interface python3 -I src/tools/interface_coverage.py --check
+part checkpoint python3 -I src/tools/checkpoint.py clean HEAD
 part handoff python3 -I src/tools/handoff_check.py
 [ $v = 0 ] && echo "LIGHT CHECKS ok" || echo "LIGHT CHECKS FAILED"; exit $v

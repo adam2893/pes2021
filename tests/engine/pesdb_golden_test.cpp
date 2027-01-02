@@ -1,7 +1,7 @@
 // Golden test: load pesdb tables through the VFS and compare counts and the SHA-256 of a canonical
 // text dump with the Python oracle (src/tools/oracles/pesdb_oracle.py). Skips with 77 if PES_DATA is unset.
 // Usage: pesdb_golden_test <golden_dir>   (golden_dir/tables.txt lines: table \t count \t sha256)
-// Set PESDB_DUMP_DIR to also write the dumps (derived data: keep under /tmp).
+// Set PESDB_DUMP_DIR to also write the dumps (derived data: a folder in private-reference/).
 #include <sys/resource.h>
 
 #include <cstdio>

@@ -6,8 +6,9 @@ usage: python3 docs/build_data.py            write summary.json (fails on hard e
        python3 docs/build_data.py --selftest synthetic checks of the verification and review-flag rules
 
 Single sources (nothing here is hand-counted):
-  docs/public-progress.json   editorial text: subsystems, roadmap, focus, remaining work, changelog, recorded checks
+  docs/public-progress.json   editorial text: subsystems, roadmap, focus, workstreams, remaining work, changelog, recorded checks
                               (plain language, reviewed by hand; each subsystem and roadmap entry carries its review date)
+  docs/interface-audit.tsv  offline page counts only (no page names or internal paths are exported)
   docs/verification-log.tsv   one row per regression gate (src/tools/gate_record.py, written in the integration commit)
   db/seeds, CMakeLists.txt, FINDINGS.md   counts of named addresses, ports, fidelity labels, registered tests
   docs/ps4-eboot.json         PS4 reference statistics (src/tools/enrich/dashboard_export.py)
@@ -19,7 +20,7 @@ Privacy rule: summary.json holds counts and the hand-written plain-language text
 binary (addresses, names, offsets, formulas, ids, paths) may reach it; self_check() refuses to write a file that looks
 like it does.
 """
-import json, re, subprocess, sys
+import csv, json, re, subprocess, sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -28,9 +29,16 @@ OUT = ROOT / "docs" / "summary.json"
 REGISTRY = ROOT / "docs" / "public-progress.json"
 VLOG = ROOT / "docs" / "verification-log.tsv"
 PS4 = ROOT / "docs" / "ps4-eboot.json"
+UI_AUDIT = ROOT / "docs" / "interface-audit.tsv"
 
 AREA_STATUS = {"exact", "mixed", "approximate", "behavioural", "planned"}
 ROAD_STATUS = {"complete", "active", "partial", "blocked", "deferred", "pending"}
+WORKSTREAM_SCOPES = {"accepted", "branch", "prototype", "study", "planned"}
+WORKSTREAM_IDS = {"career", "interface", "match", "graphics", "integration", "audio"}
+MILESTONE_STATES = {"accepted", "accepted-open", "branch-built", "in-progress", "required",
+                    "planned", "study", "dependent", "prototype", "pending"}
+WORKSTREAM_REVIEW_DAYS = 3
+UI_CLASSES = {"full", "partly", "missing", "match", "graphics", "excluded"}
 VKINDS = {"runtime", "static", "crossplatform", "regression", "integrity", "resume", "longrun", "behavioural", "unsupported"}
 GATE_KINDS = {"gate", "post-merge", "clean-rerun", "promotion", "fresh", "integrated"}
 MASTER_KINDS = {"post-merge", "clean-rerun"}  # runs on a master commit
@@ -93,14 +101,71 @@ def compute():
                    "ps4_named_function_records": len(ps4_rows)}, latest_finding
 
 
+# Only counts leave the interface audit. The master export reflects the accepted audit,
+# not the larger candidate counts still held on development branches.
+def interface_coverage(path):
+    if not path.exists():
+        return None
+    counts = {key: 0 for key in UI_CLASSES}
+    pages = set()
+    with path.open(encoding="utf-8", newline="") as inp:
+        reader = csv.DictReader(inp, delimiter="\t")
+        if not {"page", "class"} <= set(reader.fieldnames or []):
+            raise Hard("interface audit: page and class columns required")
+        for row in reader:
+            page, kind = row.get("page"), row.get("class")
+            if not page or page in pages or kind not in UI_CLASSES:
+                raise Hard("interface audit: duplicate, missing, or unclassified page")
+            pages.add(page)
+            counts[kind] += 1
+    return {"total": len(pages) - counts["excluded"], **counts}
+
+
+def validate_workstreams(items, today):
+    if not isinstance(items, list):
+        raise Hard("workstreams must be a list")
+    keys = {"id", "name", "status", "scope", "stage", "summary", "next", "reviewed_at", "milestones"}
+    seen = set()
+    for item in items:
+        if not isinstance(item, dict) or set(item) != keys:
+            raise Hard("invalid workstream fields")
+        if not all(isinstance(item[k], str) for k in keys - {"milestones"}):
+            raise Hard("invalid workstream text")
+        if item["id"] not in WORKSTREAM_IDS or item["id"] in seen:
+            raise Hard("unknown or duplicate workstream " + item["id"])
+        seen.add(item["id"])
+        if item["status"] not in ROAD_STATUS or item["scope"] not in WORKSTREAM_SCOPES:
+            raise Hard("invalid workstream status or scope: " + item["id"])
+        if not all(item[k].strip() for k in ("name", "summary", "next")):
+            raise Hard("workstream needs name, summary and next: " + item["id"])
+        if date.fromisoformat(item["reviewed_at"]) > today:
+            raise Hard("future workstream review date " + item["reviewed_at"])
+        mseen = set()
+        milestones = item["milestones"]
+        if not isinstance(milestones, list) or not milestones:
+            raise Hard("workstream needs milestone list: " + item["id"])
+        for m in milestones:
+            if not isinstance(m, dict) or set(m) != {"id", "description", "status", "note"} \
+                    or not all(isinstance(v, str) for v in m.values()):
+                raise Hard("invalid workstream milestone: " + item["id"])
+            if not m["id"].strip() or not m["description"].strip() or m["id"] in mseen or m["status"] not in MILESTONE_STATES:
+                raise Hard("bad or duplicate milestone: " + item["id"])
+            mseen.add(m["id"])
+    if seen != WORKSTREAM_IDS:
+        raise Hard("workstreams must describe exactly " + ", ".join(sorted(WORKSTREAM_IDS)))
+    return items
+
+
 # ---- registry ---------------------------------------------------------------------------------------------------
 def load_registry():
     reg = json.loads(REGISTRY.read_text())
     need = {"schema", "reviewed_at", "focus", "areas", "verification_kinds", "recorded_checks", "historical_metrics", "left",
             "events", "roadmap"}
-    if set(reg) != need or reg["schema"] != 3:
+    if set(reg) not in (need, need | {"workstreams"}) or reg["schema"] != 3:
         raise Hard("public-progress.json: expected schema 3 with fields " + ", ".join(sorted(need)))
     today = datetime.now(timezone.utc).date()
+    if "workstreams" in reg:
+        validate_workstreams(reg["workstreams"], today)
     for d in [reg["reviewed_at"]] + [a.get("reviewed_at", "") for a in reg["areas"]] + [s.get("reviewed_at", "") for s in reg["roadmap"]]:
         try:
             if date.fromisoformat(d) > today:
@@ -215,6 +280,12 @@ def flags(reg, ver, counts, ps4, latest_finding, today):
     if due:
         out.append({"kind": "subsystem-review", "text": "%d subsystem descriptions were last reviewed more than %d days ago: %s."
                     % (len(due), AREA_REVIEW_DAYS, ", ".join(due))})
+    if "workstreams" not in reg:
+        out.append({"kind": "workstream-review", "text": "Detailed development workstream records are missing from the public progress registry."})
+    stale_streams = [w["name"] for w in reg.get("workstreams", []) if age(w["reviewed_at"]) > WORKSTREAM_REVIEW_DAYS]
+    if stale_streams:
+        out.append({"kind": "workstream-review", "text": "Development workstreams last reviewed more than %d days ago: %s."
+                    % (WORKSTREAM_REVIEW_DAYS, ", ".join(stale_streams))})
     stale_road = [s["id"] for s in reg["roadmap"] if age(s["reviewed_at"]) > AREA_REVIEW_DAYS]
     if stale_road:
         out.append({"kind": "roadmap-review", "text": "Roadmap entries due for review: " + ", ".join(stale_road) + "."})
@@ -295,6 +366,11 @@ def build():
         "historical_metrics": reg["historical_metrics"], "left": reg["left"], "roadmap": road,
         "timeline": sorted(reg["events"], key=lambda e: e["date"]), "counts": counts, "verification": ver, "ps4": ps4,
         "review_flags": fl, "editorial_as_of": reg["reviewed_at"], "source_commit": head}
+    if "workstreams" in reg:
+        data["workstreams"] = reg["workstreams"]
+    coverage = interface_coverage(UI_AUDIT)
+    if coverage is not None:
+        data["interface_coverage"] = coverage
     return data, names, fl
 
 
@@ -317,6 +393,32 @@ def selftest():
     fl = {f["kind"] for f in flags(reg, ver, counts, {"snapshot": "2026-12-01", "project_identities": 4}, "2026-12-10",
                                    date(2026, 12, 14))}
     assert {"subsystem-review", "registry-review", "changelog", "verification", "roadmap", "ps4"} <= fl, fl
+    # Do not allow a malformed public workstream or unclassified audit page to publish.
+    from tempfile import TemporaryDirectory
+    w = [{"id": i, "name": i, "status": "active", "scope": "branch", "stage": "",
+          "summary": "Development", "next": "Verification", "reviewed_at": "2026-12-10",
+          "milestones": [{"id": "A", "description": "Milestone", "status": "in-progress", "note": ""}]}
+         for i in sorted(WORKSTREAM_IDS)]
+    assert validate_workstreams(w, date(2026, 12, 14)) == w
+    w[0]["milestones"][0]["status"] = "finished maybe"
+    try:
+        validate_workstreams(w, date(2026, 12, 14))
+    except Hard:
+        pass
+    else:
+        assert False, "invalid milestone accepted"
+    with TemporaryDirectory() as tmp:
+        p = Path(tmp) / "audit"
+        p.write_text("page\tclass\na\tfull\nb\tpartly\nc\texcluded\nd\tmatch\n")
+        c = interface_coverage(p)
+        assert c["total"] == 3 and c["full"] == 1 and c["partly"] == 1 and c["excluded"] == 1
+        p.write_text("page\tclass\na\tunknown\n")
+        try:
+            interface_coverage(p)
+        except Hard:
+            pass
+        else:
+            assert False, "invalid page classification accepted"
     print("selftest ok")
 
 

@@ -58,17 +58,19 @@ int main() {
     CHECK(dds[12] == 8 && dds[16] == 8 && dds[28] == 2 && dds[20] == 32);
     CHECK(Buf(dds.begin() + 128, dds.end()) == [&] { Buf x = l0; x.insert(x.end(), l1.begin(), l1.end()); return x; }());
   }
-  // BC7 8x4 (32 bytes), chunked: one zlib chunk and one stored chunk of 16 bytes each
-  {
-    Buf a = pattern(16, 3), c = pattern(16, 50), za = zip(pattern(16, 3));
+  // BC7 8x4 (32 bytes), chunked: one zlib chunk and one stored chunk of 16 bytes each. The mark of a stored one is the top bit of its offset: a zlib chunk can
+  // be as long as what it holds (2,356 levels of the game's textures are)
+  for (const size_t mixed : {3, 6}) {
+    Buf a(16, 7), c = pattern(16, 50);
+    for (size_t i = 0; i < mixed; ++i) a[i] = uint8_t(40 + 11 * i);
+    const Buf za = zip(a);
+    CHECK((za.size() == 16) == (mixed == 6));
     Buf b = header(11, 8, 4, 1);
     mip(b, 64 + 16, 32, 0, 0, 2);
     Buf img(16, 0);
     const uint32_t zo = 16, so = 16 + uint32_t(za.size());
-    p16(img, 0, uint32_t(za.size())); p16(img, 2, 16); p32(img, 4, zo | 0x80000000u);
-    p16(img, 8, 16); p16(img, 10, 16); p32(img, 12, so);
-    // a zlib chunk of exactly 16 bytes would read as stored
-    CHECK(za.size() != 16);
+    p16(img, 0, uint32_t(za.size())); p16(img, 2, 16); p32(img, 4, zo);
+    p16(img, 8, 16); p16(img, 10, 16); p32(img, 12, so | 0x80000000u);
     img.insert(img.end(), za.begin(), za.end());
     img.insert(img.end(), c.begin(), c.end());
     b.insert(b.end(), img.begin(), img.end());

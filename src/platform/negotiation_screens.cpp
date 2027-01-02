@@ -1,9 +1,11 @@
 #include "negotiation_screens.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <optional>
 
+#include "ml/career_values.h"
 #include "ml/contract_offer.h"
 #include "ml/deadline_day.h"
 #include "ml/messages.h"
@@ -30,7 +32,7 @@ constexpr uint32_t kProposed = 42008746, kCurrent = 1901324, kFirstTeam = 203172
 constexpr uint32_t kReleaseFee = 1901294, kContractEnds = 1704607, kAppearance = 1901152, kCleanSheet = 1901310, kGoal = 1901153, kWin = 1901197, kResale = 1901312, kTraded = 1901159;
 constexpr uint32_t kOptionToBuy = 1901158, kFeeToBuy = 1901308, kPlayerBuyout = 1901309, kPerCent = 36831271, kNone = 393259, kOn = 7077898, kOff = 7077899;
 constexpr uint32_t kHeight = 2293762, kWeight = 2294115;
-constexpr uint32_t kConfirmSigning = 17891494, kReleased = 17891495, kSignsOnLoan = 17891496, kLeavesOnLoan = 17891497, kTrade = 17891498, kSignsByOption = 17891499, kYouthOnLoan = 17891691;
+constexpr uint32_t kConfirmSigning = 17891494, kReleased = 17891495, kSignsOnLoan = 17891496, kLeavesOnLoan = 17891497, kTrade = 17891498, kSignsByOption = 17891499, kYouthOnLoan = 17891691, kSellingOn = 17891747;
 constexpr uint32_t kFeePaid = 17891500, kFeeReceived = 17891501, kSeverance = 18284999, kNoFee = 17891515, kWage = 17891502, kLoanClubPays = 17891503, kWeKeepPaying = 17891504, kWePayWage = 17891692;
 constexpr uint32_t kPlacesLeft = 1900827, kRenewContract = 2031691, kFeeTooLow = 17891816, kProceed = 7077914;
 constexpr uint32_t kTransferBudget = 1639046, kSalaryBudget = 1639047, kInformation = 3342558;
@@ -168,7 +170,15 @@ NegotiationOffer offer(ui::Library& lib, const CareerSession& s, const Texts& t,
     const auto held = view::held_terms(w, player);
     o.held = {{t.of(kReleaseFee), !held ? kDash : held->release_fee > 0 ? t.sum(held->release_fee) : t.of(kNone)}, {t.of(kContractEnds), t.date(held ? held->until : p.player.contract_until)}};
     if (contract) add_bonuses(o.held, t, defends, held ? &held->bonuses : nullptr);
-    else o.held.push_back({t.of(kResale), t.of(kOff)});   // what a former club gets of the next fee is not kept by the career (register UI-P24)
+    else {   // 0x140B56AB0
+      const auto share = view::resale_share(w, player, w.manager_club);
+      o.held.push_back({t.of(kResale), resale(t, share ? std::optional<int>(share->percent) : std::nullopt)});
+    }
+  }
+  if (!contract) {
+    const auto page = list == NegotiationList::my_team ? ml::CommentPage::my_team : list == NegotiationList::other_teams ? ml::CommentPage::other_teams : ml::CommentPage::youth;
+    std::vector<std::string> issues;
+    o.comment = written(s, ml::talks_comments(w, s.tables, page, player, s.career.rng, issues), ml::comment_limit(page));
   }
   return o;
 }
@@ -235,7 +245,20 @@ screens::NegotiationRow negotiation_row(const CareerSession& s, NegotiationList 
   const ml::World& w = s.career.world;
   const auto alive = [&](TalkKind k) { return ml::negotiation_alive(w, size_t(k), p.player.player); };
   const bool out = list != NegotiationList::other_teams && alive(TalkKind::Sale), in = alive(list == NegotiationList::other_teams ? TalkKind::Purchase : TalkKind::Renewal);
-  return {s.names.listed_player(w, p.player.player), int(p.player.position), std::to_string(p.player.rating), in && out ? Mark::both : in ? Mark::in : out ? Mark::out : Mark::none};
+  return {s.names.listed_player(w, p.player.player), int(p.player.position), std::to_string(p.player.rating), in && out ? Mark::both : in ? Mark::in : out ? Mark::out : Mark::none,
+          std::ranges::find(w.deals.unseen, p.player.player) != w.deals.unseen.end()};
+}
+
+std::string written(const CareerSession& s, const std::vector<ml::Comment>& comments, size_t limit) {
+  std::vector<ml::WrittenComment> all;
+  for (const ml::Comment& c : comments) {
+    std::string words;
+    for (const ml::TextLine& l : c.text) words += (words.empty() ? "" : " ") + s.names.line(s.career.world, l, s.manager);
+    all.push_back({c.kind, c.order, c.alone, std::move(words)});
+  }
+  std::string out;
+  for (const std::string& c : ml::choose_comments(std::move(all), limit)) out += (out.empty() ? "" : "\n") + c;
+  return out;
 }
 
 size_t negotiation_pages(NegotiationList list) { return list == NegotiationList::my_team ? 6 : 5; }
@@ -317,7 +340,18 @@ std::string action_question(const CareerSession& s, const CareerScreens& c, view
       else add(kNoFee);
     }
   }
-  return with_proceed(s, q, buying ? ml::kCmdAcceptPurchase : ml::kCmdAcceptOffer);   // a former club's share of the next fee is not kept by the career (UI-P24)
+  // What a former club was promised of this money: of the fee for a player who leaves, of the value of one who goes in exchange. The original
+  // looks the promise up under the record's owner of a lent player (0x140CC74D9, 0x140CC79FF), not under the club he plays for, so the line
+  // stays away from an ordinary sale. Kept.
+  if (!buying) {
+    if (const auto share = view::resale_share(w, player, w.players[player].loan_owner); share && share->percent)
+      add(kSellingOn, {name, t.club(share->club), t.sum(int64_t(float(share->percent) / 100.0f * float(club.fee)))});
+  } else if (!club.loan_until && !club.exchange.empty()) {
+    const uint32_t traded = club.exchange.front();
+    if (const auto share = view::resale_share(w, traded, w.players[traded].loan_owner))
+      add(kSellingOn, {t.listed(traded), t.club(share->club), t.sum(std::lround(float(ml::record_value(w, s.tables.development.rating, traded)) * (float(share->percent) / 100.0f)))});
+  }
+  return with_proceed(s, q, buying ? ml::kCmdAcceptPurchase : ml::kCmdAcceptOffer);
 }
 
 screens::StaffReport deal_report(const CareerSession& s, const CareerScreens& c, view::PlayerAction action, NegotiationList list, uint32_t player) {   // 0x140B92910, 0x140CC19D0

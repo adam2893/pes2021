@@ -147,16 +147,30 @@ CalendarView calendar_view(const World& w);
 
 // A season day by day as the original's schedule shows it: at most one thing a day, the manager's match before any event.
 struct ScheduleDayView {
+  enum class Ball { none, clubs, nations };
   Day day;
   std::optional<MatchView> match;
-  TextLine round;                 // of the match (round_text)
+  Ball ball = Ball::none;         // a friendly match has the picture of a ball instead of its competition's (0x140CB1460)
+  TextLine round;                 // of the match or of the round that can still come (round_text)
+  std::optional<int> expected;    // a day to come without match and event on which this competition can have a round of his
   int event = 0;                  // the number of the calendar's event; 0: none
   TextLine text;                  // of the event
   bool window = false;            // a transfer window is open
   bool until_reached = false;     // the page of the passing days shows this event only once the day has come (0x140B00E20)
 };
-std::vector<ScheduleDayView> season_schedule(const World& w);   // 365 days from the first of the month in which the career's year begins
+std::vector<ScheduleDayView> season_schedule(const World& w, const CompetitionTables& t);   // 365 days from the first of the month in which the career's year begins
+bool rivals(const World& w, const CompetitionTables& t, uint32_t a, uint32_t b);   // clubs with a derby of any kind, or one is among the other's rivals
 TextLine event_line(int event);  // the words of a calendar event; text 0 when it has none
+
+// The matches of his national team from today on (0x141511410): of its competitions' fixtures at most one a day, and after them the days on which the next
+// stage of the last of these competitions is played, if it has one.
+struct NationalFixture {
+  Day day;
+  int competition = 0;
+  TextLine round;
+  uint32_t opponent = kNoTeam;   // not known yet
+};
+std::vector<NationalFixture> national_schedule(const World& w, const CompetitionTables& t);
 
 // How strong the original calls a team: its lines from 0 to 100 and one to five stars by halves.
 struct StrengthView { int forwards = 0, midfield = 0, defence = 0; float stars = 0; };
@@ -245,6 +259,17 @@ struct ScoutView {
   std::vector<Found> found;
 };
 std::vector<ScoutView> scouts_view(const World& w);
+
+// What the manager has not seen yet: the marks on the career menu and its pages (MainMenuML_IsNew 0x140F10980, 0x140B6B810, 0x140B6CD70).
+struct Unseen {
+  bool first_day = false;                                      // the career's first day of play: the mark of "Next"
+  bool messages = false;
+  bool my_team = false, other_teams = false, youth = false, scouting = false;   // the ways of "Negotiations"
+  bool talks = false;                                          // a player whose talks have news, listed or not
+  bool titles = false, favourites = false, offers = false;     // the ways of "Management Career"
+  bool negotiations() const { return talks || scouting; }
+};
+Unseen unseen(const World& w);
 
 // The players the manager's club has lent out.
 struct LentView { uint32_t player = 0, to = kNoTeam; Day until; std::optional<int64_t> option; };   // option: what the club may buy him for

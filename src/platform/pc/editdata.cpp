@@ -196,7 +196,7 @@ static std::optional<pes::ml::ManagerHistory::Note> read_note(const std::vector<
   }
 }
 // The manager's seasons (200 x 2,020 bytes, the free ones without a date), titles (70 competitions x 200 dates) and registered or ticked favourites (among
-// the 80 development entries of 0x15FC bytes, their mark bits at +16: 2 registered, 8 ticked).
+// the 80 development entries of 0x15FC bytes, their mark bits at +16: 1 not seen yet, 2 registered, 8 ticked).
 static pes::ml::ManagerHistory read_history(const std::vector<uint8_t>& e) {
   using pes::ml::ManagerHistory;
   constexpr size_t kSeasons = 0x17B59E4, kSeason = 2020, kTitles = 0x1798CA8, kTitleRow = 1608, kDevelopment = 0x1719B84, kDevelopmentEntry = 0x15FC;
@@ -217,12 +217,12 @@ static pes::ml::ManagerHistory read_history(const std::vector<uint8_t>& e) {
   }
   for (size_t o = kTitles; o < kTitles + 70 * kTitleRow; o += kTitleRow)
     for (size_t k = 0; k < 200 && u16(e, o) != 0xFFFF; ++k)
-      if (const uint32_t date = u32(e, o + 804 + 4 * k); date != 0 && !pes::ml::is_invalid_date(date)) h.titles.push_back({u16(e, o), u32(e, o + 4 + 4 * k), date});
+      if (const uint32_t date = u32(e, o + 804 + 4 * k); date != 0 && !pes::ml::is_invalid_date(date)) h.titles.push_back({u16(e, o), u32(e, o + 4 + 4 * k), date, e[o + 1604] != 0});
   std::ranges::stable_sort(h.titles, [](const auto& a, const auto& b) { return a.date != b.date && pes::ml::date_before(a.date, b.date); });
   for (size_t o = kDevelopment; o < kDevelopment + 80 * kDevelopmentEntry; o += kDevelopmentEntry) {
     ManagerHistory::Diary& d = h.diaries.emplace_back();
     if (u32(e, o + 4) == 0 || !(e[o + 16] & 0x12) || (e[o + 18] & 3)) continue;   // free, or not one with a diary
-    d = {u32(e, o), (e[o + 16] & 8) != 0, (e[o + 16] & 2) != 0, {}};
+    d = {u32(e, o), (e[o + 16] & 8) != 0, (e[o + 16] & 2) != 0, (e[o + 16] & 3) == 3, {}};
     for (size_t n = o + 24; n < o + 24 + 100 * 56; n += 56)
       if (const auto what = read_note(e, n)) d.notes.push_back(*what);
     std::ranges::stable_sort(d.notes, pes::ml::date_before, &ManagerHistory::Note::date);
@@ -255,6 +255,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     pl.team0 = u32(e, p + 0x12C);
     pl.id30 = u32(e, p + 0x30);
     pl.shirt_wanted = uint16_t(u32(e, p + 0x140) >> 7 & 0x3FF);
+    pl.nation_shirt_wanted = uint16_t(u32(e, p + 0x140) >> 17 & 0x3FF);
     pl.joined = u32(e, p + 0x168);
     pl.home_club = u32(e, p + 0x14C);
     pl.w13c = u32(e, p + 0x13C);
@@ -300,6 +301,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       if (id >= w.players.size()) continue;
       tm.roster.push_back(uint32_t(id));
       if (is_club_team(tm)) w.players[id].shirt = u16(e, t + 0x29A + 2 * k);
+      else if (tm.national) w.players[id].nation_shirt = u16(e, t + 0x29A + 2 * k);
     }
     tm.search = read_team_search_fields(e, t);
     for (size_t k = 0; k < tm.competitions.size(); ++k) {  // +0x2EC: 15 competition slots of 0x14 bytes
@@ -380,6 +382,7 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
       t.style_progress = int32_t(u32(e, o + 0x15C));
       t.style_progress0 = int32_t(u32(e, o + 0x160));
       t.skill = int32_t(u32(e, o + 0x154));
+      t.month_rating = int32_t(u32(e, o + 0x164));
       for (size_t k = 0; k < t.acc.size(); ++k) t.acc[k] = int16_t(e[o + 0x16 + 2 * k] | e[o + 0x17 + 2 * k] << 8);
       w.training.push_back(t);
     }
@@ -436,9 +439,14 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     f.player = u64(e, 0x1798B98), f.team = u32(e, 0x1798BA0), f.point_factor = e[0x1798BA4];
   }
   if (constexpr size_t kTitles = 0x1876C38, kEntry = 0x98; e.size() >= kTitles + 7 * kEntry)
-    for (size_t o = kTitles; o < kTitles + 7 * kEntry; o += kEntry)
-      if (u16(e, o) != 0xFFFF && u32(e, o + 0x10) != 4)  // 4: no title at stake (a cup's group)
-        w.title_races.push_back({u16(e, o), u32(e, o + 4), uint8_t(u32(e, o + 0x10)), uint8_t(u32(e, o + 0x14))});
+    for (size_t o = kTitles; o < kTitles + 7 * kEntry; o += kEntry) {
+      constexpr uint32_t kNotAtStake = 4;
+      constexpr size_t kTitle = 0xC, kGroup = 0xC + 4 * 20;   // of seven outcomes the first and the fifth
+      const auto race = [&](size_t outcome) { return pes::ml::TitleRace{u16(e, o), u32(e, o + 4), uint8_t(u32(e, o + outcome + 4)), uint8_t(u32(e, o + outcome + 8))}; };
+      if (u16(e, o) == 0xFFFF) continue;
+      if (u32(e, o + kTitle + 4) != kNotAtStake) w.title_races.push_back(race(kTitle));
+      if (u32(e, o + kGroup + 4) != kNotAtStake) w.group_races.push_back(race(kGroup));
+    }
   if (constexpr size_t kHistory = 0x17B59E0, kEntry = 2020; e.size() >= kHistory + 200 * kEntry)  // the entries up to the first without a start date
     for (size_t i = 0; i < 200 && u32(e, kHistory + i * kEntry + 4) != pes::ml::kDateInvalid; ++i)
       w.job.previous_club = std::exchange(w.job.season_club, u32(e, kHistory + i * kEntry + 0xC));
@@ -544,7 +552,14 @@ pes::ml::World load_ml_world(const std::vector<uint8_t>& e) {
     w.deadline_started = e[0x181ED29];
   }
   w.season_start = u32(e, 0x178946C);
+  for (size_t o = 0x1675158; o < 0x1675158 + 69 * 44; o += 44)   // the use of the squad; a free row has no id
+    if (const uint64_t ref = u64(e, o); ref >> 32) w.squad_use.push_back({uint32_t(ref & 0xFFFF), {u16(e, o + 8), u16(e, o + 20)}, {u16(e, o + 10), u16(e, o + 22)}, {u16(e, o + 16), u16(e, o + 28)}, {u16(e, o + 18), u16(e, o + 30)}});
+  for (size_t o = 0x1675D34; o < 0x1675D34 + 100 * 8; o += 8)   // the players whose talks have news; a free place has no id
+    if (u32(e, o + 4) != 0) w.deals.unseen.push_back(u16(e, o));
+  w.manager_offers.club_unseen = e[0x1795DC0 + 52] != 0;
+  w.manager_offers.nation_unseen = e[0x1795DC0 + 104] != 0;
   w.user_wake_date = u32(e, 0x1674D94);
+  w.user_club_old_rank = int32_t(u32(e, 0x181C108));
   w.club_job = u32(e, 0x1798AB0);
   w.national_job = u32(e, 0x1798AB4);
   w.job.country = u16(e, 0x1789464);

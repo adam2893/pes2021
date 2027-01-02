@@ -313,6 +313,7 @@ void renewal_daily_first(World& w, const MlTables& t, uint32_t today, pes::compe
       n.rounds.push_back({id, 2, today, *window_end});
       w.deals.lists[2].push_back({{std::move(n)}});  // the commit's slot (0x140F0B060); AddNegotiation only replaces it afterwards
       ++count_a;
+      w.deals.note_unseen(idx);
       if (r) { r->handle_set_adds.push_back(idx); }
       if (stats) {
         ++stats->requests;
@@ -322,6 +323,7 @@ void renewal_daily_first(World& w, const MlTables& t, uint32_t today, pes::compe
     } else {
       w.deals.entry_state[idx] = kEntryRefused;
       ++count_b;
+      w.deals.note_unseen(idx);
       if (r) r->handle_set_adds.push_back(idx);
       if (stats) ++stats->marked;
     }

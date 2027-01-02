@@ -10,6 +10,7 @@
 #include "ml/ml_day_internal.h"
 #include "ml/morale.h"
 #include "ml/popularity_awards.h"
+#include "ml/regulation_queries.h"
 #include "ml/user_dev_pass.h"
 #include "ml/user_training.h"
 #include "team/condition.h"
@@ -122,6 +123,31 @@ void training_after_match(World& w, const Match& m, std::vector<std::string>* is
   }
   for (const auto& [own, rating] : no_role) own->top_ratings += rating == best;
   if (w.training_hold_key >> 32 != 0 && issues) issues->push_back("training_after_match: the role kept for a player (training_hold_key) is not given");
+}
+
+void squad_use_after_match(World& w) {
+  constexpr int kNoMark = 20;
+  const Team* club = w.user_team();
+  if (!club) return;
+  for (const Match& m : w.matches) {
+    if (m.date != w.date || !m.has_result || (m.home != club->handle && m.away != club->handle) || m.reg == 103) continue;
+    if (const World::RegWords* r = reg_of(w, m.reg); !r || r->w230) continue;
+    std::erase_if(w.squad_use, [&](const World::SquadUse& u) { return std::ranges::find(club->roster, u.player) == club->roster.end(); });
+    const auto& lines = m.result[m.home == club->handle ? 0 : 1];
+    for (const uint32_t player : club->roster) {
+      auto row = std::ranges::find(w.squad_use, player, &World::SquadUse::player);
+      if (row == w.squad_use.end()) row = w.squad_use.insert(row, World::SquadUse{player});
+      ++row->matches[0];
+      const auto line = std::ranges::find_if(lines, [&](const Match::ResultEntry& e) { return e.played && view::player_of(e.ref) == player; });
+      if (line == lines.end()) continue;
+      ++row->played[0];
+      if (line->rating > kNoMark) ++row->rated[0], row->marks[0] = uint16_t(std::min(row->marks[0] + line->rating, 0xFFFF));
+    }
+  }
+}
+
+void squad_use_new_season(World& w) {
+  for (World::SquadUse& u : w.squad_use) u.matches = {0, u.matches[0]}, u.played = {0, u.played[0]}, u.rated = {0, u.rated[0]}, u.marks = {0, u.marks[0]};
 }
 
 }  // namespace pes::ml

@@ -9,7 +9,7 @@
 namespace pes::platform {
 
 // Nothing opens without a club.
-void open_game_plan(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t now);
+void open_game_plan(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t team, uint32_t now);   // of his club or his national team
 // The plan of any team of the career, to look at only. False, and nothing opens, for a team without players.
 bool open_team_plan(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t team, uint32_t now);
 

@@ -79,13 +79,13 @@ void ScoutListView::show(uint32_t now) {
   }
 
   const Order& o = orders_[focus_];
-  // The original writes no names once there are 15 and more, a case we have not seen: here the first 14 stay beside the number of the others.
+  // With 15 and more the original writes only the number of those beyond 14 (0x140B45940): the rows keep the names of the order looked at before. Kept.
   const bool over = o.found.size() >= kFound;
   const char* label = !o.message.empty() ? "player_none" : over ? "player_existsOver" : "player_exists";
   scene_.part(kPlayers).label = scene_.part(kPlayers + "/players").label = label;
   scene_.part(kPlayers + "/playerNone").text = o.message;
-  const size_t shown = !o.message.empty() ? 0 : over ? kFound - 1 : o.found.size();
-  for (size_t i = 0; i < kFound; ++i) {
+  const size_t shown = !o.message.empty() ? 0 : o.found.size();
+  for (size_t i = 0; i < kFound && !over; ++i) {
     const std::string p = kPlayers + "/players/d_player_" + std::to_string(i);
     scene_.part(p).visible = i < shown;
     if (i >= shown) continue;
@@ -94,7 +94,7 @@ void ScoutListView::show(uint32_t now) {
     position_icon(scene_, p + "/outsidePlayerOvarall_iconPosition", o.found[i].position);
   }
   std::string others = text(lib_, kOthers);
-  if (const size_t at = others.find("%d"); at != std::string::npos) others.replace(at, 2, std::to_string(o.found.size() - shown));
+  if (const size_t at = others.find("%d"); at != std::string::npos) others.replace(at, 2, std::to_string(o.found.size() - std::min(o.found.size(), kFound - 1)));
   scene_.part(kPlayers + "/players/numOver").text = over ? others : "";
 }
 

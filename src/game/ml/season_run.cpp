@@ -64,7 +64,7 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
     // agent pass, so the gate is behavioural there and exact for T7.
     size_t deals = 0;
     const int64_t j = day_number(make_date(int(w.date & 0xFFFF), 7, 1));
-    const auto due_deals = [&](uint32_t date) { detail::due_deals(w, t, date, rng, day.deals, day.unsupported); };
+    const auto due_deals = [&](uint32_t date) { detail::due_deals(w, t, date, rng, day.deals, day.unsupported, opt.person_plays); };
     for (int64_t d = std::max<int64_t>(today + 1, j + 1); !august_step && d <= now && d <= j + 61; ++d) {
       const auto manager_day = [&] {  // after the clubs' agents of the day
         manager_offers_day(w, t.competitions, date_from_day_number(d), rng);
@@ -111,7 +111,7 @@ RunReport run_until(World& w, const MlTables& t, pes::competition::Xorshift128& 
     if (season_switch_day(w.date)) {
       emit({RunStage::SeasonEnd, w.date, w.date});
       SwitchReport sw = run_season_switch_pre(w, t, rng, opt.agent_transfers);
-      detail::due_deals(w, t, w.date, rng, sw.user_deals, sw.unsupported);
+      detail::due_deals(w, t, w.date, rng, sw.user_deals, sw.unsupported, opt.person_plays);
       const auto keys = season_team_keys(w, t.development);  // the cup sort sees the squads after the step's moves, before the development
       {
         RunEvent e{RunStage::BeforeBuild, w.date, w.date};

@@ -1,0 +1,3 @@
+0x140cc74d9	site in UINegotiation_Confirm (0x140CC6E80): the resale option of a player who leaves, looked up under record +0x160 (stage UI-9)
+0x140cc79ff	site in UINegotiation_Confirm (0x140CC6E80): the same for a player handed over in exchange (stage UI-9)
+0x144377190	returns the background of an ordinary match; body of the stub 0x140CAE950, listed in relocated_ordinary.tsv (stage UI-9)

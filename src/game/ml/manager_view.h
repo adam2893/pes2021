@@ -21,6 +21,7 @@ struct Glory {
   int competition = -1;
   int named_after = -1;                 // the play-off of a split season stands under the name of its first or second phase
   std::vector<SeasonYears> seasons;     // the oldest first
+  bool fresh = false;                   // one of them he has not seen here
 };
 std::vector<Glory> past_glories(const World& w, const CompetitionTables& t);
 

@@ -194,16 +194,35 @@ int next_scene(World& w, const MlTables& t, SceneReport& rep) {
 
 bool scene_asks(const SceneTables& t, int id) { return t.effects[size_t(id)].answers != 0 || objective_scene(id); }
 
+bool scene_asks_again(int id) { return id >= 0 && id <= 5; }
+
 bool scene_dismisses(int id) { return id == 33 || (id >= 151 && id <= 153); }
 
-bool close_scene(World& w, const MlTables& t, std::optional<int> answer, pes::competition::Xorshift128& rng) {
+bool close_scene(World& w, const MlTables& t, std::optional<int> answer, pes::competition::Xorshift128& rng, std::optional<int> second) {
   if (w.scene_wait.open.empty()) return false;
   const int id = w.scene_wait.open.front();
   if (scene_asks(t.scenes, id) != answer.has_value() || (answer && (*answer < 0 || *answer > 2))) return false;
+  if (second && (!scene_asks_again(id) || *second < 0 || *second > 2)) return false;
   if (answer) w.scenes[size_t(id)].answer = uint32_t(*answer);
+  if (second) w.scenes[size_t(id)].second_answer = uint32_t(*second);
+  if (id != 184) w.last_scene = id;   // 0x140BAA2C0, which leaves this one out in the Master League
   apply_effect(w, t, id, rng);
   w.scene_wait.open.erase(w.scene_wait.open.begin());
   return true;
+}
+
+std::optional<int> shown_scene(const World& w, const SceneTables& t, int series) {
+  for (size_t id = 0; id < w.scenes.size() && id < t.rows.size(); ++id)
+    if (t.rows[id].series == series && (w.scenes[id].state == SceneRecord::Shown || w.scenes[id].state == SceneRecord::Repeated)) return int(id);
+  return std::nullopt;
+}
+
+std::optional<int> promised_style(const World& w, const SceneTables& t) {
+  const auto id = shown_scene(w, t, 0);
+  if (!id) return std::nullopt;
+  const SceneRecord& r = w.scenes[size_t(*id)];
+  const uint32_t said = scene_asks_again(*id) ? r.second_answer : r.answer;
+  return said < SceneRecord::kNoAnswer ? std::optional<int>(int(said)) : std::nullopt;
 }
 
 bool scenes_waiting(const World& w) { return !w.scene_wait.open.empty() || w.scene_wait.passes_left > 0; }
@@ -231,6 +250,14 @@ void followers_add(World& w, int32_t gained, uint64_t player, uint32_t team) {
   f.player = player;
   f.team = team;
   f.date = w.date;
+}
+
+int32_t followers_damped(const World& w, int32_t gained) {
+  constexpr uint32_t kFull = 50000000, kNone = 100000000;
+  if (gained <= 0) return 0;
+  const uint32_t total = w.followers.total;
+  const float share = total < kFull ? 1.0f : total <= kNone ? float(kNone - total) / 50000000.0f : 0.001f;
+  return int32_t(float(gained) * share + 0.5f);
 }
 
 void followers_proceed(World& w) { w.followers.previous = w.followers.total; }

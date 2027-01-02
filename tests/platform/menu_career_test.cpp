@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "button_player.h"
+#include "career_screens.h"
 #include "file_storage.h"
 #include "ml/career_view.h"
 #include "ml/competition_view.h"
@@ -31,7 +32,7 @@ struct Player : ButtonPlayer {
     press({Key::right, Key::right, Key::take, Key::take});
     if (app.depth() != kCareer + 1) throw std::runtime_error("the schedule was not opened");
     const auto today = pes::ml::view::day_of(career().world.date);
-    for (const auto& x : pes::ml::view::season_schedule(career().world)) {
+    for (const auto& x : pes::ml::view::season_schedule(career().world, app.career()->tables.competitions)) {
       if (x.day <= today) continue;
       press({Key::down});
       if (!x.match) continue;
@@ -318,10 +319,24 @@ struct Player : ButtonPlayer {
 bool as_captured(const pes::platform::CareerSession& s) {
   using namespace pes::ml;
   const World& w = s.career.world;
-  const auto season = view::season_schedule(w);
+  const auto season = view::season_schedule(w, s.tables.competitions);
   const auto on = [&](int year, int month, int day) { for (const auto& x : season) if (x.day == view::Day{year, month, day}) return x; return view::ScheduleDayView{}; };
   size_t matches = 0;
   for (const auto& x : season) matches += x.match.has_value();
+  // The picture of a match while time goes on: meetings of rivals have their own, both matches against the same club alike.
+  const pes::platform::CareerScreens screens(s);
+  std::set<uint32_t> rivals, others;
+  for (const auto& x : season) {
+    if (!x.match) continue;
+    const int ground = screens.calendar(w.date, make_date(x.day.year, x.day.month, x.day.day)).last.ground;
+    if (ground != 5 && ground != 6) return false;
+    (ground == 6 ? rivals : others).insert(x.match->home == w.manager_club ? x.match->away : x.match->home);
+  }
+  for (const uint32_t r : rivals) if (others.contains(r)) return false;
+  std::printf("%zu rivals:", rivals.size());
+  for (const uint32_t r : rivals) std::printf(" %s", s.names.team(r).c_str());
+  std::puts("");
+  if (rivals.empty() || others.empty()) return false;
   const view::StrengthView gent = view::strength_view(w, s.tables.development, view::team_with_id(w, 1196));
   return season.size() == 365 && matches == view::manager_matches(w, false).size() && on(2020, 8, 22).match && on(2020, 8, 29).match && on(2020, 7, 26).event == 47 &&
          on(2020, 8, 21).event == 22 && on(2020, 8, 27).event == 28 && on(2020, 8, 31).event == 5 && !on(2020, 8, 20).event && !on(2020, 8, 30).event && gent.forwards == 73 &&
@@ -422,7 +437,7 @@ int main(int argc, char** argv) {
   }
   // The days of negotiation he stopped on stay on the schedule, the others of the window do not (the original's schedule on 16 August still shows the 1st).
   int kept_days = 0;
-  for (const auto& x : pes::ml::view::season_schedule(p.career().world)) {
+  for (const auto& x : pes::ml::view::season_schedule(p.career().world, p.app.career()->tables.competitions)) {
     if (x.event != 9) continue;
     if (!stopped_on.count(pes::ml::day_number(pes::ml::make_date(x.day.year, x.day.month, x.day.day)))) { std::printf("the schedule shows a day of negotiation without a stop\n"); return 1; }
     ++kept_days;

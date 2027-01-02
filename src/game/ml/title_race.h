@@ -1,6 +1,6 @@
 // The titles the manager's club plays for: whether a league title is still open, lost or won while the league goes on (EditData +0x1876C38, seven
 // entries of 0x98 bytes: competition, club, seven outcomes of {index, state, state before the last match}). The story scenes of the title race read
-// the first outcome, the title; the others (the fifth: the places a cup group qualifies) are read by screens only and not held.
+// the first outcome, the title: World::title_races. The fifth, a place among those a cup's group sends on, is read by the news: World::group_races.
 // Read 2026-12-24 (IDA; FINDINGS "S1d packages E and F: the title race"); compared with the original program by src/tools/oracle/spec_scenes.py.
 #pragma once
 
@@ -20,6 +20,8 @@ struct TitleRace {
 };
 
 const TitleRace* title_race_of(const World& w, int reg);  // null: the club does not play for this title, or has not played for it yet
+
+const TitleRace* group_race_of(const World& w, int reg);  // the same for a cup's group: Won = he is certain to go through
 
 // 0x14134BFB0, from ML_DayStep_Outer on a day with a match of the club: an entry for every league it plays in.
 void title_races_open(World& w);

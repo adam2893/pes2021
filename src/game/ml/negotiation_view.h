@@ -19,6 +19,11 @@ struct HeldTerms {
 };
 std::optional<HeldTerms> held_terms(const World& w, uint32_t player);
 
+// What a former club was promised of the next fee, in the contract that brought the player to `holder` (0x140EE6CB0). The original shows
+// it and never pays it (post_transfer_money in ml_day.h).
+struct ResaleShare { uint32_t club = 0xFFFFFFFFu; int percent = 0; };
+std::optional<ResaleShare> resale_share(const World& w, uint32_t player, uint32_t holder);
+
 // What the manager decided about offers for a player, or the player's club.
 struct TransferPolicy { bool on_transfer_list = false, on_loan_list = false, open_to_high_offers = false, all_refused = false; };
 TransferPolicy transfer_policy(const World& w, uint32_t player);

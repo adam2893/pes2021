@@ -35,7 +35,9 @@ constexpr uint32_t kChooseClub = 18219648, kChooseAnother = 18219649, kReallyAsk
 class OffersPage : public Page {
  public:
   OffersPage(Pages& pages, CareerSession& session, const CareerScreens& contents, bool national, uint32_t now)
-      : pages_(pages), s_(session), contents_(contents), national_(national), lines_(lines()), view_(pages.lib(), !national, rows(), now) {}
+      : pages_(pages), s_(session), contents_(contents), national_(national), lines_(lines()), view_(pages.lib(), !national, rows(), now) {
+    ml::offers_seen(session.career.world, national);
+  }
 
   void act(const MenuInput& in, uint32_t now) override {
     if (in.step) view_.move(*in.step, now);

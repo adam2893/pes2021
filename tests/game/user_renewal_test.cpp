@@ -8,6 +8,7 @@
 //   V4 run_day wiring: the step from 31 December to 1 January with MlOptions::user_renewals makes the same four requests. The dump was taken
 //      inside that step, after the players had become a year older (17,289 of 17,289 against probe 51's dump of 19 December).
 // The scores are printed (FINDINGS).
+#include <algorithm>
 #include <array>
 #include <cstdio>
 #include <cstdlib>
@@ -144,7 +145,12 @@ int main() {
     DealsReport rep;
     std::vector<std::string> issues;
     RenewalStats st;
+    w.deals.unseen.clear();
     renewal_daily_first(w, t, w.date, rng, &rep, &issues, &st);
+    const auto& marked = c.w.deals.unseen;   // the game's list of players whose talks have news
+    const auto also = std::ranges::count_if(w.deals.unseen, [&](uint32_t p) { return std::ranges::find(marked, p) != marked.end(); });
+    std::printf("V2 %s: %zu players with news, the game's list of %zu has %td of them\n", c.name, w.deals.unseen.size(), marked.size(), also);
+    CHECK(w.deals.unseen.size() == c.cands && (&c.w != &w51 || also == std::ptrdiff_t(c.cands)));   // probe 95's dump stands at the first request
     std::printf("V2 %s: candidates %zu, requests %zu, marked %zu, counts", c.name, st.candidates, st.requests, st.marked);
     for (auto& a : rep.renewal_counts) std::printf(" (%d, %d)", a[0], a[1]);
     std::printf(", issues %zu\n", issues.size());
@@ -183,6 +189,7 @@ int main() {
   {
     World w = w95;
     w.date = make_date(2022, 12, 31);
+    w.deals.unseen.clear();
     for (size_t i = 0; i < w.players.size(); ++i) w.players[i].age -= w.dev[i].present;
     competition::Xorshift128 rng;
     rng.s = creates.empty() ? std::array<uint32_t, 4>{1, 2, 3, 4} : creates[0];
@@ -196,6 +203,7 @@ int main() {
     std::printf(", unsupported %zu\n", rep.unsupported.size());
     CHECK(w.deals.lists[2].size() == 4 && rep.deals.renewal_counts.size() == 1 && rep.deals.renewal_counts[0][0] == 4);
     CHECK(rep.deals.handle_set_adds.size() == 7);
+    CHECK(w.deals.unseen.size() == 7 && w95.deals.unseen == std::vector<uint32_t>{w.deals.unseen.front()});  // the dump stands at the first request
   }
 
   std::printf(fails ? "user_renewal_test: FAILED (%d)\n" : "user_renewal_test: ok\n", fails);

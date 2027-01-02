@@ -30,6 +30,8 @@ uint32_t agreed_end(const World& w, uint32_t player) {
   return kDateInvalid;
 }
 
+}  // namespace
+
 // 0x14156BEF0, and 0x140AC8280 for a player on loan: his bar comes from the second value of the squad meter, none without a row.
 int affection_of(const World& w, uint32_t player) {
   const Player& p = w.players[player];
@@ -39,8 +41,6 @@ int affection_of(const World& w, uint32_t player) {
   if (on_loan(p)) return row != rows.end() ? row->loan : 0;
   return p.morale + (row != rows.end() ? (100 - row->value) / 2 : 0);
 }
-
-}  // namespace
 
 PlayerCard player_card(const World& w, const MlTables& t, uint32_t player) {
   const Player& p = w.players.at(player);

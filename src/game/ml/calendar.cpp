@@ -5,6 +5,7 @@
 
 #include "ml/calendar_fill.h"
 #include "ml/date.h"
+#include "ml/national_squads.h"
 #include "ml/regulation_queries.h"
 
 namespace pes::ml {
@@ -162,13 +163,17 @@ bool shown(const World& w, const SeasonDays& season, const CalendarSlot& e) {
   if (e.type == 0 || e.type == kCalendarFreeSlot || e.param == kRankHidden || !season.has(e.date)) return false;
   if (e.param < kRankFirstConditional) return true;
   if (e.param >= kRankToday && e.date != w.date) return false;
-  constexpr int kFirstSeason = 2020;
+  constexpr int kFirstSeason = 2020, kClubWorldCup = 1, kAsianKnockout = 16, kQuarterFinals = 51;
   switch (e.type) {
     case 12: return date_year(season.first) != kFirstSeason;
     case 21: return w.national_job != pes::competition::kInvalidTeamHandle;
     case 22: return date_year(w.date) != kFirstSeason || date_month(w.date) > 7;
     case 27: return date_month(e.date) != date_month(season.first) || date_year(season.first) != kFirstSeason;
-    case 33: case 34: case 35: case 36: case 37: case 38: case 39: case 40: case 51: case 53: case 54: case 55: return false;
+    case 40:   // the Asian cup's draw of the quarter-finals, for a club that is among them
+      return std::any_of(w.matches.begin(), w.matches.end(), [&](const Match& m) { return m.reg == kAsianKnockout && m.round == kQuarterFinals && (m.home == w.manager_club || m.away == w.manager_club); });
+    case 54: case 55:   // the match against the World Selection, which the winner of the club world cup gets: known from the day on
+      return !date_before(w.date, e.date) && knockout_winner(w, kClubWorldCup) == w.manager_club;
+    case 33: case 34: case 35: case 36: case 37: case 38: case 39: case 51: case 53: return false;
     default: return true;
   }
 }
@@ -180,7 +185,7 @@ int shown_position(const World& w, uint32_t date) {
   const CalendarRow& row = w.calendar[size_t(calendar_row(date))];
   int best = -1;
   for (int k = 0; k < int(row.size()); ++k)
-    if (row[size_t(k)].date == date && shown(w, season, row[size_t(k)]) && (best < 0 || row[size_t(k)].param < row[size_t(best)].param)) best = k;
+    if (row[size_t(k)].date == date && shown(w, season, row[size_t(k)]) && !(row[size_t(k)].type == kCallUpDay && !names_squad(w, w.national_job, date)) && (best < 0 || row[size_t(k)].param < row[size_t(best)].param)) best = k;
   return best;
 }
 

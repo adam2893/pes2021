@@ -28,8 +28,8 @@ namespace world_state {
 // the sizes below include them. B7a step 6 (C8): the full objective records and
 // World::objective_latch (process state) form the "objectives" component; World::club_job (+0x1798AB0) and World::scene_active
 // (EditData +0x178947C), saved management fields, form "management"; B7a streaks: World::streaks (manager record +0x2B0/+0x2B4) joins it.
-// UI-4: Player::shirt and shirt_wanted are in no component: no rule but their own reads them (ml/shirt_numbers.h). shirt_numbers_test compares them with the game's.
-static_assert(sizeof(pes::ml::Player) == 108, "Player changed: serialise the new field in put(Player) and update this size");
+// UI-4, UI-9: Player::shirt, shirt_wanted, nation_shirt and nation_shirt_wanted are in no component: no rule but their own reads them (ml/shirt_numbers.h). shirt_numbers_test compares them with the game's.
+static_assert(sizeof(pes::ml::Player) == 112, "Player changed: serialise the new field in put(Player) and update this size");
 // S1E-4: of Team::tactics and Coach::tactics only the positions are written here, as before, so that the reference careers stay comparable; places, settings and
 // set-piece takers belong in a component of their own at the next migration of the references. A save holds them, and career_formations_test compares them.
 static_assert(sizeof(pes::ml::Team) == 1008, "Team changed: serialise the new field in put(Team) and update this size");
@@ -41,6 +41,9 @@ static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new f
 // UI-3, UI-4: World::mailbox, signing_explained and explained are in no component: no rule reads them and an automatic career sends no mail (ml/mailbox.h).
 // UI-5: of the game plan's new parts only the setting for the eleven is written, with the team, and only when he has set it; World::stored_plans and simple_plan are read by no rule.
 // UI-6: World::transfer_news, season_managers, auto_save and Job::figure are in no component: only their pages read them.
+// UI-9: World::training_news, talks_news, UserDeals::changed and unseen, ManagerOffers::club_unseen and nation_unseen and TrainingEntry::month_rating are in no component: only the mails and the marks of something new read them.
+// UI-9: World::squad_use neither: only the sports director's comments read it.
+// UI-9b: World::news, news_told, news_moves, user_club_old_rank, group_races and SceneRecord::second_answer neither: only the news report reads them.
 // UI-6: TrainingEntry::ratings and SquadMeter::Row::loan neither, for the same reason; rating_course_probe_test compares the first with the game's.
 // UI-4: World::history is in no component: no rule reads it. manager_history_test compares it with the game's own.
 // B10: World::training (the user player table) and training_hold_key form "training" (the D2b pass reads and writes them).
@@ -48,7 +51,7 @@ static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new f
 // UI-4: Finance fan_income, merchandise, notice, settled and first_month_told are in no component: only the pages about the club's money read them, and
 // so the reference careers stay comparable. A save holds them; ml_finance_test compares them with the game's own.
 // A7 path U2a: UserDeals::agent_lists and first_unsupported form "user_agent_lists" (present only once set).
-static_assert(sizeof(pes::ml::World) == 15264, "World changed: serialise the new field in snapshot() and update this size");
+static_assert(sizeof(pes::ml::World) == 15480, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 368, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");

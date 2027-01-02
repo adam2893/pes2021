@@ -76,6 +76,7 @@ void club_offer(World& w, uint32_t club, uint32_t date) {
   uint32_t until = date;  // the choice day itself when it is one, else the next
   for (int k = 0; k < 366 && !calendar_has_event(w, kChoiceDay, until); ++k) until = date_from_day_number(day_number(until) + 1);
   add_offer(w.manager_offers.clubs, club, date, until);
+  w.manager_offers.club_unseen = true;
   World::Message m = new_message(msg::kClubOffer);
   m.team = club;
   m.w2c = date;
@@ -173,7 +174,9 @@ std::vector<uint32_t> world_cup_places(const World& w) {
 }
 
 void nation_offer(World& w, uint32_t team, uint32_t date) {
-  if (team != kNoTeam) add_offer(w.manager_offers.nations, team, date, date);
+  if (team == kNoTeam) return;
+  add_offer(w.manager_offers.nations, team, date, date);
+  w.manager_offers.nation_unseen = true;
 }
 
 void national_offers(World& w, uint32_t date, Xorshift128& rng) {
@@ -291,6 +294,8 @@ bool choose_offer(World& w, uint32_t team) {
     }
   return false;
 }
+
+void offers_seen(World& w, bool national) { (national ? w.manager_offers.nation_unseen : w.manager_offers.club_unseen) = false; }
 
 void drop_choice(World& w, bool national) { (national ? w.manager_offers.chosen_nation : w.manager_offers.chosen_club) = kNoTeam; }
 

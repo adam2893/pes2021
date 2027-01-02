@@ -9,7 +9,7 @@
 //     promotion (clubs that change places between two divisions; --frame is the moment)
 //     calendar (the days from 27 to 29 August going by; --frame is the moment)
 //     categories, competitions (the lists of competitions), competitions_question, competitions_league (the second with its question),
-//     results (a round's matches), table, table_before (the league's table after the round and before it)
+//     group_asia, group_euro (a group of the cups with a look of their own), results (a round's matches), table, table_before (the league's table after the round and before it)
 //   ui_screen walk <saves folder> <keys> [same options, --background <footballer><colours>]: the menu program itself, operated by keys (up, down, left, right, take, back, y, x, turn, trigger, wait = none, separated by commas,
 //     one a second from the second one on); the picture is of --frame pictures after the last key; =<file> among the keys writes the draws of that moment
 //   ui_screen movie <package path[,path...]> <movie> [same options] [--play path=label ...]
@@ -136,8 +136,8 @@ void career_menu(Library& lib, uint32_t frame, const std::string& which, DrawLis
   c.hashtag = "#ANDERLECHT";
   c.followers = "385,479";
   c.diary = "Manager GUARDIOLA Certain, \"Title Is Ours\"";
-  c.news_title = "Looking Forward to the Match Against GENT";
-  c.news = "ANDERLECHT's M. KANA made a few comments ahead of the match against GENT:  \"We've been training really well. I think we're going to do well.\"";
+  c.news.push_back({"Looking Forward to the Match Against GENT",
+                    "ANDERLECHT's M. KANA made a few comments ahead of the match against GENT:  \"We've been training really well. I think we're going to do well.\""});
   for (const auto& [team, name] : std::initializer_list<std::pair<uint32_t, const char*>>{{kAnderlecht, "ANDERLECHT"}, {kGent, "GENT"}, {kCharleroi, "SPORTING CHARLEROI"},
            {5194, "SINT-TRUIDEN"}, {5195, "WAASLAND-BEVEREN"}, {5191, "ANTWERP"}, {5192, "KV OOSTENDE"}, {1197, "STANDARD LI\u00c8GE"}, {2013, "KORTRIJK"}, {2019, "ZULTE-WAREGEM"}})
     c.ranking.push_back({"-", team, name, "0"});
@@ -210,6 +210,29 @@ DrawList round_page(Library& lib, const std::string& which, uint32_t frame, Scen
   const auto hint = results ? pes::ui::ButtonHint{pes::ui::kConfirmButton, text_of(lib, 0x1B0000)} : before || fixtures ? pes::ui::ButtonHint{pes::ui::kReturnButton, text_of(lib, 0x6C0029)} : pes::ui::ButtonHint{pes::ui::kConfirmButton, text_of(lib, 0x6C0023)};
   add(footer(lib, {hint}, &report));
   return made;
+}
+
+// A group of the Asian champions' cup, which has a layout of its own, and one of the European championship with its own flags (August 2023 in the lab's career).
+DrawList group_page(Library& lib, bool asian, uint32_t frame, SceneReport& report) {
+  using namespace pes::screens;
+  const auto made_of = [&](const pes::ui::PageHead& head, const GroupView& view, bool named) {
+    DrawList made = head.backdrop->draw(frame, &report);
+    const auto add = [&](const DrawList& d) { made.insert(made.end(), d.begin(), d.end()); };
+    if (named) add(head.scene.draw(kAtRest, &report));
+    add(view.draw(kSubGlow + frame, &report));
+    add(footer(lib, {{pes::ui::kReturnButton, text_of(lib, 0x6C0029)}}, &report));
+    return made;
+  };
+  if (asian) {
+    const std::vector<RankingView::Row> rows{{"1", 66885, "AL AHLI SAUDI", {"13", "4", "1", "1", "10", "2", "8"}}, {"1", 200, "WE UNITED", {"13", "4", "1", "1", "7", "2", "5"}},
+                                             {"3", 67112, "ESTEGHLAL", {"4", "1", "1", "4", "5", "13", "-8"}}, {"4", 70489, "AL WAHDA", {"4", "1", "1", "4", "3", "8", "-5"}}};
+    return made_of(competition_head(lib, 8, ""), GroupView::asian(lib, "Group A", rows, 1, 8), false);
+  }
+  const auto head = competition_head(lib, 33, "UEFA EURO 2020\xE2\x84\xA2");
+  lib.european_flags = head.european;
+  std::vector<RankingView::Row> rows;
+  for (const auto& [team, name] : {std::pair{7u, "SPAIN"}, {19u, "POLAND"}, {24u, "CROATIA"}, {16u, "NORWAY"}}) rows.push_back({"-", team, name, {"0", "0", "0", "0", "0", "0", "0"}, team == 7});
+  return made_of(head, GroupView(lib, "Group D", rows, 4, 6), true);
 }
 
 // The schedule of the captured career: on 1 August 2020, and on the day of the first match.
@@ -1219,7 +1242,8 @@ int main(int argc, char** argv) {
     pes::vfs::Vfs files;
     files.mount_game(data);
     if (const char* mods = std::getenv("PES_MODS")) std::printf("%s", pes::vfs::report(pes::vfs::mount_mods(files, mods), 5).c_str());
-    Library lib([&](const std::string& p) { return files.read(p); }, "use");   // the captures' language: American English
+    const char* language = std::getenv("PES_LANGUAGE");
+    Library lib([&](const std::string& p) { return files.read(p); }, language ? language : "use");   // the captures' language: American English
     for (const char* p : {"cmnTexture", "cmnTexturePes", "cmnPlate", "cmnPartsPrimitive", "cmnPartsComposite"})
       lib.open("common/menu/system/" + std::string(p) + ".bin");
 
@@ -1258,6 +1282,7 @@ int main(int argc, char** argv) {
     else if (a[0].rfind("career", 0) == 0) career_menu(lib, frame, a[0], made.emplace(), report);
     else if (a[0] == "load" || a[0] == "save" || a[0] == "save_again") made = saves(lib, a[0], frame, report);
     else if (a[0] == "results" || a[0] == "fixtures" || a[0] == "table" || a[0] == "table_before") made = round_page(lib, a[0], frame, report);
+    else if (a[0] == "group_asia" || a[0] == "group_euro") made = group_page(lib, a[0] == "group_asia", frame, report);
     else if (a[0].rfind("categories", 0) == 0 || a[0].rfind("competitions", 0) == 0) made = competitions_page(lib, a[0], frame, report);
     else if (a[0] == "promotion") made = promotion(lib, frame, report);
     else if (a[0] == "mail") made = mail_page(lib, frame, report);

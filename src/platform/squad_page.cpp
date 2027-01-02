@@ -9,6 +9,7 @@
 #include "ml/player_actions.h"
 #include "ml/career_texts.h"
 #include "ml/manager_history.h"
+#include "ml/national_squads.h"
 #include "ml/negotiation_view.h"
 #include "ml/player_card.h"
 #include "ml/training_view.h"
@@ -47,15 +48,17 @@ struct Use {
   std::function<Tick(uint32_t player)> tick;                  // with boxes for a tick
   const menu::HelpTopic* help = nullptr;                      // what the page explains by itself
   bool closed = false;                                        // another team's: nothing can be done with a player
+  bool all_shown = false;                                     // the rows fill the page: no count, nobody to compare with
+  std::optional<uint32_t> against;                            // everybody is compared with this one
   bool single = false;                                        // one player by himself: there is nothing to sort or compare either
 };
 
 class PlayersPage : public Page {
  public:
   PlayersPage(Pages& pages, CareerSession& session, const CareerScreens& contents, Use use, uint32_t now)
-      : pages_(pages), s_(session), contents_(contents), use_(std::move(use)), listed_(use_.players()), players_(listed_), list_(pages.lib(), use_.title ? std::vector{pages.text(use_.title)} : squad_list_titles(session), layout(), now) {
+      : pages_(pages), s_(session), contents_(contents), use_(std::move(use)), listed_(use_.players()), players_(listed_), list_(pages.lib(), use_.title ? std::vector{pages.text(use_.title)} : squad_list_titles(session, national()), layout(), now) {
     if (use_.head != view::kNoTeam) head_.emplace(screens::team_header(pages.lib(), view::team_id(use_.head), contents.club(use_.head)));
-    if (use_.exchange || use_.kind != PlayerListKind::squad) budgets_.emplace(budgets(pages.lib(), session, contents));
+    if (use_.exchange || use_.kind == PlayerListKind::found || use_.kind == PlayerListKind::listed) budgets_.emplace(budgets(pages.lib(), session, contents));
     compare();
     rows(0, now);
   }
@@ -105,12 +108,13 @@ class PlayersPage : public Page {
   Behind behind() const override { return head_ ? Behind::moving : Behind::named; }
 
  private:
+  bool national() const { return use_.kind == PlayerListKind::nation; }
   screens::PlayerListView::Layout layout() const {
     using Layout = screens::PlayerListView::Layout;
-    return use_.value ? Layout::training : use_.taken || use_.single ? Layout::plain : Layout::comparing;
+    return use_.value ? Layout::training : use_.against ? Layout::comparing : use_.taken || use_.single || use_.all_shown ? Layout::plain : Layout::comparing;
   }
   screens::PlayerListView::Row row(const view::PlayerCard& p) const {
-    screens::PlayerListView::Row r = squad_row(s_, contents_, p);
+    screens::PlayerListView::Row r = squad_row(s_, contents_, p, national());
     if (use_.title) r.values = {{screens::PlayerListView::Value::Kind::middle, use_.value ? pages_.text(use_.value(p.player.player)) : "", {}}};
     if (use_.tick) {
       const Tick t = use_.tick(p.player.player);
@@ -177,8 +181,9 @@ class PlayersPage : public Page {
   }
   void compare() {   // with the player the session remembers
     if (layout() != screens::PlayerListView::Layout::comparing) return;
-    other_ = s_.compared ? std::optional(view::player_card(s_.career.world, s_.tables, *s_.compared)) : std::nullopt;
-    list_.compare(other_ ? std::optional(squad_row(s_, contents_, *other_)) : std::nullopt);
+    const auto whom = use_.against ? use_.against : s_.compared;
+    other_ = whom ? std::optional(view::player_card(s_.career.world, s_.tables, *whom)) : std::nullopt;
+    list_.compare(other_ ? std::optional(squad_row(s_, contents_, *other_, national())) : std::nullopt);
   }
 
   Pages& pages_;
@@ -214,6 +219,31 @@ void open_squad_list(Pages& pages, CareerSession& session, const CareerScreens& 
   pages.open(std::make_shared<PlayersPage>(pages, session, contents, Use{.players = own_players(session, club), .head = club}, now));
 }
 
+void open_nation_list(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t now) {
+  const uint32_t nation = session.career.world.national_job;
+  if (!session.career.world.team_of(nation)) return;
+  pages.open(std::make_shared<PlayersPage>(pages, session, contents, Use{.players = own_players(session, nation), .kind = PlayerListKind::nation, .head = nation}, now));
+}
+
+void open_nation_selection(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t now) {
+  constexpr uint32_t kWhom = 17957720;
+  const uint32_t nation = session.career.world.national_job;
+  if (!ml::may_choose_national_squad(session.career.world)) return;
+  Use squad{.players = own_players(session, nation), .kind = PlayerListKind::nation, .head = nation, .all_shown = true};
+  squad.opens = [&pages, &session, &contents](uint32_t leaves, std::function<void(uint32_t)> then, uint32_t at) {
+    const auto others = [&session] { return cards_of(session, ml::national_candidates(session.career.world)); };
+    Use candidates{.players = others, .kind = PlayerListKind::nation, .against = leaves};
+    candidates.taken = [&session, leaves, then](uint32_t comes, uint32_t after) {
+      if (!ml::change_national_player(session.career.world, session.tables.development.rating, leaves, comes)) return;
+      session.unsaved = true;
+      then(after);
+    };
+    if (!candidates.players().empty()) pages.open(std::make_shared<PlayersPage>(pages, session, contents, std::move(candidates), at));
+  };
+  pages.open(std::make_shared<PlayersPage>(pages, session, contents, std::move(squad), now));
+  pages.ask({"", pages.text(kWhom), {{pages.text(kOk)}}}, [](size_t, uint32_t) {}, 0, now);
+}
+
 bool open_team_list(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t team, uint32_t now) {
   Use use{.players = own_players(session, team), .head = team, .closed = true};
   if (use.players().empty()) return false;
@@ -221,9 +251,9 @@ bool open_team_list(Pages& pages, CareerSession& session, const CareerScreens& c
   return true;
 }
 
-void open_number_player(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t player, uint32_t now) {
+void open_number_player(Pages& pages, CareerSession& session, const CareerScreens& contents, uint32_t team, uint32_t player, uint32_t now) {
   const auto one = [&session, player] { return std::vector{view::player_card(session.career.world, session.tables, player)}; };
-  pages.open(std::make_shared<PlayersPage>(pages, session, contents, Use{.players = one, .title = 2097165, .head = session.career.world.manager_club, .single = true}, now));
+  pages.open(std::make_shared<PlayersPage>(pages, session, contents, Use{.players = one, .title = 2097165, .head = team, .single = true}, now));
 }
 
 void open_exchange_list(Pages& pages, CareerSession& session, const CareerScreens& contents, std::function<void(uint32_t, uint32_t)> taken, uint32_t now) {

@@ -44,6 +44,18 @@ class TeamRankingView : public LongList {
 };
 
 // The players of a competition by goals or by assists.
+// The matches of a national team to come.
+class FixtureListView : public LongList {
+ public:
+  struct Row {
+    std::string date, competition;
+    uint32_t emblem = 0;            // of the competition; 0: none is shown (a friendly)
+    uint32_t team = 0;
+    std::string name;               // of the opponent; empty: not known yet
+  };
+  FixtureListView(ui::Library& lib, std::vector<Row> rows);
+};
+
 class ScorersView : public LongList {
  public:
   struct Row { std::string place; int position = 0; std::string name; uint32_t team = 0; std::string team_name, value; bool own = false; };

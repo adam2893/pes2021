@@ -178,10 +178,11 @@ int main() {
     CHECK(w.training[3].style == 1 && w.training[3].style_progress == 40 && w.training[3].style_progress0 == 9);  // not at the user club
     CHECK(w.training[4].style == 0 && w.training[4].style_progress == 0 && w.training[4].style_progress0 == 40);  // kind 0 keeps +0x160
     CHECK(w.training[5].style == 20 && w.training[5].style_progress == 40);  // byte +0x148: skipped
-    CHECK(issues.size() == (pick ? 2u : 1u));
+    CHECK(issues.size() == 1 && w.training_news.size() == (pick ? 1u : 0u));
     if (pick) {
       const uint32_t idx = j == 0 ? 2 : 4;                  // the list: entry 2 (StyleKey 9 != 7), entry 4 (kind 0, StyleKey 3)
       CHECK(picked == int(idx) && w.dev[idx].f[0x3B] == (idx == 2 ? 7 : 0));
+      CHECK(w.training_news[0] == (pes::ml::TrainingNews{pes::ml::TrainingNews::StyleLearned, w.training[idx].ref, idx == 2 ? 7 : 0}));
       ++seen_pick;
     } else {
       CHECK(picked == -1 && w.dev[2].f[0x3B] == 9 && w.dev[4].f[0x3B] == 3);

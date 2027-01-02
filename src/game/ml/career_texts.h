@@ -14,34 +14,19 @@
 
 #include "ml/mail.h"
 #include "ml/ml_day.h"
+#include "ml/text_line.h"
 #include "ml/text_tables.h"
 
 namespace pes::ml {
 
-struct TextValue {
-  enum class Kind : uint8_t {
-    None, Coach,   // the manager
-    Player,        // a squad ref
-    Team,          // a team handle
-    Competition,   // a regulation
-    Number, Money, Month, Date,
-    Text,          // the number of another text; in the upper half the number that text names, if it has a place for one
-  };
-  Kind kind = Kind::None;
-  uint64_t value = 0;
-  bool operator==(const TextValue&) const = default;
-};
-
-struct TextLine {
-  uint32_t text = 0;
-  std::vector<TextValue> values;  // in the order of the text's places; a list of players is one place: Mail::players
-};
-
 // The mail that tells this message; none for the messages no mail condition looks at (they feed scenes, talks and the news report).
 std::optional<Mail> mail_of(const World& w, const CompetitionTables& t, const World::Message& m);
-TextLine mail_line(const TextTables& t, const Mail& m, const TextTables::Line& l);  // a row's text with this mail's values
-TextLine mail_title(const TextTables& t, const Mail& m);
-TextLine mail_body(const TextTables& t, const Mail& m);
+TextLine mail_line(const MlTables& t, const Mail& m, const TextTables::Line& l);  // a row's text with this mail's values
+TextLine mail_title(const MlTables& t, const Mail& m);
+TextLine mail_body(const MlTables& t, const Mail& m);
+// Mail 27's sentences, a blank line between them, instead of its body (0x140ED51B0).
+std::vector<TextLine> talks_text(const MlTables& t, const Mail& m);
+std::vector<TextLine> training_report_text(const std::vector<TrainingNews>& report);  // mail 91, one under the other, instead of its body (0x140ED5C90)
 
 // The names of the training kinds 0 to 0x16 and of the focused training's seven areas (the training menu's tables 0x14269C960 and 0x14269C928).
 uint32_t training_kind_text(int kind);
@@ -53,6 +38,8 @@ uint32_t player_field_text(int field);
 // The title of a match's round, as the original writes it over results and fixtures ("Matchday 1", "Quarterfinals - 2nd Leg"): 0x14152A590, the form
 // that its callers take for the career's lists. leg: tell which one of a tie it is. Text 0: such a match has none (super cups, matches outside a competition).
 TextLine round_text(const World& w, const Match& m, bool leg = true);
+// The same of a round that is not drawn yet (0x140CADE70); leg: 0 the first, 1 the second, else none.
+TextLine expected_round_text(const World& w, int reg, int round, int leg);
 
 // A text of a scene's conversation. line: 0 what is said first, 1 its second page, 2 / 4 / 6 and on the manager's answers, 3 / 5 / 7 and on what follows
 // each, 14 to 16 headings. style: the voice or the box (not read further). A line with several texts shows them one after the other.

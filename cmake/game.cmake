@@ -228,7 +228,20 @@ add_library(pes_game STATIC
   src/game/ml/career_squads.cpp
   src/game/ml/career_teams.cpp
   src/game/ml/career_texts.cpp
+  src/game/ml/diary.cpp
   src/game/ml/mailbox.cpp
+  src/game/ml/news.cpp
+  src/game/ml/news_after_match.cpp
+  src/game/ml/news_before_match.cpp
+  src/game/ml/news_competitions.cpp
+  src/game/ml/news_titles.cpp
+  src/game/ml/news_market.cpp
+  src/game/ml/news_growth.cpp
+  src/game/ml/news_scenes.cpp
+  src/game/ml/news_preseason.cpp
+  src/game/ml/news_preview.cpp
+  src/game/ml/news_general.cpp
+  src/game/ml/news_transfers.cpp
   src/game/ml/game_plan.cpp
   src/game/ml/career_values.cpp
   src/game/ml/career_view.cpp
@@ -314,6 +327,8 @@ add_library(pes_game STATIC
   src/game/ml/user_precheck.cpp
   src/game/ml/user_renewal.cpp
   src/game/ml/user_tracker.cpp
+  src/game/ml/negotiation_news.cpp
+  src/game/ml/director_comments.cpp
   src/game/ml/user_training.cpp
   src/game/ml/venue_table.cpp
   src/game/ml/winter_switch.cpp

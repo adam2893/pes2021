@@ -5,6 +5,7 @@
 #include "ml/awards.h"
 #include "ml/messages.h"
 #include "ml/ml_day_internal.h"
+#include "ml/played_match.h"
 #include "ml/rating_course.h"
 #include "ml/squad.h"
 #include "ml/user_offer.h"
@@ -169,6 +170,7 @@ FlagMode flag_mode(const World& w, const std::vector<int32_t>& club_of, const st
 SwitchReport run_season_switch_pre(World& w, const MlTables& t, Xorshift128& rng, bool agent_transfers) {
   SwitchReport rep;
   rep.coach_market = coach_market_clubs(w);
+  squad_use_new_season(w);
   const size_t n = w.players.size();
   std::vector<int32_t> club_of(n, -1);
   for (size_t k = 0; k < w.teams.size(); ++k)

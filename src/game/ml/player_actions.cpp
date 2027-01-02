@@ -125,6 +125,7 @@ std::vector<uint32_t> listed_players(const World& w) {
 }
 
 std::vector<A> list_actions(const World& w, PlayerListKind kind, uint32_t player) {
+  if (kind == PlayerListKind::nation) return {A::compare, A::end_comparison};
   const Player& p = w.players.at(player);
   const bool role = w.dev.at(player).phase != 0;
   std::vector<A> out;

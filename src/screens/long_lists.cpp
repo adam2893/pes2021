@@ -78,6 +78,22 @@ size_t TeamRankingView::first_for(size_t row, size_t rows) {   // 0x140B10C70: t
   return std::min(row < 8 ? 0 : row - 8, rows > kRows ? rows - kRows : 0);
 }
 
+FixtureListView::FixtureListView(ui::Library& lib, std::vector<Row> rows)
+    : LongList(lib, "scheduleList", rows.size(), {kRows}, 0, [&lib, rows](ui::Scene& s, const std::string& c, size_t i) {
+        const Row& r = rows[i];
+        s.part(c + "/date_value").text = r.date;
+        s.part(c + "/compeName").label = r.emblem ? "compeEmblem_on" : "compeEmblem_off";
+        if (r.emblem) s.part(c + "/compeName/emblemCompe").file = competition_emblem(lib, r.emblem, kRowEmblem, Ground::light);
+        s.part(c + "/compeName/competition_value").text = r.competition;
+        s.part(c + "/teamName").label = r.name.empty() ? "team_undecided" : "team_decided";
+        s.part(c + "/teamName/emblem").visible = !r.name.empty();
+        if (r.name.empty()) return;
+        s.part(c + "/teamName/emblem").file = team_emblem(lib, r.team, kRowEmblem, Ground::light);
+        s.part(c + "/teamName/team_value").text = r.name;
+      }) {
+  ui::headline(scene(), "main/window/headline", text(lib, 1638810), kNarrow);
+}
+
 ScorersView::ScorersView(ui::Library& lib, bool assists, std::vector<Row> rows)
     : LongList(lib, "rankingPlayerGoals", rows.size(), {kRows}, 0, [&lib, rows](ui::Scene& s, const std::string& c, size_t i) {
         const Row& r = rows[i];

@@ -83,7 +83,7 @@ struct ButtonPlayer {
       press({Key::take});
       if (scene < 0 || (!waiting.empty() && waiting.front() == scene)) continue;   // a page over the scenes, or none waits
       if (!scene_asks(app.career()->tables.scenes, scene)) continue;
-      typed << "answer 1\n";
+      typed << (pes::ml::scene_asks_again(scene) ? "answer 1\nanswer 1\n" : "answer 1\n");
       ++answers;
     }
     check();

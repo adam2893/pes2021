@@ -8,7 +8,7 @@ Asked for by the user before UI-7. Program: master `91a7d6b2` (UI-6 merged). Eve
 The interface is far from complete. Nearly all that works belongs to one mode, the Master League.
 
 - The original's files name **667 offline pages**. **95** of them never come up in this version or need Konami's servers (section 6). **572 belong to the goal.**
-- Of these 572, **111 work fully, 23 partly, 438 are missing** (count after stage UI-8; before it 103, 23 and 447 of 573).
+- Of these 572, **142 work fully, 14 partly, 416 are missing** (count after stages UI-9 and UI-9b; after UI-8 111, 23 and 438).
 - Of the 438: **234 can be built now**; 98 depend on the match engine; 106 on graphics, animation or sound. Of those last two groups 43 pages can be shown before their effect exists; 22 of them, those of the settings, options and the first start, are built in UI-8.
 - Whole modes that are missing: Local Match, Random Selection Match, Co-op, Versus, League, Cup, Training, Become a Legend, Edit. In the register they stood in half a sentence of PH-6 ("outside the present roadmap"). They have rows of their own now (UI-A1 to UI-A17).
 
@@ -28,7 +28,7 @@ The interface is far from complete. Nearly all that works belongs to one mode, t
 
 | Part | Pages | Full | Partly | Not implemented | Match engine | Graphics, sound | Excluded |
 |---|---|---|---|---|---|---|---|
-| Master League (with the settings reached from it counted below) | 198 | 100 | 19 | 32 | 10 | 2 | 35 |
+| Master League (with the settings reached from it counted below) | 198 | 131 | 10 | 10 | 10 | 2 | 35 |
 | Edit | 194 | | | 107 | | 86 | 1 |
 | During and after a match, training | 66 | | | | 52 | 3 | 11 |
 | System Settings, Options | 38 | 6 | | | 15 | 7 | 10 |
@@ -41,7 +41,7 @@ The interface is far from complete. Nearly all that works belongs to one mode, t
 | Random Selection Match | 9 | | | 7 | | 1 | 1 |
 | Test pages of the makers | 8 | | | | | | 8 |
 | Versus | 7 | | | | 7 | | |
-| **Together** | **667** | **111** | **23** | **234** | **98** | **106** | **95** |
+| **Together** | **667** | **142** | **14** | **212** | **98** | **106** | **95** |
 
 ## 3. Every menu entry
 
@@ -74,20 +74,20 @@ The interface is far from complete. Nearly all that works belongs to one mode, t
 
 | Path | Class | Missing | Register | Depends on | Stage |
 |---|---|---|---|---|---|
-| The menu page itself | partly | P and F: texts of diary and news, marks of something new, 3D pictures | UI-P11, S1D-8 | pictures: graphics | UI-9 |
+| The menu page itself | partly | P: 3D pictures of the news and the diary; stories that need the match engine | UI-P11, UI-P31 | pictures: graphics; ME | UI-9 |
 | Advance Time > To Next Match; Proceed to Match in Coach Mode; Participant Settings | not implemented (the match itself comes from the stand-in) | P: match menu, sides. F: coach mode, several people | UI-A1, UI-A3 | effect: ME | UI-10 → UI-14 |
-| Advance Time > Next, Skip Match, Skip One Hour, Proceed To Next Season | partly | P: films before a first matchday, pictures of story scenes, parts of the calendar; the question of a call-up day | UI-P12, P23, P30, PH-7 | graphics, AU | UI-9; rest graphics |
+| Advance Time > Next, Skip Match, Skip One Hour, Proceed To Next Season | partly | P: films before a first matchday, pictures of story scenes, two sounds of the calendar | UI-P12, P23, P30, PH-7 | graphics, AU | graphics |
 | Team Management > Game Plan | partly | F: team spirit, heat map, marking an opponent | UI-P26, P28, P29 | S1b-M4; ME | next migration; UI-14 |
-| Team Management > Negotiations | partly | P: comments of the director, share of a resale | UI-P24 | | UI-9 |
+| Team Management > Negotiations | partly | P: a favourite player's figure | UI-P24 | graphics | UI-15 |
 | Team Management > Training, Skill Training, Youth Team Training, Edit Player Number | full | | | | |
-| Team Management > National Teams, Club Team | not implemented | P and F: 23 pages and the rule for choosing a national squad | S1E-9 | | UI-9 |
-| My Team Info > Schedule | partly | F: cup rounds still open, some events | UI-P13 | | UI-9 |
+| Team Management > National Teams, Club Team | full | | | | |
+| My Team Info > Schedule | full | | | | |
 | My Team Info > Squad List, Player Status | partly | P and F: tactic pages, 3D player, bans | UI-P16 | S1b-M4; graphics; ME | next migration; UI-14 |
 | My Team Info > Team Role List | full | | | | |
 | My Team Info > Info on Entered Competitions, Club Performance | full, except the statistics of club and players | F: grey in ours; in the original grey until a played match gives figures | UI-P16 | ME | UI-14 |
 | Manager's Office > accounts, budgets, Management Career, Favorite Players | full | | | | |
-| Manager's Office > Messages | partly | F: ten kinds of mail | UI-P14, S1D-10 | | UI-9 |
-| Database > Competition Info | partly | P: split rounds, groups of the Asian cup, some categories | UI-P15 | | UI-9 |
+| Manager's Office > Messages | partly | F: four kinds of mail | S1D-10 | | UI-9 |
+| Database > Competition Info | full | | | | |
 | Database > Team Information, Transfer Market News, Individual Titles, both rankings | full | | | | |
 | System > Save, Auto-save, General Settings | full | | | | |
 | System > Save Team Data | not implemented | P and F: a file with the own team for Local Match | UI-P11 | with Local Match | UI-10 |
@@ -216,7 +216,7 @@ If a page turns out to appear after all, it returns to the count.
 |---|---|---|---|---|
 | **UI-7 Mods** (closed and merged 1 January 2027) | as approved on 28 December | | as approved | 4 to 6 |
 | **UI-8 Settings and start** (closed and merged 1 January 2027) | System Settings, Options, Personal Preset, theme, title and first start, offline answers of online entries | | every row opens; values survive a restart and equal the original's defaults and limits; rows without effect say so | 10 to 14 |
-| **UI-9 Master League, the rest** | national squad (S1E-9), schedule, mails, competitions, comments, diary and news | | a national post is played by buttons; careers without a person stay identical to the references | 10 to 15 |
+| **UI-9 Master League, the rest, with UI-9b, the news** (closed and merged 2 January 2027) | national squad (S1E-9), schedule, mails, competitions, comments, diary and news | | a national post is played by buttons; careers without a person stay identical to the references | 10 to 15 |
 | **UI-10 Matches outside the career** | Local Match, EURO 2020, Random Selection Match, sides, match menu, Save Team Data, loading pages | stand-in | each way leads to kick-off and back with a result; the draw's rule is read, not invented | 14 to 21 |
 | **UI-11 League and Cup** | both modes from choice to the end, their saves | UI-10 | a league season and a cup to the final by buttons; tables and draws by the rules already verified | 14 to 21 |
 | **UI-12 Edit, data** | own edit data, players, teams, transfers, competitions, import and export | UI-7 | a change is seen in every mode; the installation is not touched; an edit file of the original is read | 23 to 34 |

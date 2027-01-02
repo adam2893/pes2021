@@ -172,6 +172,7 @@ struct MlTables {
   FinanceTables finance;
   SceneTables scenes;  // the story scenes (ml/scenes.h); not part of complete()
   TextTables texts;    // mails to text numbers (ml/career_texts.h); not part of complete()
+  NewsTables news;     // the stories of the news report (ml/news.h); not part of complete()
   bool complete() const {
     return competitions.complete() && development.complete() && finance.bonus_table.size() == 37 && finance.owner_pairs.size() == 17 && finance.owner_rewards.size() == 12;
   }

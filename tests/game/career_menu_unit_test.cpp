@@ -21,7 +21,7 @@ int main() {
   day.kind = CareerDay::Kind::season_end;
   CHECK(ids(career_tabs(day)[0]) == std::vector<int>{14});
   day = {};
-  day.nation_only = true;
+  day.nation_plays = true;
   CHECK((ids(career_tabs(day)[1]) == std::vector<int>{69, 70, 26}));
 
   // A tab without an entry that can be taken is passed over, and so is such an entry.

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """The one gate for heavy work of all Claude sessions of this project (docs/heavy-jobs.md).
 
-  heavy run --name TEXT --mem GB [--wait SECONDS] [--hours N] [--priority] -- command ...
+  heavy run --name TEXT [--kind KIND] [--mem GB] [--wait SECONDS] [--hours N] [--priority] -- command ...
   heavy status | heavy log [lines] | heavy install
 
 The guard (started by launchd, always running) is the only one that decides: it grants the slots, watches every process below
-the sessions, ends what breaks a limit and frees a slot when nothing of its job is left. `run` only asks, waits and passes the
+the sessions, warns, ends something only when the Mac itself runs short, and frees a slot when nothing of its job is left. `run` only asks, waits and passes the
 command on. A job is known by process id and start time, so a crash or a reboot leaves nothing that has to be cleaned by hand.
 """
 import argparse, collections, ctypes, fcntl, json, os, re, shutil, signal, struct, subprocess, sys, time
@@ -16,11 +16,15 @@ LABEL = 'com.pes2021.heavy-guard'
 GB = 1 << 30
 BUSY, ENDED = 75, 137
 
-Limits = collections.namedtuple('Limits', 'slots second_free newest_free hard_free total one_tree all_trees grace kill_after tick')
-LIMITS = Limits(slots=2, second_free=40, newest_free=25, hard_free=12,   # per cent of the memory, as memory_pressure tells it
-                total=8 * GB,                                            # what the jobs may declare together
-                one_tree=2 * GB, all_trees=4 * GB,                       # without a slot: one command; all commands together
-                grace=3.0, kill_after=3.0, tick=0.5)                     # seconds
+Limits = collections.namedtuple('Limits', 'slots second_free tight_free hard_free together heavy swap_hold swap_tight swap_window horizon grace kill_after tick')
+LIMITS = Limits(slots=2, second_free=40, tight_free=25, hard_free=12,    # per cent of the memory, as memory_pressure tells it
+                together=10 * GB,                                        # all processes of the project, with compressed and swapped memory
+                heavy=2 * GB,                                            # from here a command without a slot counts as a heavy job; no limit
+                swap_hold=GB // 2, swap_tight=2 * GB, swap_window=30.0,  # growth of the swap file within so many seconds
+                horizon=6.0,                                             # seconds ahead that growth is thought on
+                grace=3.0, kill_after=10.0, tick=0.5)                    # seconds
+# What a job of each kind is expected to use, from the peaks in the log; --mem says otherwise.
+BUDGETS = {'build': 1.5, 'tests': 2.5, 'game': 4.0, 'decompiler': 1.5, 'capture': 3.5, 'analysis': 3.0, 'pass': 4.0}
 
 # ---- what the system tells
 
@@ -75,11 +79,21 @@ def arguments(pid):   # (arguments, environment); the system hides the environme
     return text[:n], text[n:]
 
 
-def free_memory():
-    v, z = ctypes.c_int(), ctypes.c_size_t(4)
-    if _c.sysctlbyname(b'kern.memorystatus_level', ctypes.byref(v), ctypes.byref(z), None, 0) != 0:
-        raise OSError('kern.memorystatus_level')
-    return v.value
+Memory = collections.namedtuple('Memory', 'free pressure swap')   # per cent; 1 normal, 2 warning, 4 critical; bytes of swap in use
+
+
+def memory():
+    def ask(name, size):
+        b, n = ctypes.create_string_buffer(size), ctypes.c_size_t(size)
+        if _c.sysctlbyname(name, b, ctypes.byref(n), None, 0) != 0:
+            raise OSError(name)
+        return b.raw
+    return Memory(struct.unpack('<i', ask(b'kern.memorystatus_level', 4))[0], struct.unpack('<i', ask(b'kern.memorystatus_vm_pressure_level', 4))[0],
+                  struct.unpack_from('<Q', ask(b'vm.swapusage', 32), 16)[0])
+
+
+def save_work():   # the checkpoint of all worktrees, which launchd otherwise starts every half hour
+    subprocess.Popen(['launchctl', 'kickstart', f'gui/{os.getuid()}/com.pes2021.checkpoint'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def all_memory():
@@ -110,9 +124,9 @@ def heavy_kind(pid):
     return None
 
 
-# ---- the files both sides use: requests and groups (written by run), jobs and ends (written by the guard alone)
+# ---- the files both sides use: requests and groups (written by run), jobs, ends and warnings (written by the guard alone)
 
-FOLDERS = ('requests', 'groups', 'jobs', 'ends')
+FOLDERS = ('requests', 'groups', 'jobs', 'ends', 'warnings')
 
 
 def put(file, value):
@@ -157,8 +171,8 @@ def guard_lives(state):
 
 
 class Guard:
-    def __init__(self, state=STATE, limits=LIMITS, sessions=session_processes, free=free_memory):
-        self.state, self.l, self.sessions, self.free = state, limits, sessions, free
+    def __init__(self, state=STATE, limits=LIMITS, sessions=session_processes, system=memory, save=save_work):
+        self.state, self.l, self.sessions, self.system, self.save = state, limits, sessions, system, save
         folders(state)
         self.lock = lock_guard(state)
         if not self.lock:
@@ -168,7 +182,12 @@ class Guard:
         self.seen_heavy = {}  # (pid, start) -> when it was first seen as make, ctest, a decompiler ...
         self.ending = {}      # owner -> when its rest is killed
         self.peak = collections.Counter()
-        self.low = 0
+        self.history = collections.defaultdict(lambda: collections.deque(maxlen=5))   # owner -> its last sizes
+        self.swaps = collections.deque()   # (when, bytes)
+        self.loose = {}       # owner without a slot that counts as heavy -> since when
+        self.warned = set()
+        self.short = 0        # ticks in a row with too little memory
+        self.saved = 0
         self.settled = 0
         self.known = set()
         try:                  # a new guard goes on where the last one stopped
@@ -235,6 +254,14 @@ class Guard:
         if not at_once:
             self.signal(owner, signal.SIGTERM)
 
+    def warn(self, owner, text):   # once
+        if (owner, text[:12]) in self.warned:
+            return
+        self.warned.add((owner, text[:12]))
+        self.log(f'warning {owner} {self.title(owner)}: {text}')
+        if owner.startswith('job:'):
+            put(self.file('warnings', owner[4:] + '.json'), text)
+
     def title(self, owner):
         if owner.startswith('job:'):
             return self.jobs.get(owner[4:], {}).get('name', '')
@@ -255,6 +282,7 @@ class Guard:
     def tick(self):
         now = time.time()
         procs = processes()
+        mem = self.system()
         self.jobs = jobs = read_all(self.file('jobs'))
         self.assign(procs, jobs)
         size = collections.Counter()
@@ -269,7 +297,7 @@ class Guard:
             if not here[o]:   # nothing is left: the slot is free
                 self.log(f'free {o} {j["name"]}: {now - j["granted"]:.0f} s, peak {self.peak.pop(o) / GB:.2f} of {j["mem"] / GB:.2f} GB')
                 os.remove(self.file('jobs', i + '.json'))
-                for left in (self.file('ends', i + '.json'), self.file('groups', i + '.json')):
+                for left in (self.file(d, i + '.json') for d in ('ends', 'groups', 'warnings')):
                     if os.path.exists(left):
                         os.remove(left)
                 self.ending.pop(o, None)
@@ -278,53 +306,108 @@ class Guard:
             if not lives:
                 self.end(o, 'its runner is gone; the rest of the job is ended', now)
             elif size[o] > j['mem']:
-                self.end(o, f'{size[o] / GB:.2f} GB in use, {j["mem"] / GB:.2f} GB declared', now, at_once=size[o] > 2 * j['mem'])
-            elif now > j['granted'] + j['hours'] * 3600:
+                self.warn(o, f'over its budget of {j["mem"] / GB:.2f} GB; it goes on while the Mac has room')
+            if lives and now > j['granted'] + j['hours'] * 3600:
                 self.end(o, f'longer than {j["hours"]} hours', now)
         trees = {o: n for o, n in size.items() if o.startswith('tree:')}
-        for o, n in trees.items():
-            if n > self.l.one_tree:
-                self.end(o, f'{n / GB:.2f} GB in use without a slot', now, at_once=n > 2 * self.l.one_tree)
-        together = {o: n for o, n in trees.items() if o not in self.ending}   # one that is ended already must not draw the next after it
-        if sum(together.values()) > self.l.all_trees:
-            o = max(together, key=together.get)
-            self.end(o, f'the commands without a slot use {sum(together.values()) / GB:.2f} GB together, this one the most', now)
-        heavy = {}
-        for key, o in self.owner.items():
-            if o in trees and o not in self.ending:
-                kind = heavy_kind(key[0])
-                if kind:
-                    heavy[key] = self.seen_heavy.get(key, now)
-                    if now - heavy[key] >= self.l.grace:
-                        self.end(o, f'{kind} without a slot', now)
-        self.seen_heavy = heavy
-        self.memory(running, trees, now)
+        self.classify(running, trees, now)
+        self.protect(running, trees, size, mem, now)
         for o, when in list(self.ending.items()):
             if not here[o]:
                 self.ending.pop(o)
             elif now >= when:
                 self.signal(o, signal.SIGKILL)
-        self.grant(running, size, procs)
+        self.grant(running, size, procs, mem)
 
-    def memory(self, running, trees, now):
-        free = self.free()
-        self.low = self.low + 1 if free < self.l.newest_free else 0
-        if now < self.settled:   # what was just ended has to give its memory back before another one is
+    # What runs without a slot and is heavy, by its kind or by its memory, counts as a job. It goes on if it could have had a slot.
+    def classify(self, running, trees, now):
+        kinds = {}
+        for key, o in self.owner.items():
+            if o in trees and o not in self.ending:
+                kind = heavy_kind(key[0])
+                if kind:
+                    kinds[o] = kind
+                    self.seen_heavy.setdefault(o, now)
+        self.seen_heavy = {o: t for o, t in self.seen_heavy.items() if o in kinds}
+        for o, t in sorted(self.seen_heavy.items(), key=lambda x: x[1]):
+            if o in self.loose or now - t < self.l.grace:
+                continue
+            others = [j['decompiler'] for _, j in running] + [kinds.get(x) == 'a decompiler' for x in self.loose if x in trees]
+            if len(others) >= self.l.slots or (kinds[o] == 'a decompiler' and any(others)):
+                self.end(o, f'{kinds[o]} without a slot while ' + ('another decompiler runs' if len(others) < self.l.slots else 'both slots are taken') + '; heavy run waits for one', now)
+            else:
+                self.loose[o] = now
+                self.warn(o, f'{kinds[o]} without a slot; it counts as a heavy job')
+        for o, n in trees.items():
+            if n > self.l.heavy and o not in self.loose:
+                self.loose[o] = now
+                self.warn(o, f'{n / GB:.2f} GB without a slot; it counts as a heavy job')
+        self.loose = {o: t for o, t in self.loose.items() if o in trees and (o in kinds or trees[o] > self.l.heavy)}
+        self.decompiling = any(kinds.get(o) == 'a decompiler' for o in self.loose)
+        self.warned = {w for w in self.warned if w[0] in trees or w[0][4:] in self.jobs}
+
+    def swap_growth(self, mem, now):
+        self.swaps.append((now, mem.swap))
+        while self.swaps[0][0] < now - self.l.swap_window:
+            self.swaps.popleft()
+        return mem.swap - min(n for _, n in self.swaps)
+
+    # Ends something only when the Mac runs short, one at a time: first what is furthest over its budget, then the newest. A game that somebody plays comes last.
+    def protect(self, running, trees, size, mem, now):
+        growth, used = self.swap_growth(mem, now), sum(size.values())
+        self.growth, self.used = growth, used
+        for o, n in size.items():
+            self.history[o].append((now, n))
+        self.history = collections.defaultdict(self.history.default_factory, {o: h for o, h in self.history.items() if o in size})
+        budget = {'job:' + i: j['mem'] for i, j in running} | {o: self.l.heavy for o in trees}
+        games = {'job:' + i for i, j in running if j.get('kind') == 'game'}
+        since = {'job:' + i: j['granted'] for i, j in running} | self.loose
+        free = [o for o in budget if o not in self.ending]
+        over = [o for o in free if size[o] > budget[o]]
+        critical = mem.free < self.l.hard_free or mem.pressure >= 4
+        why = None
+        if critical:
+            why = f'only {mem.free} % of the memory free, pressure {mem.pressure}'
+        elif mem.free < self.l.tight_free:
+            why = f'{mem.free} % of the memory free'
+        elif used > self.l.together:
+            why = f'the project uses {used / GB:.1f} GB together'
+        elif growth > self.l.swap_tight:
+            why = f'the swap file grew by {growth / GB:.1f} GB within {self.l.swap_window:.0f} s'
+        else:   # something grows so fast that there would be nothing left in a few seconds
+            room = (mem.free - self.l.hard_free) * all_memory() / 100
+            for o in over:
+                past = list(self.history[o])
+                (t0, n0), (t1, n1) = past[0], past[-1]
+                still = len(past) == 5 and all(a[1] < b[1] for a, b in zip(past, past[1:]))
+                if still and (n1 - n0) / (t1 - t0) * self.l.horizon > room:
+                    why, over = f'it grows by {(n1 - n0) / (t1 - t0) / GB:.1f} GB a second', [o]
+        self.short = self.short + 1 if why else 0
+        if not why:
             return
-        newest = max(running, key=lambda r: r[1]['granted'])[0] if running else None
-        if free < self.l.hard_free:
-            big = max(trees, key=trees.get, default=None)
-            if newest:
-                self.end('job:' + newest, f'only {free} % of the memory free', now, at_once=True)
-                self.settled = now + self.l.kill_after
-            elif big and trees[big] > self.l.one_tree / 4:
-                self.end(big, f'only {free} % of the memory free', now, at_once=True)
-                self.settled = now + self.l.kill_after
-        elif self.low >= 3 and len(running) > 1:
-            self.end('job:' + newest, f'{free} % of the memory free with two jobs', now)
-            self.settled = now + 2 * self.l.kill_after
+        if self.short == 1:
+            self.log(f'short of memory: {why}; {used / GB:.1f} GB used by the project')
+            if now > self.saved + 600:
+                self.saved = now
+                self.save()
+        for i, _ in running:
+            self.warn('job:' + i, 'the Mac is short of memory (' + why + ')')
+        if critical:
+            self.ending = {o: now for o in self.ending}
+        if self.ending and not critical or now < self.settled or not critical and self.short < 3:
+            return   # what was just ended has to give its memory back before another one is
+        victim = max(over, key=lambda o: (o not in games, size[o] - budget[o]), default=None)
+        if not victim:   # all keep to their budgets
+            heavy = [o for o in since if o not in self.ending and (size[o] > self.l.heavy / 8 or not critical)]
+            if critical or len(heavy) > 1:
+                victim = max(heavy, key=lambda o: (o not in games, since[o]), default=None)
+        if not victim and critical:
+            victim = max((o for o in free if size[o] > self.l.heavy / 8), key=lambda o: size[o], default=None)
+        if victim:
+            self.end(victim, f'{why}; it used {size[victim] / GB:.2f} GB', now, at_once=critical)
+            self.settled = now + min(3.0, self.l.kill_after)
 
-    def grant(self, running, size, procs):
+    def grant(self, running, size, procs, mem):
         waiting = []
         for i, r in read_all(self.file('requests')).items():
             p = procs.get(r['pid'])
@@ -335,19 +418,23 @@ class Guard:
         if not waiting:
             return
         _, _, i, r = min(waiting)
-        free, one = self.free(), all_memory() / 100
+        one, busy = all_memory() / 100, len(running) + len(self.loose)
         unused = sum(max(0, j['mem'] - size['job:' + k]) for k, j in running)
         why = None
-        if len(running) >= self.l.slots:
+        if busy >= self.l.slots:
             why = 'both slots are taken'
-        elif r['mem'] + sum(j['mem'] for _, j in running) > self.l.total:
-            why = f'the jobs would declare more than {self.l.total / GB:.0f} GB together'
-        elif r['decompiler'] and any(j['decompiler'] for _, j in running):
+        elif r['decompiler'] and (self.decompiling or any(j['decompiler'] for _, j in running)):
             why = 'another decompiler runs'
-        elif free < (self.l.second_free if running else self.l.newest_free):
-            why = f'{free} % of the memory free'
-        elif free - (unused + r['mem']) / one < self.l.hard_free:
-            why = f'{free} % of the memory free, too little for what is declared'
+        elif mem.free < (self.l.second_free if busy else self.l.tight_free):
+            why = f'{mem.free} % of the memory free'
+        elif mem.pressure > (1 if busy else 2):
+            why = f'the system reports memory pressure {mem.pressure}'
+        elif busy and self.growth > self.l.swap_hold:
+            why = f'the swap file grows, {self.growth / GB:.1f} GB within {self.l.swap_window:.0f} s'
+        elif self.used + unused + r['mem'] > self.l.together:
+            why = f'with it the project would use more than {self.l.together / GB:.0f} GB'
+        elif mem.free - (unused + r['mem']) / one < self.l.hard_free:
+            why = f'{mem.free} % of the memory free, too little for its budget'
         put(self.file('waiting.json'), {'id': i, 'why': why})
         if why:
             return
@@ -356,7 +443,7 @@ class Guard:
         except FileNotFoundError:
             return
         put(self.file('jobs', i + '.json'), dict(r, granted=time.time()))
-        self.log(f'start job:{i} {r["name"]}, {r["mem"] / GB:.2f} GB, {free} % free')
+        self.log(f'start job:{i} {r["name"]}, {r["mem"] / GB:.2f} GB, {mem.free} % free')
 
     def loop(self):
         while True:
@@ -368,7 +455,8 @@ class Guard:
 def run(words, state=STATE, limits=LIMITS):
     a = argparse.ArgumentParser(prog='heavy run')
     a.add_argument('--name', required=True)
-    a.add_argument('--mem', type=float, required=True, help='GB the whole job may use; it is ended above it')
+    a.add_argument('--kind', choices=BUDGETS, help='what it is; gives the budget: ' + ', '.join(f'{k} {v} GB' for k, v in BUDGETS.items()))
+    a.add_argument('--mem', type=float, help='GB the whole job is expected to use, its budget. Above it it is warned, and is the first to be ended when the Mac runs short')
     a.add_argument('--wait', type=float, default=30, help='seconds to wait for a slot')
     a.add_argument('--hours', type=float, default=2, help='it is ended after this time')
     a.add_argument('--priority', action='store_true', help='goes before the others that wait (match engine session)')
@@ -377,17 +465,20 @@ def run(words, state=STATE, limits=LIMITS):
     command = o.command[1:] if o.command[:1] == ['--'] else o.command
     if not command:
         a.error('no command')
+    if not (o.kind or o.mem):
+        a.error('--kind or --mem is needed')
+    o.mem = o.mem or BUDGETS[o.kind]
     folders(state)
     inside = os.environ.get('HEAVY_JOB')
     if inside and os.path.exists(os.path.join(state, 'jobs', inside + '.json')):   # a part of a job uses the job's slot
         os.execvp(command[0], command)
-    if not 0 < o.mem * GB <= limits.total:
-        a.error(f'--mem must be above 0 and at most {limits.total / GB:.1f}')
+    if not 0 < o.mem * GB <= limits.together:
+        a.error(f'--mem must be above 0 and at most {limits.together / GB:.1f}')
     me = proc(os.getpid())
     name = f'{me.pid}-{me.start}'
-    request, job, end = (os.path.join(state, d, name + '.json') for d in ('requests', 'jobs', 'ends'))
-    put(request, dict(pid=me.pid, start=me.start, name=o.name, mem=int(o.mem * GB), hours=o.hours, priority=o.priority, asked=time.time(),
-                      decompiler=is_decompiler(command) or is_decompiler(' '.join(command).split()), directory=os.getcwd()))
+    request, job, end, warning = (os.path.join(state, d, name + '.json') for d in ('requests', 'jobs', 'ends', 'warnings'))
+    put(request, dict(pid=me.pid, start=me.start, name=o.name, kind=o.kind, mem=int(o.mem * GB), hours=o.hours, priority=o.priority, asked=time.time(),
+                      decompiler=o.kind == 'decompiler' or is_decompiler(command) or is_decompiler(' '.join(command).split()), directory=os.getcwd()))
     until = time.time() + o.wait
     child = None
 
@@ -428,6 +519,12 @@ def run(words, state=STATE, limits=LIMITS):
             code = child.wait(1)
             break
         except subprocess.TimeoutExpired:
+            try:
+                with open(warning) as f:
+                    print(f'heavy: warning for "{o.name}": {json.load(f)}', file=sys.stderr, flush=True)
+                os.remove(warning)
+            except (OSError, ValueError):
+                pass
             without = 0 if guard_lives(state) else without + 1
             if without == 30:   # launchd starts a new one within seconds; nothing heavy runs unwatched
                 print('heavy: the guard has gone, the job is ended', file=sys.stderr)
@@ -441,10 +538,10 @@ def run(words, state=STATE, limits=LIMITS):
 
 
 def status(state=STATE):
-    now = time.time()
-    out = [f'guard {"runs" if guard_lives(state) else "DOES NOT RUN"}, {free_memory()} % of the memory free']
+    now, mem = time.time(), memory()
+    out = [f'guard {"runs" if guard_lives(state) else "DOES NOT RUN"}, {mem.free} % of the memory free, pressure {({1: "normal", 2: "warning", 4: "critical"}).get(mem.pressure, mem.pressure)}, {mem.swap / GB:.1f} GB in swap']
     for i, j in read_all(os.path.join(state, 'jobs')).items():
-        out.append(f'  runs   {j["name"]}: {j["mem"] / GB:.1f} GB declared, {now - j["granted"]:.0f} s, process {j["pid"]}, {j["directory"]}')
+        out.append(f'  runs   {j["name"]}: {j["mem"] / GB:.1f} GB budget, {now - j["granted"]:.0f} s, process {j["pid"]}, {j["directory"]}')
     for i, r in sorted(read_all(os.path.join(state, 'requests')).items(), key=lambda x: (not x[1]['priority'], x[1]['asked'])):
         why = ''
         try:

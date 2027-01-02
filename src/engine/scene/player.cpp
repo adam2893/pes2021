@@ -8,6 +8,7 @@
 #include <stdexcept>
 #include <string_view>
 
+#include "scene/built_head.h"
 #include "scene/faces.h"
 #include "scene/marking.h"
 #include "scene/painted_kit.h"
@@ -18,6 +19,9 @@ namespace {
 constexpr const char* kCommon = "Asset/model/character/#Win/common_package.fpk";
 constexpr const char* kUniform = "Asset/model/character/uniform/nocloth/#Win/";
 constexpr const char* kTeams = "common/character0/model/character/uniform/team/";
+constexpr const char* kHeads = "Asset/model/character/face/common/#windx11/";
+constexpr const char* kMontage = "Asset/model/character/face/montage/";
+constexpr const char* kHair = "Asset/model/character/face/edithair/";
 constexpr const char* kSkin = "Asset/model/character/common/sourceimages/#windx11/";
 constexpr const char* kJoints = "common/anime/FoxAnim/Body/CharacterAssets/body_anim_skel.ask";
 constexpr const char* kHand = "common/anime/FoxAnim/Hand/CharacterAssets/hand_anim_skel.ask";
@@ -214,6 +218,8 @@ Appearance appearance_of(Assets& assets, uint32_t player) {
     constexpr std::array<const char*, 4> kSocks{"middle", "long", "short", "middle"};
     out.socks = kSocks[wears >> 10 & 3];
     out.tucked = !(wears >> 14 & 1);
+    std::memcpy(out.row.emplace().data(), &rows[at + 4], kRow - 4);
+    out.eyes = eye_colour(*out.row);
     break;
   }
   const auto four = [](uint32_t n) { const std::string s = std::to_string(n); return std::string(s.size() < 4 ? 4 - s.size() : 0, '0') + s; };
@@ -229,7 +235,87 @@ Wardrobe::Wardrobe(Assets& assets)
         const fpk::File* plain = common->find("info_name_font.bin");
         if (!plain) throw std::runtime_error("no list of the letters for shirts");
         return Letters(common->bytes(*plain), fpk::plain(assets.files().read(std::string(kTeams) + "UniNameFontPermissions.bin")));
-      }()) {}
+      }()),
+      faces_{montage::read_skull(fpk::plain(assets.files().read(std::string(kMontage) + "skull/skull.bin"))),
+             montage::read_stands(fpk::plain(assets.files().read(std::string(kMontage) + "skull/preset/resetFaceData.bin"))),
+             montage::read_part_lists(fpk::plain(assets.files().read(std::string(kMontage) + "parts/parts.bin"))),
+             montage::read_part_lists(fpk::plain(assets.files().read(std::string(kMontage) + "facebonepoint.bin")))} {}
+
+namespace {
+
+// A file named with one folder before it: face_skin/a is face_skin/#windx11/a.ftex.
+std::string picture_in(const char* where, const std::string& name) {
+  const size_t cut = name.find('/');
+  return where + name.substr(0, cut) + "/#windx11" + name.substr(cut) + ".ftex";
+}
+
+fmdl::Model common_face(Assets& assets) {
+  const auto common = assets.package(kCommon);
+  const fpk::File* file = common->find("facial.fmdl");
+  if (!file) throw std::runtime_error("no common face");
+  return fmdl::parse(common->bytes(*file));
+}
+
+// The common face with its points as this player has them.
+fmdl::Model with_points(fmdl::Model model, const std::vector<FacePoint>& points) {
+  auto p = points.begin();
+  for (fmdl::Mesh& mesh : model.meshes) for (fmdl::Vertex& v : mesh.vertices) v.at = p->at, v.normal = p->normal, v.tangent = p->tangent, ++p;
+  return model;
+}
+
+// What the materials of his skin, his face and his hair get (0x141A79C30, 0x141A7CF90), by their names.
+void dress_head(Assets& assets, AppearanceRow row, int colour, Surface& s) {
+  const std::string& name = s.material.name;
+  const auto set = [&](const char* role, const std::string& path) {
+    if (const Picture p = assets.picture(path)) s.pictures[role] = p;
+    else s.pictures.erase(role);
+  };
+  if (name == "fox_skin_mat" || name == "fox_skin_edit_mat" || name == "skin_head") {
+    if (name == "fox_skin_mat") {
+      std::string key = "built face";
+      for (const size_t word : {8, 9, 11, 12}) key += ' ' + std::to_string(row[word]);
+      s.pictures["Base_Tex_SRGB"] = assets.picture(key, [&] { return painted_face(face_layers(row), [&](const std::string& file) { return assets.picture(picture_in(kMontage, file)); }); });
+    } else {
+      set("Base_Tex_SRGB", std::string(kHeads) + "head_color_" + "wyordb"[colour - 1] + ".ftex");
+    }
+    set("NormalMap_Tex_NRM", picture_in(kMontage, face_normals(row)));
+    set("SpecularMap_Tex_LIN", std::string(kHeads) + "head_" + std::to_string(colour) + "_srm.ftex");
+    set("Translucent_Tex_LIN", std::string(kHeads) + "head_translucent_1.ftex");
+  } else if (name == "fox_eyeOcclusion_mat") {
+    set("Base_Tex_SRGB", std::string(kHeads) + "EyeOcclusion00.ftex");
+  } else if (const bool scalp = name == "fox_head_shell_edit_mat" || name == "fox_head_shell_mat", band = name == "fox_hair_accessory_mat"; scalp || band || name == "fox_hair_mat") {
+    const Hair hair = hair_of(row);
+    const std::string where = scalp ? "shell/" : "parts/", others = scalp ? "S_" + hair.wave : hair.strands.substr(0, hair.strands.find("_sb"));
+    set("Base_Tex_SRGB", picture_in(kHair, where + (scalp ? hair.scalp : hair.strands) + "_bsm_alp"));
+    set("NormalMap_Tex_NRM", picture_in(kHair, where + others + "_nrm"));
+    set("SpecularMap_Tex_LIN", picture_in(kHair, where + others + "_srm"));
+    set("Translucent_Tex_LIN", picture_in(kHair, where + others + "_trm"));
+    const HairColours dye = hair_colours(row);
+    if (band) s.set("SelfColor", dye.band);
+    else s.set("HairColor", dye.colour), s.set("HairColor_Screen", dye.screen), s.set("HairColor_Multiply", dye.multiply);
+  }
+}
+
+// How much light the skin throws back at a flat angle, by its colour (0x141A86CA0 and the same in two more places).
+void shine_of_skin(Surface& s, int colour) {
+  if (s.material.technique.find("Skin") == std::string::npos || std::ranges::none_of(s.material.parameters, [](const fmdl::Parameter& p) { return p.name == "Incidence_Color"; })) return;
+  s.set("Incidence_Color", colour <= 2 ? fmdl::Float4{0.725f, 0.61f, 0.555f, 0.7f} : colour <= 4 ? fmdl::Float4{0.659f, 0.572f, 0.542f, 0.7f} : fmdl::Float4{0.524f, 0.44f, 0.39f, 0.7f});
+  const float rough = colour <= 4 ? 6.5f : 4.825f;
+  s.set("Incidence_Roughness", {rough, rough, rough, rough});
+}
+
+}  // namespace
+
+BuiltFace built_face(Assets& assets, const Wardrobe& wardrobe, AppearanceRow row) {
+  std::vector<FacePoint> points;
+  const fmdl::Model common = common_face(assets);
+  for (const fmdl::Mesh& mesh : common.meshes) for (const fmdl::Vertex& v : mesh.vertices) points.push_back({v.at, v.normal, v.tangent});
+  const auto names = face_files(row);
+  std::array<montage::Surface, 8> surfaces;
+  std::array<const montage::Surface*, 8> chosen;
+  for (size_t i = 0; i < names.size(); ++i) surfaces[i] = montage::read_surface(fpk::plain(assets.files().read(kMontage + names[i]))), chosen[i] = &surfaces[i];
+  return build_face(points, wardrobe.faces(), chosen, face_values(row));
+}
 
 std::shared_ptr<const Model> player(Assets& assets, const Rig& rig, const Wardrobe& wardrobe, const Look& look) {
   // A club has one of the two; where the files hold both, the kit with textures of its own is taken.
@@ -295,8 +381,7 @@ std::shared_ptr<const Model> player(Assets& assets, const Rig& rig, const Wardro
   const Dress cloth = [&](Surface& s) { dress(s, nullptr); }, on_shirt = [&](Surface& s) { dress(s, shirt); }, on_shorts = [&](Surface& s) { dress(s, shorts); }, as_it_is = [](Surface&) {};
   const auto of_skin = [](const Picture& base) { return [base](Surface& s) { s.pictures["Base_Tex_SRGB"] = base; }; };
 
-  const auto add = [&](std::span<const uint8_t> bytes, const Dress& change, const skl::Skeleton* made_on = nullptr, const Point& moved = {}) {
-    fmdl::Model from = fmdl::parse(bytes);
+  const auto add_model = [&](fmdl::Model from, const Dress& change, const skl::Skeleton* made_on = nullptr, const Point& moved = {}) {
     for (fmdl::Mesh& mesh : from.meshes) for (fmdl::Vertex& v : mesh.vertices) v.at = {v.at[0] + moved.x, v.at[1] + moved.y, v.at[2] + moved.z};
     std::vector<uint16_t> bones;
     for (const fmdl::Bone& b : from.bones) {
@@ -307,14 +392,16 @@ std::shared_ptr<const Model> player(Assets& assets, const Rig& rig, const Wardro
     assets.add(*model, from, bones, [&](const fmdl::Model&, const fmdl::Mesh& mesh, Surface& s) {
       if (from.groups[mesh.group].name == "MESH_dirt") return false;  // the same skin again, for mud: later
       change(s);
+      shine_of_skin(s, look.skin);
       return true;
     });
   };
+  const auto add = [&](std::span<const uint8_t> bytes, const Dress& change, const skl::Skeleton* made_on = nullptr, const Point& moved = {}) { add_model(fmdl::parse(bytes), change, made_on, moved); };
   const auto common = assets.package(kCommon);
-  const auto part = [&](const std::string& name, const Dress& change) {
+  const auto part = [&](const std::string& name, const Dress& change, const Point& moved = {}) {
     const fpk::File* f = common->find(name + ".fmdl");
     if (!f) throw std::runtime_error("no part " + name);
-    add(common->bytes(*f), change);
+    add(common->bytes(*f), change, nullptr, moved);
   };
   const auto uniform = [&](const std::string& name, const Dress& change) { add(fpk::plain(assets.files().read(kUniform + name + ".fmdl")), change); };
   const std::string tight = made->tight ? "_tight" : "";
@@ -332,7 +419,10 @@ std::shared_ptr<const Model> player(Assets& assets, const Rig& rig, const Wardro
   part("socks_" + look.socks, cloth);
   // The shorts down to their hem, which is a part of its own (0x141A8AE3C).
   part(look.tucked ? "pants_in_sub" : made->tight ? "pants_out_sub_tight" : worn.kind == kit::SleeveKind::inner ? "pants_out_inner_sub" : "pants_out_sub", on_shorts);
-  part("eye_new", as_it_is);
+  part("eye_new", [&](Surface& s) {
+    constexpr std::array kColours{"00_darkbrown", "01_brown", "02_lightbrown", "03_amber", "04_darkgray", "05_gray", "06_lightgray", "07_blue", "08_hazel", "09_green", "10_violet"};
+    s.pictures["Base_Tex2_SRGB"] = assets.picture(std::string(kSkin) + "eye_color_sub_" + kColours.at(size_t(look.eyes)) + ".ftex");  // 0x1435164E0
+  });
   const std::string collar = "collar" + three(look.long_sleeves ? made->long_collar : made->short_collar);
   uniform((look.tucked ? "shirt_in" : "shirt_out") + tight, on_shirt);
   uniform(collar, on_shirt);
@@ -353,7 +443,17 @@ std::shared_ptr<const Model> player(Assets& assets, const Rig& rig, const Wardro
       add(p->bytes(f), of_his_own, made_on ? &*made_on : nullptr, ends(f.path, "oral.fmdl") ? face_shape_of(assets, look.face).mouth : Point{});
     }
   };
-  package("Asset/model/character/face/real/" + std::to_string(look.face) + "/#Win/face.fpk");
+  if (look.built) {
+    const Dress head = [&](Surface& s) { dress_head(assets, *look.built, look.skin, s); };
+    const BuiltFace face = built_face(assets, wardrobe, *look.built);
+    add_model(with_points(common_face(assets), face.points), head);
+    const auto hair = assets.package(kHair + ("model/" + hair_of(*look.built).model) + "/#Win/face.fpk");
+    for (const fpk::File& f : hair->files()) if (ends(f.path, ".fmdl")) add(hair->bytes(f), head);
+    part("neck", [&](Surface& s) { head(s), of_his_own(s); });
+    part("mouth", as_it_is, {face.mouth[0], face.mouth[1], face.mouth[2]});
+  } else {
+    package("Asset/model/character/face/real/" + std::to_string(look.face) + "/#Win/face.fpk");
+  }
   package("Asset/model/character/boots/" + look.boots + "/#Win/boots.fpk");
   if (!look.gloves.empty()) package("Asset/model/character/glove/" + look.gloves + "/#Win/glove.fpk");
   return model;

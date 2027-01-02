@@ -62,6 +62,24 @@ constexpr Vec3 kEye{2.8f, 169.679f, 13.969f};  // the left eye of the common fac
 
 constexpr float kMiddleHeight = 1.5875593f;  // around which the face grows, in metres
 
+constexpr Vec3 kMouth{0, 1.64006f, 0.05433f}, kMouthOverLips{0, 1.033349f * 0.01f, -12.5f * 0.01f};
+// The bones of the lips in the order of kBuiltLips: on which part of the skull, its height among the values (its depth comes next), from there, where the bone is on the common face.
+struct Lip {
+  const char* on;
+  int height;
+  Vec3 from, usual;
+};
+constexpr std::array<Lip, kBuiltLips.size()> kLips{{
+    {"bone_16", 41, {0, 0.00567f, 0.00533f}, {0, 1.63539f, 0.17718f}},
+    {"bone_16", 41, {0, -0.00769f, 0.00096f}, {0, 1.62203f, 0.17281f}},
+    {"bone_16", 41, {0, 0.00489f, 0.00533f}, {0, 1.63461f, 0.17718f}},
+    {"bone_17", 46, {-0.01795f, 0.00488f, 0.01527f}, {0.01555f, 1.63422f, 0.17198f}},
+    {"bone_17", 46, {-0.01505f, -0.00495f, 0.00743f}, {0.01845f, 1.62439f, 0.16414f}},
+    {"bone_17", 46, {-0.00991f, 0.00035f, 0.00476f}, {0.02359f, 1.62969f, 0.16147f}},
+    {"bone_04", 49, {0.01795f, 0.00488f, 0.01527f}, {-0.01555f, 1.63422f, 0.17198f}},
+    {"bone_04", 49, {0.01505f, -0.00495f, 0.00743f}, {-0.01845f, 1.62439f, 0.16414f}},
+    {"bone_04", 49, {0.00991f, 0.00035f, 0.00476f}, {-0.02359f, 1.62969f, 0.16147f}},
+}};
 constexpr int kLeftEye = 14, kRightEye = 17, kRightLids = 31, kEyeSize = 20, kLipHeight = 41, kMouthCorner = 46, kLipWidth = 43;
 bool of_eyelid(int value) { return value >= 21 && value <= 40; }
 
@@ -302,7 +320,7 @@ float set_bones(Bones& bones, const FaceValues& values, const Vec3& left, const 
 
 }  // namespace
 
-std::array<std::string, 8> face_files(Appearance row) {
+std::array<std::string, 8> face_files(AppearanceRow row) {
   const auto bits = [&](size_t word, int shift, uint32_t mask) { return row[word] >> shift & mask; };
   // A part's number, or XX for the one that changes nothing. Numbers that no file has give nothing at all in the original, which is the same.
   const auto part = [](const char* name, uint32_t number, uint32_t first, uint32_t files) {
@@ -324,7 +342,7 @@ std::array<std::string, 8> face_files(Appearance row) {
           part("UnderChin", bits(9, 21, 7) - 1, 0, 3)};
 }
 
-FaceValues face_values(Appearance row) {
+FaceValues face_values(AppearanceRow row) {
   FaceValues out;
   const auto choice = [&](int word, int shift) { return int(row[size_t(word)] >> shift & 15); };
   const auto eye = [&](int axis) {
@@ -375,6 +393,31 @@ BuiltFace build_face(std::span<const FacePoint> points, const FaceKit& kit, std:
   mix(out.points, kit, surfaces);
   move(out.points, kit.skull, bones);
   new_normals(out.points, points, kit.skull, left, right);
+
+  const float line = values.lift + kMiddleHeight;
+  const auto grown = [&](float x, float y, float z) { return Vec3{(x - middle) * values.scale, (y - line) * values.scale + line, z}; };
+  // The lips go with the part of the skull that carries them, except that they never follow it to the side.
+  for (size_t i = 0; i < kLips.size(); ++i) {
+    const Lip& lip = kLips[i];
+    const auto stand = std::ranges::find(kit.stands, lip.on, &montage::Stand::name);
+    const float x = stand == kit.stands.end() ? 0 : stand->to_model[0][3];
+    Vec3 at = grown(x + lip.from[0], values.value[size_t(lip.height)] + lip.from[1], values.value[size_t(lip.height) + 1] + lip.from[2]);
+    at[1] += values.lift;
+    out.lips[i] = minus(at, lip.usual);
+  }
+  out.mouth = minus(grown(0, (values.value[kLipHeight] + kMouthOverLips[1]) + values.lift, values.value[kLipHeight + 1] + kMouthOverLips[2]), kMouth);
+  // How steep the edge of each lid stands over the middle of the eye.
+  const auto edge = [&](std::string_view name) {
+    const auto list = std::ranges::find(kit.places, name, &montage::PartList::name);
+    if (list == kit.places.end() || list->rows.empty()) throw montage::Error("built face: no point for " + std::string(name));
+    return out.points.at(list->rows[0].point).at;
+  };
+  const auto lid = [&](std::string_view name, const Vec3& eye, bool lower) {
+    const Vec3 at = edge(name), ball = grown(eye[0], eye[1] + values.lift, eye[2]);
+    const float up = lower ? (at[1] - 0.00075f) - (ball[1] - 0.001f) : at[1] - ball[1];
+    return (std::asin(unit({0, up, at[2] - ball[2]})[1]) + 0.2617994f) * 57.295776f;
+  };
+  out.lids = {lid("skf_eyelid_t_l2", left, false), lid("skf_eyelid_t_r2", right, false), lid("skf_eyelid_b_l2", left, true), lid("skf_eyelid_b_r2", right, true)};
   return out;
 }
 

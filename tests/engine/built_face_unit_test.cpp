@@ -89,7 +89,7 @@ int files() {
   Parts parts{vfs};
   const auto plain = [&](const char* name) { return fpk::plain(vfs.read(parts.folder + name)); };
   const scene::FaceKit kit{montage::read_skull(plain("skull/skull.bin")), montage::read_stands(plain("skull/preset/resetFaceData.bin")),
-                           montage::read_part_lists(plain("parts/parts.bin"))};
+                           montage::read_part_lists(plain("parts/parts.bin")), montage::read_part_lists(plain("facebonepoint.bin"))};
 
   std::map<uint32_t, Row> rows;
   const auto table = fpk::plain(vfs.read("common/character0/model/character/appearance/PlayerAppearance.bin"));
@@ -105,21 +105,24 @@ int files() {
   std::vector<scene::FacePoint> before(points);
   static_assert(sizeof(scene::FacePoint) == 40);
   std::memcpy(before.data(), &original[8], points * 40);
-  float place = 0, normal = 0, tangent = 0, value = 0, eyes = 0;
+  float place = 0, normal = 0, tangent = 0, value = 0, eyes = 0, mouth = 0, lids = 0, lips = 0;
+  constexpr size_t kHead = 60 + 304 + 76 + 49 * 4;  // row, values, which are set, and what is no point
   const uint8_t* p = &original[8 + points * 40];
-  for (uint32_t n = 0; n < people; ++n, p += 60 + 304 + 76 + 8 + 48 + points * 40) {
+  for (uint32_t n = 0; n < people; ++n, p += kHead + points * 40) {
     Row row;
     std::memcpy(row.data(), p + 4, sizeof row);
     const auto values = scene::face_values(row);
     const auto face = scene::build_face(before, kit, parts.of(row), values);
     std::array<float, 76> v;
-    std::array<float, 14> rest;
+    std::array<float, 49> rest;
     std::memcpy(v.data(), p + 60, sizeof v), std::memcpy(rest.data(), p + 60 + 380, sizeof rest);
     value = std::max({value, apart(v.data(), values.value.data(), 76), std::fabs(rest[0] - values.lift), std::fabs(rest[1] - values.scale)});
-    eyes = std::max({eyes, apart(&rest[2], face.left_eye.data(), 3), apart(&rest[6], face.right_eye.data(), 3)});
+    eyes = std::max({eyes, apart(&rest[2], face.left_eye.data(), 3), apart(&rest[6], face.right_eye.data(), 3), std::fabs(rest[10] - face.eye_size)});
+    mouth = std::max(mouth, apart(&rest[14], face.mouth.data(), 3)), lids = std::max(lids, apart(&rest[18], face.lids.data(), 4));
+    for (size_t i = 0; i < face.lips.size(); ++i) lips = std::max(lips, apart(&rest[22 + 3 * i], face.lips[i].data(), 3));
     for (uint32_t k = 0; k < points; ++k) {
       std::array<float, 10> q;
-      std::memcpy(q.data(), p + 60 + 304 + 76 + 8 + 48 + k * 40, sizeof q);
+      std::memcpy(q.data(), p + kHead + k * 40, sizeof q);
       place = std::max(place, apart(&q[0], face.points[k].at.data(), 3)), normal = std::max(normal, apart(&q[3], face.points[k].normal.data(), 3));
       tangent = std::max(tangent, apart(&q[6], face.points[k].tangent.data(), 4));
     }
@@ -139,10 +142,10 @@ int files() {
       stored = std::max({stored, apart(&q[3], face.points[k].normal.data(), 3), apart(&q[6], face.points[k].tangent.data(), 4)});
     }
   }
-  std::printf("%zu people, %zu files; %u faces of the original's code: values %g, places %g, normals %g, tangents %g, eyes %g; %u men of the running game: places %g, directions %g\n",
-              rows.size(), parts.read.size(), people, value, place, normal, tangent, eyes, men, game, stored);
+  std::printf("%zu people, %zu files; %u faces of the original's code: values %g, places %g, normals %g, tangents %g, eyes %g, mouth %g, lips %g, lids %g; %u men of the running game: places %g, directions %g\n",
+              rows.size(), parts.read.size(), people, value, place, normal, tangent, eyes, mouth, lips, lids, men, game, stored);
   CHECK(rows.size() > 10000 && people > 50 && men == 10 && points == 1600);
-  CHECK(value == 0 && place == 0 && eyes == 0 && game == 0 && stored < 0.0006f);
+  CHECK(value == 0 && place == 0 && eyes == 0 && mouth == 0 && lips == 0 && lids < 2e-4f && game == 0 && stored < 0.0006f);
   CHECK(normal < 1e-6f && tangent < 1e-6f);  // the original's square roots differ in the last place
   return fails != 0;
 }

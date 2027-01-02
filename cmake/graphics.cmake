@@ -17,6 +17,7 @@ target_sources(pes_engine PRIVATE
   src/engine/scene/letters.cpp
   src/engine/scene/marking.cpp
   src/engine/scene/built_face.cpp
+  src/engine/scene/face_picture.cpp
   src/engine/scene/built_head.cpp
   src/engine/scene/painted_kit.cpp
   src/engine/scene/player.cpp
@@ -49,6 +50,8 @@ pes_test(montage_unit tests/engine/montage_unit_test.cpp LIBS pes_engine)
 pes_command_test(montage_golden DATA TIMEOUT 120 COMMAND $<TARGET_FILE:montage_unit_test> files)
 pes_test(built_face_unit tests/engine/built_face_unit_test.cpp LIBS pes_engine)
 pes_command_test(built_face_golden DATA TIMEOUT 120 COMMAND $<TARGET_FILE:built_face_unit_test> files)
+pes_test(face_picture tests/engine/face_picture_test.cpp LIBS pes_engine)
+pes_command_test(face_picture_golden DATA TIMEOUT 300 COMMAND $<TARGET_FILE:face_picture_test> files)
 pes_test(built_head_unit tests/engine/built_head_unit_test.cpp LIBS pes_engine)
 pes_command_test(built_head_golden DATA TIMEOUT 120 COMMAND $<TARGET_FILE:built_head_unit_test> files)
 pes_test(kit_golden tests/engine/kit_golden_test.cpp LIBS pes_engine DATA TIMEOUT 120)

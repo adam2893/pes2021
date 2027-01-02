@@ -286,14 +286,19 @@ void TrapRules::look_at_ball(TrapChoice& c) const {
 }
 
 TrapChoice TrapRules::fill(const TrapOrder& order) const {
+  const int32_t touch = std::min(frames(20.0f, play_speed_extra() + kUsualSpeed), 248), with = pace();
+  return fill(order, with, touch, ball_comes(with, p.facing, touch, ball_position(touch)));
+}
+
+TrapChoice TrapRules::fill(const TrapOrder& order, int32_t pace, int32_t touch, BallComes comes, bool calmly) const {
   TrapChoice c;
   c.faster = play_speed_extra();
-  const int32_t touch = std::min(frames(20.0f, c.faster + kUsualSpeed), 248);
   const Vec3 ball = ball_at(touch + 1);
-  c.pace = pace(), c.pace_after = trap_pace(order.pace_after);
+  c.pace = pace, c.pace_after = trap_pace(order.pace_after);
+  if (calmly) c.pace_after = std::min(c.pace_after, 1);
   c.asked_after = c.pace_after, c.runs_on = c.pace_after == 2;
   c.ball_position = ball_position(touch), c.height = std::min(height_class(ball.y), 5);
-  c.comes = ball_comes(c.pace, p.facing, touch, c.ball_position);
+  c.comes = comes;
   c.facing = p.facing, c.aim = order.aim, c.left = view.left_footed;
   c.stops = order.stops, c.settled = order.settled, c.steady = order.steady, c.aimed = order.aimed;
   c.ball_kmh = kmh_from(1.0f, rate()) * std::sqrt(squared(ball_step(touch + 1)));

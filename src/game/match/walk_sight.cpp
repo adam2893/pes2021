@@ -34,6 +34,17 @@ int32_t WalkSight::side_within(int32_t side, const Vec3& there, float metres, in
   return count;
 }
 
+int32_t WalkSight::count_in_fan(int side, const Vec3& from, float way, float width, float metres, float near, bool keepers) const {
+  int32_t count = 0;
+  for (int n = 0; n < kShapeMen; ++n) {
+    const int32_t p = side * kShapeMen + n;
+    if (!on_pitch(p).takes_part || (!keepers && (side == team->side ? shape().plan_roles[static_cast<size_t>(n)] == Role::none : p == their_keeper))) continue;
+    const float squared = level_squared(from, place(p));
+    count += squared < metres * metres && squared > near * near && angle(way, direction(from, place(p))) < width * 0.5f;
+  }
+  return count;
+}
+
 int32_t WalkSight::nearest_to(const Vec3& there, int32_t side) const {
   int32_t best = side * kShapeMen;
   float least = 1e9f;
@@ -85,8 +96,6 @@ Vec3 place_after(const WalkSight& s, int32_t player, int32_t frames) {
   return place;
 }
 
-namespace {
-// The line in this frame: with the ball free, whoever goes to it from beyond the line makes it later. 0x140599D90
 float offside_line_now(const WalkSight& s) {
   const ShapeSight& t = *s.team;
   float line = s.their_line();
@@ -99,7 +108,6 @@ float offside_line_now(const WalkSight& s) {
   }
   return line;
 }
-}  // namespace
 
 float offside_line_soon(const WalkSight& s, int32_t frames) {
   const float up = s.team->up, ball = s.team->ball.x;

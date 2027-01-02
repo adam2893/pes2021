@@ -7,12 +7,13 @@
 # Never touches the parent repo or its GitHub remote. Large files go to Gitea's own LFS store.
 # After a complete backup, large working files are made to share disk blocks with their LFS objects (privref_share.py;
 # docs/storage-plan.md). A failed or incomplete backup stops the script before that step.
-# usage: src/tools/privref_backup.sh [init|backup|share|check]   (default backup; launchd runs it daily)
+# "tools" is the small backup between two daily ones: scripts, sources, notes and tables of private-reference up to 1 MB each.
+# usage: src/tools/privref_backup.sh [init|backup|tools|share|check]   (default backup; launchd runs it daily, and "tools" with checkpoint.py)
 set -eu
 set -o pipefail
 export PATH="/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:$PATH"
 
-ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+ROOT=$(cd "$(git -C "$(dirname "$0")" rev-parse --path-format=absolute --git-common-dir)/.." && pwd)   # the main checkout, also from a worktree
 GITEA=http://100.79.94.128:3781/wadzywoo
 PR_DIR=$ROOT/private-reference
 PR_URL=$GITEA/pes2021-private-reference.git
@@ -22,6 +23,7 @@ MEMORY=.claude/projects/-Users-Adam-Documents-pes2021/memory
 # Parent-repo untracked files that are not backed up: game installs (reinstallable), build output, agent worktrees (branches
 # live on GitHub), caches, the regenerated db, per-machine settings, this script's lock, OS and Python junk.
 EX_SKIP='^(private-reference/|eFootball-PES-2021/|PES2020 voices38/|Pro Evolution Soccer 2015/|build|\.claude/|\.cache/|db/functions\.sqlite$)|(^|/)(\.DS_Store$|__pycache__/|[^/]*\.pyc$)'
+SMALL='\.(py|sh|zsh|ps1|cmd|bat|cdb|js|cpp|cc|c|h|hpp|cmake|mk|sql|md|txt|tsv|csv|json|patch|diff|idc|plist|swift)$'   # what "tools" takes
 LFS_ATTR='filter=lfs diff=lfs merge=lfs -text'
 BIG=10485760   # files above 10 MB always go to LFS
 LOG=$ROOT/logs/privref_backup.log
@@ -151,6 +153,16 @@ backup() {
   commit_push pr private-reference
 }
 
+tools() {
+  check_all
+  mkdir -p "$PR_DIR/backup-meta/claude-memory"
+  rsync -a "$HOME/$MEMORY/" "$PR_DIR/backup-meta/claude-memory/"
+  (cd "$PR_DIR" && git ls-files -o -m --exclude-standard -z | tr '\0' '\n' | grep -E "$SMALL" | tr '\n' '\0' | xargs -0 stat -f '%z %N' 2>/dev/null || true) |
+    awk '$1 <= 1048576 { sub(/^[0-9]+ /, ""); print }' | tr '\n' '\0' | git -C "$PR_DIR" --literal-pathspecs add --pathspec-from-file=- --pathspec-file-nul
+  commit_push pr private-reference
+  echo "tools: $(pr ls-files -o -m --exclude-standard | wc -l | tr -d " ") other files wait for the daily backup"
+}
+
 share() {
   check_all
   [ "$(pr rev-parse HEAD)" = "$(pr ls-remote gitea refs/heads/main | cut -f1)" ] || die "share: the last backup is not on the server"
@@ -160,14 +172,16 @@ share() {
 
 [ "${1:-}" = _run ] && { backup; share; exit; }
 [ "${1:-}" = _share ] && { share; exit; }
+[ "${1:-}" = _tools ] && { tools; exit; }
 mkdir -p "$ROOT/logs"
 lock=$ROOT/logs/privref_backup.lock
-mkdir "$lock" 2>/dev/null || die "another run holds $lock"
+mkdir "$lock" 2>/dev/null || { [ "${1:-}" != tools ] || { echo "tools: another backup runs, next time"; exit 0; }; die "another run holds $lock"; }
 trap 'rmdir "$lock"' EXIT
 case "${1:-backup}" in
   init) init ;;
   check) check_all; echo "privref_backup: remotes and separation OK" ;;
+  tools) { echo "== $(date) tools"; timeout 30m "$0" _tools; } 2>&1 | tee -a "$LOG" ;;
   share) { echo "== $(date) share"; timeout 2h "$0" _share; } 2>&1 | tee -a "$LOG" ;;
   backup) { echo "== $(date)"; timeout 8h "$0" _run; } 2>&1 | tee -a "$LOG" ;;
-  *) die "usage: $0 [init|backup|share|check]" ;;
+  *) die "usage: $0 [init|backup|tools|share|check]" ;;
 esac

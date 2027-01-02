@@ -11,6 +11,7 @@
 #include "match/pitch_lines.h"
 #include "match/player_move_rules.h"
 #include "match/shape_helpers.h"
+#include "match/stand_behind.h"
 #include "match/walk_to_place.h"
 #include "math/ramp.h"
 
@@ -26,26 +27,13 @@ using math::wrapped_degrees;
 
 namespace {
 constexpr int32_t kRuns = 2, kWatches = 3, kSprint = 4;                      // kinds of action; a pace
-constexpr int32_t kCovers = 50, kComesShort = 43, kToBall = 58;             // tasks; the second name is a guess
+constexpr int32_t kPassAndGo = 36, kComesShort = 43, kCovers = 50, kToBall = 58;   // tasks; the second name is a guess
 constexpr int32_t kKeepsBall = 7, kHoldsShape = 1;                          // kinds of work
 constexpr int32_t kNoStyle = 8;
 constexpr size_t i(int32_t n) { return static_cast<size_t>(n); }
 
 float off(float a, float b) { return std::fabs(turn(a, b)); }
 float metres_of(const Vec3& v) { return std::sqrt(v.y * v.y + v.x * v.x + v.z * v.z); }
-
-// 1 beside the penalty area, from eight metres before it to the goal line, and less in the eight metres round that. 0x140A72FB0 with 12
-float wing_share(const PitchMeasures& pitch, const Vec3& place) {
-  constexpr float kEdge = 8.0f;
-  const float x = std::fabs(place.x), z = std::fabs(place.z), from = pitch.penalty_area_x - 8.0f, to = pitch.goal.line, inside = pitch.penalty_area_half_width, outside = pitch.half_width;
-  if (x > from && to > x && z > inside && outside > z) return 1.0f;
-  if (!(x > from - kEdge && to + kEdge > x && z > inside - kEdge && outside + kEdge > z)) return 0.0f;
-  if (z < inside) return (z - (inside - kEdge)) / (inside - (inside - kEdge));
-  if (z > outside) return (z - (outside + kEdge)) / (outside - (outside + kEdge));
-  if (from > x) return (x - (from - kEdge)) / (from - (from - kEdge));
-  if (to < x) return (x - (to + kEdge)) / (to - (to + kEdge));
-  return 1.0f;
-}
 
 struct Following {
   const CloserSight& c;
@@ -86,7 +74,7 @@ struct Following {
   std::pair<float, float> gives(const Vec3& place) const;   // 0x14062BE30
   Vec3 place() const;                        // 0x14062BF40, 0x14062B6C0
   bool covers() const;                       // 0x14096D780
-  bool heads_off(const Vec3& target, int32_t action) const;   // 0x142106AB0
+  bool covers_too(const Vec3& target) const; // 0x14096DDA0
   void lay_way(CloserOrder& order) const;
   std::optional<Vec3> corner_on_pass(const Vec3& target) const;     // 0x14096CE40
   bool keeps_up(const Vec3& target, int32_t pace) const;            // 0x14096D2D0
@@ -95,7 +83,6 @@ struct Following {
   Vec3 looks_ahead(const CloserOrder& order) const;                 // 0x14095CFC0
   int32_t style(const CloserOrder& order) const;
   int32_t plain_style(const CloserOrder& order) const;              // 0x140956A20, 0x14095FD90
-  int32_t covering_style(const CloserOrder& order) const;           // 0x1409C7EF0
 };
 
 float Following::gives_aside() const {
@@ -114,7 +101,7 @@ float Following::gives_aside() const {
   share = std::fmax(0.0f, share);
   if (c.ball_deep && std::fabs(t.real_ball.z) <= 10.0f && pitch.penalty_area_half_width <= std::fabs(he.z)) share += 0.3f;
   if (std::fabs(he.z) <= pitch.penalty_area_half_width - 6.0f && pitch.penalty_area_x - 14.0f <= up * he.x * -1.0f && ball.x * up <= 0.0f)
-    if (const float wing = wing_share(pitch, ball); wing > 0.0f && 1.0f - wing <= share) share = 1.0f - wing;
+    if (const float wing = wing_share(pitch, ball, 8.0f); wing > 0.0f && 1.0f - wing <= share) share = 1.0f - wing;
   return share;
 }
 
@@ -127,7 +114,7 @@ std::pair<float, float> Following::gives(const Vec3& place) const {
 
 Vec3 Following::place() const {
   Vec3 target = told.told;
-  if (told.kind == 36 || told.kind == kComesShort || d.level / 100 < 2 || t.men[i(man)].next_task != kCovers || !has_whom()) return target;
+  if (d.level / 100 < 2 || t.men[i(man)].next_task != kCovers || !has_whom()) return target;
   auto [aside, along] = gives(target);
   if (t.instructions[5] == 1 && c.closed_side <= 1) {   // 0x14062B4C0
     if (const auto first = std::ranges::find(t.men, kToBall, &ShapeMan::task); first != t.men.end()) {
@@ -157,11 +144,13 @@ bool Following::covers() const {
   return aside > 0.5f || along > 0.5f || up * t.own_lines().offside > up * ball.x - 5.0f;
 }
 
-// He is before the last line and goes back for a high ball that nobody has yet.
-bool Following::heads_off(const Vec3& target, int32_t action) const {
-  if (is_player(t.holder) || ahead_of(t.own_lines().back, own.x, 7.0f, up) || ahead_of(ball.x, own.x, 2.0f, up) || level_squared(own, ball) > 400.0f || c.path->point(0).position.y < 1.8f) return false;
-  if (angle(home, math::direction_degrees(t.ball_velocity)) > 75.0f) return false;
-  return !(metres_of(w.expected(me)) > w.metres_at(22.5f) * 0.7f && w.walker(me).pace >= 3 && action == kRuns && angle(home, direction(own, target)) < 55.0f);
+// He has to hurry for it as well: the ball is near the last line, and nobody else stands there.
+bool Following::covers_too(const Vec3& target) const {
+  const float back = t.own_lines().back, line = t.own_lines().offside;
+  if (!covers() || ahead_of(back, ball.x, 7.0f, up)) return false;
+  if (ahead_of(ball.x, line, -5.0f, up) || (ahead_of(target.x, line, -5.0f, up) && t.pitch.goal_area_half_width > std::fabs(target.z))) return true;
+  if (w.side_within(t.side, ball, 2.0f, 0) == 0 && w.mates_in_fan(ball, home, 90.0f, std::fabs(back - ball.x) + 5.0f, true) == 0) return true;
+  return heads_off(c, man, target);
 }
 
 std::optional<Vec3> Following::corner_on_pass(const Vec3& target) const {
@@ -298,6 +287,10 @@ void Following::choose_manner(CloserOrder& order, RunTimes& times) const {
     at_least(squared > 5.0f ? kSprint : squared > 3.0f ? 3 : squared > 1.5f ? 2 : 1);
     if (pace >= 3) order.action = kRuns;
   }
+  if (marks.tuning->covers_meanwhile && !forward && !only_him && t.men[i(man)].next_task == kCovers && covers_too(target)) {
+    at_least(covering_pace(c, man, target, times));
+    if (pace >= 3 && !may_watch(c, man, target, pace)) order.action = kRuns;
+  }
   if (!forward && !only_him) pace = spared_pace(w, man, target, pace);
   pace = std::clamp(pace, 1, kSprint);
   pace = std::min(pace, far < 0.8f ? 2 : far < 1.6f ? 3 : kSprint);
@@ -328,11 +321,8 @@ Vec3 Following::looks(const CloserOrder& order) const {
   const Vec3& target = order.target;
   Vec3 look = looks_ahead(order);
   if (look.y < 0.0f) look = looks_without_ball(c, man);
-  if (covers() && heads_off(target, order.action)) {   // 0x1409C7E00
-    look = own;
-    go(look, own.z - ball.z <= 0.0f ? 0.0f : 180.0f, 10.0f);
-    return look;
-  }
+  if (covers())
+    if (const std::optional<Vec3> across = looks_heading_off(c, man, target)) return *across;
   const float to_ball = direction(own, ball), ball_from_attack = off(attack, to_ball);
   if ((level_squared(own, target) > 2.0f && order.pace >= 2 && off(direction(own, target), to_ball) > 150.0f) || ball_from_attack < 35.0f || ball_from_attack > 145.0f || !has_whom()) return look;
 
@@ -353,16 +343,6 @@ Vec3 Following::looks(const CloserOrder& order) const {
   return both;
 }
 
-int32_t Following::covering_style(const CloserOrder& order) const {
-  if (heads_off(order.target, order.action)) return 0;
-  if (order.action != kWatches && order.pace >= 3) return kNoStyle;
-  const int32_t now = c.players[i(me)].style;
-  const float from_ball = level_squared(own, ball);
-  if (level_squared(own, order.target) > square((now == kNoStyle ? 0.0f : 2.0f) + 7.0f)) return kNoStyle;
-  if (square((now == 1 ? 1.5f : 0.0f) + 12.0f) > from_ball) return 1;
-  return square((now == 2 ? 1.5f : 0.0f) + 18.0f) > from_ball ? 2 : kNoStyle;
-}
-
 int32_t Following::plain_style(const CloserOrder& order) const {
   const bool runs = order.pace >= 3 && order.action == kRuns;
   if (w.shape().roles[i(man)] == Role::none) return kNoStyle;
@@ -380,7 +360,7 @@ int32_t Following::plain_style(const CloserOrder& order) const {
 }
 
 int32_t Following::style(const CloserOrder& order) const {
-  if (covers()) return covering_style(order);
+  if (covers()) return covering_style(c, man, order);
   if (told.kind == kComesShort)
     if (const int32_t first = is_player(t.holder) ? t.holder : t.nearest_to_ball; is_player(first) && kicks_in_play(w.walker(first).action)) return 1;
   const bool stands_so = c.players[i(me)].style == 1;
@@ -392,7 +372,7 @@ int32_t Following::style(const CloserOrder& order) const {
 CloserOrder follow_opponent(const CloserSight& sight, int man, RunTimes& times) {
   const Following s(sight, man);
   CloserOrder order;
-  order.target = s.place();
+  order.target = s.told.kind == kPassAndGo || s.told.kind == kComesShort ? s.told.told : s.place();
   s.lay_way(order);
   s.choose_manner(order, times);
   const int32_t pace = s.w.walker(s.me).pace;   // 0x14096DAF0
@@ -401,5 +381,8 @@ CloserOrder follow_opponent(const CloserSight& sight, int man, RunTimes& times) 
   order.style = s.style(order);
   return order;
 }
+
+Vec3 covered_place(const CloserSight& sight, int man) { return Following(sight, man).place(); }
+int32_t plain_style(const CloserSight& sight, int man, const CloserOrder& order) { return Following(sight, man).plain_style(order); }
 
 }  // namespace pes::match

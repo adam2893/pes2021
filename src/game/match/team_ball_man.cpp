@@ -22,7 +22,7 @@
 namespace pes::match {
 namespace {
 
-constexpr int32_t kDribbleWork = 3, kGetsBall = 5, kStopsAhead = 9, kStopsToGoal = 10;   // kinds of work
+constexpr int32_t kDribbleWork = 3, kStopsAhead = 9, kStopsToGoal = 10;   // kinds of work
 constexpr int32_t kDribbles = 4, kDribblesSteadily = 5, kFalls = 17;        // kinds of action
 constexpr int32_t kNoStyle = 8;                                             // MoveOrder::style: he has no wish
 
@@ -112,6 +112,10 @@ PlayerOrder TeamsInFrame::dribbles(int32_t player, const HolderOrder& order) {
   o.action = !his && !in(action.kind, 4, 6) ? 2 : across ? kDribblesSteadily : kDribbles;
   o.stick_way = direction(he.place, order.to), o.close = order.goes_on != 0;
   if (o.action == kDribblesSteadily) o.ball_aside = true, o.more_ways = order.flag_58 != 0;
+  if (!his) {
+    o.move.speed = order.pace, o.move.kmh = kPaceKmh[at(order.pace)];
+    return o;
+  }
   mine.stops = stop_offset(state_.motion[p], state_.bodies[p], mine.way, he.expected, action.kind, match_.rate);
   plan_way(mine.way, {.place = he.place, .expected = he.expected, .stops = mine.stops, .action = action.kind, .before = action.before, .work = action.task, .style = mine.move.style, .asked = mine.action, .rate = match_.rate},
            {.work = kDribbleWork, .action = o.action, .target = o.move.target, .pace = order.pace, .sharp = o.move.early_turn});
@@ -128,10 +132,12 @@ PlayerDecision TeamsInFrame::plays_ball(int32_t player) {
   PlayerCommand& waiting = memory.waiting;
   BallManPlay& play = state_.teams[side].at_ball;
   ManPlay& mine = state_.teams[side].men[at(player % kShapeMen)];
-  if (play.player != player) play = {.player = player}, mine = {}, memory = {};
+  if (play.player != player) play = {.player = player}, mine.joined = mine.bends = false, memory = {};
   const bool his = state_.control.owner == player;
   HolderSight sight = look_at_ball(player);
   const HolderOrder& order = think_at_ball(play.mind, sight, tuning_.touches);
+  const HolderOrder waited = play.kick;
+  const int32_t waited_action = waiting.kicks() ? sight.next_action : 0;
 
   // His order to kick waits until he can follow it, like a user's.
   const auto stays = [&](const HolderKick& kick) { play.aim = kick.order.command.wish.note.aim, play.direction = kick.order.command.direction, play.power = kick.order.command.power; };
@@ -149,25 +155,27 @@ PlayerDecision TeamsInFrame::plays_ball(int32_t player) {
 
   // What he does until then, or instead.
   PlayerOrder own;   // his own work, and the way of his first touch
-  if (order.valid != 0 && order.work == kDribbleWork) own = dribbles(player, order);
-  else mine.way = {}, own.action = newest ? newest->order.action : 2, own.move = {.kind = order.work, .target = motion.position, .look_at = board_.ball.point(0).position, .style = kNoStyle};
+  const bool goes_on = order.valid != 0 && order.work == kDribbleWork;
+  if (goes_on) own = dribbles(player, order);
+  else own.action = newest ? newest->order.action : 2, own.move = {.kind = order.work, .target = motion.position, .look_at = board_.ball.point(0).position, .style = kNoStyle};
   PlayerCommand as{.kind = as_command(order, own.action)};
   if (as.kind == CommandKind::dribble_steady) as.flags = 0;
   PlayerDecision out;
   PlayerOrder& o = out.order;
   if (his) {
+    if (!goes_on) mine.way = {};
     o = own;
     if (order.valid != 0 && (order.work == kStopsAhead || order.work == kStopsToGoal))
       face_while_stopping(o, order.work == kStopsAhead ? CommandKind::stops_ahead : CommandKind::stops_to_goal, true, motion, attack_sign(player), state_.distances.to_goal(player, attack_sign(player)), state_.ball_path.published);
-    else if (order.valid == 0 || order.work != kDribbleWork) o.action = kDribbles;
+    else if (!goes_on) o.action = kDribbles;
     if (waiting.kicks()) go_on_or_not(state_, player, CommandKind::none, traits, match_, setting_, o);
   } else {
-    // placeholder (PH-10): he runs straight to where he means to meet the ball.
-    out = order_without_kick(state_, player, {.kind = CommandKind::run, .degrees = static_cast<int32_t>(direction(motion.position, state_.plans[p].at)), .strength = 127}, traits, match_, setting_);
-    o.move.kind = kGetsBall, o.stick_way.reset();
+    out = has_to_wait(player) && can_walk_to_place(walks_[side]) ? waits(player) : gets_ball(player, order, waited, waited_action);
   }
   if (kick) o.kick = kick->order, out.missing |= kick->missing, complete_cross(*o.kick, player, state_, match_, setting_);
   mine.decides = true, mine.move = o.move, mine.action = o.action;
+  // With nothing to do but keep the ball he is asked to stay where he is, which gives 0.
+  mine.heads_to = asks.kicks() ? motion.facing : goes_on && order.pace != 0 ? direction(motion.position, order.to) : 0.0f;
   take_ball(state_, player, as, own, traits, match_, setting_, o);
   return out;
 }

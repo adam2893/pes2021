@@ -31,6 +31,7 @@ struct MarkTuning {
   int32_t helper_ahead = 0;                  // +212
   float nearer_angle = 0;                    // +224
   float reach = 0, reach_ball_man = 0;       // +244, +248: how far a man follows somebody; the second: with a playing style for it
+  bool covers_meanwhile = false;             // +284: a man who looks after somebody goes as fast as his covering needs it
   int32_t side_deep = 0;                     // +260: how much farther out an opponent matters with the ball beside the penalty area
 };
 MarkTuning decode_mark_tuning(std::span<const uint8_t> defence_mark);

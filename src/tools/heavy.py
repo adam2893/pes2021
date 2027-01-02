@@ -24,7 +24,7 @@ LIMITS = Limits(slots=2, second_free=40, tight_free=25, hard_free=12,    # per c
                 horizon=6.0,                                             # seconds ahead that growth is thought on
                 grace=3.0, kill_after=10.0, tick=0.5)                    # seconds
 # What a job of each kind is expected to use, from the peaks in the log; --mem says otherwise.
-BUDGETS = {'build': 1.5, 'tests': 2.5, 'game': 5.0, 'decompiler': 1.5, 'capture': 3.5, 'analysis': 3.0, 'pass': 2.0}
+BUDGETS = {'build': 1.5, 'tests': 2.5, 'game': 5.0, 'decompiler': 1.5, 'capture': 3.5, 'analysis': 3.0, 'pass': 3.0}
 
 # ---- what the system tells
 

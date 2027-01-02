@@ -14,6 +14,8 @@ int competition_day_status(const World& w, const CompetitionTables& t, uint32_t 
 bool competitions_complete(const World& w);
 // A cup is over: nothing comes after today.
 bool cup_over(const World& w);
+// A match of this regulation with a person's team is still to be played on this day: its results and table wait for the last of them (0x1415481B0).
+bool person_plays_on(const World& w, int reg, uint32_t day);
 
 // One step: today's matches, what follows from them, and on to the next date that is anything. Nothing happens once a cup is over.
 void run_competition_day(World& w, const MlTables& t, pes::competition::Xorshift128& rng, DayReport& report, const MlOptions& opt = {});

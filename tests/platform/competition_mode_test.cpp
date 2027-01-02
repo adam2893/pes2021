@@ -16,6 +16,7 @@
 #include "ml/regulation_queries.h"
 #include "ml/standings_world.h"
 #include "ml/world_save.h"
+#include "ml/world_state.h"
 #include "pc/construct_competition.h"
 #include "pc/construct_world.h"
 
@@ -36,8 +37,8 @@ struct Game {
   Game(const platform::CareerSession& session, const ml::World& base, const Mode& mode, uint32_t seed) : s(session) {
     c.world = platform::world_of_competition(s.vfs, s.exe, base, mode);
     c.rng = ml::creation_generator(seed);
-    if (ml::own_rules(mode)) platform::draw_teams(s.vfs, s.exe, c.world, s.tables, c.rng);
-    trouble = platform::begin_competition(s.exe, c.world, s.tables, c.rng);
+    if (ml::own_rules(mode)) platform::draw_teams(s.vfs, s.exe, base, c.world, s.tables, c.rng, true);
+    trouble = platform::begin_competition(s.vfs, s.exe, base, c.world, s.tables, c.rng);
     for (const auto& x : platform::validate_world(c.world)) trouble.push_back(x);
   }
   void on(uint32_t until = ml::make_date(2030, 1, 1)) {
@@ -50,6 +51,33 @@ struct Game {
     for (const auto& x : each) { std::printf("%s: %s\n", name, x.c_str()); ++fails; }
   }
 };
+
+// A season of a League has no transfers, money, growth, objectives, messages or news: only what the matches and the calendar decide may differ.
+void nothing_of_a_career(const ml::World& first, const ml::World& last) {
+  // Changed by matches, by the days and by the turn of the season itself: results, tables, players' state and records, line-ups made again around injured and
+  // barred players, the clubs' ranking, the season's first day. Everything else of the world stays as it was.
+  static const std::set<std::string> by_matches{"all", "calendar", "competition_slots", "competitions", "duty", "match_results", "matches", "misc", "player_13c", "players", "team_captain", "teams"};
+  const pes::competition::Xorshift128 none{};
+  const auto a = world_state::snapshot(first, none), b = world_state::snapshot(last, none);
+  const std::map<std::string, std::string> before(a.begin(), a.end()), after(b.begin(), b.end());
+  for (const auto& [part, bytes] : after)
+    if (!by_matches.count(part) && (!before.count(part) || before.at(part) != bytes)) std::printf("changed by a season of a League: %s\n", part.c_str()), ++fails;
+  CHECK(first.players.size() == last.players.size());
+  for (size_t i = 0; i < std::min(first.players.size(), last.players.size()); ++i) {
+    const ml::Player &x = first.players[i], &y = last.players[i];
+    if (x.age != y.age || x.wage != y.wage || x.contract_year != y.contract_year || x.contract_month != y.contract_month || x.loan_end != y.loan_end || x.loan_owner != y.loan_owner ||
+        x.growth != y.growth || x.age_adj != y.age_adj || x.morale != y.morale) { std::printf("player %zu is another\n", i), ++fails; break; }
+  }
+  uint32_t word = 0;
+  for (size_t i = 0; i < std::min(first.players.size(), last.players.size()); ++i) word |= first.players[i].w13c ^ last.players[i].w13c;
+  std::printf("bits of the players' state word changed: %08x\n", word);
+  CHECK(first.teams.size() == last.teams.size());
+  size_t rosters = 0, budgets = 0;
+  for (size_t i = 0; i < std::min(first.teams.size(), last.teams.size()); ++i) rosters += first.teams[i].roster != last.teams[i].roster, budgets += first.teams[i].cpu_budget != last.teams[i].cpu_budget;
+  std::printf("squads changed: %zu, budgets changed: %zu\n", rosters, budgets);
+  CHECK(!rosters && !budgets && first.cpu_club_budgets == last.cpu_club_budgets && first.renew_thr == last.renew_thr);
+  CHECK(last.news.empty() && last.mailbox.empty() && last.talks_news.empty() && last.training_news.empty() && last.transfer_news.empty());
+}
 }  // namespace
 
 int main(int argc, char** argv) try {
@@ -121,6 +149,7 @@ int main(int argc, char** argv) try {
       }
     };
     counts("start");
+    const ml::World first = g.c.world;
     std::printf("league %d: %zu regulations, %zu matches\n", m.competition, g.c.world.regs.size(), g.c.world.matches.size());
     for (int i = 0; i < 160 && ml::date_before(g.c.world.date, ml::make_date(std::getenv("SHOW") ? 2021 : 2022, std::getenv("SHOW") ? 7 : 9, 1)); ++i) g.on(), std::printf("%s ", date_text(g.c.world.date).c_str());
     std::printf("\n");
@@ -131,6 +160,7 @@ int main(int argc, char** argv) try {
       for (const auto& [reg, n] : undated) std::printf("undated: reg %d, %d matches\n", reg, n);
     }
     g.report("league");
+    nothing_of_a_career(first, g.c.world);
   }
   std::printf("%s\n", fails ? "FAILED" : "ok");
   return fails ? 1 : 0;

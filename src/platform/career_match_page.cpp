@@ -97,6 +97,7 @@ WentOn go_on(CareerSession& s, const CareerScreens& contents, const std::optiona
   }
   out.run = run([&](const ml::RunEvent& e, const ml::World& w, const auto&) {
     if (e.stage == ml::RunStage::AfterDay && match && !out.round) out.round = ml::view::round_view(w, match->match);
+    if (e.stage == ml::RunStage::AfterDay && !out.drawn) out.drawn = ml::view::drawn_today(w);
   });
   if (out.run.steps) s.unsaved = true;
   return out;

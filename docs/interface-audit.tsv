@@ -55,7 +55,7 @@ Common_CmnCompeCategorySelectMenu	full	nothing	done	Master League > Competition 
 Common_CmnCompeInfoMenu	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnCompePlayerLineup	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnCompeSelectDialog	full	nothing	done	Master League		-	-	-	in its stage
-Common_CmnCompeSelectFlow	missing	both	now	Kick Off > League / Cup > New; League > Squad List	choice of the competition, squads	UI-A4, UI-A5	-	UI-11	files only
+Common_CmnCompeSelectFlow	full	nothing	done	Kick Off > League / Cup > New; League > Squad List		-	-	-	files only
 Common_CmnCompeSelectMatchReport	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnCompeSelectMenu	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnCoopPDKeyConfig	match	both	now-page	side choice > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-14	files only
@@ -64,15 +64,15 @@ Common_CmnCoopPDSettingsMenu	match	both	now-page	side choice > Edit Personal Pre
 Common_CmnCoopSettings	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 Common_CmnCoopSideSelect	partly	function	now	Kick Off > Co-op; League, Cup, Master League > Participant Settings, Coach Mode	several people act only in the match	UI-A3	effect: E	UI-14	files only
 Common_CmnEyeCatch	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
-Common_CmnFinanceReport	missing	both	now	between two days, modes other than the Master League	never shown in the Master League (read in UI-6); whether League, Cup or Become a Legend show them is not read	UI-A16	-	UI-11, UI-13	files only
+Common_CmnFinanceReport	missing	both	now	between two days, modes other than the Master League	never shown in the Master League, nor in League and Cup (the conditions of all were read in UI-11); only Become a Legend can show them	UI-A16	-	UI-13	files only
 Common_CmnGoalRanking	full	nothing	done	Master League		-	-	-	in its stage
-Common_CmnGroupLot	missing	both	now	between two days, modes other than the Master League	never shown in the Master League (read in UI-6); whether League, Cup or Become a Legend show them is not read	UI-A16	-	UI-11, UI-13	files only
-Common_CmnGrowthReport	missing	both	now	between two days, modes other than the Master League	never shown in the Master League (read in UI-6); whether League, Cup or Become a Legend show them is not read	UI-A16	-	UI-11, UI-13	files only
+Common_CmnGroupLot	missing	both	now	between two days, modes other than the Master League	never shown in the Master League, nor in League and Cup (the conditions of all were read in UI-11); only Become a Legend can show them	UI-A16	-	UI-13	files only
+Common_CmnGrowthReport	missing	both	now	between two days, modes other than the Master League	never shown in the Master League, nor in League and Cup (the conditions of all were read in UI-11); only Become a Legend can show them	UI-A16	-	UI-13	files only
 Common_CmnHallPlayerMemberList	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnLeagueRankingEU	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 Common_CmnLeagueRankingSA	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 Common_CmnLoadIdle	full	nothing	done	Master League > Load, Continue		-	-	-	in its stage
-Common_CmnLot	missing	both	now	between two days, modes other than the Master League	never shown in the Master League (read in UI-6); whether League, Cup or Become a Legend show them is not read	UI-A16	-	UI-11, UI-13	files only
+Common_CmnLot	full	nothing	done	Cup of the AFC Champions League, League of an Asian country > before the quarter-finals		-	-	-	files only
 Common_CmnMatchInfoMenu	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnMatchInfoRecopaSud	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnMatchInfoSuperCup	full	nothing	done	Master League		-	-	-	in its stage
@@ -83,15 +83,15 @@ Common_CmnMatchResultSudSecond	excluded	-	-	(in the flow files only)	no code of 
 Common_CmnModeMainMenuGamePlan	partly	function	later	Master League > Game Plan	team spirit, heat map, marking an opponent	UI-P26, UI-P28, UI-P29	S1b-M4 (next migration); marking: E	next migration, UI-14	in its stage
 Common_CmnModeMatchMenu	partly	presentation	now	match menu (every mode)	the two captains are 3D	UI-A1	captains: graphics; match: PH-1	UI-15	seen
 Common_CmnModeOpeningMovie	graphics	presentation	later	League / Cup > New	film of the competition	UI-P30	graphics, AU	UI-15	files only
-Common_CmnMonthlyBestEleven	missing	both	now	between two days, modes other than the Master League	never shown in the Master League (read in UI-6); whether League, Cup or Become a Legend show them is not read	UI-A16	-	UI-11, UI-13	files only
+Common_CmnMonthlyBestEleven	missing	both	now	between two days, modes other than the Master League	never shown in the Master League, nor in League and Cup (the conditions of all were read in UI-11); only Become a Legend can show them	UI-A16	-	UI-13	files only
 Common_CmnMonthlyBestElevenBack	full	nothing	done	Master League		-	-	-	in its stage
-Common_CmnMonthlyReport	missing	both	now	between two days, modes other than the Master League	never shown in the Master League (read in UI-6); whether League, Cup or Become a Legend show them is not read	UI-A16	-	UI-11, UI-13	files only
+Common_CmnMonthlyReport	missing	both	now	between two days, modes other than the Master League	never shown in the Master League, nor in League and Cup (the conditions of all were read in UI-11); only Become a Legend can show them	UI-A16	-	UI-13	files only
 Common_CmnMonthlyReportCurrentMonth	match	both	later	Master League > Club Info > statistics	grey until a match gives figures, as in the original	UI-P16	E	UI-14	files only
 Common_CmnMonthlyReportLastMonth	match	both	later	Master League > Club Info > statistics	grey until a match gives figures, as in the original	UI-P16	E	UI-14	files only
 Common_CmnMonthlyReportSeason	match	both	later	Master League > Club Info > statistics	grey until a match gives figures, as in the original	UI-P16	E	UI-14	files only
-Common_CmnMonthlyReportSeasonEnd	missing	both	now	between two days, modes other than the Master League	never shown in the Master League (read in UI-6); whether League, Cup or Become a Legend show them is not read	UI-A16	-	UI-11, UI-13	files only
-Common_CmnMonthlySchedule	missing	both	now	between two days, modes other than the Master League	never shown in the Master League (read in UI-6); whether League, Cup or Become a Legend show them is not read	UI-A16	-	UI-11, UI-13	files only
-Common_CmnMonthlyScheduleModeStart	missing	both	now	between two days, modes other than the Master League	never shown in the Master League (read in UI-6); whether League, Cup or Become a Legend show them is not read	UI-A16	-	UI-11, UI-13	files only
+Common_CmnMonthlyReportSeasonEnd	missing	both	now	between two days, modes other than the Master League	never shown in the Master League, nor in League and Cup (the conditions of all were read in UI-11); only Become a Legend can show them	UI-A16	-	UI-13	files only
+Common_CmnMonthlySchedule	missing	both	now	between two days, modes other than the Master League	never shown in the Master League, nor in League and Cup (the conditions of all were read in UI-11); only Become a Legend can show them	UI-A16	-	UI-13	files only
+Common_CmnMonthlyScheduleModeStart	missing	both	now	between two days, modes other than the Master League	never shown in the Master League, nor in League and Cup (the conditions of all were read in UI-11); only Become a Legend can show them	UI-A16	-	UI-13	files only
 Common_CmnNationalRanking	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnNationalSchedule	full	nothing	done	Master League > My Team > National Teams, Club Team		-	-	-	files only
 Common_CmnOffModeCoopSideSelect	partly	function	now	Kick Off > Co-op; League, Cup, Master League > Participant Settings, Coach Mode	several people act only in the match	UI-A3	effect: E	UI-14	files only
@@ -100,7 +100,7 @@ Common_CmnOfferListGamePlan	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnOfferListMemberList	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnOfferListPlayerResult	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 Common_CmnOfferListTeamResult	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
-Common_CmnOwnerComment	missing	both	now	between two days, modes other than the Master League	never shown in the Master League (read in UI-6); whether League, Cup or Become a Legend show them is not read	UI-A16	-	UI-11, UI-13	files only
+Common_CmnOwnerComment	missing	both	now	between two days, modes other than the Master League	never shown in the Master League, nor in League and Cup (the conditions of all were read in UI-11); only Become a Legend can show them	UI-A16	-	UI-13	files only
 Common_CmnPersonalTitle	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnPlayOffResultMenu	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnPlayerBasicInfoTopics	partly	function	later	Master League > Squad List > player	bans (no cards in the career)	UI-P16	E	UI-14	in its stage
@@ -114,7 +114,7 @@ Common_CmnRequestTeamMemberList	full	nothing	done	Master League		-	-	-	in its st
 Common_CmnRequestTeamMoneyReport	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 Common_CmnRequestTeamPlayerResult	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 Common_CmnRequestTeamTeamResult	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
-Common_CmnRoleReport	missing	both	now	between two days, modes other than the Master League	never shown in the Master League (read in UI-6); whether League, Cup or Become a Legend show them is not read	UI-A16	-	UI-11, UI-13	files only
+Common_CmnRoleReport	missing	both	now	between two days, modes other than the Master League	never shown in the Master League, nor in League and Cup (the conditions of all were read in UI-11); only Become a Legend can show them	UI-A16	-	UI-13	files only
 Common_CmnSaveIdle	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnScheduleMenu	full	nothing	done	Master League > Schedule		-	-	-	in its stage
 Common_CmnScheduleProcess	partly	presentation	now	Master League > Next	two sounds	UI-P23	two sounds: AU	UI-15	in its stage
@@ -123,7 +123,7 @@ Common_CmnSeasonEvent	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnSeasonResultClub	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 Common_CmnSeasonResultNational	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 Common_CmnSpecialAward	excluded	-	-	(no entry of the Master League opens it)	skipped by a condition or without a way to it (read in UI-6)	-	-	-	-
-Common_CmnStaffReportPreMain	missing	both	now	between two days, modes other than the Master League	never shown in the Master League (read in UI-6); whether League, Cup or Become a Legend show them is not read	UI-A16	-	UI-11, UI-13	files only
+Common_CmnStaffReportPreMain	missing	both	now	between two days, modes other than the Master League	never shown in the Master League, nor in League and Cup (the conditions of all were read in UI-11); only Become a Legend can show them	UI-A16	-	UI-13	files only
 Common_CmnStandingsFlow	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnStandingsLeagueMenu	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnStandingsLeagueRanking	missing	both	now	Become a Legend > My Team Info > League Ranking	table as in the Master League, other way in	UI-A6	-	UI-13	files only
@@ -139,7 +139,7 @@ Common_CmnTeamRecordMenu	excluded	-	-	(in the flow files only)	no code of this v
 Common_CmnTeamSelectPlayerRecord	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnTournamentMenu	full	nothing	done	Master League > Competition Info		-	-	-	in its stage
 Common_CmnTransferMarket	full	nothing	done	Master League		-	-	-	in its stage
-Common_CmnViewMemberList	missing	both	now	Kick Off > League / Cup > New; League > Squad List	choice of the competition, squads	UI-A4, UI-A5	-	UI-11	files only
+Common_CmnViewMemberList	full	nothing	done	Kick Off > League / Cup > New; League > Squad List		-	-	-	files only
 Common_CmnYearsAward	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnYearsAwardAsia	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnYearsAwardCoach	full	nothing	done	Master League		-	-	-	in its stage
@@ -147,27 +147,27 @@ Common_CmnYearsAwardSA	full	nothing	done	Master League		-	-	-	in its stage
 Common_JournalList	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 Common_MenuMovieOffMode	graphics	presentation	later	Master League > Next (first matchday of about 25 leagues)	film	UI-P30	graphics, AU	UI-15	files only
 Common_MenuMovieOffModePreMain	graphics	presentation	later	Master League > Next (first matchday of about 25 leagues)	film	UI-P30	graphics, AU	UI-15	files only
-Compe_CompeExitDialog	missing	both	now	Kick Off > Cup > New, Load, its main menu	one cup: choice, draw by hand, rules, rounds; colours by competition	UI-A5	match: PH-1	UI-11	seen
-Compe_CompeGeneralSettings	missing	both	now	Kick Off > Cup > New, Load, its main menu	one cup: choice, draw by hand, rules, rounds; colours by competition	UI-A5	match: PH-1	UI-11	seen
-Compe_CompeGeneralSettingsMain	missing	both	now	Kick Off > Cup > New, Load, its main menu	one cup: choice, draw by hand, rules, rounds; colours by competition	UI-A5	match: PH-1	UI-11	files only
-Compe_CompeGroupings	missing	both	now	Kick Off > Cup > New, Load, its main menu	one cup: choice, draw by hand, rules, rounds; colours by competition	UI-A5	match: PH-1	UI-11	seen
-Compe_CompeKnockout	missing	both	now	Kick Off > Cup > New, Load, its main menu	one cup: choice, draw by hand, rules, rounds; colours by competition	UI-A5	match: PH-1	UI-11	files only
-Compe_CompeMainMenu	missing	both	now	Kick Off > Cup > New, Load, its main menu	one cup: choice, draw by hand, rules, rounds; colours by competition	UI-A5	match: PH-1	UI-11	seen
-Compe_CompePDKeyConfig	match	both	now-page	League / Cup > participants > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-11, then UI-14	files only
-Compe_CompePDKeyConfigTypeSelect	match	both	now-page	League / Cup > participants > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-11, then UI-14	files only
+Compe_CompeExitDialog	full	nothing	done	Kick Off > Cup > New, Load, its main menu		-	-	-	seen
+Compe_CompeGeneralSettings	partly	function	later	Kick Off > Cup > New, Load, its main menu	level and minutes have no effect before the match engine plays the match	UI-A5	effect: E	UI-14	seen
+Compe_CompeGeneralSettingsMain	partly	function	later	Kick Off > Cup > New, Load, its main menu	level has no effect before the match engine plays the match	UI-A5	effect: E	UI-14	files only
+Compe_CompeGroupings	full	nothing	done	Kick Off > Cup > New, Load, its main menu		-	-	-	seen
+Compe_CompeKnockout	full	nothing	done	Kick Off > Cup > New, Load, its main menu		-	-	-	seen
+Compe_CompeMainMenu	full	nothing	done	Kick Off > Cup > New, Load, its main menu		-	-	-	seen
+Compe_CompePDKeyConfig	match	both	now-page	League / Cup > participants > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-14	files only
+Compe_CompePDKeyConfigTypeSelect	match	both	now-page	League / Cup > participants > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-14	files only
 Compe_CompePDName	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 Compe_CompePDPlayerAssistance	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
-Compe_CompePDSel	missing	both	now	League / Cup > New > participants	several people with a team each	UI-A4, UI-A5	-	UI-11	files only
-Compe_CompePDSettingsMenu	match	both	now-page	League / Cup > participants > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-11, then UI-14	files only
-Compe_CompePlayersSetup	missing	both	now	League / Cup > New > participants	several people with a team each	UI-A4, UI-A5	-	UI-11	files only
+Compe_CompePDSel	full	nothing	done	League / Cup > New > participants		-	-	-	files only
+Compe_CompePDSettingsMenu	match	both	now-page	League / Cup > participants > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-14	files only
+Compe_CompePlayersSetup	full	nothing	done	League / Cup > New > participants		-	-	-	files only
 Compe_CompePlayoffGroupings	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
-Compe_CompeRegulationSettings	missing	both	now	Kick Off > Cup > New, Load, its main menu	one cup: choice, draw by hand, rules, rounds; colours by competition	UI-A5	match: PH-1	UI-11	seen
-Compe_CompeSelCardType	missing	both	now	League / Cup > New > participants	several people with a team each	UI-A4, UI-A5	-	UI-11	files only
-Compe_CompeTeamInfoTeamSelection	missing	both	now	Kick Off > Cup > New, Load, its main menu	one cup: choice, draw by hand, rules, rounds; colours by competition	UI-A5	match: PH-1	UI-11	files only
-Compe_CompeTeamSel	missing	both	now	Kick Off > Cup > New, Load, its main menu	one cup: choice, draw by hand, rules, rounds; colours by competition	UI-A5	match: PH-1	UI-11	seen
-Compe_CompeTeamSelGroupingsChange	missing	both	now	Kick Off > Cup > New, Load, its main menu	one cup: choice, draw by hand, rules, rounds; colours by competition	UI-A5	match: PH-1	UI-11	files only
-Compe_CompeTeamSelPD	missing	both	now	League / Cup > New > participants	several people with a team each	UI-A4, UI-A5	-	UI-11	files only
-Compe_CompeTeamSelTournamentChange	missing	both	now	Kick Off > Cup > New, Load, its main menu	one cup: choice, draw by hand, rules, rounds; colours by competition	UI-A5	match: PH-1	UI-11	files only
+Compe_CompeRegulationSettings	full	nothing	done	Kick Off > Cup > New, Load, its main menu		-	-	-	seen
+Compe_CompeSelCardType	partly	function	later	League / Cup > New > participants	the kind is stored; no cards are given before the match engine plays the match	UI-L3	cards: E	UI-14	seen
+Compe_CompeTeamInfoTeamSelection	full	nothing	done	Kick Off > Cup > New, Load, its main menu		-	-	-	files only
+Compe_CompeTeamSel	full	nothing	done	Kick Off > Cup > New, Load, its main menu		-	-	-	seen
+Compe_CompeTeamSelGroupingsChange	full	nothing	done	Kick Off > Cup > New, Load, its main menu		-	-	-	files only
+Compe_CompeTeamSelPD	full	nothing	done	League / Cup > New > participants		-	-	-	files only
+Compe_CompeTeamSelTournamentChange	full	nothing	done	Kick Off > Cup > New, Load, its main menu		-	-	-	files only
 Edit_Coach_EditCoachTmSelect	missing	both	now	Edit > Stadiums, Managers, National Team Selection, Transfer, Competition Structure	names, transfers, squads, which clubs play where	UI-A7	-	UI-12	files only
 Edit_Coach_EditCoachUnregisteredSelect	missing	both	now	Edit > Stadiums, Managers, National Team Selection, Transfer, Competition Structure	names, transfers, squads, which clubs play where	UI-A7	-	UI-12	files only
 Edit_DataManagement_EditDataManagementImmunityDialog	missing	both	now	Edit > Import/Export	teams, competitions and pictures as files; the format of other people's files must be read	UI-A9	kit pictures seen: graphics	UI-12	files only
@@ -375,7 +375,7 @@ Exhibition_ExhibiPDKeyConfig	match	both	now-page	side choice > Edit Personal Pre
 Exhibition_ExhibiPDKeyConfigTypeSelect	match	both	now-page	side choice > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-14	files only
 Exhibition_ExhibiPDSettingsMenu	match	both	now-page	side choice > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-14	files only
 Exhibition_ExhibiSideSetting	partly	function	now	Kick Off > Local Match, Local Match (UEFA EURO 2020)	Coach Mode, personal presets and several people have no effect yet	UI-A1	match: PH-1	UI-14	seen
-Exhibition_ExhibiTeamSel	partly	function	now	Kick Off > Local Match, Local Match (UEFA EURO 2020)	"Uniform Ratings" (right stick) is not built; the live update needs the server	UI-A1	match: PH-1	UI-11	seen
+Exhibition_ExhibiTeamSel	partly	function	now	Kick Off > Local Match, Local Match (UEFA EURO 2020)	"Uniform Ratings" (right stick) is not built; the live update needs the server	UI-A1	match: PH-1	UI-14	seen
 FirstFlow_MenuAfterTeamSelect	full	nothing	done	first start > end of the questions		-	-	-	seen
 FirstFlow_MenuBrightnessSetting	graphics	function	later	first start > brightness	the page is built and its values are stored; the two test pictures go through a shader of their own, and the value that the picture of a match uses belongs to the graphics	UI-A10, UI-A18	graphics	UI-15	seen
 FirstFlow_MenuHdrBrightnessSetting	graphics	both	later	first start > brightness	test pictures and the value the picture uses	UI-A10, UI-A18	graphics	UI-15	files only
@@ -391,25 +391,25 @@ Intro_IntroTrialLoginFlow	excluded	-	-	(in the flow files only)	no code of this 
 Intro_MenuObtAnnounce	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 Intro_MenuPreTitle	partly	both	later	start of the game > title	the sign of the company is built; the film and its sound are missing	UI-A12	film: graphics, AU	UI-15	seen
 Intro_MenuTitle	partly	both	later	start of the game > title	the page is built; the rule that chooses its club is not known, the loading circle before it and the sound are missing	UI-A12	graphics, AU	UI-15	seen
-League_LeagueExitDialog	missing	both	now	Kick Off > League > New, Load, its main menu	one league without a career: choice, groups, rules, season, its end	UI-A4	match: PH-1	UI-11	seen
-League_LeagueGeneralSettings	missing	both	now	Kick Off > League > New, Load, its main menu	one league without a career: choice, groups, rules, season, its end	UI-A4	match: PH-1	UI-11	seen
-League_LeagueGeneralSettingsMain	missing	both	now	Kick Off > League > New, Load, its main menu	one league without a career: choice, groups, rules, season, its end	UI-A4	match: PH-1	UI-11	files only
-League_LeagueGroupings	missing	both	now	Kick Off > League > New, Load, its main menu	one league without a career: choice, groups, rules, season, its end	UI-A4	match: PH-1	UI-11	files only
-League_LeagueMainMenu	missing	both	now	Kick Off > League > New, Load, its main menu	one league without a career: choice, groups, rules, season, its end	UI-A4	match: PH-1	UI-11	seen
-League_LeaguePDKeyConfig	match	both	now-page	League / Cup > participants > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-11, then UI-14	files only
-League_LeaguePDKeyConfigTypeSelect	match	both	now-page	League / Cup > participants > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-11, then UI-14	files only
-League_LeaguePDSel	missing	both	now	League / Cup > New > participants	several people with a team each	UI-A4, UI-A5	-	UI-11	files only
-League_LeaguePDSettingsMenu	match	both	now-page	League / Cup > participants > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-11, then UI-14	files only
-League_LeaguePlayersSetup	missing	both	now	League / Cup > New > participants	several people with a team each	UI-A4, UI-A5	-	UI-11	files only
-League_LeagueRegulationSettings	missing	both	now	Kick Off > League > New, Load, its main menu	one league without a career: choice, groups, rules, season, its end	UI-A4	match: PH-1	UI-11	files only
-League_LeagueSeasonEndRanking	missing	both	now	Kick Off > League > New, Load, its main menu	one league without a career: choice, groups, rules, season, its end	UI-A4	match: PH-1	UI-11	files only
-League_LeagueSel	missing	both	now	Kick Off > League > New, Load, its main menu	one league without a career: choice, groups, rules, season, its end	UI-A4	match: PH-1	UI-11	seen
-League_LeagueSelCardType	missing	both	now	League / Cup > New > participants	several people with a team each	UI-A4, UI-A5	-	UI-11	files only
-League_LeagueTeamInfoMemberList	missing	both	now	Kick Off > League > New, Load, its main menu	one league without a career: choice, groups, rules, season, its end	UI-A4	match: PH-1	UI-11	files only
-League_LeagueTeamInfoTeamSelection	missing	both	now	Kick Off > League > New, Load, its main menu	one league without a career: choice, groups, rules, season, its end	UI-A4	match: PH-1	UI-11	files only
-League_LeagueTeamSel	missing	both	now	Kick Off > League > New, Load, its main menu	one league without a career: choice, groups, rules, season, its end	UI-A4	match: PH-1	UI-11	seen
-League_LeagueTeamSelGroupingsChange	missing	both	now	Kick Off > League > New, Load, its main menu	one league without a career: choice, groups, rules, season, its end	UI-A4	match: PH-1	UI-11	files only
-League_LeagueTeamSelPD	missing	both	now	League / Cup > New > participants	several people with a team each	UI-A4, UI-A5	-	UI-11	files only
+League_LeagueExitDialog	full	nothing	done	Kick Off > League > New, Load, its main menu		-	-	-	seen
+League_LeagueGeneralSettings	partly	function	later	Kick Off > League > New, Load, its main menu	level and minutes have no effect before the match engine plays the match	UI-A4	effect: E	UI-14	seen
+League_LeagueGeneralSettingsMain	partly	function	later	Kick Off > League > New, Load, its main menu	level has no effect before the match engine plays the match	UI-A4	effect: E	UI-14	files only
+League_LeagueGroupings	full	nothing	done	Kick Off > League > New, Load, its main menu		-	-	-	seen
+League_LeagueMainMenu	full	nothing	done	Kick Off > League > New, Load, its main menu		-	-	-	seen
+League_LeaguePDKeyConfig	match	both	now-page	League / Cup > participants > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-14	files only
+League_LeaguePDKeyConfigTypeSelect	match	both	now-page	League / Cup > participants > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-14	files only
+League_LeaguePDSel	full	nothing	done	League / Cup > New > participants		-	-	-	files only
+League_LeaguePDSettingsMenu	match	both	now-page	League / Cup > participants > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-14	files only
+League_LeaguePlayersSetup	full	nothing	done	League / Cup > New > participants		-	-	-	files only
+League_LeagueRegulationSettings	full	nothing	done	Kick Off > League > New, Load, its main menu		-	-	-	seen
+League_LeagueSeasonEndRanking	full	nothing	done	Kick Off > League > New, Load, its main menu		-	-	-	files only
+League_LeagueSel	full	nothing	done	Kick Off > League > New, Load, its main menu		-	-	-	seen
+League_LeagueSelCardType	partly	function	later	League / Cup > New > participants	the kind is stored; no cards are given before the match engine plays the match	UI-L3	cards: E	UI-14	seen
+League_LeagueTeamInfoMemberList	full	nothing	done	Kick Off > League > New, Load, its main menu		-	-	-	files only
+League_LeagueTeamInfoTeamSelection	full	nothing	done	Kick Off > League > New, Load, its main menu		-	-	-	files only
+League_LeagueTeamSel	full	nothing	done	Kick Off > League > New, Load, its main menu		-	-	-	seen
+League_LeagueTeamSelGroupingsChange	full	nothing	done	Kick Off > League > New, Load, its main menu		-	-	-	files only
+League_LeagueTeamSelPD	full	nothing	done	League / Cup > New > participants		-	-	-	files only
 ML_Accounting_MLAccountingClubBS	full	nothing	done	Master League		-	-	-	in its stage
 ML_Accounting_MLAccountingCupPrizeDetail	full	nothing	done	Master League		-	-	-	in its stage
 ML_Accounting_MLAccountingGoodsDetail	full	nothing	done	Master League		-	-	-	in its stage

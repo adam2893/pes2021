@@ -1,6 +1,6 @@
 {
   "schema": 3,
-  "reviewed_at": "2027-01-01",
+  "reviewed_at": "2027-01-02",
   "focus": "Every way of playing the game outside a career except the player's own career and training can now be started from the original's menus on the Mac: single matches, the match between two drawn squads, and, newly built, League and Cup with all their competitions, several people and saves of their own. League and Cup wait for the full check and the project owner's test. The match itself is still decided by a simple stand-in until the match engine is ready; level, minutes and cards therefore change nothing yet. Beside it the match engine goes on with the computer's decisions, and the graphics with players and stadiums. Next in the menus comes the editor.",
   "areas": [
     {
@@ -1026,13 +1026,13 @@
     },
     {
       "date": "2027-01-02",
-      "title": "National squads and the news report",
-      "text": "The rest of the Master League's menus is there: the manager of a national team calls up players by buttons, and the news report shows the stories of the day in the original's look. The project owner's test passed."
+      "title": "The Master League tells its news",
+      "text": "The career's menu now shows a news report built by the original's rules: more than 250 kinds of story, which of them are chosen at a stop, and the followers they bring. One day's report equals the running original's story for story. The manager of a national team chooses its squad by hand. All tests pass and the project owner's tests passed."
     },
     {
       "date": "2027-01-02",
-      "title": "Matches outside the career",
-      "text": "Local Match, UEFA EURO 2020 and the match between two drawn squads can be set up with the original's pages, from the teams over strips, stadium and weather to kick-off and back. The result still comes from a stand-in, and the program says so. All tests pass, ten reference careers are unchanged, and the project owner's ten test tasks passed."
+      "title": "Single matches through the original's menus",
+      "text": "Outside a career the project now offers Local Match, the European Championship and the Random Selection Match with their teams, sides, strips, grounds, game plans and the draw and exchange of players, and a career's match day opens the same menu as the original. The match itself is still decided by a stand-in, and the page says so; the choices of ground, strip and camera do not change it yet. All tests pass and the project owner's test passed."
     }
   ],
   "roadmap": [

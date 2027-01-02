@@ -3,6 +3,7 @@
 // matches before its end) and 169 (a position learned), which wait for what a match played in the match engine does to his men.
 #include <algorithm>
 #include <array>
+#include <iterator>
 
 #include "ml/career_texts.h"
 #include "ml/messages.h"

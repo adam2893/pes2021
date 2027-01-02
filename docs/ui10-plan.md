@@ -1,6 +1,6 @@
 # UI-10: matches outside the career
 
-Roadmap: `docs/interface-audit.md` section 7. Begun on 2 January 2027, branch `ui-10` on top of `ui-9b`. Register rows: UI-A1, UI-A2, UI-A3 (the side choice only), UI-P11 (Save Team Data), PH-1.
+Roadmap: `docs/interface-audit.md` section 7. Begun, built, tried by the user and merged on 2 January 2027 (branch `ui-10`). Register rows: UI-A1, UI-A2, UI-A3 (the side choice only), UI-P11 (Save Team Data), PH-1.
 
 ## 1. Accepted when
 
@@ -37,6 +37,6 @@ Built on 2 January 2027, branch `ui-10`. Each point of section 1:
 | 5 | Built by reading, second reading by the lab's example; order of the squad and shirt numbers: register UI-A2 |
 | 6 | Built; the refusals are read in part: register UI-P11 |
 | 7 | Built; test `menu_match_day` compares a career by buttons with the same career typed |
-| 8 | Stand-in named on every page with a result; careers without a person unchanged (to be proven by the full pass) |
+| 8 | Stand-in named on every page with a result; careers without a person unchanged (passes s167b and s168a) |
 | 9 | Captures of 2 January 2027; the loading page's ring corrected by a capture |
-| 10 | Full pass, play test and merge: open |
+| 10 | Closed on 2 January 2027 within this scope: pass s167b green on the branch, pass s168a on the merged tree, all ten tasks of the play test passed, merge approved by the user. Everything registered as limit or as waiting for the match engine, graphics, sound or play by several people stays open |

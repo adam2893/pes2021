@@ -78,7 +78,7 @@ Buttons everywhere:
 - **Please note:** a button that does nothing or leads to the wrong page, a team or player that does not belong there, and pages that look other than in the original, with a screenshot.
 - **Verdict (user, 2 January 2027): all ten tasks passed without unexpected behaviour.** Merged and closed the same day.
 
-## UI-9b: the news report (done by the user 2 January 2027; passed but for one observation, a fault of these instructions; the retest passed)
+## UI-9b: the news report (done by the user 2 January 2027; passed; one observation was a fault of these instructions, its retest passed the same day)
 
 - **Milestone:** UI-9, second part (`docs/ui9-plan.md`). About 15 minutes.
 - **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-9b/play.sh`. It contains UI-9 as well. Its own folder `saves` holds two careers with Manchester B: place 1 on 31 August 2020, place 2 on 23 September 2020 with two stories.
@@ -98,7 +98,7 @@ Buttons everywhere:
 - **Answer (2 January 2027), class handling:** the instructions named no buttons. The original turns the stories with the right stick while the focus is on the news (its own footer says so; seen in the running original the same day), and so does this program. Turned forward and back in the saved career of this test without a fault; automated tests of it come with branch `ui-10`. Nothing of the program was changed.
 - **Retest (one minute):** place 2, task 3 as it is written now.
 
-## UI-9: the rest of the Master League (done by the user 2 January 2027; passed but for one observation, a fault of these instructions; the retest passed)
+## UI-9: the rest of the Master League (done by the user 2 January 2027; passed; one observation was a fault of these instructions, its retest passed the same day)
 
 - **Milestone:** UI-9 (`docs/ui9-plan.md`). About 25 minutes; the three careers can be tried in any order.
 - **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-9/play.sh`. Its own folder `saves` holds three careers with Manchester B: place 1 on 20 August 2026, manager of Brazil as well, on a call-up day; place 2 on 28 October 2025, a match day, three days before the derby; place 3 on 31 August 2020, the last day of the transfer window. Your other careers and the game's own folder are not touched.

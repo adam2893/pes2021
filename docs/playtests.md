@@ -11,6 +11,30 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
+## AU part 1: sound of the menus (open)
+
+- **Milestone:** AU, part 1 (`docs/audio-study.md`). About 20 minutes, with loudspeakers or headphones.
+- **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/au-1/play.sh`. Its own folder `saves` holds a career, a league and a cup. Your other careers and the game's own folder are not touched.
+- **What it is:** music, button sounds and volumes of the menus, from your own game files. **Crowd, commentary and the match itself are still silent**, and the match is still decided by a stand-in.
+- **What to judge:** if you can, have the original open beside it. Is the right sound there, at the right moment, about as loud? A difference you hear is worth a line even if it seems small: no recording of the original could be made for comparison.
+
+Buttons: as in the last play tests. New: the **Start button** of the controller (the small one right of the middle), **M** on the keyboard.
+
+| # | Task | Where to look, what to expect |
+|---|---|---|
+| 1 | Start the program and stay on the title for a few seconds, then press A (Enter) | the title is silent: the game's files name a piece of music for it that they do not contain. **Please say so if you know music there from the original.** The press has its own sound, and then a song begins |
+| 2 | Main menu: wait for the strip at the bottom right | a loudspeaker sign, title and artist, for about three seconds, once for each song |
+| 3 | Move over the tiles, open one, move inside, go back | four different sounds: moving above, opening, moving below, going back; B on the top row is silent. **If you have the original beside it: press A there on an entry that cannot be chosen (grey). Do you hear a sound?** By its files it should be silent there, and ours is |
+| 4 | Settings, "Options", "Soundtrack" | the music dies away. On a song press Start (M): it plays alone, the strip names it, the button now says "Stop". Again: it stops |
+| 5 | Take the tick from a few songs (A), leave the page | a sound for each tick; the music of the menus begins again and never plays a song without its tick |
+| 6 | Settings, "System Settings", "Audio": move "Menu Music" and "Menu SFX" down to 0 and back | the change is heard at once, each only on its own part |
+| 7 | "Master League", "Load", place 1: move through the menu, open "Messages" (Y), then an entry with a mark of something new | the menu opens with a sound of its own; what is new opens with a different sound from what is not |
+| 8 | "Advance Time", "Next" a few times | a sound when the calendar comes, one for each day, one for a letter of the staff |
+| 9 | Play a match day: "Proceed to Match", "Kick Off", and on to the results | the kick-off has its own sound; the results have music of their own; afterwards the songs again |
+| 10 | "Cup", "Load", place 1, and look at its tables | the competition's own music where the original plays it |
+| 11 | "Cup", "New", KONAMI Cup, up to the draw: press X several times | the draw has a sound of its own |
+| 12 | Leave the program running on the main menu for the length of two songs | the next song begins by itself after a short pause, with its strip |
+
 ## UI-11: League and Cup (done by the user 2 January 2027; all eleven tasks passed)
 
 - **Milestone:** UI-11 (`docs/ui11-plan.md`). About 25 to 30 minutes; the tasks can be done in any order.

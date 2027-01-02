@@ -20,7 +20,7 @@ ORIGINAL = {"seen", "in its stage", "files only", "-"}
 def stages(document):
     """What the table in docs/interface-audit.md says of each stage: (verified, accepted)."""
     table = document.split("| Stage | Full pass | Play test | Accepted |", 1)[-1].split("\n\n", 1)[0]
-    cells = [[c.strip() for c in line.strip("| ").split("|")] for line in table.splitlines() if line.startswith("| UI-")]
+    cells = [[c.strip() for c in line.strip("| ").split("|")] for line in table.splitlines() if line.startswith(("| UI-", "| AU-"))]
     return {c[0]: (c[1] != "open", bool(re.fullmatch(r"\d{4}-\d\d-\d\d", c[3])), c[2]) for c in cells}
 
 

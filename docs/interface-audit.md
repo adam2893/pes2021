@@ -8,7 +8,7 @@ Asked for by the user before UI-7. Program: master `91a7d6b2` (UI-6 merged). Eve
 The interface is far from complete. Nearly all that works belongs to one mode, the Master League.
 
 - The original's files name **667 offline pages**. **95** of them never come up in this version or need Konami's servers (section 6). **572 belong to the goal.**
-- Of these 572, **185 work fully, 35 partly, 352 are missing** (after stage UI-11, accepted on 3 January 2027; after UI-10 157, 29 and 386). A page whose values have no effect before the match engine counts as partly.
+- Of these 572, **187 work fully, 35 partly, 350 are missing** (after stage UI-11, accepted on 3 January 2027, with 185, 35 and 352, and with the sound of the menus, AU-1, which is built and not accepted; after UI-10 157, 29 and 386). A page whose values have no effect before the match engine counts as partly.
 - Of the 438: **234 can be built now**; 98 depend on the match engine; 106 on graphics, animation or sound. Of those last two groups 43 pages can be shown before their effect exists; 22 of them, those of the settings, options and the first start, are built in UI-8.
 - Whole modes that are missing: Local Match, Random Selection Match, Co-op, Versus, League, Cup, Training, Become a Legend, Edit. In the register they stood in half a sentence of PH-6 ("outside the present roadmap"). They have rows of their own now (UI-A1 to UI-A17).
 
@@ -28,10 +28,10 @@ The interface is far from complete. Nearly all that works belongs to one mode, t
 
 | Part | Pages | Full | Partly | Not implemented | Match engine | Graphics, sound | Excluded |
 |---|---|---|---|---|---|---|---|
-| Master League (with the settings reached from it counted below) | 198 | 131 | 11 | 9 | 10 | 2 | 35 |
+| Master League (with the settings reached from it counted below) | 198 | 132 | 10 | 9 | 10 | 2 | 35 |
 | Edit | 194 | | | 107 | | 86 | 1 |
 | During and after a match, training | 66 | | | | 52 | 3 | 11 |
-| System Settings, Options | 38 | 6 | | | 15 | 7 | 10 |
+| System Settings, Options | 38 | 7 | 1 | | 15 | 5 | 10 |
 | Become a Legend | 33 | | | 25 | | 3 | 5 |
 | Local Match, match menu | 31 | 9 | 10 | | 6 | 1 | 5 |
 | Main menu, title, first start | 25 | 3 | 4 | 4 | 2 | 2 | 10 |
@@ -41,7 +41,7 @@ The interface is far from complete. Nearly all that works belongs to one mode, t
 | Random Selection Match | 9 | 5 | 2 | | | 1 | 1 |
 | Test pages of the makers | 8 | | | | | | 8 |
 | Versus | 7 | | | | 7 | | |
-| **Together** | **667** | **185** | **35** | **148** | **98** | **106** | **95** |
+| **Together** | **667** | **187** | **35** | **148** | **98** | **104** | **95** |
 
 **Built is not accepted.** The column "built" of the table names the stage that built a page. A page counts as *verified* when its stage has a green full pass, and as *accepted* when the user has also passed the play test and given the word to merge. A page that works partly is accepted only as far as it goes; what is missing stays open under its register row. `src/tools/interface_coverage.py` prints the counts from this table:
 
@@ -53,6 +53,7 @@ The interface is far from complete. Nearly all that works belongs to one mode, t
 | UI-9 | s165a, s166a | passed | 2027-01-02 |
 | UI-10 | s167b, s168a | passed | 2027-01-02 |
 | UI-11 | s169b | passed | 2027-01-03 |
+| AU-1 | open | open | no |
 
 ## 3. Every menu entry
 
@@ -159,11 +160,11 @@ Register UI-A6. This is the largest gap of function: the rules of this mode have
 |---|---|---|---|---|
 | System Settings > Theme Settings | full | | | |
 | > Advanced Camera, Match Screen, Game Speed, Controller Vibration, PES 2021 Official Competition | match engine | the effect with the match (page and stored value exist) | UI-A10 | UI-14 |
-| > Audio | sound | the effect with the sound | UI-A10, UI-P9 | UI-15 |
+| > Audio | partly (AU-1, built) | the bars of commentary, crowd and match sounds have nothing to change yet | UI-A10, UI-P9 | AU, UI-15 |
 | > Brightness, Video | graphics | the effect on the picture of the match; the test pictures of the brightness page, which do not change with the bars | UI-A10, UI-A18 | UI-15 |
 | > In-Game Text | full | | UI-P14 | |
 | Options > Personal Preset Settings | match engine | the effect with the match (32 users with keys and aids are stored) | UI-A10, UI-P6 | UI-14 |
-| > Soundtrack | sound | playing (list and ticks exist) | UI-A11 | UI-15 |
+| > Soundtrack | full (AU-1, built) | | UI-P9 | |
 | > VS COM Record | match engine | figures from played matches (the page exists) | UI-A11 | UI-14 |
 | > Credits, Data Version, Save System Data | full | | | |
 | > Help | full: it only leads back to the main menu, in the original on the PC, too | | | |
@@ -180,7 +181,8 @@ Pause (replay, camera, plan, sides, commands, settings), half time, penalties, r
 | Loading pages with "Game Tips" | built in UI-10 | UI-A12 | UI-10 |
 | Colours, background and film by competition | built in UI-11; film: graphics | UI-A5, UI-L4 | UI-11 |
 | 3D figures on pages, story scenes, opening and closing scenes, films | graphics | PH-7, UI-P11, P16, P30 | graphics, AU |
-| All sounds and music | sound | UI-P9 | AU |
+| Sound of the menus | built, not accepted | UI-P9 | AU-1 |
+| Commentary, crowd, stadium and the sounds of play | sound | UI-P9 | AU, later parts |
 | Languages with other line breaks, screens of another shape than 16:9, controller models | not verified | UI-P14, UI-P8 | as registered |
 
 ## 5. What can be done now, without match engine and graphics
@@ -230,7 +232,7 @@ If a page turns out to appear after all, it returns to the count.
 | **UI-9 Master League, the rest, with UI-9b, the news** (closed and merged 2 January 2027) | national squad (S1E-9), schedule, mails, competitions, comments, diary and news | | a national post is played by buttons; careers without a person stay identical to the references | 10 to 15 |
 | **UI-10 Matches outside the career** (closed and merged 2 January 2027) | Local Match, EURO 2020, Random Selection Match, sides, match menu, Save Team Data, loading pages | stand-in | each way leads to kick-off and back with a result; the draw's rule is read, not invented | 14 to 21 |
 | **UI-11 League and Cup** (accepted 3 January 2027) | both modes from choice to the end, their saves | UI-10 | a league season and a cup to the final by buttons; tables and draws by the rules already verified | 14 to 21 |
-| **AU, part 1: sound of the menus** (approved 2 January 2027, comes before UI-12) | music, menu sounds, triggers, loops, transitions, volumes, soundtrack, on one sound architecture that the match can use later; `docs/audio-study.md` | UI-11 accepted; Local Match handed over to the integration | every sound number of a page comes from the original's data; decoded samples agree with a second decoder; songs, fades and volumes compared with a recording; play test by ear | 8 to 14 |
+| **AU, part 1: sound of the menus** (approved 2 January 2027, comes before UI-12; built 3 January 2027, not accepted) | music, menu sounds, triggers, loops, transitions, volumes, soundtrack, on one sound architecture that the match can use later; `docs/audio-study.md` | UI-11 accepted; Local Match handed over to the integration | every sound number of a page comes from the original's data; decoded samples agree with a second decoder; songs, fades and volumes compared with a recording; play test by ear | 8 to 14 |
 | **UI-12 Edit, data** | own edit data, players, teams, transfers, competitions, import and export | UI-7 | a change is seen in every mode; the installation is not touched; an edit file of the original is read | 23 to 34 |
 | **UI-13 Become a Legend** | **approved for study and planning only:** rules, fidelity criteria, measured estimate; then a separate decision. Its menus alone do not count as the mode | UI-9, UI-10 | the study names every rule of the mode, where it stands in the program, and what needs the played match | study 4 to 8; building to be estimated by it (24 to 38 was a guess) |
 | **UI-14 The interface of a match** (new, for what waits for the match engine) | pause, half time, penalties, result, statistics, displays; **Versus**, **Co-op** and Coach Mode with several people; **Skills Training and Free Training**; effect of keys, camera, speed and match screen | match engine E3; Free Training can begin after D3 | every entry of Kick Off plays to its end; 67 pages full | 22 to 35 |
@@ -265,7 +267,7 @@ Asked for by the user when UI-7 was closed: what is left of interface, graphics 
 
 - **Match engine.** Slice D (a whole side plays, in work in its own session) is the next step everything in UI-14 waits for. What UI-10 added for it: every kind of match goes through the same match interface, which now carries ground, hour, weather, pitch, minutes, level, the number of substitutions and each player's form, so that slice E3 replaces one part, the stand-in, in all modes at once. Strips, ball, grass, sides, coach and the rule for injuries are kept by the pages but have no place in the interface yet; they are added when the engine can use them.
 - **Graphics.** The graphics session draws 22 original players, kits, ball, goals and stadiums in the match engine's test view. UI-15 needs one thing from it first: a single figure with its kit on a menu page. With that, the captains of the match menu, the pictures of the career's menu and news, the strips and most of Edit's 86 pages follow from one building block. It is worth asking for that block before the match view is complete.
-- **Sound.** Nothing is built; no session works on it. It depends on neither engine nor graphics: music, its title strip and the menu's own sounds need only the sound files' format. Since then studied and approved for building between UI-11 and UI-12 (2 January 2027, `docs/audio-study.md`).
+- **Sound.** The sound of the menus is built on branch `menu-audio` (3 January 2027, `docs/audio-study.md` section 6) and waits for its full pass, its play test and the user's word. Crowd, commentary and the sounds of play need the match engine's events.
 - **Order.** UI-11, the sound of the menus, then UI-12 (2 January 2027). UI-13's study can run while a stage waits for its play test. If slice E3 comes earlier, UI-14 goes before UI-12, as approved.
 - **Risk.** Two branches of the match engine and the graphics grow beside this one. Files more than one of them touches are the match interface, the program's start and the presentation views; master is merged into the others after each stage.
 

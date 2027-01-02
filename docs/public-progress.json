@@ -1348,11 +1348,11 @@
     {
       "id": "audio",
       "name": "Audio",
-      "status": "pending",
-      "scope": "study",
-      "stage": "",
-      "summary": "Menu audio study finished. No audio implementation has been accepted.",
-      "next": "Menu sounds and music, then stadium, crowd and match audio.",
+      "status": "active",
+      "scope": "branch",
+      "stage": "Menu audio",
+      "summary": "Menu music, song names, button sounds and volumes are built from the game's own files on a branch. Full check and the project owner's test are pending.",
+      "next": "Check and test of the menu audio; then crowd, stadium and match sounds, which need match events.",
       "reviewed_at": "2027-01-02",
       "milestones": [
         {
@@ -1364,8 +1364,8 @@
         {
           "id": "Menu audio",
           "description": "Menu music and sound effects",
-          "status": "planned",
-          "note": ""
+          "status": "branch-built",
+          "note": "Acceptance pending"
         },
         {
           "id": "Match audio",

@@ -86,7 +86,7 @@ class MenuApp::MainPage : public Page {
       if (taken->from == MainChoice::From::beginning) {
         const auto begun = [this, goes_on, depth = app_.pages_->depth()](uint32_t then) { app_.pages_->close_to(depth, then); goes_on(then); };
         if (kind == Kind::career) open_career_start(*app_.pages_, s, begun, now);
-        else open_competition_start(*app_.pages_, s, kind, begun, now);
+        else open_competition_start(*app_.pages_, s, app_.user(), kind, begun, now);
       } else if (taken->from == MainChoice::From::save) {
         open_load_page(*app_.pages_, s, kind, goes_on, now);
       } else if (const auto slot = ml::newest_slot(s.slots(kind))) {

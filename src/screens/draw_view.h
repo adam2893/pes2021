@@ -1,5 +1,5 @@
-// The original's pages on which the teams of a KONAMI League or KONAMI Cup stand in their places before it begins: a table, or the tree of a cup. A team can
-// be chosen and another one put in its place; the button under them goes on.
+// The original's pages on which the teams of a league or cup stand in their places before it begins: a table, the tree of a cup, or its groups. A team can
+// be chosen and another one put in its place; the button under them goes on. The page with the team of each person is made the same way.
 // Evidence: FINDINGS 2027-01-02 (the modes League and Cup), captures of both pages.
 #pragma once
 #include <cstddef>
@@ -19,6 +19,9 @@ class DrawView {
   static constexpr size_t kTablePlaces = 20;
   static DrawView table(ui::Library& lib, const std::vector<Team>& teams, uint32_t now);                   // throws std::invalid_argument for more than its places
   static DrawView tree(ui::Library& lib, const std::vector<Team>& teams, bool third_place, uint32_t now);  // ... and for a number the tree has no places for
+  struct Group { std::string name; std::vector<Team> teams; };
+  static DrawView groups(ui::Library& lib, const std::vector<Group>& groups, uint32_t now);                // two to eight of four teams; a choice's number counts through them
+  static DrawView people(ui::Library& lib, const std::vector<Team>& people, uint32_t now);                 // up to 32; emblem 0: nobody's yet
 
   bool move(ui::Step step, uint32_t now);
   size_t focus() const { return focus_; }                        // of `teams`; their number: the button
@@ -29,7 +32,7 @@ class DrawView {
 
  private:
   struct Choice { std::string part, plate, name; std::vector<std::string> fades; };   // fades: what is weaker while it is picked
-  DrawView(ui::Library& lib, ui::Scene scene, std::vector<Choice> teams, const std::string& button, uint32_t now);
+  DrawView(ui::Library& lib, ui::Scene scene, std::vector<Choice> teams, const std::string& button, const std::string& name, const std::string& words, uint32_t now);
   void show(uint32_t now);
 
   ui::Scene scene_;

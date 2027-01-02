@@ -159,8 +159,12 @@ class ModePage : public Page {
   menu::SideChoice& sides() {
     const ml::Match& m = *ml::match_of_today(world());
     if (const match::MatchId id{m.record, m.date}; !sides_ || sides_->first != id) {
-      const ml::Team* away = world().team_of(m.away);
-      sides_.emplace(id, menu::SideChoice(settings_.user.values.preset, away && away->user ? menu::SideChoice::Place::away : menu::SideChoice::Place::home));
+      // shortcut: two people whose teams meet share the one controller that is read, on the side of the home team (register UI-L2).
+      const Mode& mode = world().mode;
+      const auto person = [&](uint32_t team) { return size_t(std::find(mode.people.begin(), mode.people.end(), team) - mode.people.begin()); };
+      const bool at_home = person(m.home) < mode.people.size();
+      const size_t who = person(at_home ? m.home : m.away);
+      sides_.emplace(id, menu::SideChoice(who < mode.presets.size() ? mode.presets[who] : settings_.user.values.preset, at_home ? menu::SideChoice::Place::home : menu::SideChoice::Place::away));
     }
     return sides_->second;
   }

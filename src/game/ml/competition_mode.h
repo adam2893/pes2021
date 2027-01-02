@@ -22,6 +22,7 @@ inline constexpr size_t kGroupSize = 4;
 inline bool own_rules(const World::Mode& m) { return m.competition == (m.kind == World::Mode::Kind::league ? kKonamiLeague : kKonamiCup); }
 // The regulation that lists everybody who takes part in a competition with rules of one's own.
 int entrants_regulation(const World::Mode& m);
+std::vector<int> groups_of(const World& w, int parent);   // the regulations of a stage's groups, in the order of their letters
 
 // The regulations of the mode out of the load-time table, in the order the game keeps them, with the rules of one's own written into them. Their lists
 // of teams are still those of the load. Empty: the competition is none the mode offers.

@@ -29,13 +29,6 @@ void set_teams(World& w, int reg, const std::vector<uint32_t>& teams) {
   if (teams.empty()) w.reg_teams.erase(reg); else w.reg_teams[reg] = teams;
 }
 
-// A group's table is found by the regulation it belongs to; in the order of the letters.
-std::vector<int> groups_of(const World& w, int parent) {
-  std::vector<int> out;
-  for (const auto& [id, n] : w.regs) if (w.reg_words.at(id).w76 == parent) out.push_back(id);
-  return out;
-}
-
 void by_strength(const World& w, const DevelopmentTables& t, std::vector<uint32_t>& teams) {
   const auto keys = season_team_keys(w, t);
   pes::competition::sort_by_key_desc(teams, [&](uint32_t h) { const auto k = keys.find(h); return uint8_t(k == keys.end() ? 0 : k->second); });
@@ -44,6 +37,12 @@ void by_strength(const World& w, const DevelopmentTables& t, std::vector<uint32_
 bool is_person(const World& w, uint32_t team) { const Team* t = w.team_of(team); return t && t->user; }
 
 }  // namespace
+
+std::vector<int> groups_of(const World& w, int parent) {
+  std::vector<int> out;
+  for (const auto& [id, n] : w.regs) if (w.reg_words.at(id).w76 == parent) out.push_back(id);
+  return out;
+}
 
 int entrants_regulation(const World::Mode& m) { return m.kind == Kind::league ? kKonamiLeagueTable : m.format == Format::knockout ? kKonamiKnockout : kKonamiGroups; }
 

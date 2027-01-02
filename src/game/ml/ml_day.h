@@ -576,6 +576,7 @@ struct World {
     Kind kind = Kind::career;
     int competition = 0;                       // its number (RegWords::kind); the KONAMI League and the KONAMI Cup are the two with rules of one's own
     std::vector<uint32_t> people;              // the team of each person, in their order
+    std::vector<uint8_t> presets;              // with several people: the number of each one's personal preset
     bool injuries = true, fatigue = false;
     Format format = Format::groups;            // the rules of one's own from here on
     uint8_t teams = 0, two_legs = 0;           // two_legs: 0 single matches, 1 home and away but for the final, 2 home and away

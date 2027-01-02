@@ -3,12 +3,15 @@
 #include <map>
 #include <string>
 
+#include "match/cover.h"
 #include "match/delay.h"
 #include "match/first_defender.h"
 #include "match/follow_opponent.h"
 #include "match/mark_place.h"
 #include "match/marking_rules.h"
 #include "match/numbers_at_back.h"
+#include "match/pass_lanes.h"
+#include "match/stand_behind.h"
 #include "match/team_tasks.h"
 #include "walk_port.h"
 
@@ -223,13 +226,17 @@ void run_team_press(std::span<const PortBlock> b) {
   give(out, Answer{memory, order.run.target, order.corners, order.corner[1], order.run.pace, order.run.action, order.run.style, order.looks_at});
 }
 
-void run_follow_opponent(std::span<const PortBlock> b) {
-  const CloserScene scene(b.subspan(0, 11));
+namespace {
+void run_closer(std::span<const PortBlock> b, CloserOrder (*decide)(const CloserSight&, int, RunTimes&)) {
+  CloserScene scene(b.subspan(0, 11));
   Packed man(b[11]);
   const auto n = man.next<int32_t>();
   Answers times;
   times.frames = man.next<std::array<int32_t, 4>>();
-  const CloserOrder order = follow_opponent(scene.s, n, times);
+  scene.s.looks_at = man.next<std::array<Vec3, 22>>();
+  const CoverTuning tuning = decode_cover_tuning({b[11].data + b[11].size - 288, 144}, {b[11].data + b[11].size - 144, 144});
+  scene.s.covering = &tuning;
+  const CloserOrder order = decide(scene.s, n, times);
   const Memory out(b[12], true);
   struct Answer {
     Vec3 target;
@@ -239,4 +246,38 @@ void run_follow_opponent(std::span<const PortBlock> b) {
     Vec3 looks_at;
   };
   give(out, Answer{order.target, order.corners, order.corner[1], order.bends, order.early, order.pace, order.action, order.style, order.looks_at});
+}
+}  // namespace
+
+// Blocks: those of CloserScene; the man, the frames that he needs with each of the four paces, where each of the 22 looks, the sections defenceCover.o and defence.o; what he does.
+void run_follow_opponent(std::span<const PortBlock> b) { run_closer(b, follow_opponent); }
+void run_stand_behind(std::span<const PortBlock> b) { run_closer(b, stand_behind); }
+void run_stand_in_lane(std::span<const PortBlock> b) { run_closer(b, stand_in_lane); }
+
+// Blocks: those of CloserScene; what the team is working on: whom each man looks after, whether nobody else is near him, whom he shuts out, the orders; the last two afterwards.
+void run_lanes(std::span<const PortBlock> b) {
+  const CloserScene scene(b.subspan(0, 11));
+  Packed now(b[11]);
+  MarkMemory marks = scene.of.memory;
+  MarkerMemories markers = scene.of.places;
+  marks.follows = now.next<Men>();
+  for (MarkerMemory& m : markers) m.alone = now.next<int32_t>();
+  auto shuts_out = now.next<Men>();
+  auto orders = now.next<TeamOrders>();
+  close_lanes(scene.s, marks, markers, shuts_out, orders);
+  const Memory out(b[12], true);
+  out(0, shuts_out), out(sizeof shuts_out, orders);
+}
+
+// Blocks: those of CloserScene, the sections defenceCover.o and defence.o, what the team keeps of it with the orders, both afterwards.
+void run_cover(std::span<const PortBlock> b) {
+  CloserScene scene(b.subspan(0, 11));
+  const CoverTuning tuning = decode_cover_tuning({b[11].data, 144}, {b[11].data + 144, 144});
+  scene.s.covering = &tuning;
+  Packed kept(b[12]);
+  auto memory = kept.next<CoverMemory>();
+  auto orders = kept.next<TeamOrders>();
+  cover_first_man(scene.s, memory, orders);
+  const Memory out(b[13], true);
+  out(0, memory), out(sizeof memory, orders);
 }

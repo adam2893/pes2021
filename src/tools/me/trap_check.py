@@ -9,7 +9,7 @@ rules: fill (what he knows of the ball), clip (which movement a choice stands fo
        fit (whether that movement brings him to the ball: some of the movements that the original's search tries in this situation),
        search (the search over rows, feet, heights and sets with options at random), further (the usual search and, when it finds nothing, what he wants instead),
        fast (the last chance with a hard ball), trap (the whole decision: whether he takes the ball at all, and how),
-       touch (what his touch makes of the ball, with made-up memories of a trap)
+       touch (what his touch makes of the ball, with made-up memories of a trap), ahead (how far from him he reckons to have the ball, ball_ahead.h)
 """
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ FILL, EXTRA, ACTION_DATA = 0x14084DB00, 0x1407987F0, 0x1406D9010
 BALL_NOW, DIRECTION = 0x140A57800, 0x14046F230
 DEFAULTS = 0x140846C70
 CHOICE = 256
-TRY, FIT, SEARCH, HEIGHTS, FURTHER, FAST = 0x140857220, 0x14085A580, 0x140858B90, 0x14085E270, 0x14085CC60, 0x140799C30
+TRY, FIT, SEARCH, HEIGHTS, FURTHER, FAST, AHEAD = 0x140857220, 0x14085A580, 0x140858B90, 0x14085E270, 0x14085CC60, 0x140799C30, 0x1406B3CB0
 DECIDE, KEEP = 0x14079A470, 0x14079D310
 EMPTY = struct.pack('<2i', 17, 5) + bytes(36) + struct.pack('<f', -1.0) + bytes(12) + struct.pack('<if', 10, 0.0)  # what a try comes to, before the first one
 REGISTRY, REQUEST, CLIP_OF = 0x1436F3DC8, 15064, 0x14084B310
@@ -430,7 +430,29 @@ def touch(t: Traps, port) -> list:
     return [('', '', differs, (blocks, done))]
 
 
-RULES = {'touch': touch, 'fill': fill, 'clip': clip, 'fit': fit, 'trap': trap} | {rule: functools.partial(searches, rule=rule) for rule in ('search', 'further', 'fast')}
+def ahead(t: Traps, port) -> list:
+    """The question of a man who goes for the ball, for the kinds of action that he can have in mind."""
+    m, r, a, out = t.m, t.b.make.r, t.b.action, []
+    for _ in range(6):
+        action, way, frame = t.some(7, 7, 7, 8, 9, 10), r.uniform(0, 360), r.choice((0, r.randrange(60), r.randrange(250)))
+        asked = struct.pack('<3i2fif', action, t.some(0, 1, 2, 3, 4), t.some(0, 1, 2, 3, 4), way, r.choice((0.11, r.uniform(0, 1), r.uniform(0, 3), r.uniform(0, 100))), frame, r.uniform(0, 360))
+        _, pace, after, way, height, frame, kick_way = struct.unpack('<3i2fif', asked)
+        m.write(t.scratch, struct.pack('<2i3f2if', pace, after, way, way, height, frame, 0, kick_way) + bytes(64))
+        run = m.call(AHEAD, a, action, t.scratch, t.scratch + 48, max_insns=5_000_000)
+        if not run.ok:
+            out.append(('', run.stop, None, None))
+            continue
+        known = run.rax & 0xff
+        theirs = (known, *struct.unpack('<3f', m.read(t.scratch + 48, 12))) if known else (0, 0.0, 0.0, 0.0)
+        blocks = t.blocks(t.empty, struct.pack('<i', 7) + asked)
+        error, after_ = call_port(port, b'trap', blocks)
+        mine = None if error else struct.unpack('<i3f', after_[12][:16])
+        t.counts[f'action {action} ' + ('known' if known else 'nothing')] += 1
+        out.append((f'{action} pace {pace} then {after} height {height:.2f} frame {frame}', error, None if error else {} if mine == theirs else {'ahead': (theirs, mine)}, (blocks, after_)))
+    return out
+
+
+RULES = {'touch': touch, 'ahead': ahead, 'fill': fill, 'clip': clip, 'fit': fit, 'trap': trap} | {rule: functools.partial(searches, rule=rule) for rule in ('search', 'further', 'fast')}
 forked = None
 
 

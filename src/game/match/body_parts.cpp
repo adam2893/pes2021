@@ -7,6 +7,7 @@
 #include "match/pitch_math.h"
 #include "match/player_contacts.h"
 #include "match/player_move_rules.h"
+#include "math/crt_math.h"
 
 namespace pes::match {
 namespace {
@@ -79,7 +80,7 @@ using Joints = std::array<anim::Joint, anim::kBones>;
 
 anim::Rotation yaw(float facing) {
   const float half = facing / kDegrees / 2;
-  return {0, std::sin(half), 0, std::cos(half)};
+  return {0, math::crt_sin(half), 0, math::crt_cos(half)};
 }
 
 BodyPart::Place place_of(const BoneRod& rod, const Joints& joints, const PlayerBody::Shown& shown, float size) {

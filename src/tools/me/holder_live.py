@@ -336,7 +336,7 @@ class HolderCheck:
                 way, step = r.uniform(0, 360), r.choice((0, 3, 12, 18, 26)) / 3.6 / 54
                 if r.random() < 0.5: way = r.uniform(-60, 60) + (90 if up == 1 else 270)
                 put(s.data[p] + 1364, 'f', way % 360), put(s.data[p] + 1396, '3f', step * math.sin(math.radians(way)), 0, step * math.cos(math.radians(way)))
-                put(s.data[p] + 1488, 'i', r.choice((1, 1, 1, 22, 29, 30, 31, 36, 37, 51, 52))), put(s.stats[p] + 4772, 'i', r.randint(0, 4))
+                put(s.data[p] + 1488, 'i', r.choice((1, 1, 1, 22, 29, 30, 31, 36, 37, 51, 52))), put(s.stats[p] + 4772, 'B', r.randint(0, 4))
         # He has the ball, or it comes to him; some of the others are close.
         kept, mine, touch = m.pointer(context + 24), s.data[me] + 1372, m.pointer(context + 224) + 0x180698
         keeps = me % MEN == 0                                                    # a goalkeeper, and mostly before his own goal

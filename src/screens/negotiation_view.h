@@ -65,7 +65,7 @@ class NegotiationView {
   NegotiationView(ui::Library& lib, uint32_t now);
 
   void rows(std::vector<NegotiationRow> rows, size_t focus, uint32_t now);
-  bool move(ui::Step step, uint32_t now);                       // whether another row has the focus
+  bool move(ui::Step step, uint32_t now);                       // whether another row has the focus; the one it leaves has been seen
   size_t focus() const { return at_.focus; }
   void page(const NegotiationPage& content, std::string title, size_t number, size_t pages);
   ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr, bool covered = false) const;

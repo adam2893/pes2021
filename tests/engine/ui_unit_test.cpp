@@ -99,9 +99,12 @@ int main() {
   CHECK(t.missing == 2 && t.glyphs.size() == 2 && t.line_width.size() == 1 && t.line_width[0] == 8);
   CHECK(t.glyphs[0].x == 10 && t.glyphs[0].width == 5 && t.glyphs[1].x == 14 && t.glyphs[1].width == 4);   // bearing - margin
   CHECK(t.glyphs[0].y0 == float(info.baseline) - 5 && t.glyphs[0].y1 == float(info.baseline) - 1);
-  st.margin = 2;   // the wide margin: 3 + 4 = 7 becomes 8
+  st.edge.margin = 2;   // the wide margin: 3 + 4 = 7 becomes 8
   t = layout_text("A", 10, 0, 0, st, fonts);
   CHECK(t.glyphs[0].x == 9 && t.glyphs[0].width == 8);
+  st.edge = {1, true};   // a shadow: the width even, one row more
+  t = layout_text("A", 10, 0, 0, st, fonts);
+  CHECK(t.glyphs[0].x == 10 && t.glyphs[0].width == 6 && t.glyphs[0].y1 == float(info.baseline));
   st = {};
   st.align = 2;
   // Whole units, counted from the box's left edge (captured: a digit of 13 ends 1 beyond a box of 55.05; two titles in a box of 351.04).

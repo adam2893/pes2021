@@ -9,6 +9,7 @@
 #include "career_screens.h"
 #include "career_session.h"
 #include "menu_pages.h"
+#include "ml/player_search.h"
 #include "screens/team_wheel_view.h"
 
 namespace pes::platform {
@@ -27,10 +28,20 @@ void open_wheel(Pages& pages, const CareerSession& session, Wheel wheel, uint32_
 struct ClubWheel {
   bool leagues_only = false;                          // without the clubs that play in no league of the game
   bool nations = false;                               // after the clubs the national teams by parts of the world
+  bool match = false;                                 // for a match outside a career: as the files group them
+  bool classics = false;                              // the classic teams after the nations
+  bool stored = false;                                // at the end a group without clubs: one saved from a career
   bool new_career = false;                            // the leagues are explained: a new manager chooses
   std::function<bool(uint32_t club)> unavailable;     // may be missing
   std::function<void(uint32_t club, uint32_t now)> taken;
 };
+// The first level of that page: each group of clubs or national teams with its card; and the card of a team on the second.
+struct TeamGroups {
+  std::vector<ml::view::ClubGroup> groups;
+  std::vector<screens::TeamWheel::Card> cards;
+};
+TeamGroups team_groups(const Pages& pages, const CareerSession& session, const ClubWheel& wheel);
+screens::TeamWheel::Card team_card(const CareerSession& session, const CareerScreens& contents, uint32_t team, bool unavailable = false);
 void open_club_wheel(Pages& pages, const CareerSession& session, const CareerScreens& contents, ClubWheel wheel, uint32_t now);
 
 // What the pages a league is chosen on tell about it.

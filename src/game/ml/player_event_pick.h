@@ -80,6 +80,10 @@ std::optional<int32_t> event_valuation(PickContext& c, const PickRecord& r);
 // PlayerEvent_ValueDrawGate (0x140F65E70), without a draw: the club would pay more than UserOffer_FeeCap and stands above the manager's club.
 // nullopt (issue) when the cap is not decidable. Also asked by story scene 71 (ml/scene_tests.cpp).
 std::optional<bool> event_draw_gate(PickContext& c, const PickRecord& r);
+// 0x140EE8420: a type of event whose club the player would leave for, and an offer worth more than the manager may ask.
+std::optional<bool> club_tempts(const World& w, const MlTables& t, uint32_t today, const PendingEvent& e);
+// The earlier of the two days a club's loan offer may end on: the day before the window after the next one opens.
+std::optional<uint32_t> short_loan_offer_end(const World& w, uint32_t today);
 
 // PickClubs_Candidates: the candidate list C (team handles, the all-clubs list's order). nullopt when the valuation is unsupported. May draw
 // (the valuation).

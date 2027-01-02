@@ -1,0 +1,8 @@
+# addr	kind	name	confidence	reviewed	evidence
+0x1426add20	table	MainMenuML_NewMarkEntries	probable	no	the entries that can have the mark of something new (stage UI-9)
+0x1427e5740	table	Mail27_Sentences	probable	no	65 rows of 24 bytes: text number and the kinds of its values (stage UI-9)
+0x1427f9830	table	SdComment_Limits	probable	no	how many comments a page shows: 3, 2, 2, 1 (stage UI-9)
+0x1434bacc0	table	CalendarPage_Backgrounds	probable	no	names of the backgrounds 00, 01, 03, 04, 05, 06, 14, 15 (stage UI-9)
+0x1434c5c70	table	SdReport_MailRules	probable	no	19 addresses of the rules of mail 27 (stage UI-9)
+0x1434c5d10	table	SdComment_Rules	probable	no	49 addresses of rules (a test and a writer each) for the list pages (stage UI-9)
+0x1434c5ea0	table	SdComment_OfferRules	probable	no	11 addresses of rules for an offer being written (stage UI-9)

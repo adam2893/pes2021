@@ -13,6 +13,7 @@
 #include "formats/strtab/strtab.h"
 #include "formats/wfnt/wfnt.h"
 #include "ui/draw_list.h"
+#include "ui/text.h"
 
 namespace pes::ui {
 
@@ -41,11 +42,14 @@ class Library {
   // `first`, then the package with the path `second` if it is open, then every package.
   std::optional<PlateImage> plate(const afp::Package& first, const std::string& name, const std::string& second = "");
   const wfnt::Font* font(int number);                 // nullptr if the language has no such font
-  std::shared_ptr<const Image> glyph(int font, const wfnt::Glyph& g, int margin);   // a letter with empty pixels around it
+  std::shared_ptr<const Image> glyph(int font, const wfnt::Glyph& g, Edge edge);
   std::optional<std::string_view> text(uint32_t number);
   const std::string& language() const { return language_; }
   // A picture that is a file of its own (club emblems, logos), by its path in the game's files; nullptr if there is none or it cannot be read.
   std::shared_ptr<const Image> file(const std::string& path);
+  // While a page of the European championship shows, its nations have another set of flags (files with "_euro" after the "_r"). Set by who draws the page.
+  bool european_flags = false;
+  std::shared_ptr<const Image> emblem(const std::string& path);   // a picture file, or the other flag in its place
 
  private:
   struct Pack {
@@ -66,7 +70,7 @@ class Library {
   std::map<std::string, Packs> packs_;   // by path
   Layouts layouts_;
   std::map<int, std::unique_ptr<wfnt::Font>> fonts_;
-  std::map<std::pair<const wfnt::Glyph*, int>, std::shared_ptr<const Image>> glyphs_;
+  std::map<std::pair<const wfnt::Glyph*, Edge>, std::shared_ptr<const Image>> glyphs_;
   std::map<std::string, std::shared_ptr<const Image>> files_;
   std::optional<strtab::TextTable> texts_;
 };

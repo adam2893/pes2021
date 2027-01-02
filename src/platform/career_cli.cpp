@@ -568,7 +568,7 @@ class Program {
   // The titles of the mails this step has brought, the oldest first.
   void show_new_mail(size_t brought) {
     const auto& box = world().mailbox;
-    for (size_t i = box.size() - std::min(brought, box.size()); i < box.size(); ++i) std::printf("  Mail: %s\n", text(mail_title(tables_.texts, box[i].mail), mail_players(box[i].mail)).c_str());
+    for (size_t i = box.size() - std::min(brought, box.size()); i < box.size(); ++i) std::printf("  Mail: %s\n", text(mail_title(tables_, box[i].mail), mail_players(box[i].mail)).c_str());
   }
 
   // ---- talks: list 0 purchases "b1", list 1 sales "s1", list 2 renewals "r1"
@@ -631,6 +631,7 @@ class Program {
 
   // Shows the scenes of this stop up to the first that asks for an answer; those that only tell something are closed as they are read.
   void scenes() {
+    first_answer_.reset();
     while ((scene_ = career_scene(career_, tables_)) >= 0) {
       const SceneRecord& r = world().scenes[size_t(scene_)];
       const auto lines = scene_lines(world(), tables_, scene_, r);
@@ -644,6 +645,7 @@ class Program {
       for (int a = 0; a < 3; ++a) say(2 + 2 * a, ("  answer " + std::to_string(a + 1) + ": ").c_str());
       return;
     }
+    show_new_mail(std::exchange(career_.new_mails, 0));
   }
 
   // What waits for the manager at this stop.
@@ -726,7 +728,6 @@ class Program {
         std::printf("  %s\n", match_line(m).c_str());
         for (const PlayedHere& p : played_) if (p.setup.match.record == m.match && view::day_of(p.setup.match.date) == m.day) show_report(p);
       }
-    show_new_mail(r.mails);
     if (world().manager_club != post) std::printf("  You now manage %s.\n", names_->team(world().manager_club).c_str());
     scenes();
     waits();
@@ -974,15 +975,36 @@ class Program {
     if (n < 1 || n > 3) throw Refused("answer 1, 2 or 3");
     const int id = scene_;
     const auto lines = scene_lines(world(), tables_, id, world().scenes[size_t(id)]);
-    std::vector<std::string> reply;
-    for (const SceneLine& s : lines) if (s.line == int(1 + 2 * n)) reply.push_back(text(s.text));
-    for (const SceneLine& s : lines)  // the first press conference goes on; whether that answer changes anything in the original is not read
-      if (s.line == 1) reply.push_back("(The game asks him next: \"" + text(s.text) + "\" That question is not built.)");
-    if (!close_scene(world(), tables_, int(n - 1), career_.rng)) throw Refused("this scene does not take that answer");
-    for (const std::string& s : reply) std::printf("%s\n", s.c_str());
+    const auto said = [&](int line) {
+      std::vector<std::string> out;
+      for (const SceneLine& s : lines) if (s.line == line) out.push_back(text(s.text));
+      return out;
+    };
+    const auto print = [](const std::vector<std::string>& texts, const char* before = "") { for (const std::string& s : texts) std::printf("%s%s\n", before, s.c_str()); };
+    if (scene_asks_again(id) && !first_answer_) {
+      first_answer_ = int(n - 1);
+      print(said(int(1 + 2 * n)));
+      print(said(1));
+      for (int a = 0; a < 3; ++a) print(said(8 + 2 * a), ("  answer " + std::to_string(a + 1) + ": ").c_str());
+      return;
+    }
+    const auto first = std::exchange(first_answer_, std::nullopt);
+    const std::vector<std::string> reply = said(int((first ? 7 : 1) + 2 * n));
+    if (!(first ? close_scene(world(), tables_, first, career_.rng, int(n - 1)) : close_scene(world(), tables_, int(n - 1), career_.rng)))
+      throw Refused("this scene does not take that answer");
+    print(reply);
     unsaved_ = true;
     scenes();
     waits();
+  }
+
+  void headlines(const Line&) {
+    for (const NewsItem& n : world().news) {
+      std::printf("  %s\n    %s", names_->line(world(), n.title, manager_).c_str(), names_->line(world(), n.body, manager_).c_str());
+      if (n.quote.text != 0) std::printf(" %s", names_->line(world(), n.quote, manager_).c_str());
+      std::printf("\n");
+    }
+    if (world().news.empty()) std::puts("  nothing new");
   }
 
   void status(const Line&) {
@@ -1200,14 +1222,17 @@ class Program {
 
   void news(const Line& l) {
     const std::vector<size_t> order = mailbox_order(world());
-    const auto title = [&](const MailboxItem& i) { return text(mail_title(tables_.texts, i.mail), mail_players(i.mail)); };
+    const auto title = [&](const MailboxItem& i) { return text(mail_title(tables_, i.mail), mail_players(i.mail)); };
     if (!l.words.empty()) {
       const int64_t n = number(l.words[0], "mail");
       if (n < 1 || n > int64_t(order.size())) throw Refused("there is no mail " + l.words[0]);
       MailboxItem& i = world().mailbox[order[size_t(n - 1)]];
       i.unread = false;
       std::printf("%s  %s\n", date_text(i.sent).c_str(), title(i).c_str());
-      if (i.month.empty()) std::printf("%s\n", text(mail_body(tables_.texts, i.mail), mail_players(i.mail)).c_str());
+      for (const TextLine& t : training_report_text(i.report)) std::printf("%s\n", text(t).c_str());
+      const std::vector<TextLine> talks = talks_text(tables_, i.mail);
+      for (const TextLine& t : talks) std::printf("%s%s\n", &t == talks.data() ? "" : "\n", text(t).c_str());
+      if (i.month.empty() && i.report.empty() && talks.empty()) std::printf("%s\n", text(mail_body(tables_, i.mail), mail_players(i.mail)).c_str());
       for (const MonthEntry& e : i.month) {
         std::string words;
         for (const TextLine& t : month_entry_text(world(), e)) words += (words.empty() ? "" : " ") + text(t);
@@ -1230,7 +1255,6 @@ class Program {
     for (const auto& c : f.competitions)
       std::printf("  %-32s prize %s, bonuses %s, gate %s\n", names_->competition(c.competition).c_str(), money_text(c.prize).c_str(), money_text(c.bonuses).c_str(), money_text(c.gate).c_str());
     for (const auto& t : f.transfers) std::printf("  transfer: %s %s\n", player(t.player).c_str(), money_text(t.amount).c_str());
-    std::printf("  Not built yet: followers won or lost by results (only scenes change their number).\n");  // S1D-8 in docs/s1b-obligations.md
   }
 
   // What the owner asks for, in our own words (the original's line for each goal is not read), by the class that judges it (ml/objectives_cycle.h).
@@ -1546,7 +1570,7 @@ class Program {
     who.resize(who.size() - n.size() - 1);
     const uint32_t i = player_arg(who, true);
     const auto wanted = number(n, "shirt");
-    if (wanted < 1 || wanted > kNoShirtLeft || !change_shirt(world(), i, uint16_t(wanted))) throw Refused("a player of your club, and a number from 1 to 999");
+    if (wanted < 1 || wanted > kNoShirtLeft || !w.user_team() || !change_shirt(world(), *w.user_team(), i, uint16_t(wanted))) throw Refused("a player of your club, and a number from 1 to 999");
     unsaved_ = true;
     std::printf("%s has the number %d.\n", player(i).c_str(), w.players[i].shirt);
   }
@@ -1633,6 +1657,7 @@ class Program {
   const int& slot_ = session_.slot;
   bool done_ = false, scripted_ = false;
   int scene_ = -1, failed_checks_ = 0;
+  std::optional<int> first_answer_;   // to a scene that asks again
   std::set<uint64_t> seen_;                                      // the offers and answers shown at the last look (TalkView::Terms::mark)
   std::map<std::pair<view::TalkKind, uint32_t>, TalksBefore> talks_;  // the talks open then, by kind and player
   TalkNumbers numbers_;
@@ -1662,6 +1687,7 @@ const std::vector<Program::Command>& Program::commands() {
       {"go", "go <date> [accept=yes]", "go on to a date; stops when something needs you", &P::go, true, false, Names::None, "accept=yes"},
       {"answer", "answer <1|2|3>", "answer the scene that waits", &P::answer, true, true},
       {"status", "status", "date, club, money, next match", &P::status, true, true},
+      {"headlines", "headlines", "the news report of this stop", &P::headlines, true, true},
       {"squad", "squad [club]", "the players", &P::squad, true, true, Names::Teams},
       {"tactics", "tactics [club]", "formations, their settings and the set-piece takers, as numbers", &P::tactics, true, true, Names::Teams},
       {"plan", "plan [change] [tactics=1..3] [formation=1..3]", "your game plan and one change of it; \"plan help\" names them", &P::plan, true, true, Names::Own, "tactics= formation="},

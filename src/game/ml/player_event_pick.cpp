@@ -265,13 +265,38 @@ uint32_t next_day_noleap(uint32_t d) {
 }
 }  // namespace
 
+std::optional<uint32_t> short_loan_offer_end(const World& w, uint32_t today) {
+  const std::optional<uint32_t> end = next_contract_window_end(w, prev_day_noleap(today));
+  const std::optional<uint32_t> start = end ? next_window_start(w, *end) : std::nullopt;
+  return start ? std::optional(prev_day_noleap(*start)) : std::nullopt;
+}
+
+std::optional<bool> club_tempts(const World& w, const MlTables& t, uint32_t today, const PendingEvent& e) {
+  static constexpr int kTypes[] = {7, 9, 11, 12, 14, 15, 17};
+  if (std::find(std::begin(kTypes), std::end(kTypes), e.type) == std::end(kTypes)) return false;
+  const auto rank = [&](uint32_t team) {  // the club-ranking entry's +4, -1 without one, compared unsigned
+    const auto& all = w.club_ranking;
+    const auto it = std::find(all.begin(), all.end(), team);
+    return it == all.end() ? kNone : uint32_t(it - all.begin()) + 1;
+  };
+  if (rank(e.club0()) >= 10 && rank(e.club0()) >= rank(w.manager_club)) return false;
+  std::vector<std::string> issues;
+  const scout::DayCalendar calendar(w, false, issues);
+  PickManagerLists lists;
+  const std::vector<std::array<uint32_t, kPickRecordClubs>> none;
+  pes::competition::Xorshift128 no_draws;
+  PickContext pick{w, t, calendar, no_draws, lists, none, issues, nullptr, today};
+  PickRecord r;
+  r.player = e.player, r.type = e.type, r.clubs = e.clubs, r.value = e.value;
+  return event_draw_gate(pick, r);
+}
+
 std::optional<uint32_t> event_offer_date(PickContext& c, const PickRecord& r) {
   const World& w = c.w;
   if (r.type < 0 || size_t(r.type) >= c.t.transfers.pe.rows.size() || !c.t.transfers.pe.rows[size_t(r.type)].fee_arg) return kDateInvalid;
-  const std::optional<uint32_t> end1 = next_contract_window_end(w, prev_day_noleap(c.today));
-  const std::optional<uint32_t> start1 = end1 ? next_window_start(w, *end1) : std::nullopt;
-  if (!start1) { add_issue(c.issues, "player event offer: the window dates (events 3 / 5 / 6 / 8) are not held"); return std::nullopt; }
-  const uint32_t v12 = prev_day_noleap(*start1);
+  const std::optional<uint32_t> first = short_loan_offer_end(w, c.today);
+  if (!first) { add_issue(c.issues, "player event offer: the window dates (events 3 / 5 / 6 / 8) are not held"); return std::nullopt; }
+  const uint32_t v12 = *first;
   const std::optional<uint32_t> start2 = next_window_start(w, next_day_noleap(v12));
   if (!start2) { add_issue(c.issues, "player event offer: the window dates (events 3 / 6) are not held"); return std::nullopt; }
   const uint32_t v23 = prev_day_noleap(*start2);

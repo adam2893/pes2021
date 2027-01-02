@@ -8,7 +8,10 @@
 #include "ml/calendar.h"
 #include "ml/user_commands.h"
 #include "scout/day_calendar.h"
+#include "ml/manager_history.h"
+#include "ml/manager_offers.h"
 #include "ml/messages.h"
+#include "ml/negotiation_news.h"
 #include "ml/user_dev_pass.h"
 #include "ml/user_answer.h"
 #include "ml/user_renewal.h"
@@ -51,6 +54,7 @@
 #include "ml/manager_posts.h"
 #include "ml/morale.h"
 #include "ml/match_exchange.h"
+#include "ml/match_weather.h"
 #include "ml/regulation_queries.h"
 #include "ml/renewal.h"
 #include "ml/season_build.h"
@@ -138,9 +142,11 @@ using detail::set_morale;
 using detail::tie_winner;
 std::optional<uint32_t> detail::station_window_end(const void* w, uint32_t date) { return next_contract_window_end(*static_cast<const World*>(w), date); }
 
-void detail::due_deals(World& w, const MlTables& t, uint32_t date, pes::competition::Xorshift128& rng, DealsReport& r, std::vector<std::string>& issues) {
+void detail::due_deals(World& w, const MlTables& t, uint32_t date, pes::competition::Xorshift128& rng, DealsReport& r, std::vector<std::string>& issues, bool person) {
   const auto shown = std::tuple(w.date, w.day, w.year);
   std::tie(w.date, w.day, w.year) = std::tuple(date, day_of_year(date), int(date & 0xFFFF));
+  if (person) negotiation_news_day(w, t, date, rng, issues);  // the day's components end before the transfers
+  w.deals.changed.clear();
   run_due_user_deals(w, t, date, &r, &issues, &rng);
   std::tie(w.date, w.day, w.year) = shown;
 }
@@ -424,7 +430,7 @@ int event_day_status(const World& w, uint32_t date, uint32_t stored, bool august
       case 0xC: status = year > 2020 ? 2 : 1; break;
       case 0x19: if (!august_start || year != 2020) status = 2; break;
       case 0x1B: if (year != 2020 || month != 1) status = 2; break;
-      case kCallUpDay: if (!may_june_of_odd) status = w.national_job != pes::competition::kInvalidTeamHandle && names_squad(w, w.national_job) ? 2 : 1; break;
+      case kCallUpDay: if (!may_june_of_odd) status = w.national_job != pes::competition::kInvalidTeamHandle && names_squad(w, w.national_job, w.date) ? 2 : 1; break;
       case 0x31: if (w.transfer_stops == 0 && w.national_job == pes::competition::kInvalidTeamHandle) status = 2; break;  // +0x1789480 == 0
       case 2: case 9: {
         // Kind 9 (sessions 130, 131, 145): status 1. With +0x1789480 (World::transfer_stops) == 0 and the queried date today: 2 iff it is
@@ -749,7 +755,19 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
 
   // The manager store's stop purge (0x1412F8780, ml/messages.h): MLScene_MatchDayPrep_StoreStatusDate runs it after MatchSim_RunDay, so before
   // every message of the user's match and of ML_DayDriver.
-  if (stop_status_2) messages_keep_only(w, kStopPurgeKeep);
+  if (stop_status_2) {
+    // Time goes on after a stop (ML_DayDriver 0x141304810): what was new for him there is not new any more, looked at or not.
+    offers_seen(w, false);
+    offers_seen(w, true);
+    titles_seen(w);
+    std::erase_if(w.deals.unseen, [&w](uint32_t player) {   // only talks he has to answer, or that were answered, stay marked
+      return std::ranges::none_of(std::array<size_t, 3>{0, 1, 2}, [&](size_t list) {
+        const TalksState s = talks_state(w, list, player);
+        return s >= TalksState::accepted && s <= TalksState::offered_again;
+      });
+    });
+    messages_keep_only(w, kStopPurgeKeep);
+  }
   messages_match_day(w);
   const std::vector<World::Message> store_before = w.messages;
 
@@ -819,6 +837,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     // 5 of 5, probe 39 5 of 5, probe 40 19 of 19): every captured entry is at progress 40 with its StyleKey equal to the target, or has
     // key 0.
     block(Block::UserPoints, 0, [&] { training_points_roll(w, t.development.training, uint32_t(days), rng, &R.unsupported); });
+    sort_training_news(w);
   }
 
   // 3b. The user-team development pass (FUN_141328ED0, ml/user_dev_pass.h): before the sample, after the day's ability writers, on the
@@ -1083,7 +1102,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       block(Block::Boost, 0, [&] { std::tie(R.boost_raises, R.boost_derby) = detail::boost_user_club(w, t, ut->handle, *user_match, next_date, rng); });
     }
     // 0x14154F670 (from 0x1415251E0): one unconditional Below(100) when the pass date holds the user club's match,
-    // any competition (probe 38 days 74, 76, 83; probe 40 days 176, 178). shortcut: draw only, the rest not read.
+    // any competition (probe 38 days 74, 76, 83; probe 40 days 176, 178).
     // Then ML_UserMatch_Prepare's FUN_141551080 shuffles its id list (detail::user_match_pass_ids: length - 1 Next, 0x14475D985) and
     // 0x144AEB2C0 draws Below(3) (game kinds 9-10; 0x144AEB2F5); both only fill the match's presentation settings (read 2026-11-28).
     // Before these draws ML_UserMatch_Prepare repairs the line-up of the manager's side (Team_AutoSelectLineup with the mode of formation byte +0x257, 0 as 1:
@@ -1093,7 +1112,10 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       for (const uint32_t h : {user_match->home, user_match->away})
         if (Team* side = w.team_of(h); side && side->user) choose_team_lineup(w, *side, t.development.rating, lineup_cap(w, *user_match), true);
     if (user_match) block(Block::UserMatchRoll, 0, [&] {
-      rng.below(100);
+      w.match_weather = match_weather(w, t, *user_match, next_date, int(rng.below(100)));
+      // shortcut: the simulated careers of the references lack this draw (register row S1b-M9), as they lack the repair above; with them in their next migration.
+      const auto winter = match_in_winter(w, *user_match, next_date);
+      w.match_weather.winter = winter.value_or(opt.play_match && rng.below(kSouthernWinters) < kWintersOfNine);
       std::vector<uint32_t> ids(size_t(detail::user_match_pass_ids(w, *user_match)));
       pes::competition::shuffle_msvc(ids, rng);
       rng.below(3);
@@ -1127,7 +1149,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   // passed dates (next_stop_day).
   const auto in_january_window = [](uint32_t d) { return date_month(d) == 1 && date_day(d) >= 2; };
   const auto in_summer_window = [&](uint32_t d) { return opt.summer_days_follow && (date_month(d) == 7 || date_month(d) == 8); };
-  const auto due_deals = [&](uint32_t d) { detail::due_deals(w, t, d, rng, R.deals, R.unsupported); };
+  const auto due_deals = [&](uint32_t d) { detail::due_deals(w, t, d, rng, R.deals, R.unsupported, opt.person_plays); };
   const auto new_club_calendar = [&](uint32_t d) {  // ML_DayStep_Outer, after the daily components
     if (!w.job.took_over || w.august_start) return;
     w.treble_noted = false;
@@ -1139,6 +1161,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
       dated(dd, [&] {
         user_block(dd);
         send_due_negotiations(w, t, dd, rng, &R.deals, &R.unsupported);
+        if (opt.person_plays) negotiation_news_day(w, t, dd, rng, R.unsupported);  // in a window due_deals comes after the clubs' days
       });
       if (!in_january_window(dd) && !in_summer_window(dd)) due_deals(dd);
     }
@@ -1258,6 +1281,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
     manager_streaks_day_driver(w);  // ML_DayDriver: after Event19 (0x141305448) in the same pass
   }
   if (!august_step) title_races_after_match(w);  // 0x14134EDC0, after the club's match
+  if (!august_step) squad_use_after_match(w);
 
   // The user club's per-match income, owner reward and stage prizes (ML_Finance_DailyUpdate runs with the date the step
   // starts from: the 27 June owner reward of probe 40 appears in the 26 -> 27 June step, event 0x20 on day 176).
@@ -1272,6 +1296,7 @@ void run_day(World& w, const MlTables& t, Xorshift128& rng, DayReport* report, c
   messages_driver_day(w);
   const uint32_t old_month = w.date >> 16 & 0xFF;
   const uint32_t old_date = w.date;
+  if (date_month(reached) != int(old_month)) month_training_report(w, t.development);
   w.date = found ? next_date : date_from_day_number_impl(today + 1);
   // ML_DayDriver after its day advance (0x14130677C-0x1413067E6): the August-start flag is cleared once the new date reaches the season's
   // first day (+0x178946C). Dumps: 1 on the 1 July creation day only, 0 from 1 August 2020 on (432 August-career dumps).

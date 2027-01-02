@@ -25,6 +25,8 @@ void save_now(Pages& pages, const UserSettings& user, uint32_t now);            
 void ask_to_save(Pages& pages, const UserSettings& user, uint32_t now);
 
 void open_presets(Pages& pages, const UserSettings& user, uint32_t now);
+void open_preset(Pages& pages, menu::SystemSettings& settings, size_t number, uint32_t now);                // one of them; `settings` outlives the page
+std::string preset_name(const Pages& pages, const menu::SystemSettings& settings, size_t number);
 void open_soundtrack(Pages& pages, const UserSettings& user, uint32_t now);
 void open_com_record(Pages& pages, uint32_t now);
 void open_credits(Pages& pages, const UserSettings& user, uint32_t now);

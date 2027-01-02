@@ -73,9 +73,7 @@ std::optional<SkillInTraining> skill_in_training(const World& w, const Developme
   if (!e || player >= w.players.size()) return std::nullopt;
   const auto id = std::find(t.dev.skill_ids.begin(), t.dev.skill_ids.end(), e->skill);
   if (id == t.dev.skill_ids.end()) return std::nullopt;
-  const int days = std::max(skill_training_days(w, t, player, e->skill), 1), daily = std::max(10000 / days, 1), done = e->acc[size_t(e->skill)];
-  const int left = days - done / daily;
-  return SkillInTraining{player, size_t(id - t.dev.skill_ids.begin()), done < 10000 ? std::max(left, 1) : left};
+  return SkillInTraining{player, size_t(id - t.dev.skill_ids.begin()), skill_training_days_left(w, t, *e)};
 }
 
 std::vector<uint32_t> skill_command_texts(const DevelopmentTables& t, size_t skill) {

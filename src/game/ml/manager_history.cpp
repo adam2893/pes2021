@@ -168,7 +168,7 @@ void note_title(World& w, int reg) {
     if (season_of(t.date) == season_of(w.date)) return;
     ++held;
   }
-  if (held < kMostTitles) w.history.titles.push_back({reg, team, w.date});
+  if (held < kMostTitles) w.history.titles.push_back({reg, team, w.date, true});
 }
 
 }  // namespace
@@ -179,7 +179,7 @@ void history_day_reached(World& w, const CompetitionTables& t) {
   for (Diary& d : w.history.diaries) {
     if (!d.ticked) continue;
     d.ticked = false;
-    d.registered = true;
+    d.registered = d.fresh = true;
     note(w, d.player, {.what = What::registered});
     post_message(w, player_message(w, msg::kFavouriteRegistered, d.player));
   }
@@ -271,8 +271,11 @@ bool tick_favourite(World& w, uint32_t player) {
 void forget_favourite(World& w, uint32_t player) {
   Diary* d = diary(w, player);
   if (!d) return;
-  d->registered = false;
+  d->registered = d->fresh = false;
   if (!detail::squad_holds(w, player)) close_diary(*d);
 }
+
+void titles_seen(World& w) { for (auto& t : w.history.titles) t.fresh = false; }
+void favourites_seen(World& w) { for (Diary& d : w.history.diaries) d.fresh = false; }
 
 }  // namespace pes::ml

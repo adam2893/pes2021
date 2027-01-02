@@ -10,7 +10,7 @@ namespace {
 const std::string kTile = "main/window/page/choice_";
 
 ui::Library& with(ui::Library& lib, const char* package) {
-  lib.open("common/menu/general/" + std::string(package) + ".bin");
+  for (const std::string& p : {"general/" + std::string(package), std::string("parts/cmnIconNewLarge")}) lib.open("common/menu/" + p + ".bin");
   return lib;
 }
 
@@ -30,10 +30,12 @@ TilesView::TilesView(ui::Library& lib, const Layout& layout, const std::vector<T
     scene_.part(place(i) + layout.title).text = std::string(lib.text(tiles[i].title).value_or(""));
     scene_.part(place(i) + layout.words).text = std::string(lib.text(tiles[i].words).value_or(""));
     scene_.part(place(i) + "/icon").label = tiles[i].picture;
-    scene_.part(place(i) + layout.mark).visible = false;   // the marks of what is new: UI-P11
+    mark(i, false);
     show(i, i == focus_, now);
   }
 }
+
+std::string TilesView::mark_of(size_t tile) const { return place(tile) + layout_.mark; }
 
 void TilesView::show(size_t tile, bool focused, uint32_t now) {
   ui::look(scene_, place(tile), focused, now);

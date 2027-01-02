@@ -21,6 +21,9 @@ struct Mail {
   uint8_t code = 0xFF;                                              // +0x44 injury type or role
   uint16_t reg = 0xFFFF;                                            // +0x46
   uint32_t date = kDateInvalid;                                     // +0x48 a date the text names
+  uint32_t coach = 0;                                               // +0x20 a manager by his number in the files; 0 = the career's own
+  static constexpr uint8_t kNoSentence = 65;
+  std::array<uint8_t, 3> talks{kNoSentence, kNoSentence, kNoSentence};  // +0x4C mail 27: its sentences, rows of TextTables::talks
   bool operator==(const Mail&) const = default;
 };
 
@@ -37,12 +40,24 @@ struct MonthEntry {
   bool operator==(const MonthEntry&) const = default;
 };
 
+// What training has brought a player (the queue EditData +0x16C6CF0, 100 records): told by the mails of the next stop, which empties it.
+struct TrainingNews {
+  enum Kind : uint8_t { SkillLearned = 9, StyleLearned = 10, RatingUp = 14, RatingDown = 15, SkillSoon = 16 };   // the numbers of the record
+  uint8_t kind = 0;
+  uint64_t player = Mail::kNoPlayer;
+  int32_t what = 0;            // the skill's field, or the key of the playing style
+  int32_t old = 0, by = 0;     // the overall rating a month ago and its change, without sign
+  bool operator==(const TrainingNews&) const = default;
+};
+inline constexpr size_t kTrainingNews = 100, kReportRows = 10;
+
 struct MailboxItem {
   Mail mail;
   uint32_t sent = kDateInvalid;    // +0x04
   bool unread = true;              // +0x10 bit 0
   uint8_t hours = 0;               // +0x14: the hours left on a transfer deadline day, 0 on others
   std::vector<MonthEntry> month;   // mail 92 only
+  std::vector<TrainingNews> report;  // mail 91 only, at most kReportRows
   bool operator==(const MailboxItem&) const = default;
 };
 inline constexpr size_t kMailboxSize = 128, kMonthEntries = 16;

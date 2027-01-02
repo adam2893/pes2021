@@ -32,6 +32,10 @@ int first_league_regulation(const World& w, uint32_t team);
 int regulation_parent_or_self(const World& w, int reg);
 // Competition_Regulation_GetChildIds (0x141548B00): the regulations whose parent it is, the groups of a group stage, in the order of their numbers.
 std::vector<int> regulation_children(const World& w, int reg);
+// The regulation before this one in its competition (row +0x7A); a group's is its parent's. -1: none.
+int previous_stage(const World& w, int reg);
+// The matches of each day of the year, in the day table's order (its rows hold record numbers).
+std::vector<std::vector<const Match*>> matches_by_day(const World& w);
 // A competition's regulations (Competition_Code_ListRegulations 0x14150B860) by the place of their period in one of two lists (0x1414CE390): its stages,
 // or with `groups` its parts, the groups in place of the group stage.
 std::vector<int> competition_regulations(const World& w, int code, bool groups = false);
@@ -87,6 +91,11 @@ Season club_season(const World& w, const CompetitionTables& t, uint32_t team);
 // Competition_Standings_IsTeamInRelegationZone (0x141546F40): the team is among the last N of the regulation's table, N the kick-off row's +0x34, in a
 // league with a division below (+0x7E).
 bool in_relegation_zone(const World& w, const CompetitionTables& t, int reg, uint32_t team);
+// The last table place of a country's first division that leads to a continental cup (0x141541160), 0 for none. kind of the game's slot table: 1 the
+// Champions League, 2 the Europa League, 3 and 4 the Asian cup, 7 the Libertadores (qualifying places among them).
+int last_place_into(const World& w, const CompetitionTables& t, int league, int kind);
+// The second stage a half season's title is played for, by its league (periods 7 and 8: 0x141545460); 0xFFFF when there is none.
+int second_stage(const World& w, int league);
 // Competition_Standings_IsTeamPromoted (0x141547B60): the team goes up from its second division: the play-off winner, then the table from the top
 // without reserve sides, up to the kick-off row's +0x30 clubs in all.
 bool is_promoted(const World& w, const CompetitionTables& t, int league, uint32_t team);

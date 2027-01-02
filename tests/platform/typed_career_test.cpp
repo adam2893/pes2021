@@ -66,7 +66,9 @@ struct Manager {
   }
 
   void ran(int id) {
-    if (const auto left = career_command_ran(c, t, id); left && *left == 0) {
+    const auto left = career_command_ran(c, t, id);
+    if (left) look();   // the hours it took can bring an offer
+    if (left && *left == 0) {
       career_next(c, t, kFar);
       look();
       typed.day_ended(c.world);
@@ -92,7 +94,13 @@ struct Manager {
         typed.type(c.world, "answer " + std::to_string(*answer + 1));
         note("answer", true);
       }
-      close_scene(c.world, t, answer, c.rng);
+      std::optional<int> second;
+      if (scene_asks_again(id)) {
+        second = 2;
+        typed.type(c.world, "answer 3");
+        note("answer", true);
+      }
+      close_scene(c.world, t, answer, c.rng, second);
     }
   }
 

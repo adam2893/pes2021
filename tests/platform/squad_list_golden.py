@@ -119,7 +119,7 @@ failed += not ok
 print(f'trainings chosen in the menu: {"ok" if ok else "FAILED"}')
 
 # In the middle of August the first scout has found somebody: the choices of his menu, and the offer of a loan for a year opens.
-(work / 'august.txt').write_text('load 1\n' + 'go 2020-08-16\nanswer 1\n' * 2 + 'go 2020-08-16\nsave 2\nquit\n')
+(work / 'august.txt').write_text('load 1\n' + 'go 2020-08-16\nanswer 1\n' * 3 + 'go 2020-08-16\nsave 2\nquit\n')
 subprocess.run([host, '--data', os.environ['PES_DATA'], '--career', '--saves', str(work / 'saves'), '--script', str(work / 'august.txt')],
                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, timeout=300)
 found = f'down,right,take,down,down,take,down,take,wait,wait,wait,take,right,take,down,take,down,take,take,take,={work / "found"},take,={work / "found_menu"},down,take,={work / "loan"}'

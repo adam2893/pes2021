@@ -38,10 +38,6 @@ int sideways(const MenuInput& in) {
   return in.step->direction == ui::Direction::right ? 1 : in.step->direction == ui::Direction::left ? -1 : 0;
 }
 
-std::string preset_name(const Pages& pages, const menu::SystemSettings& s, size_t i) {
-  return s.presets[i].name.empty() ? menu::words({kUser, 0, int(i) + 1}, [&](uint32_t n) { return pages.text(n); }) : s.presets[i].name;
-}
-
 // --- writing
 
 class SavingPage : public Page {
@@ -382,6 +378,12 @@ void ask_to_save(Pages& pages, const UserSettings& user, uint32_t now) {
     if (answer) save_now(pages, user, then);
   }, 0, now);
 }
+
+std::string preset_name(const Pages& pages, const menu::SystemSettings& s, size_t i) {
+  return s.presets[i].name.empty() ? menu::words({kUser, 0, int(i) + 1}, [&](uint32_t n) { return pages.text(n); }) : s.presets[i].name;
+}
+
+void open_preset(Pages& pages, menu::SystemSettings& settings, size_t number, uint32_t now) { pages.open(std::make_shared<PresetPage>(pages, settings, number, now)); }
 
 void open_presets(Pages& pages, const UserSettings& user, uint32_t now) {
   open_saving(pages, user);

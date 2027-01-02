@@ -43,7 +43,9 @@ void NegotiationView::rows(std::vector<NegotiationRow> rows, size_t focus, uint3
 }
 
 bool NegotiationView::move(ui::Step step, uint32_t now) {
+  const size_t left = at_.focus;
   if (!at_.move(step, rows_.size(), kRows)) return false;
+  rows_[left].fresh = false;
   show(now);
   return true;
 }

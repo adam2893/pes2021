@@ -12,6 +12,8 @@
 
 #include "formats/strtab/strtab.h"
 #include "ml/career_texts.h"
+#include "ml/career_view.h"
+#include "ml/diary.h"
 #include "ml/messages.h"
 #include "ml/scenes.h"
 #include "pc/editdata.h"
@@ -72,8 +74,8 @@ void messages(const World& w, const MlTables& t, Texts& texts) {
         const auto mail = mail_of(w, t.competitions, m);
         const std::string what = "message " + std::to_string(id) + " (" + std::to_string(w28) + ", " + std::to_string(w2a) + ")";
         if (!mail) { check(id == 0x39 && (w28 == 1 || w28 == 2), what + " has no mail"); continue; }
-        texts.line(mail_title(t.texts, *mail), what);
-        texts.line(mail_body(t.texts, *mail), what);
+        texts.line(mail_title(t, *mail), what);
+        texts.line(mail_body(t, *mail), what);
       }
   std::printf("messages without a mail:");
   for (const uint32_t id : kNoMail) { check(!mail_of(w, t.competitions, player_message(w, id, own)), "message " + std::to_string(id) + " has a mail"); std::printf(" %02X", id); }
@@ -100,6 +102,43 @@ void scenes(const World& w, const MlTables& t, Texts& texts) {
   }
   check(with == 166, "166 scenes have texts, here " + std::to_string(with));
   std::printf("scenes with texts %d of %d, ported %d\n", with, int(kSceneCount), ported);
+}
+
+// Every sentence of the diary takes as many values as it gets; a scene counts on its own day only.
+void diary(World w, const MlTables& t, Texts& texts) {
+  pes::competition::Xorshift128 draws{{w.date, 1, 2, 3}};
+  std::set<uint32_t> seen;
+  const auto line = [&](const std::string& what) {
+    const auto l = diary_line(w, t, draws);
+    check(l.has_value(), what + " has no sentence");
+    if (!l) return 0u;
+    texts.line(*l, what);
+    const auto s = texts.table.find(l->text);
+    check(s && places(*s) == l->values.size(), what + ": text " + std::to_string(l->text) + " and its values");
+    for (const TextValue& v : l->values) check(l->text < 14877190 || l->text == 14877200 || v.kind != TextValue::Kind::Player || view::player_of(v.value), what + " names nobody");
+    seen.insert(l->text);
+    return l->text;
+  };
+  w.scenes.assign(kSceneCount, {});
+  w.followers.previous = w.followers.total = 1000;
+  for (int i = 0; i < 400; ++i) line("a remark");
+  const size_t remarks = seen.size();
+  w.followers.total = 1100;
+  check(line("a gain") == 14877188, "a gain of followers");
+  w.followers.total = 1500;
+  check(line("a surge") == 14877189, "a surge of followers");
+  for (w.last_scene = 0; w.last_scene < 154; ++w.last_scene)
+    for (const uint32_t answer : {0u, 1u, 2u, SceneRecord::kNoAnswer}) {
+      SceneRecord& r = w.scenes[size_t(w.last_scene)];
+      r.answer = answer, r.date = w.date;
+      line("the diary after scene " + std::to_string(w.last_scene));
+    }
+  w.last_scene = 41;
+  check(line("a talk") == 14877200, "a talk without a promise");
+  w.scenes[41].date = w.season_start;
+  check(line("the day after") == 14877189, "a scene of another day");
+  std::printf("diary: %zu sentences, %zu of them remarks\n", seen.size(), remarks);
+  check(remarks >= 7, "the remarks are drawn");
 }
 
 // Captures chosen for the mails they hold beside their messages.
@@ -183,6 +222,7 @@ int main() {
     Texts texts{table, {}};
     messages(w, t, texts);
     scenes(w, t, texts);
+    diary(w, t, texts);
     std::printf("%s (%s): %zu texts, %zu used by messages and scenes\n", language, vfs.source(path).c_str(), table.size(), texts.used.size());
   }
   captures(priv, t.competitions);

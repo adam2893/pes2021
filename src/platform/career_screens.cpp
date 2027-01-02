@@ -4,7 +4,9 @@
 
 #include "ml/calendar.h"
 #include "ml/career_view.h"
+#include "ml/diary.h"
 #include "ml/mailbox.h"
+#include "ml/regulation_queries.h"
 
 namespace pes::platform {
 namespace {
@@ -13,7 +15,7 @@ namespace view = pes::ml::view;
 using view::kNoTeam;
 
 // Numbers in the game's text files.
-constexpr uint32_t kJanuary = 1638812, kRank = 1638552;
+constexpr uint32_t kJanuary = 1638812, kMonthOfYear = 1901092, kRank = 1638552;
 constexpr uint32_t kTransferWindow = 1638977;
 constexpr uint32_t kDate = 7078092, kMonthDay = 7078093, kMonthList = 17694856, kTime = 7078117, kHashtag = 3342528;
 
@@ -27,7 +29,7 @@ CareerScreens::CareerScreens(const CareerSession& session) : s_(session) {
   for (size_t i = 0; i + 16 <= b.size(); i += 16) colours_[uint32_t(b[i] | b[i + 1] << 8)] = {b[i + 4], b[i + 5], b[i + 6]};
 }
 
-std::string CareerScreens::month_name(int month, int year) const { return s_.names.text(kJanuary + uint32_t(month) - 1) + " " + std::to_string(year); }   // the order in other languages: UI-P13
+std::string CareerScreens::month_name(int month, int year) const { return s_.names.text(kMonthOfYear, {std::to_string(year), s_.names.text(kJanuary + uint32_t(month) - 1)}); }
 std::string CareerScreens::date(view::Day d) const { return d ? s_.names.text(kDate, {std::to_string(d.year), std::to_string(d.month), std::to_string(d.day)}) : ""; }
 
 std::string CareerScreens::club(uint32_t team) const { return team == kNoTeam ? "" : s_.names.team(team); }
@@ -52,13 +54,12 @@ pes::screens::Manager CareerScreens::manager(pes::ui::Library& lib, uint16_t coa
 
 pes::menu::CareerDay CareerScreens::day() const {
   const view::CalendarView c = view::calendar_view(world());
-  const view::ManagerView m = view::manager_view(world());
   pes::menu::CareerDay d;
   constexpr uint16_t kSeasonEnds = 25;   // an event of the calendar; it goes before a match (0x140C907F0)
   if (pes::ml::calendar_has_event(world(), kSeasonEnds, world().date)) d.kind = pes::menu::CareerDay::Kind::season_end;
   else if (c.match) d.kind = pes::menu::CareerDay::Kind::match_day;
   d.transfer_deadline = c.deadline_hours > 0;
-  d.nation_only = m.club == kNoTeam && m.nation != kNoTeam;
+  d.nation_plays = d.kind == pes::menu::CareerDay::Kind::match_day && world().team_of(c.match->home) && world().team_of(c.match->home)->national;
   return d;
 }
 
@@ -67,15 +68,35 @@ pes::screens::CareerMenuContent CareerScreens::menu() const {
   const view::ManagerView m = view::manager_view(w);
   const uint32_t own = m.club != kNoTeam ? m.club : m.nation;
   pes::screens::CareerMenuContent c;
-  c.team = number_of(own);
+  c.team = number_of(day().nation_plays ? m.nation : own);   // on such a day the page has the nation's badge and colour, and all else of the club
+  c.followed = number_of(own);
   c.national = m.club == kNoTeam && m.nation != kNoTeam;
   if (const auto colour = colours_.find(c.team); colour != colours_.end()) c.colour = colour->second;
   if (own != kNoTeam) {
     c.hashtag = s_.names.text(kHashtag, {club(own)});
     c.followers = grouped(view::finance_view(w).followers);
   }
-  // The diary, the news and their pictures: the career does not write those texts yet (register S1D-8, UI-P11), so nothing is made up here.
-
+  // One remark a day: the original draws another each time the menu is built, from the career's own generator, which a page must not move here (S1b-M8).
+  pes::competition::Xorshift128 draws{{w.date, 362436069, 521288629, 88675123}};
+  if (const auto diary = pes::ml::diary_line(w, s_.tables, draws)) c.diary = s_.names.line(w, *diary, s_.manager);
+  for (const auto& n : w.news) {
+    std::string text = s_.names.line(w, n.body, s_.manager);
+    if (n.quote.text != 0) text += " " + s_.names.line(w, n.quote, s_.manager);
+    pes::screens::CareerMenuContent::News shown{s_.names.line(w, n.title, s_.manager), std::move(text), "", {}, {}};
+    using Picture = pes::ml::NewsPicture;
+    if (n.picture == Picture::kCompetition) {   // 0x140CD4E40
+      const auto reg = w.reg_words.find(n.reg);
+      const int kind = reg == w.reg_words.end() ? 0 : reg->second.kind;
+      shown.picture = kind == 8 ? "mainMenu-compe-acl" : kind >= 100 && kind <= 102 ? "mainMenu-compe-icc" : "mainMenu-compe-pes";
+      if (shown.picture == "mainMenu-compe-pes") shown.competition = uint32_t(n.reg);
+    } else {
+      // Placeholder PH-N1 (docs/s1b-obligations.md, section 10) for every picture but kTeam: the original builds a scene with the player in 3D there. A club's
+      // badge is what it shows for these stories itself in "Become a Legend" (0x141275C80).
+      shown.picture = "mainMenu-compe-pes";
+      shown.team = number_of(n.team != kNoTeam ? n.team : own);
+    }
+    c.news.push_back(std::move(shown));
+  }
   if (m.league) {
     const auto rows = view::table_view(w, *m.league).rows;
     const auto at = std::find_if(rows.begin(), rows.end(), [&](const auto& r) { return r.team == own; });
@@ -174,6 +195,7 @@ std::vector<pes::screens::ScheduleDay> CareerScreens::schedule(const std::vector
     if (x.match) {
       d.kind = Day::Kind::match;
       d.icon = Day::Icon::competition;
+      if (x.ball != view::ScheduleDayView::Ball::none) d.icon = x.ball == view::ScheduleDayView::Ball::nations ? Day::Icon::match_nation : Day::Icon::match_club;
       d.competition = s_.names.competition_picture(x.match->competition);
       d.teams = {number_of(x.match->home), number_of(x.match->away)};
       d.names = {club(x.match->home), club(x.match->away)};
@@ -184,6 +206,12 @@ std::vector<pes::screens::ScheduleDay> CareerScreens::schedule(const std::vector
       d.kind = Day::Kind::event;
       if (size_t(x.event) <= kIcons.size()) d.icon = Day::Icon(kIcons[size_t(x.event) - 1]);
       if (x.text.text) d.text = s_.names.line(world(), x.text, s_.manager);
+    } else if (x.expected) {
+      d.kind = Day::Kind::event;
+      d.icon = Day::Icon::competition;
+      d.competition = s_.names.competition_picture(*x.expected);
+      d.text = s_.names.competition(*x.expected);
+      if (x.round.text) d.text += " " + s_.names.line(world(), x.round, s_.manager);
     }
   }
   return out;
@@ -192,7 +220,7 @@ std::vector<pes::screens::ScheduleDay> CareerScreens::schedule(const std::vector
 pes::screens::CalendarContent CareerScreens::calendar(uint32_t from, uint32_t to) const {
   using Content = pes::screens::CalendarContent;
   using Picture = pes::screens::CalendarPicture;
-  const std::vector<view::ScheduleDayView> season = view::season_schedule(world());
+  const std::vector<view::ScheduleDayView> season = view::season_schedule(world(), s_.tables.competitions);
   const std::vector<pes::screens::ScheduleDay> shown = schedule(season);
   const long n = long(season.size());
   const auto row = [&](uint32_t date) {
@@ -212,8 +240,17 @@ pes::screens::CalendarContent CareerScreens::calendar(uint32_t from, uint32_t to
     Picture p{Picture::Kind::none, 0, d.text, 0, d.teams, d.names};
     if (v.match) {
       p.kind = Picture::Kind::match;
-      p.ground = 5;   // 6 for a meeting of rivals (UI-P23)
       p.competition = d.competition;
+      // A meeting of rivals has its own (0x140B01A90), but not in these competitions: read in the program of the PlayStation 4 (0xDAEC80), the PC's
+      // copy is not read.
+      static constexpr std::array<uint32_t, 8> kSame{2, 3, 5, 6, 7, 8, 48, 91};
+      const bool same = std::find(kSame.begin(), kSame.end(), p.competition) != kSame.end();
+      p.ground = !same && view::rivals(world(), s_.tables.competitions, v.match->home, v.match->away) ? 6 : 5;
+    } else if (v.event >= 33 && v.event <= 40) {   // the draws of the two European cups and of the Asian one (0x140CAE7F0)
+      static constexpr std::array<uint8_t, 8> kDrawOf{2, 2, 3, 2, 3, 2, 3, 8};
+      p.kind = Picture::Kind::draw;
+      p.ground = 5;
+      p.competition = kDrawOf[size_t(v.event) - 33];
     } else if (v.event) {
       p.kind = Picture::Kind::event;
       switch (v.event) {
@@ -250,7 +287,7 @@ std::vector<pes::screens::MailRow> CareerScreens::mails(const std::vector<size_t
   for (const size_t at : box) {
     const pes::ml::MailboxItem& i = world().mailbox[at];
     const auto line = [&](const pes::ml::TextLine& l) { return s_.names.line(world(), l, s_.manager, mail_players(i.mail)); };
-    out.push_back({line(mail_title(s_.tables.texts, i.mail)), line(mail_sender(s_.tables.texts, i.mail)), date(view::day_of(i.sent)), i.unread});
+    out.push_back({line(mail_title(s_.tables, i.mail)), line(mail_sender(s_.tables, i.mail)), date(view::day_of(i.sent)), i.unread});
   }
   return out;
 }
@@ -258,8 +295,14 @@ std::vector<pes::screens::MailRow> CareerScreens::mails(const std::vector<size_t
 pes::screens::MailBody CareerScreens::mail(size_t position) const {
   const pes::ml::MailboxItem& i = world().mailbox[position];
   pes::screens::MailBody b;
+  if (!i.report.empty()) {
+    for (const pes::ml::TextLine& l : training_report_text(i.report)) b.text += (b.text.empty() ? "" : "\n") + s_.names.line(world(), l, s_.manager);
+    return b;
+  }
+  for (const pes::ml::TextLine& l : talks_text(s_.tables, i.mail)) b.text += (b.text.empty() ? "" : "\n\n") + s_.names.line(world(), l, s_.manager);
+  if (!b.text.empty()) return b;
   if (i.month.empty()) {
-    b.text = s_.names.line(world(), mail_body(s_.tables.texts, i.mail), s_.manager, mail_players(i.mail));
+    b.text = s_.names.line(world(), mail_body(s_.tables, i.mail), s_.manager, mail_players(i.mail));
     return b;
   }
   b.month = s_.names.text(kMonthList, {s_.names.text(kJanuary + uint32_t(view::day_of(i.sent).month) - 1)});

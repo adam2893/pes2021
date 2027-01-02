@@ -33,7 +33,7 @@ constexpr uint32_t kFooterFade = 12;   // pictures in which the original's comes
 
 // What the original puts behind most of its menus: the moving coloured background, and the game's name at the top left.
 Scene moving_background(Library& lib, int set = 0);   // set: of its pictures and its ground's colour, 0 to 3
-struct PageHead { Scene scene; std::shared_ptr<const Scene> backdrop; };   // what a page has instead of the usual: its head and, if not null, the background
+struct PageHead { Scene scene; std::shared_ptr<const Scene> backdrop; bool european = false; };   // what a page has instead of the usual: its head and, if not null, the background; european: the nations of Europe have their other flags (Library::european_flags)
 Scene picture_background(Library& lib, const std::string& name);   // a picture in its place, of the game's folder for these
 Scene header(Library& lib);
 
@@ -47,6 +47,8 @@ void headline(Scene& s, const std::string& part, std::string title, float width,
 // At the right end of such a head: the buttons that turn the pages, and which of them this is (from 1). triggers: the lower pair of
 // shoulder buttons turns them.
 void page_switch(Scene& s, const std::string& part, float width, size_t page, size_t pages, bool triggers = false);
+// The letters that are pictures of the buttons (texts 0x67008F to 0x670092): the shoulder buttons, the triggers; each left and right.
+constexpr const char *kShoulderLetters[] = {"\xEE\x83\x98", "\xEE\x83\x99"}, *kTriggerLetters[] = {"\xEE\x83\x9A", "\xEE\x83\x9B"};
 // The same where the layout has a place for them.
 void page_buttons(Scene& s, const std::string& place, size_t page, size_t pages, bool triggers = false);
 

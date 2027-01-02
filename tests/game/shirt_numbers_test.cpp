@@ -64,11 +64,11 @@ void rule() {
 
 void exchange() {
   ml::World w = club_of({{0, 1}, {1, 4}, {12, 9}});
-  CHECK(ml::change_shirt(w, 0, 4) && w.players[0].shirt == 4 && w.players[1].shirt == 1);
-  CHECK(ml::change_shirt(w, 2, 999) && w.players[2].shirt == 999 && w.players[0].shirt == 4);
-  CHECK(!ml::change_shirt(w, 2, 0) && !ml::change_shirt(w, 2, 1000) && !ml::change_shirt(w, 5, 7));
-  w.players[1].team0 = 0xFFFFFFFFu;
-  CHECK(!ml::change_shirt(w, 1, 7));
+  CHECK(ml::change_shirt(w, w.teams[0], 0, 4) && w.players[0].shirt == 4 && w.players[1].shirt == 1);
+  CHECK(ml::change_shirt(w, w.teams[0], 2, 999) && w.players[2].shirt == 999 && w.players[0].shirt == 4);
+  CHECK(!ml::change_shirt(w, w.teams[0], 2, 0) && !ml::change_shirt(w, w.teams[0], 2, 1000) && !ml::change_shirt(w, w.teams[0], 5, 7));
+  std::erase(w.teams[0].roster, 1u);
+  CHECK(!ml::change_shirt(w, w.teams[0], 1, 7));
 
   ml::World old = club_of({{0, 0}, {0, 0}, {1, 0}, {12, 0}});
   ml::complete_shirts(old);

@@ -143,7 +143,7 @@ class Player {
         const double wide = whole(size.w), high = whole(size.h), side = std::min(wide, high);
         const bool emblem = type.rfind("uirEmblem", 0) == 0 && side > 0;
         const Mat place = emblem ? Mat{m.a, m.b, m.c, m.d, std::floor(m.e + 1e-3) + (wide - side) / 2, std::floor(m.f + 1e-3) + (high - side) / 2} : m;   // and stands on whole pixels
-        if (const auto img = lib_.file(p->file)) quad({img, kPart, kPart, 0, 0, 1, 1}, place, emblem ? kPart * side / size.w : kPart, emblem ? kPart * side / size.h : kPart, t, path);
+        if (const auto img = emblem ? lib_.emblem(p->file) : lib_.file(p->file)) quad({img, kPart, kPart, 0, 0, 1, 1}, place, emblem ? kPart * side / size.w : kPart, emblem ? kPart * side / size.h : kPart, t, path);
         else rep_.unresolved.push_back(path + " <- file " + p->file);
         return;
       }
@@ -383,11 +383,13 @@ class Player {
     if (st.font == 0) st.font = kDefaultFont;
     const float outer = float(std::hypot(m.a, m.b));
     st.scale = (p->text_scale ? *p->text_scale : float(afp::number(s, "FontScale", 1))) * outer;
+    if (const float high = outer > 0 ? float(std::hypot(m.c, m.d)) / outer : 1; std::abs(high - 1) >= 1e-4f) st.high = high;
     st.align = p->align ? *p->align : int(afp::number(s, "AlignH", 0));
     st.wrap = afp::number(s, "WidthOver", 0) == 1;
     st.squeeze = afp::number(s, "WidthOver", 0) == 0;
     if (afp::number(s, "FontPitch", 0) == 1) st.pitch = 42;
-    st.margin = afp::number(s, "Decoration", 0) == 2 ? 2 : 1;
+    const double decoration = afp::number(s, "Decoration", 0);
+    st.edge = {decoration == 2 ? 2 : 1, decoration == 1};
     const float left = float(m.e), room = float(size.w) * outer;
     const auto lay_out = [&](const std::string& what, float x, float width) { return layout_text(what, x, float(m.f), width, st, [&](int n) { return lib_.font(n); }); };
     TextLayout lay;
@@ -424,14 +426,11 @@ class Player {
     letters = dye(t, c);
     pictures.mul[3] = letters.mul[3];
     for (int i = 0; i < 3; ++i) pictures.mul[i] = 1;   // also where the layout makes its letters black (pad buttons on the two control types, capture)
-    const float high = outer > 0 ? float(std::hypot(m.c, m.d)) / outer : 1;   // a text in a part that is higher than wide, or lower, is laid out first
-    const auto down = [&](float y) { return std::abs(high - 1) < 1e-4f ? y : float(m.f) + (y - float(m.f)) * high; };
     for (const PlacedGlyph& g : lay.glyphs) {
       Draw d = start(lib_.font(g.font)->bpp() == 32 ? pictures : g.colour ? dye(t, *g.colour) : letters, path);
-      d.image = lib_.glyph(g.font, *g.glyph, st.margin);
+      d.image = lib_.glyph(g.font, *g.glyph, st.edge);
       const auto at = [&](float x, float y, float u, float v) { return Vertex{x, y, u, v, {255, 255, 255, 255}}; };
-      const float y0 = down(g.y0), y1 = down(g.y1);
-      const Vertex a = at(g.x, y0, 0, 0), b = at(g.x + g.width, y0, 1, 0), e = at(g.x, y1, 0, 1), f = at(g.x + g.width, y1, 1, 1);
+      const Vertex a = at(g.x, g.y0, 0, 0), b = at(g.x + g.width, g.y0, 1, 0), e = at(g.x, g.y1, 0, 1), f = at(g.x + g.width, g.y1, 1, 1);
       d.vertices = {a, b, e, e, b, f};
       out_->push_back(std::move(d));
     }

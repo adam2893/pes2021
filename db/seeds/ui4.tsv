@@ -15,7 +15,7 @@
 0x140e504d0	UI_Window_StartFrameMovie	probable	no	settings Type and AutoAnimeType of a window; movie cmnFrameAnime, or cmnFrameAnimeDialog for type 2: how pages come in and go out (stage UI-4)
 0x1412f3230	MLScene_ChooseAdvancePage	probable	no	what a stop begins with: schedule (the page of the passing days), direct or skip; schedule only on a day of status 2 that is not the season's first day (stage UI-4)
 0x141516880	Calendar_ChooseShownSlot	probable	no	(slots): position of the shown slot with the lowest rank; their number when none; stub, the body is 0x144AD5C40 (listed as relocated ordinary) (stage UI-4)
-0x1412ed930	ML_StopScenes_Process	probable	no	at a stop, only when the day has status 2: runs the first pass of the story scenes (InfoEventML, 0x141338230) and queues them (decompile 2026-12-30)
+0x1412ed930	ML_StopScenes_Process	probable	no	the step CmnInfoAccumulation, before the scenes are shown (stage UI-9b); at a stop, only when the day has status 2: runs the first pass of the story scenes (InfoEventML, 0x141338230) and queues them (decompile 2026-12-30)
 0x141338230	InfoEventML_Create	probable	no	creates process::InfoEventML (vtable 0x1428E9CD0); callers ML_StopScenes_Process and 0x1412F5310, which sets the mark of the second pass (+0x5C) (decompile 2026-12-30)
 0x1412f5310	MLScene_ChooseReportEvent	guess	no	before an event screen: may run the second pass of the story scenes, then chooses the screen or skip; read in part (decompile 2026-12-30)
 0x140b6c660	MLNegoMenu_SetTiles	probable	no	the six tiles of "Negotiations": six records of part, title text, explanation text and icon label (1900713 My Team ... 1638887 Youth Team), given to the layout negotiationMenu; no closed state in the record (decompile 2026-12-30)

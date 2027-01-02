@@ -96,6 +96,8 @@ int skill_training_days(const World& w, const DevelopmentTables& t, uint32_t pla
 // Skill training in ML_UserClub_DailyStep (0x1412E0CC0 with 0x1412DCAE0): the first entry with a target whose player is not injured gains 10000 / sessions
 // for each of the step's days (sessions: skill_training_days); a rest smaller than one more day is given at once. At 10000 the player has the skill, kSkillLearned is posted and the target cleared.
 void skill_training_step(World& w, const DevelopmentTables& t, uint32_t days);
+// The days still to go for the skill an entry trains (0x1415316A0).
+int skill_training_days_left(const World& w, const DevelopmentTables& t, const World::TrainingEntry& e);
 
 // ML_UserClub_DailyPointsRoll (0x1412DF260; called by ML_UserClub_DailyStep 0x1412E3500 with its day span `days`; decompile read
 // 2026-12-06, private-reference/b10b/notes_u9.md; probable). For each entry in slot order whose key's record exists and is at the user club
@@ -107,8 +109,15 @@ void skill_training_step(World& w, const DevelopmentTables& t, uint32_t days);
 // bytes +8..+0x15 and the match minutes (live match object, else the team tactic): neither input is modelled, so the draws are taken,
 // the progress is left as it is and *issues says so (unsupported, no invented threshold). Then one Below(100); with a non-empty list and
 // a draw below 50, Below(list size) picks a key whose record gets playing style style_of_key[target] (sub_1414C04A0); the Notify history
-// append (sub_1412DB4D0, +0x16C6CF0) is not modelled (reported). Returns the picked record index, or -1.
+// append (sub_1412DB4D0, +0x16C6CF0) is World::training_news. Returns the picked record index, or -1.
 int training_points_roll(World& w, const TrainingTables& tt, uint32_t days, pes::competition::Xorshift128& rng, std::vector<std::string>* issues);
+
+// World::training_news (the queue +0x16C6CF0, 0x1412DB4D0), which the mails of the next stop tell. The end of ML_UserClub_DailyStep puts it in the order of
+// the kinds (0x1412DB9A0); what the same step's end of a month appends after that stays last.
+void sort_training_news(World& w);
+// The end of a month (0x1412E2C10), called just before a date of the next month is reached: each player's rating against the one of a month ago, and whose
+// skill will be learned within that month. In an August career the first one is at the end of July.
+void month_training_report(World& w, const DevelopmentTables& t);
 
 // MLUser_Training_DefaultKindHelper's kind -> style branch (PS4 0x1B52720, idx_by_kind table): kinds 1..21 -> their style key (the
 // inverse of training_default_kind's map), anything else 0.

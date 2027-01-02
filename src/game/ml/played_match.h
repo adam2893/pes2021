@@ -39,6 +39,11 @@ std::optional<MatchInjury> match_injury(const pes::match::Harm& h, int resistanc
 // MLUser_MatchPost_TrainingCounters (0x14132ADD0), a match of the manager's club: who played has one appearance more and, after a win, one step of development
 // progress; the best rating among the players without a role counts for role 2. In the original it follows a simulated match of his as well, with one
 // step more for one of the best rated after a win; the day step does not do that yet (S1b-M2).
+// The day's match of the club in World::squad_use (0x1415287A0 in the original, from both ends of a match): not a friendly of regulation 103 nor one of a regulation
+// without counted matches (+0x230). Who left the club loses his row (0x140EF6B60). At the turn of a season this season's numbers become the last one's.
+// fidelity: static, one capture (probable); the original's place for that turn was not found.
+void squad_use_after_match(World& w);
+void squad_use_new_season(World& w);
 void training_after_match(World& w, const Match& m, std::vector<std::string>* issues = nullptr);
 
 }  // namespace pes::ml

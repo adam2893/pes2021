@@ -64,12 +64,16 @@ std::vector<uint32_t> search_players(const World& w, const MlTables& t, const Se
 // "Select Team": the clubs in the groups the original gives them, its leagues and then the clubs of a part of the world without one of their own.
 struct ClubGroup {
   int regulation = -1;                                                                // the league; -1: another group, its name is `text`
+  bool league = false;                                                                // not the Asian champions' cup, which stands among them
   uint32_t text = 0;
   enum class Part : uint8_t { europe, latin_america, africa, asia } part = Part::europe;   // of the groups without a league
   std::optional<int> country;
   std::vector<uint32_t> clubs;                                                        // never empty
 };
-std::vector<ClubGroup> club_groups(const World& w, const MlTables& t);
+std::vector<ClubGroup> club_groups(const World& w, const MlTables& t);                // of a career: by the league its clubs are in
+std::vector<ClubGroup> match_groups(const World& w, const MlTables& t);               // outside one: by the files' entry lists (World::entry_keys)
+bool in_match_groups(int key);                                                        // whether match_groups or the classic teams are made from this list
+std::vector<uint32_t> classic_teams(const World& w);
 std::vector<uint32_t> listed_squad(const World& w, uint32_t club);                    // in the order of its line-up, the first eleven first
 std::vector<uint32_t> best_of_country(const World& w, const MlTables& t, int country, size_t most);
 // "Nationality/Region": the wheel's five parts by a country's confederation (Country.bin); none for one it leaves out.

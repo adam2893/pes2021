@@ -26,6 +26,7 @@
 #include <vector>
 
 #include "ml/mail.h"
+#include "ml/news_item.h"
 #include "ml/date.h"
 #include "ml/pass_deal.h"
 #include "competition/derby.h"
@@ -140,6 +141,8 @@ struct Player {
   uint32_t joined = kDateInvalid;     // +0x168: the day he joined his club for good (a loan and its end leave it; execute_moves)
   uint16_t shirt = 0;                 // his number in his club (team +0x29A by the place in the squad); 0 in no club. ml/shirt_numbers.h
   uint16_t shirt_wanted = 0;          // +0x140 bits 7-16: the number he had when the career was made. Belongs to the running program: no save holds it
+  uint16_t nation_shirt = 0;          // the same two for the squad of his national team; 0 when he is not in it
+  uint16_t nation_shirt_wanted = 0;   // +0x140 bits 17-26: his number there in the game's files
   uint32_t id30 = 0;                  // +0x30: the record id, the high dword of every squad ref to this record (a regen keeps it: FINDINGS 2026-11-18)
 };
 
@@ -335,6 +338,8 @@ struct World {
     uint32_t live_teams() const { return w308 >> 16 & 0x7F; }    // teams entered this season
     int area() const { return int(w30c >> 7 & 0x3F); }           // country
     uint32_t places() const { return w30c & 0x7F; }              // teams the competition is made for
+    int group_naming() const { return int(w300 >> 16 & 7); }     // how a group is called: 0 by a number, 1 by a letter
+    int group_index() const { return int(w30c >> 13 & 0xF); }    // which of its competition's groups it is, from 0
   };
   std::map<int, RegWords> reg_words;               // by regulation id
   pes::competition::VenueData venue;               // stadium ids (EditData +0x18378A0, 200 bytes each, id at +4) and the stadium / regulation-kind / weight table (+0x183B0F8)
@@ -490,6 +495,7 @@ struct World {
     // His rating at every half year from ten years of age on (1 January, 1 July): a table of its own beside this one, made and dropped with the entry.
     // Shown by the development sheet alone (ml/rating_course.h), so not in the state fingerprint; all 0 = not made yet (a save from before version 49).
     std::array<uint8_t, 90> ratings{};
+    int32_t month_rating = 0;       // +0x164: his overall rating when the month last turned, 0 = not yet; for the month's report alone, so not in the fingerprint either
     int32_t skill = 0x6C;           // +0x154: the skill field (60..107) the manager has him learn, 0x6C = none; one player of the squad at a time
   };
   std::vector<TrainingEntry> training;  // empty when the dump has no table
@@ -517,6 +523,13 @@ struct World {
   // The mails sent to him, the oldest first, at most kMailboxSize (ml/mailbox.h). Written where a person plays (ml/career.h) and by no rule read; not in the
   // reference fingerprint (world_state.h).
   std::vector<MailboxItem> mailbox;
+  std::vector<TrainingNews> training_news;  // since the last stop; no rule reads it, and no save holds it: a career is saved at a stop
+  std::vector<Mail> talks_news;             // the same for mail 27 (ml/negotiation_news.h)
+  // The report over the career's main menu since the last stop, and the stories it has ever told, by number (ml/news.h). Written where a person plays and by
+  // no rule read; not in the reference fingerprint.
+  std::vector<NewsItem> news;
+  std::vector<int> news_told;
+  std::vector<uint32_t> news_moves;  // whose move the report has named as his league's top one in this window (EditData +0x1676054: 90 players)
   ManagerHistory history;          // his seasons, titles and favourite players (ml/manager_history.h)
   // "Data Management" of the game plan: three places for a whole plan (EditData's object +0x50, 780 bytes each). His men by player id, everything else that
   // names a player by the slot he had. Read only when he loads one (ml/game_plan.h).
@@ -556,6 +569,19 @@ struct World {
     bool operator==(const TransferNews&) const = default;
   };
   std::vector<TransferNews> transfer_news;
+  // Of the manager's match today (ml/match_weather.h); what an older save does not have is fine weather.
+  struct MatchWeather {
+    enum Sky : uint8_t { fine, rain, snow };
+    uint8_t sky = fine, strength = 0;   // 0 to 2
+    bool winter = false;
+    bool operator==(const MatchWeather&) const = default;
+  } match_weather;
+  // How long the grass of his own ground is and how wet the pitch, as he chose it last (EditData +0x1787A4F and +0x1787A6F, by user): the numbers of
+  // menu::Grass and menu::PitchState, without "Random".
+  struct OwnGround {
+    uint8_t grass = 1, pitch = 1;
+    bool operator==(const OwnGround&) const = default;
+  } own_ground;
   bool auto_save = false;         // EditData +0x17894FC: the career is saved by itself, on the days it stops (ml/general_settings.h)
   bool simple_plan = false;       // beside them (+0x56): "Game Plan" opens with the simple settings
   uint32_t explained = 0;         // what the staff has explained (ml/explained.h), a bit each; set where a person looks at the pages, read by no rule
@@ -565,8 +591,18 @@ struct World {
   // capture without that block, which then shows none until the next season resets them.
   std::vector<SceneRecord> scenes;
   uint32_t scenes_day = kDateInvalid;  // the last stop whose scenes were judged (next_scene)
+  int last_scene = -1;                 // the scene he saw last (+0x10C1958 of a saved career; without a day of its own: its record has it); -1: none
+  // How much the manager's club uses its players (EditData +0x1675158: 69 rows of 44 bytes): the matches each was in the squad for, those he played and the marks he
+  // got, this season and the one before. Only the sports director (ml/director_comments.h) and the news read it.
+  struct SquadUse {
+    uint32_t player = 0;
+    std::array<uint16_t, 2> matches{}, played{};   // this season's, the last one's
+    std::array<uint16_t, 2> rated{}, marks{};      // matches with a mark above 2.0, and the sum of these marks in tenths
+  };
+  std::vector<SquadUse> squad_use;
   SceneWait scene_wait;                // not saved: a career with an open scene cannot be saved
   std::vector<TitleRace> title_races;  // the titles his club plays for (ml/title_race.h)
+  std::vector<TitleRace> group_races;  // the cups' groups his club wants to go on from; read by the news only, not in the reference fingerprint
   // The followers of the manager's club (EditData +0x1798B8C..+0x1798BA4; +0x1798B80, the base, is Finance::fans).
   struct Followers {
     uint32_t total = 0;                // +0x1798B8C
@@ -627,6 +663,7 @@ struct World {
   // apart from the live lists and copies them over on the 31 December build (FillEntrantLists).
   std::map<int, std::vector<uint32_t>> next_entrants;
   std::map<uint32_t, int> club_rank_byte;          // club-ranking table: team handle -> byte +0xE
+  int32_t user_club_old_rank = 0;                  // EditData +0x181C108: his club's place before the last update; read by the news only, not in the reference fingerprint
   // The renewal threshold table (0x1436FCCE0) is filled by the first ComAgent_RenewContracts call of a session and never again, from the
   // calendar as it stood then (renewal.h); a captured world cannot know that call's calendar, so a caller may seed it.
   std::array<int32_t, 24> renew_thr{};

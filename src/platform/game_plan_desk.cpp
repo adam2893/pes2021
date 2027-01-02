@@ -79,7 +79,7 @@ View::Judged PlanDesk::judged(uint8_t man, int position) const {
   const auto* c = card(man);
   if (!c) return {};
   View::Judged j;
-  j.name = std::to_string(world().players[c->player.player].shirt) + "  " + session.names.listed_player(world(), c->player.player);
+  j.name = std::to_string(stored.national ? world().players[c->player.player].nation_shirt : world().players[c->player.player].shirt) + "  " + session.names.listed_player(world(), c->player.player);
   j.picture = screens::player_picture(pages.lib(), c->player.id);
   j.position = position, j.rating = rating_at(man, position);
   j.stamina = c->player.stamina / 100.0;
@@ -97,9 +97,10 @@ void PlanDesk::turn_formation(int by) { if (tactic().fluid()) formation = (forma
 
 void PlanDesk::show_opponent(uint32_t now) {
   const auto match = view::calendar_view(world()).match;
-  if (!match || (match->home != plan.handle && match->away != plan.handle)) return;
-  const PlanDesk other(pages, session, contents, match->home == plan.handle ? match->away : match->home, true);
-  const bool home = match->home == plan.handle;
+  if (match && (match->home == plan.handle || match->away == plan.handle)) show_opponent(match->home == plan.handle ? match->away : match->home, match->home == plan.handle, now);
+}
+void PlanDesk::show_opponent(uint32_t team, bool home, uint32_t now) {
+  const PlanDesk other(pages, session, contents, team, true);
   side = home ? screens::Board::left : screens::Board::right;
   opponent.emplace(pages.lib(), other.club(), "", now, home ? screens::Board::right : screens::Board::left);
   opponent->pitch(other.pitch(other.tactic()));

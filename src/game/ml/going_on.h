@@ -1,7 +1,6 @@
 // What the original asks before time goes on (MainMenuML_TakeEntry 0x140B85170, MainMenuML_AskOffersFirst 0x140B85A50; stage UI-4, static, probable).
 // It asks one thing at a time. The rules are the career's; how they are put to the manager is the interface's.
-// Not here: the friendly or competition of a national team's call-up day (its choice of the competition is not modelled), a club that used its option for a
-// player we lent, and whether both shirts look alike (UI-P12, UI-P24).
+// Not here: a club that used its option for a player we lent, and whether both shirts look alike (UI-P12, UI-P24).
 #pragma once
 #include <cstdint>
 #include <optional>

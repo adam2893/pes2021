@@ -16,6 +16,12 @@ std::optional<HeldTerms> held_terms(const World& w, uint32_t player) {
   return t;
 }
 
+std::optional<ResaleShare> resale_share(const World& w, uint32_t player, uint32_t holder) {
+  for (const Contract& c : w.deals.station.contracts)
+    if (c.kind == kContractTeam && c.resell && c.resell->buyer == holder && c.player == player) return ResaleShare{c.resell->seller, c.resell->byte_c};
+  return std::nullopt;
+}
+
 TransferPolicy transfer_policy(const World& w, uint32_t player) {
   const auto p = w.deals.offer_policy.find(player);
   const uint8_t offers = p == w.deals.offer_policy.end() ? 0 : p->second;

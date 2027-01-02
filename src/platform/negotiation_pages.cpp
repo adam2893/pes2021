@@ -53,9 +53,13 @@ class NegotiationListPage : public Page {
         view_(pages.lib(), now) { budgets_.emplace(budgets(pages_.lib(), s_, contents_)); rows(0, now); }
 
   void act(const MenuInput& in, uint32_t now) override {
-    if (in.step) { if (view_.move(*in.step, now)) panel(); return; }
+    if (in.step) {
+      const size_t left = view_.focus();
+      if (view_.move(*in.step, now)) { seen(left); panel(); }
+      return;
+    }
     if (in.turn) { const size_t n = negotiation_pages(list_); page_ = (page_ + (in.turn > 0 ? 1 : n - 1)) % n; panel(); return; }
-    if (in.back) { pages_.close(now); return; }
+    if (in.back) { seen(view_.focus()); pages_.close(now); return; }
     if (in.x) {
       open_sorting(pages_, sorting_, [this](Sorting chosen, uint32_t then) {
         sorting_ = chosen;
@@ -79,6 +83,8 @@ class NegotiationListPage : public Page {
   Behind behind() const override { return Behind::moving; }
 
  private:
+  // The focus leaves a player, or the page closes on him (0x140B4FF10, 0x140B4E950).
+  void seen(size_t row) { std::erase(s_.career.world.deals.unseen, players_[row].player.player); }
   // Something was done about the focused player: the list again, with the focus on him or, if he has left it, on the one in his place.
   void fresh(uint32_t now) {
     const uint32_t player = players_[view_.focus()].player.player;
@@ -144,7 +150,14 @@ class NegotiationsPage : public Page {
     return out;
   }
   std::vector<ui::ButtonHint> hints() const override { return {{ui::kConfirmButton, pages_.text(kConfirm)}, {ui::kReturnButton, pages_.text(kReturn)}}; }
-  void again(uint32_t) override { budgets_.emplace(budgets(pages_.lib(), s_, contents_)); }
+  void again(uint32_t) override {
+    budgets_.emplace(budgets(pages_.lib(), s_, contents_));
+    const view::Unseen u = view::unseen(s_.career.world);
+    tiles_.mark(0, u.my_team);
+    tiles_.mark(1, u.other_teams);
+    tiles_.mark(2, u.scouting);
+    tiles_.mark(5, u.youth);
+  }
 
  private:
   void tell(uint32_t text, uint32_t now) { pages_.ask({"", pages_.text(text), {{pages_.text(kOk)}}}, [](size_t, uint32_t) {}, 0, now); }

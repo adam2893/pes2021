@@ -97,7 +97,7 @@ class CategoryPage : public Page {
   std::vector<ui::ButtonHint> hints() const override { return both_hints(pages_); }
 
  private:
-  void competitions() { if (!categories_.empty()) view_.competitions(contents_.competitions(view::competitions_of(s_.career.world, categories_[view_.focus()]))); }
+  void competitions() { if (!categories_.empty()) view_.competitions(contents_.competitions(view::category_preview(s_.career.world, categories_[view_.focus()]))); }
 
   Pages& pages_;
   const CareerSession& s_;

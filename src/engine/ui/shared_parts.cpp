@@ -176,8 +176,9 @@ void headline(Scene& s, const std::string& part, std::string title, float width,
 
 void page_buttons(Scene& s, const std::string& lr, size_t page, size_t pages, bool triggers) {
   s.part(lr).movie = "cmnLRSwitch";
-  s.part(lr + "/main/LR_left").text = triggers ? "\xEE\x83\x9A" : "\xEE\x83\x98";    // the letters that are pictures of the buttons (texts 0x67008F to 0x670092)
-  s.part(lr + "/main/LR_right").text = triggers ? "\xEE\x83\x9B" : "\xEE\x83\x99";
+  const auto& letters = triggers ? kTriggerLetters : kShoulderLetters;
+  s.part(lr + "/main/LR_left").text = letters[0];
+  s.part(lr + "/main/LR_right").text = letters[1];
   s.part(lr + "/main/page_current").text = std::to_string(page);
   s.part(lr + "/main/slash").text = "/";
   s.part(lr + "/main/page_all").text = std::to_string(pages);

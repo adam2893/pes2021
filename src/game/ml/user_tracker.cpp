@@ -346,6 +346,7 @@ void tracker_daily_step(UserDeals& d, uint32_t today, bool event31, DealsReport*
         slots[i].negotiations.clear();  // no status change, no message
       } else if (E) {
         close_slot(d, list, i, false, today, r);
+        for (const uint64_t player : expired) std::erase(d.unseen, uint32_t(player));
         if (r) r->handle_set_removals.insert(r->handle_set_removals.end(), expired.begin(), expired.end());
       } else if (D && !A) {
         const Contract* subject = identity(d.station, slots[i].negotiations.front());
@@ -556,9 +557,14 @@ AddResult add_negotiation(UserDeals& d, size_t list, Negotiation n, DealsReport*
   // The same subject anywhere: the given list first, then the others.
   const size_t order[3] = {list, list == 0 ? size_t(1) : 0, 2};
   for (size_t l : order)
-    for (TrackerSlot& s : d.lists[l])
-      for (Negotiation& e : s.negotiations)
-        if (const Contract* c = identity(d.station, e); c && same_subject(*c, subject)) { e = std::move(n); return AddResult::Replaced; }
+    for (size_t i = 0; i < d.lists[l].size(); ++i)
+      for (Negotiation& e : d.lists[l][i].negotiations)
+        if (const Contract* c = identity(d.station, e); c && same_subject(*c, subject)) {
+          e = std::move(n);
+          d.changed.emplace_back(l, i);
+          if (const uint32_t player = contract_player(subject); player != 0xFFFFFFFFu) d.note_unseen(player);
+          return AddResult::Replaced;
+        }
   if (list == 1) {  // 0x140F093E0's list-1 branch: a TeamContract only (Negotiation_LastRound's contract), message 46
     const Contract* last = find_contract(d.station, n.rounds.back().contract);
     if (!last || last->kind != kContractTeam) return AddResult::NoSlot;

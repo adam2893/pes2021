@@ -343,17 +343,19 @@ namespace pes::ml {
 
 bool set_game_plan(World& w, const Team& plan) {
   const Team* manager = detail::manager_team(w);
-  Team* club = manager ? w.team_of(manager->handle) : nullptr;
-  if (!club || club->handle != plan.handle || club->roster != plan.roster) return false;
+  const bool nobody = !manager && w.national_job == pes::competition::kInvalidTeamHandle;   // no career: whoever plays may change both teams
+  const bool his = nobody || (manager && manager->handle == plan.handle) || w.national_job == plan.handle;
+  Team* team = his ? w.team_of(plan.handle) : nullptr;
+  if (!team || team->roster != plan.roster) return false;
   std::array<bool, 256> seen{};
   for (const uint8_t k : plan.slots) {
     if (k == squad_detail::kEmpty) continue;
     if (k >= plan.roster.size() || seen[k]) return false;
     seen[k] = true;
   }
-  club->tactics = plan.tactics;
-  club->slots = plan.slots;
-  club->captain = plan.captain;
+  team->tactics = plan.tactics;
+  team->slots = plan.slots;
+  team->captain = plan.captain;
   return true;
 }
 

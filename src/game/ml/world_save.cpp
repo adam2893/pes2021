@@ -1,4 +1,6 @@
 // See world_save.h. One field list per struct (the io functions below) serves both directions, so writer and reader cannot drift apart.
+#include "ml/manager_history.h"
+#include "ml/manager_offers.h"
 #include "ml/world_save.h"
 
 #include <array>
@@ -18,7 +20,7 @@ static_assert(sizeof(int) == 4, "the save writes int fields as 4 bytes");
 #if defined(__APPLE__) && defined(__aarch64__)
 // Completeness guards (as world_state.h's): a field added to a saved struct changes its size and stops the build here until the field is in
 // its io function below and kWorldSaveVersion is raised. Partial: a same-size replacement or padding that absorbs a small field passes.
-static_assert(sizeof(Player) == 108, "Player changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(Player) == 112, "Player changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Team) == 1008, "Team changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(TeamSearchFields) == 84, "TeamSearchFields changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Match) == 960, "Match changed: save the new field and raise kWorldSaveVersion");
@@ -29,7 +31,7 @@ static_assert(sizeof(PassDeal) == 44, "PassDeal changed: save the new field and 
 static_assert(sizeof(CalendarSlot) == 8, "CalendarSlot changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(PendingEvent) == 44, "PendingEvent changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(ManagerLineupSlot) == 16, "ManagerLineupSlot changed: save the new field and raise kWorldSaveVersion");
-static_assert(sizeof(World) == 15264, "World changed: save the new field and raise kWorldSaveVersion");
+static_assert(sizeof(World) == 15480, "World changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(Coach) == 544, "Coach changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachMove) == 16, "CoachMove changed: save the new field and raise kWorldSaveVersion");
 static_assert(sizeof(CoachOfYear) == 40, "CoachOfYear changed: save the new field and raise kWorldSaveVersion");
@@ -153,7 +155,8 @@ template <class A> void f(A& a, Player& p) {
          p.contract_year, p.contract_month, p.f13c, p.team0, p.w13c, p.age_adj, p.growth, p.f149, p.f14a, p.loan_end, p.loan_owner, p.club164,
          p.f144, p.f148, p.home_club, p.stored_wage, p.stored_value, p.stored_age, p.stored_rating, p.f147, p.id30, p.joined);
   since<45>(a, p.shirt);
-  if (a.session) f(a, p.shirt_wanted);
+  since<50>(a, p.nation_shirt);
+  if (a.session) { f(a, p.shirt_wanted); since<50>(a, p.nation_shirt_wanted); }
 }
 template <class A> void f(A& a, TeamSearchFields& s) {
   fields(a, s.w63c, s.region3, s.league_slot, s.league_value, s.link_a, s.link_b, s.w598, s.w648, s.preset_transfer, s.related);
@@ -189,6 +192,8 @@ template <class A> void f(A& a, World::Award& e) { fields(a, e.kind, e.player, e
 template <class A> void f(A& a, World::PlayerOfYear::Place& e) { fields(a, e.player, e.team, e.votes); }
 template <class A> void f(A& a, World::PlayerOfYear::Candidate& e) { fields(a, e.player, e.points, e.reg); }
 template <class A> void f(A& a, World::PlayerOfYear& e) { fields(a, e.year, e.published, e.decided, e.noted); }
+template <class A> void f(A& a, World::MatchWeather& m) { fields(a, m.sky, m.strength, m.winter); }
+template <class A> void f(A& a, World::OwnGround& g) { fields(a, g.grass, g.pitch); }
 template <class A> void f(A& a, World::Preferences& p) { fields(a, p.currency, p.weekly_salaries, p.match_level, p.match_minutes, p.attire); }
 template <class A> void f(A& a, World::SeasonManager& m) { fields(a, m.coach, m.team); }
 template <class A> void f(A& a, World::TransferNews& n) { fields(a, n.player, n.from, n.to, n.fee, n.date, n.state_before, n.loan); }
@@ -203,6 +208,7 @@ template <class A> void f(A& a, CoachOfYear& y) { fields(a, y.published, y.decid
 template <class A> void f(A& a, World::MonthlyEleven& e) { fields(a, e.reg, e.date, e.entries); }
 template <class A> void f(A& a, SceneRecord& r) {
   fields(a, r.state, r.answer, r.player, r.team, r.reg, r.date, r.last_outcome, r.objective_changed, r.places, r.players, r.teams, r.regs, r.values, r.dates);
+  since<51>(a, r.second_answer);
 }
 template <class A> void f(A& a, TitleRace& r) { fields(a, r.reg, r.club, r.state, r.previous); }
 template <class A> void f(A& a, World::Followers& x) { fields(a, x.total, x.previous, x.date, x.player, x.team, x.point_factor); }
@@ -213,7 +219,7 @@ template <class A> void f(A& a, World::Job& j) {
 }
 template <class A> void f(A& a, PostOffer& o) { fields(a, o.team, o.made, o.answer_by); }
 template <class A> void f(A& a, ManagerOffers::Request& r) { fields(a, r.club, r.answer_on); }
-template <class A> void f(A& a, ManagerOffers& o) { fields(a, o.clubs, o.nations, o.request, o.chosen_club, o.chosen_nation); }
+template <class A> void f(A& a, ManagerOffers& o) { fields(a, o.clubs, o.nations, o.request, o.chosen_club, o.chosen_nation); since<50>(a, o.club_unseen); since<50>(a, o.nation_unseen); }
 template <class A> void f(A& a, Match& m) {
   fields(a, m.record, m.reg, m.round, m.date, m.home, m.away, m.rules, m.home_goals, m.away_goals, m.goals, m.hour, m.minute, m.venue, m.night,
          m.played, m.recorded, m.lineup[0], m.lineup[1], m.result, m.has_result, m.fin_done);
@@ -234,7 +240,7 @@ template <class A> void f(A& a, pes::competition::VenueData& v) { fields(a, v.st
 template <class A> void f(A& a, World::ClubRankPoints& p) { fields(a, p.base, p.current, p.bonus); }
 template <class A> void f(A& a, World::LeagueKey& k) { fields(a, k.key, k.teams); }
 template <class A> void f(A& a, World::TrainingEntry& t) { fields(a, t.ref, t.kind, t.weights, t.b103, t.b104, t.appearances, t.since_phase, t.acc, t.skill, t.style, t.style_progress,
-                                                                      t.style_progress0); since<39>(a, t.top_ratings); since<46>(a, t.from_youth); since<49>(a, t.ratings); }
+                                                                      t.style_progress0); since<39>(a, t.top_ratings); since<46>(a, t.from_youth); since<49>(a, t.ratings); since<50>(a, t.month_rating); }
 template <class A> void f(A& a, World::Message& m) {
   fields(a, m.id, m.a, m.b, m.c, m.team, m.w20, m.pad22, m.w24, m.w28, m.w2a, m.w2c, m.w30, m.pad32, m.date);
 }
@@ -283,6 +289,7 @@ template <class A> void f(A& a, UserDeals::Posted& p) { fields(a, p.negotiation,
 template <class A> void f(A& a, UserDeals& d) {
   fields(a, d.station, d.lists, d.entry_state, d.asked_better, d.offer_policy, d.queued, d.queued_b, d.offers, d.agent_lists, d.first_unsupported, d.entries, d.loaned_in, d.loaned_out,
          d.entries_known, d.agent_posted);
+  since<50>(a, d.unseen);
 }
 template <class A> void f(A& a, World::ManagerStreaks& s) { fields(a, s.league_wins, s.wins, s.league_losses, s.losses); }
 template <class A> void f(A& a, SearchLayer& l) { fields(a, l.layer, l.clubs, l.cursor, l.set); }
@@ -306,16 +313,21 @@ template <class A, class T> void f(A& a, std::optional<T>& o) {
   if constexpr (A::reading) { if (has) o.emplace(); else o.reset(); }
   if (has) f(a, *o);
 }
-template <class A> void f(A& a, Mail& m) { fields(a, m.mail, m.variant, m.team, m.players, m.number, m.money, m.code, m.reg, m.date); }
+template <class A> void f(A& a, Mail& m) { fields(a, m.mail, m.variant, m.team, m.players, m.number, m.money, m.code, m.reg, m.date); since<50>(a, m.coach); since<50>(a, m.talks); }
 template <class A> void f(A& a, MonthEntry& e) { fields(a, e.kind, e.date, e.match, e.reg, e.round, e.leg, e.opponent, e.event); }
 template <class A> void f(A& a, ManagerHistory::Result& r) { fields(a, r.competition, r.wins, r.place); }
 template <class A> void f(A& a, ManagerHistory::Member& m) { fields(a, m.player, m.fate, m.prize, m.best_player, m.top_scorer, m.top_assists, m.best_eleven); }
 template <class A> void f(A& a, ManagerHistory::Season& s) { fields(a, s.began, s.ends, s.club, s.in_a_row, s.results, s.squad); }
-template <class A> void f(A& a, ManagerHistory::Title& t) { fields(a, t.competition, t.team, t.date); }
+template <class A> void f(A& a, ManagerHistory::Title& t) { fields(a, t.competition, t.team, t.date); since<50>(a, t.fresh); }
 template <class A> void f(A& a, ManagerHistory::Note& n) { fields(a, n.what, n.date, n.competition, n.team, n.number, n.rank); }
-template <class A> void f(A& a, ManagerHistory::Diary& d) { fields(a, d.player, d.ticked, d.registered, d.notes); }
+template <class A> void f(A& a, ManagerHistory::Diary& d) { fields(a, d.player, d.ticked, d.registered, d.notes); since<50>(a, d.fresh); }
 template <class A> void f(A& a, ManagerHistory& h) { fields(a, h.seasons, h.titles, h.squad_club, h.diaries); }
-template <class A> void f(A& a, MailboxItem& i) { fields(a, i.mail, i.sent, i.unread, i.hours, i.month); }
+template <class A> void f(A& a, TrainingNews& n) { fields(a, n.kind, n.player, n.what, n.old, n.by); }
+template <class A> void f(A& a, World::SquadUse& u) { fields(a, u.player, u.matches, u.played); since<51>(a, u.rated); since<51>(a, u.marks); }
+template <class A> void f(A& a, MailboxItem& i) { fields(a, i.mail, i.sent, i.unread, i.hours, i.month); since<50>(a, i.report); }
+template <class A> void f(A& a, TextValue& v) { fields(a, v.kind, v.value); }
+template <class A> void f(A& a, TextLine& l) { fields(a, l.text, l.values); }
+template <class A> void f(A& a, NewsItem& n) { fields(a, n.story, n.variant, n.picture, n.title, n.body, n.quote, n.team, n.other_team, n.player, n.other_player, n.reg); }
 // Every World field in declaration order, except scene_wait (save refuses while a scene is open) and the process-lifetime state (world_save.h), which follows in a session snapshot only.
 template <class A> void f(A& a, World& w) {
   fields(a, w.teams, w.players, w.club_team_lineup, w.cpu_club_budgets, w.manager_club, w.club_job, w.national_job, w.dev, w.matches, w.calendar, w.own_fake_slots,
@@ -333,6 +345,15 @@ template <class A> void f(A& a, World& w) {
   since<49>(a, w.auto_save);
   since<49>(a, w.transfer_news);
   since<49>(a, w.season_managers);
+  since<50>(a, w.last_scene);
+  since<50>(a, w.squad_use);
+  since<51>(a, w.news);
+  since<51>(a, w.news_told);
+  since<51>(a, w.news_moves);
+  since<51>(a, w.user_club_old_rank);
+  since<51>(a, w.group_races);
+  since<52>(a, w.match_weather);
+  since<52>(a, w.own_ground);
   if (a.session) fields(a, w.objective_latch, w.renew_thr, w.renew_thr_set, w.agents.index, w.agents.plans);
 }
 template <class A> void f(A& a, WorldSave& s) {
@@ -375,7 +396,14 @@ std::vector<uint8_t> save_session(const World& w, const pes::competition::Xorshi
 }
 
 uint64_t session_fingerprint(const World& w, const pes::competition::Xorshift128& rng, const pes::competition::XorshiftAlt& alt) {
-  const std::vector<uint8_t> b = save_session(w, rng, &alt);
+  // What he has looked at is left out: pages take the marks of something new away and the typed program has no pages, yet both play the same career.
+  World x = w;
+  x.deals.unseen.clear();
+  offers_seen(x, false);
+  offers_seen(x, true);
+  titles_seen(x);
+  favourites_seen(x);
+  const std::vector<uint8_t> b = save_session(x, rng, &alt);
   uint64_t h = 0;
   for (size_t i = 1; i <= 8; ++i) h = h << 8 | b[b.size() - i];
   return h;
@@ -417,7 +445,10 @@ void keep_process_state(const World& running, World& loaded) {
   loaded.renew_thr = running.renew_thr;
   loaded.renew_thr_set = running.renew_thr_set;
   // The game's unpacker takes these bits from the record it overwrites (PlayerRecord_Unpack 0x1412E4C60).
-  for (size_t i = 0; i < loaded.players.size() && i < running.players.size(); ++i) loaded.players[i].shirt_wanted = running.players[i].shirt_wanted;
+  for (size_t i = 0; i < loaded.players.size() && i < running.players.size(); ++i) {
+    loaded.players[i].shirt_wanted = running.players[i].shirt_wanted;
+    loaded.players[i].nation_shirt_wanted = running.players[i].nation_shirt_wanted;
+  }
 }
 
 }  // namespace pes::ml

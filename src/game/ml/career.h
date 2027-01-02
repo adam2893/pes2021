@@ -1,5 +1,6 @@
 // A career as a person plays it, whatever shows it: a terminal, menus or a test. The order of things at a stop is here, once for every host:
-// the step, the deadline day's hours, the mails, the scenes, then the manager's commands. No screen, file or clock is known here.
+// the step, the deadline day's hours, the scenes, the news and the mails, then the manager's commands (the original's flow files: CmnInfoAccumulation,
+// CmnReportEventCheck, CmnInfoAccumulationAfterEvent). No screen, file or clock is known here.
 #pragma once
 #include <cstdint>
 #include <functional>
@@ -19,6 +20,10 @@ struct Career {
   pes::competition::XorshiftAlt alt;
   // Who plays his matches (MlOptions::play_match). Empty: the day step simulates them.
   std::function<pes::match::Report(const pes::match::Setup&)> play_match;
+  // The stop's news and mails are still to come: they are written once its last scene is closed (career_scene).
+  struct Reports { std::vector<World::Message> known; uint32_t last_stop; bool simulated; };
+  std::optional<Reports> reports;
+  size_t new_mails = 0;   // the mails of this stop
 };
 
 // The options of a played career: career_options, his own matches played by Career::play_match.
@@ -28,10 +33,11 @@ MlOptions played_options(Career& c);
 // a club (must_choose_club). A match of his that fails or whose report is refused comes out as an exception, and the career stands as before the call. At the new stop a deadline day's hours begin and its first scene is judged: waiting_scene is that of the new stop.
 RunReport career_next(Career& c, const MlTables& t, uint32_t until, const RunObserver& observe = {});
 
-// A new career stands at its first day: its first mails. Once, before anything else is done with it.
+// A new career stands at its first day: its first news and mails are to come. Once, before anything else is done with it.
 void career_begins(Career& c, const MlTables& t);
 
-// The scene that waits at this stop, -1 for none. Scenes are judged once per date, so asking again changes nothing.
+// The scene that waits at this stop, -1 for none. Scenes are judged once per date, so asking again changes nothing; with the first -1 the stop's news and
+// mails are written.
 int career_scene(Career& c, const MlTables& t);
 
 // A command of the manager (its dispatcher id) has run. On the deadline day it takes its hours, and as long as some are left the clubs work through

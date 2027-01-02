@@ -35,6 +35,7 @@ struct CareerSession {
   std::string manager;             // his name
   pes::ml::view::SearchMemory search;   // of this career, never saved
   std::optional<uint32_t> compared;     // the player every list of players compares its own with; never saved
+  std::optional<size_t> last_tip;       // of the loading page
   bool open = false, unsaved = false;
   int slot = 1;                    // of the last save or load
 

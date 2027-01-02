@@ -1,5 +1,5 @@
 # pc_addr	name	confidence	reviewed	evidence (2026-12-24, S1d packages B and C: the manager's messages; IDA decompiles and disassembly, private-reference/s1d/notes.md)
-0x1412ee1f0	Manager_Messages_ClearByRegulation	probable	no	(store, &id, &regulation): clears every record with the id and the regulation in +0x30; called with 0x1B for the matches of the day by MLScene_MatchDayPrep_StoreStatusDate
+0x1412ee1f0	Manager_Messages_ClearByRegulation	probable	no	(store, &id, &regulation): clears every record with the id and the regulation in +0x30, with no regulation every one with the id (stage UI-9b); called with 0x1B for the matches of the day by MLScene_MatchDayPrep_StoreStatusDate
 0x140fc7250	MLUser_CheckDoubleTreble_OnEvent	probable	no	listener for event code 17, which ML_DayStep_Outer sends in its status-2 block after the 0x1B posts; calls MLUser_CheckDoubleTreble
 0x141542cc0	Competition_NationalCup_OfTopLeague	probable	no	Competition_NationalCup_OfLeague for a first division (+0x304 top bits 01), else 0xFFFF
 0x140cc19d0	UI_Negotiation_OnChoice	probable	no	negotiation screen, the manager's choice: accepting a purchase posts message 0x6E and calls UI_ConfirmUserPurchase, a sale 0x6F and UI_AnswerOffersForUserPlayer, a renewal 0x70 and UI_ConfirmNegotiationOfList(2); ending the talks calls UI_EndNegotiations and posts 0x71 with the list

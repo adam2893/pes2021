@@ -51,18 +51,18 @@ Common_CmnAutoLoadIdle	full	nothing	done	Master League > Load, Continue		-	-	-	i
 Common_CmnBestEleven	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnClubRanking	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnCoachInfo	full	nothing	done	Master League		-	-	-	in its stage
-Common_CmnCompeCategorySelectMenu	partly	presentation	now	Master League > Competition Info	some categories	UI-P15	-	UI-9	in its stage
+Common_CmnCompeCategorySelectMenu	full	nothing	done	Master League > Competition Info		-	-	-	in its stage
 Common_CmnCompeInfoMenu	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnCompePlayerLineup	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnCompeSelectDialog	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnCompeSelectFlow	missing	both	now	Kick Off > League / Cup > New; League > Squad List	choice of the competition, squads	UI-A4, UI-A5	-	UI-11	files only
 Common_CmnCompeSelectMatchReport	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnCompeSelectMenu	full	nothing	done	Master League		-	-	-	in its stage
-Common_CmnCoopPDKeyConfig	match	both	now-page	side choice > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-10, then UI-14	files only
-Common_CmnCoopPDKeyConfigTypeSelect	match	both	now-page	side choice > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-10, then UI-14	files only
-Common_CmnCoopPDSettingsMenu	match	both	now-page	side choice > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-10, then UI-14	files only
+Common_CmnCoopPDKeyConfig	match	both	now-page	side choice > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-14	files only
+Common_CmnCoopPDKeyConfigTypeSelect	match	both	now-page	side choice > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-14	files only
+Common_CmnCoopPDSettingsMenu	match	both	now-page	side choice > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-14	files only
 Common_CmnCoopSettings	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
-Common_CmnCoopSideSelect	missing	both	now	Kick Off > Co-op; League, Cup, Master League > Participant Settings, Coach Mode	who plays on which side; several people act only in the match	UI-A3	effect: E	UI-10	files only
+Common_CmnCoopSideSelect	partly	function	now	Kick Off > Co-op; League, Cup, Master League > Participant Settings, Coach Mode	several people act only in the match	UI-A3	effect: E	UI-14	files only
 Common_CmnEyeCatch	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 Common_CmnFinanceReport	missing	both	now	between two days, modes other than the Master League	never shown in the Master League (read in UI-6); whether League, Cup or Become a Legend show them is not read	UI-A16	-	UI-11, UI-13	files only
 Common_CmnGoalRanking	full	nothing	done	Master League		-	-	-	in its stage
@@ -81,7 +81,7 @@ Common_CmnMatchResultNormalFlow	full	nothing	done	Master League		-	-	-	in its st
 Common_CmnMatchResultSudFirst	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 Common_CmnMatchResultSudSecond	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 Common_CmnModeMainMenuGamePlan	partly	function	later	Master League > Game Plan	team spirit, heat map, marking an opponent	UI-P26, UI-P28, UI-P29	S1b-M4 (next migration); marking: E	next migration, UI-14	in its stage
-Common_CmnModeMatchMenu	missing	both	now	match menu (every mode)	Kick Off, Uniform, Stadium, Game Plan, General Settings, Camera, System; the two captains are 3D	UI-A1	captains: graphics; match: PH-1	UI-10	seen
+Common_CmnModeMatchMenu	partly	presentation	now	match menu (every mode)	the two captains are 3D	UI-A1	captains: graphics; match: PH-1	UI-15	seen
 Common_CmnModeOpeningMovie	graphics	presentation	later	League / Cup > New	film of the competition	UI-P30	graphics, AU	UI-15	files only
 Common_CmnMonthlyBestEleven	missing	both	now	between two days, modes other than the Master League	never shown in the Master League (read in UI-6); whether League, Cup or Become a Legend show them is not read	UI-A16	-	UI-11, UI-13	files only
 Common_CmnMonthlyBestElevenBack	full	nothing	done	Master League		-	-	-	in its stage
@@ -93,8 +93,8 @@ Common_CmnMonthlyReportSeasonEnd	missing	both	now	between two days, modes other 
 Common_CmnMonthlySchedule	missing	both	now	between two days, modes other than the Master League	never shown in the Master League (read in UI-6); whether League, Cup or Become a Legend show them is not read	UI-A16	-	UI-11, UI-13	files only
 Common_CmnMonthlyScheduleModeStart	missing	both	now	between two days, modes other than the Master League	never shown in the Master League (read in UI-6); whether League, Cup or Become a Legend show them is not read	UI-A16	-	UI-11, UI-13	files only
 Common_CmnNationalRanking	full	nothing	done	Master League		-	-	-	in its stage
-Common_CmnNationalSchedule	missing	both	now	Master League > My Team > National Teams, Club Team	squad of a national team: choice, numbers, plan, schedule; the rule and the command are missing in the career	S1E-9, UI-P12	-	UI-9	files only
-Common_CmnOffModeCoopSideSelect	missing	both	now	Kick Off > Co-op; League, Cup, Master League > Participant Settings, Coach Mode	who plays on which side; several people act only in the match	UI-A3	effect: E	UI-10	files only
+Common_CmnNationalSchedule	full	nothing	done	Master League > My Team > National Teams, Club Team		-	-	-	files only
+Common_CmnOffModeCoopSideSelect	partly	function	now	Kick Off > Co-op; League, Cup, Master League > Participant Settings, Coach Mode	several people act only in the match	UI-A3	effect: E	UI-14	files only
 Common_CmnOfferList	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 Common_CmnOfferListGamePlan	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnOfferListMemberList	full	nothing	done	Master League		-	-	-	in its stage
@@ -116,8 +116,8 @@ Common_CmnRequestTeamPlayerResult	excluded	-	-	(in the flow files only)	no code 
 Common_CmnRequestTeamTeamResult	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 Common_CmnRoleReport	missing	both	now	between two days, modes other than the Master League	never shown in the Master League (read in UI-6); whether League, Cup or Become a Legend show them is not read	UI-A16	-	UI-11, UI-13	files only
 Common_CmnSaveIdle	full	nothing	done	Master League		-	-	-	in its stage
-Common_CmnScheduleMenu	partly	function	now	Master League > Schedule	days of cup rounds still open, some events	UI-P13	-	UI-9	in its stage
-Common_CmnScheduleProcess	partly	presentation	now	Master League > Next	rivals' background, expected rounds, picture of a draw	UI-P23	two sounds: AU	UI-9	in its stage
+Common_CmnScheduleMenu	full	nothing	done	Master League > Schedule		-	-	-	in its stage
+Common_CmnScheduleProcess	partly	presentation	now	Master League > Next	two sounds	UI-P23	two sounds: AU	UI-15	in its stage
 Common_CmnSeasonBestEleven	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnSeasonEvent	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnSeasonResultClub	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
@@ -127,9 +127,9 @@ Common_CmnStaffReportPreMain	missing	both	now	between two days, modes other than
 Common_CmnStandingsFlow	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnStandingsLeagueMenu	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnStandingsLeagueRanking	missing	both	now	Become a Legend > My Team Info > League Ranking	table as in the Master League, other way in	UI-A6	-	UI-13	files only
-Common_CmnStandingsMenu	partly	presentation	now	Master League > Competition Info	split rounds, groups of the Asian cup	UI-P15	-	UI-9	in its stage
+Common_CmnStandingsMenu	full	nothing	done	Master League > Competition Info		-	-	-	in its stage
 Common_CmnStorageWarningDialogOP	excluded	-	-	before saving, with too little space	the check that would lead here always answers that there is room in this version (read)	-	-	-	-
-Common_CmnTeamDataSaveIdle	missing	both	now	Master League > System > Save Team Data	file with the own team for Local Match	UI-P11	with Local Match	UI-10	files only
+Common_CmnTeamDataSaveIdle	partly	function	now	Master League > System > Save Team Data	our own kind of file, which the original cannot read	UI-P11	with Local Match	UI-12	files only
 Common_CmnTeamInfoGameplan	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnTeamInfoMemberList	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnTeamInfoTeamRecord	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
@@ -137,7 +137,7 @@ Common_CmnTeamInfoTeamSelection	full	nothing	done	Master League		-	-	-	in its st
 Common_CmnTeamOrPlayerDialog	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnTeamRecordMenu	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 Common_CmnTeamSelectPlayerRecord	full	nothing	done	Master League		-	-	-	in its stage
-Common_CmnTournamentMenu	partly	presentation	now	Master League > Competition Info	split rounds, groups of the Asian cup	UI-P15	-	UI-9	in its stage
+Common_CmnTournamentMenu	full	nothing	done	Master League > Competition Info		-	-	-	in its stage
 Common_CmnTransferMarket	full	nothing	done	Master League		-	-	-	in its stage
 Common_CmnViewMemberList	missing	both	now	Kick Off > League / Cup > New; League > Squad List	choice of the competition, squads	UI-A4, UI-A5	-	UI-11	files only
 Common_CmnYearsAward	full	nothing	done	Master League		-	-	-	in its stage
@@ -362,20 +362,20 @@ Edit_Transfer_EditTransferSearchPlayer	missing	both	now	Edit > Stadiums, Manager
 Edit_Transfer_EditTransferSearchPosition	missing	both	now	Edit > Stadiums, Managers, National Team Selection, Transfer, Competition Structure	names, transfers, squads, which clubs play where	UI-A7	-	UI-12	files only
 Edit_Transfer_EditTransferSearchSkill	missing	both	now	Edit > Stadiums, Managers, National Team Selection, Transfer, Competition Structure	names, transfers, squads, which clubs play where	UI-A7	-	UI-12	files only
 Edit_Transfer_EditTransferSearchTeam	missing	both	now	Edit > Stadiums, Managers, National Team Selection, Transfer, Competition Structure	names, transfers, squads, which clubs play where	UI-A7	-	UI-12	files only
-Exhibition_ExhibiAwayDataDialog	missing	both	now	Local Match > team choice > a saved career's team	loading a team written by "Save Team Data", with its refusals	UI-A1, UI-P11	-	UI-10	files only
-Exhibition_ExhibiAwayDataLoad	missing	both	now	Local Match > team choice > a saved career's team	loading a team written by "Save Team Data", with its refusals	UI-A1, UI-P11	-	UI-10	files only
-Exhibition_ExhibiAwayMemberErrorDialog	missing	both	now	Local Match > team choice > a saved career's team	loading a team written by "Save Team Data", with its refusals	UI-A1, UI-P11	-	UI-10	files only
-Exhibition_ExhibiAwayTeamErrorDialog	missing	both	now	Local Match > team choice > a saved career's team	loading a team written by "Save Team Data", with its refusals	UI-A1, UI-P11	-	UI-10	files only
-Exhibition_ExhibiHomeDataDialog	missing	both	now	Local Match > team choice > a saved career's team	loading a team written by "Save Team Data", with its refusals	UI-A1, UI-P11	-	UI-10	files only
-Exhibition_ExhibiHomeDataLoad	missing	both	now	Local Match > team choice > a saved career's team	loading a team written by "Save Team Data", with its refusals	UI-A1, UI-P11	-	UI-10	files only
-Exhibition_ExhibiHomeMemberErrorDialog	missing	both	now	Local Match > team choice > a saved career's team	loading a team written by "Save Team Data", with its refusals	UI-A1, UI-P11	-	UI-10	files only
-Exhibition_ExhibiHomeTeamErrorDialog	missing	both	now	Local Match > team choice > a saved career's team	loading a team written by "Save Team Data", with its refusals	UI-A1, UI-P11	-	UI-10	files only
-Exhibition_ExhibiMatchMenu	missing	both	now	match menu (every mode)	Kick Off, Uniform, Stadium, Game Plan, General Settings, Camera, System; the two captains are 3D	UI-A1	captains: graphics; match: PH-1	UI-10	seen
-Exhibition_ExhibiPDKeyConfig	match	both	now-page	side choice > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-10, then UI-14	files only
-Exhibition_ExhibiPDKeyConfigTypeSelect	match	both	now-page	side choice > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-10, then UI-14	files only
-Exhibition_ExhibiPDSettingsMenu	match	both	now-page	side choice > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-10, then UI-14	files only
-Exhibition_ExhibiSideSetting	missing	both	now	Kick Off > Local Match, Local Match (UEFA EURO 2020)	choice of sides and teams, random team; the match itself is the stand-in (PH-1)	UI-A1	match: PH-1	UI-10	seen
-Exhibition_ExhibiTeamSel	missing	both	now	Kick Off > Local Match, Local Match (UEFA EURO 2020)	choice of sides and teams, random team; the match itself is the stand-in (PH-1)	UI-A1	match: PH-1	UI-10	seen
+Exhibition_ExhibiAwayDataDialog	full	nothing	done	Local Match > team choice > a saved career's team		-	-	-	files only
+Exhibition_ExhibiAwayDataLoad	partly	function	now	Local Match > team choice > a saved career's team	files of the original are not read; its refusals read in part	UI-A1, UI-P11	-	UI-12	files only
+Exhibition_ExhibiAwayMemberErrorDialog	full	nothing	done	Local Match > team choice > a saved career's team		-	-	-	files only
+Exhibition_ExhibiAwayTeamErrorDialog	full	nothing	done	Local Match > team choice > a saved career's team		-	-	-	files only
+Exhibition_ExhibiHomeDataDialog	full	nothing	done	Local Match > team choice > a saved career's team		-	-	-	files only
+Exhibition_ExhibiHomeDataLoad	partly	function	now	Local Match > team choice > a saved career's team	files of the original are not read; its refusals read in part	UI-A1, UI-P11	-	UI-12	files only
+Exhibition_ExhibiHomeMemberErrorDialog	full	nothing	done	Local Match > team choice > a saved career's team		-	-	-	files only
+Exhibition_ExhibiHomeTeamErrorDialog	full	nothing	done	Local Match > team choice > a saved career's team		-	-	-	files only
+Exhibition_ExhibiMatchMenu	partly	presentation	now	match menu (every mode)	the two captains are 3D	UI-A1	captains: graphics; match: PH-1	UI-15	seen
+Exhibition_ExhibiPDKeyConfig	match	both	now-page	side choice > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-14	files only
+Exhibition_ExhibiPDKeyConfigTypeSelect	match	both	now-page	side choice > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-14	files only
+Exhibition_ExhibiPDSettingsMenu	match	both	now-page	side choice > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-14	files only
+Exhibition_ExhibiSideSetting	partly	function	now	Kick Off > Local Match, Local Match (UEFA EURO 2020)	Coach Mode, personal presets and several people have no effect yet	UI-A1	match: PH-1	UI-14	seen
+Exhibition_ExhibiTeamSel	partly	function	now	Kick Off > Local Match, Local Match (UEFA EURO 2020)	"Uniform Ratings" (right stick) is not built; the live update needs the server	UI-A1	match: PH-1	UI-11	seen
 FirstFlow_MenuAfterTeamSelect	full	nothing	done	first start > end of the questions		-	-	-	seen
 FirstFlow_MenuBrightnessSetting	graphics	function	later	first start > brightness	the page is built and its values are stored; the two test pictures go through a shader of their own, and the value that the picture of a match uses belongs to the graphics	UI-A10, UI-A18	graphics	UI-15	seen
 FirstFlow_MenuHdrBrightnessSetting	graphics	both	later	first start > brightness	test pictures and the value the picture uses	UI-A10, UI-A18	graphics	UI-15	files only
@@ -419,17 +419,17 @@ ML_Accounting_MLAccountingSalaryDetail	full	nothing	done	Master League		-	-	-	in
 ML_Accounting_MLAccountingSponsorDetail	full	nothing	done	Master League		-	-	-	in its stage
 ML_Accounting_MLAccountingTicketDetail	full	nothing	done	Master League		-	-	-	in its stage
 ML_Accounting_MLAccountingTransferFeeDetail	full	nothing	done	Master League		-	-	-	in its stage
-ML_ClubTeam_ClubGamePlan	missing	both	now	Master League > My Team > National Teams, Club Team	squad of a national team: choice, numbers, plan, schedule; the rule and the command are missing in the career	S1E-9, UI-P12	-	UI-9	files only
-ML_ClubTeam_ClubSkillTraining	missing	both	now	Master League > My Team > National Teams, Club Team	squad of a national team: choice, numbers, plan, schedule; the rule and the command are missing in the career	S1E-9, UI-P12	-	UI-9	files only
-ML_ClubTeam_ClubSkillTrainingMemberSelect	missing	both	now	Master League > My Team > National Teams, Club Team	squad of a national team: choice, numbers, plan, schedule; the rule and the command are missing in the career	S1E-9, UI-P12	-	UI-9	files only
-ML_ClubTeam_ClubTraining	missing	both	now	Master League > My Team > National Teams, Club Team	squad of a national team: choice, numbers, plan, schedule; the rule and the command are missing in the career	S1E-9, UI-P12	-	UI-9	files only
+ML_ClubTeam_ClubGamePlan	full	nothing	done	Master League > My Team > National Teams, Club Team		-	-	-	files only
+ML_ClubTeam_ClubSkillTraining	full	nothing	done	Master League > My Team > National Teams, Club Team		-	-	-	files only
+ML_ClubTeam_ClubSkillTrainingMemberSelect	full	nothing	done	Master League > My Team > National Teams, Club Team		-	-	-	files only
+ML_ClubTeam_ClubTraining	full	nothing	done	Master League > My Team > National Teams, Club Team		-	-	-	files only
 ML_ClubTeam_ClubTrainingIntelligenceInventry	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 ML_ClubTeam_ClubTrainingIntelligenceSelect	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
-ML_ClubTeam_ClubTrainingSelect	missing	both	now	Master League > My Team > National Teams, Club Team	squad of a national team: choice, numbers, plan, schedule; the rule and the command are missing in the career	S1E-9, UI-P12	-	UI-9	files only
-ML_ClubTeam_ClubUniformNumberSetting	missing	both	now	Master League > My Team > National Teams, Club Team	squad of a national team: choice, numbers, plan, schedule; the rule and the command are missing in the career	S1E-9, UI-P12	-	UI-9	files only
-ML_ClubTeam_ClubUniformNumberSettingPlayerInfo	missing	both	now	Master League > My Team > National Teams, Club Team	squad of a national team: choice, numbers, plan, schedule; the rule and the command are missing in the career	S1E-9, UI-P12	-	UI-9	files only
-ML_ClubTeam_ClubYouthTraining	missing	both	now	Master League > My Team > National Teams, Club Team	squad of a national team: choice, numbers, plan, schedule; the rule and the command are missing in the career	S1E-9, UI-P12	-	UI-9	files only
-ML_ClubTeam_ClubYouthTrainingSelect	missing	both	now	Master League > My Team > National Teams, Club Team	squad of a national team: choice, numbers, plan, schedule; the rule and the command are missing in the career	S1E-9, UI-P12	-	UI-9	files only
+ML_ClubTeam_ClubTrainingSelect	full	nothing	done	Master League > My Team > National Teams, Club Team		-	-	-	files only
+ML_ClubTeam_ClubUniformNumberSetting	full	nothing	done	Master League > My Team > National Teams, Club Team		-	-	-	files only
+ML_ClubTeam_ClubUniformNumberSettingPlayerInfo	full	nothing	done	Master League > My Team > National Teams, Club Team		-	-	-	files only
+ML_ClubTeam_ClubYouthTraining	full	nothing	done	Master League > My Team > National Teams, Club Team		-	-	-	files only
+ML_ClubTeam_ClubYouthTrainingSelect	full	nothing	done	Master League > My Team > National Teams, Club Team		-	-	-	files only
 ML_Coach_MLCoachAppearanceEdit	excluded	-	-	(no entry of the Master League opens it)	skipped by a condition or without a way to it (read in UI-6)	-	-	-	-
 ML_Coach_MLCoachHallPlayer	full	nothing	done	Master League		-	-	-	in its stage
 ML_Coach_MLCoachHistory	full	nothing	done	Master League		-	-	-	in its stage
@@ -450,8 +450,8 @@ ML_MLGeneralSettingsStart	full	nothing	done	Master League > (start) > team, leag
 ML_MLIntelligenceInventry	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 ML_MLIntelligenceSelect	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 ML_MLJournalList	excluded	-	-	(no entry of the Master League opens it)	exists in the files; no row, button or step leads there	-	-	-	-
-ML_MLMailBox	partly	function	now	Master League > Mailbox	ten kinds of mail	UI-P14, S1D-10	-	UI-9	in its stage
-ML_MLMainManu	partly	both	now	Master League	diary and news without texts, marks of something new, 3D pictures	UI-P11, S1D-8	pictures: graphics	UI-9	in its stage
+ML_MLMailBox	partly	function	now	Master League > Mailbox	mails 21, 83, 88 and 89	UI-P14, S1D-10	-	UI-14	in its stage
+ML_MLMainManu	partly	both	now	Master League	3D pictures, stories that need the match engine	UI-P11, UI-P31	pictures: graphics	UI-15	in its stage
 ML_MLMemberTypeSelect	full	nothing	done	Master League > (start) > team, league, line-up, settings		-	-	-	in its stage
 ML_MLMyNationMemberList	excluded	-	-	(no entry of the Master League opens it)	exists in the files; no row, button or step leads there	-	-	-	-
 ML_MLMyNationalMemberChangeDialog	excluded	-	-	(no entry of the Master League opens it)	exists in the files; no row, button or step leads there	-	-	-	-
@@ -464,7 +464,7 @@ ML_MLNickName	excluded	-	-	(in the flow files only)	no code of this version crea
 ML_MLPlayerGameDataLastMonth	match	both	later	Master League > Club Info > statistics	grey until a match gives figures, as in the original	UI-P16	E	UI-14	files only
 ML_MLPlayerGameDataSeason	match	both	later	Master League > Club Info > statistics	grey until a match gives figures, as in the original	UI-P16	E	UI-14	files only
 ML_MLPlayerGameDataThisMonth	match	both	later	Master League > Club Info > statistics	grey until a match gives figures, as in the original	UI-P16	E	UI-14	files only
-ML_MLPlayerRecord	missing	both	now	Master League > My Team > National Teams, Club Team	squad of a national team: choice, numbers, plan, schedule; the rule and the command are missing in the career	S1E-9, UI-P12	-	UI-9	files only
+ML_MLPlayerRecord	full	nothing	done	Master League > My Team > National Teams, Club Team		-	-	-	files only
 ML_MLSeasonSalary	excluded	-	-	(no entry of the Master League opens it)	exists in the files; no row, button or step leads there	-	-	-	-
 ML_MLSkillTraining	full	nothing	done	Master League		-	-	-	in its stage
 ML_MLSkillTrainingMemberList	full	nothing	done	Master League		-	-	-	in its stage
@@ -475,29 +475,29 @@ ML_MLTeamStatus	excluded	-	-	(no entry of the Master League opens it)	exists in 
 ML_MLTraining	full	nothing	done	Master League		-	-	-	in its stage
 ML_MLTrainingSelect	full	nothing	done	Master League		-	-	-	in its stage
 ML_MLUniformNumberClubPlayerSel	full	nothing	done	Master League		-	-	-	in its stage
-ML_MLUniformNumberNationalPlayerSel	missing	both	now	Master League > My Team > National Teams, Club Team	squad of a national team: choice, numbers, plan, schedule; the rule and the command are missing in the career	S1E-9, UI-P12	-	UI-9	files only
+ML_MLUniformNumberNationalPlayerSel	full	nothing	done	Master League > My Team > National Teams, Club Team		-	-	-	files only
 ML_MLUniformNumberSettingClub	full	nothing	done	Master League		-	-	-	in its stage
-ML_MLUniformNumberSettingNatinal	missing	both	now	Master League > My Team > National Teams, Club Team	squad of a national team: choice, numbers, plan, schedule; the rule and the command are missing in the career	S1E-9, UI-P12	-	UI-9	files only
+ML_MLUniformNumberSettingNatinal	full	nothing	done	Master League > My Team > National Teams, Club Team		-	-	-	files only
 ML_MLYouthTraining	full	nothing	done	Master League		-	-	-	in its stage
 ML_MLYouthTrainingSelect	full	nothing	done	Master League		-	-	-	in its stage
-ML_MenuClubSelectList	missing	both	now	Master League > My Team > National Teams, Club Team	squad of a national team: choice, numbers, plan, schedule; the rule and the command are missing in the career	S1E-9, UI-P12	-	UI-9	files only
-ML_MenuNationalSelectList	missing	both	now	Master League > My Team > National Teams, Club Team	squad of a national team: choice, numbers, plan, schedule; the rule and the command are missing in the career	S1E-9, UI-P12	-	UI-9	files only
-ML_NationalTeam_NationalGamePlan	missing	both	now	Master League > My Team > National Teams, Club Team	squad of a national team: choice, numbers, plan, schedule; the rule and the command are missing in the career	S1E-9, UI-P12	-	UI-9	files only
-ML_NationalTeam_NationalSchedule	missing	both	now	Master League > My Team > National Teams, Club Team	squad of a national team: choice, numbers, plan, schedule; the rule and the command are missing in the career	S1E-9, UI-P12	-	UI-9	files only
-ML_NationalTeam_NationalSelectionChangeMemberList	missing	both	now	Master League > My Team > National Teams, Club Team	squad of a national team: choice, numbers, plan, schedule; the rule and the command are missing in the career	S1E-9, UI-P12	-	UI-9	files only
-ML_NationalTeam_NationalSelectionMemberChangeDialog	missing	both	now	Master League > My Team > National Teams, Club Team	squad of a national team: choice, numbers, plan, schedule; the rule and the command are missing in the career	S1E-9, UI-P12	-	UI-9	files only
-ML_NationalTeam_NationalSelectionMemberList	missing	both	now	Master League > My Team > National Teams, Club Team	squad of a national team: choice, numbers, plan, schedule; the rule and the command are missing in the career	S1E-9, UI-P12	-	UI-9	files only
-ML_NationalTeam_NationalUniformNumberSetting	missing	both	now	Master League > My Team > National Teams, Club Team	squad of a national team: choice, numbers, plan, schedule; the rule and the command are missing in the career	S1E-9, UI-P12	-	UI-9	files only
-ML_NationalTeam_NationalUniformNumberSettingPlayerInfo	missing	both	now	Master League > My Team > National Teams, Club Team	squad of a national team: choice, numbers, plan, schedule; the rule and the command are missing in the career	S1E-9, UI-P12	-	UI-9	files only
-ML_Negociation_MLEditContract	partly	presentation	now	Master League > Negotiations	comments of the director, share of a resale	UI-P24	-	UI-9	in its stage
+ML_MenuClubSelectList	full	nothing	done	Master League > My Team > National Teams, Club Team		-	-	-	in its stage
+ML_MenuNationalSelectList	full	nothing	done	Master League > My Team > National Teams, Club Team		-	-	-	in its stage
+ML_NationalTeam_NationalGamePlan	full	nothing	done	Master League > My Team > National Teams, Club Team		-	-	-	files only
+ML_NationalTeam_NationalSchedule	full	nothing	done	Master League > My Team > National Teams, Club Team		-	-	-	files only
+ML_NationalTeam_NationalSelectionChangeMemberList	full	nothing	done	Master League > My Team > National Teams, Club Team		-	-	-	files only
+ML_NationalTeam_NationalSelectionMemberChangeDialog	full	nothing	done	Master League > My Team > National Teams, Club Team		-	-	-	files only
+ML_NationalTeam_NationalSelectionMemberList	full	nothing	done	Master League > My Team > National Teams, Club Team		-	-	-	in its stage
+ML_NationalTeam_NationalUniformNumberSetting	full	nothing	done	Master League > My Team > National Teams, Club Team		-	-	-	files only
+ML_NationalTeam_NationalUniformNumberSettingPlayerInfo	full	nothing	done	Master League > My Team > National Teams, Club Team		-	-	-	files only
+ML_Negociation_MLEditContract	full	nothing	done	Master League > Negotiations		-	-	-	in its stage
 ML_Negociation_MLNegoAccountingEvent	full	nothing	done	Master League		-	-	-	in its stage
 ML_Negociation_MLNegoActionRecord	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 ML_Negociation_MLNegoAdjust	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 ML_Negociation_MLNegoCoachOfferList	full	nothing	done	Master League		-	-	-	in its stage
 ML_Negociation_MLNegoCountDown	full	nothing	done	Master League		-	-	-	in its stage
-ML_Negociation_MLNegoFavorite	partly	presentation	now	Master League > Negotiations	comments of the director, share of a resale	UI-P24	-	UI-9	in its stage
-ML_Negociation_MLNegoList	partly	presentation	now	Master League > Negotiations	comments of the director, share of a resale	UI-P24	-	UI-9	in its stage
-ML_Negociation_MLNegoListNew	partly	presentation	now	Master League > Negotiations	comments of the director, share of a resale	UI-P24	-	UI-9	in its stage
+ML_Negociation_MLNegoFavorite	partly	presentation	now	Master League > Negotiations	the player's figure	UI-P24	graphics	UI-15	in its stage
+ML_Negociation_MLNegoList	full	nothing	done	Master League > Negotiations		-	-	-	in its stage
+ML_Negociation_MLNegoListNew	full	nothing	done	Master League > Negotiations		-	-	-	in its stage
 ML_Negociation_MLNegoMenu	full	nothing	done	Master League		-	-	-	in its stage
 ML_Negociation_MLNegoOfferAcceptClub	full	nothing	done	Master League		-	-	-	in its stage
 ML_Negociation_MLNegoOfferAcceptNational	full	nothing	done	Master League		-	-	-	in its stage
@@ -512,29 +512,29 @@ ML_Negociation_MLNegoPlayerSearchMenuPosition	full	nothing	done	Master League		-
 ML_Negociation_MLNegoPlayerSearchMenuRole	full	nothing	done	Master League		-	-	-	in its stage
 ML_Negociation_MLNegoPlayerSearchMenuSkill	full	nothing	done	Master League		-	-	-	in its stage
 ML_Negociation_MLNegoPlayerSearchMenuStrength	full	nothing	done	Master League		-	-	-	in its stage
-ML_Negociation_MLNegoRengociation	partly	presentation	now	Master League > Negotiations	comments of the director, share of a resale	UI-P24	-	UI-9	in its stage
+ML_Negociation_MLNegoRengociation	full	nothing	done	Master League > Negotiations		-	-	-	in its stage
 ML_Negociation_MLNegoScoutMenu	full	nothing	done	Master League		-	-	-	in its stage
 ML_Negociation_MLNegoScoutingInst	full	nothing	done	Master League		-	-	-	in its stage
-ML_Negociation_MLNegoScoutingList	partly	presentation	now	Master League > Negotiations	comments of the director, share of a resale	UI-P24	-	UI-9	in its stage
+ML_Negociation_MLNegoScoutingList	full	nothing	done	Master League > Negotiations		-	-	-	in its stage
 ML_Negociation_MLNegoSearchResultMemberList	full	nothing	done	Master League		-	-	-	in its stage
 ML_Negociation_MLNegoTradeMember	full	nothing	done	Master League		-	-	-	in its stage
 ML_Negociation_MLNegoYouthMemberList	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
-MatchMenuSub_MatchMenuEnd	missing	both	now	match menu (every mode)	Kick Off, Uniform, Stadium, Game Plan, General Settings, Camera, System; the two captains are 3D	UI-A1	captains: graphics; match: PH-1	UI-10	files only
+MatchMenuSub_MatchMenuEnd	full	nothing	done	match menu (every mode)		-	-	-	files only
 MatchMenuSub_MatchMenuSubBallSelect	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
-MatchMenuSub_MatchMenuSubCameraEach	match	both	now-page	match menu > Camera Settings	as Advanced Camera	UI-A10	E, graphics	UI-10, then UI-14	files only
-MatchMenuSub_MatchMenuSubCameraSettings	match	both	now-page	match menu > Camera Settings	as Advanced Camera	UI-A10	E, graphics	UI-10, then UI-14	files only
+MatchMenuSub_MatchMenuSubCameraEach	match	both	now-page	match menu > Camera Settings	as Advanced Camera	UI-A10	E, graphics	UI-14	files only
+MatchMenuSub_MatchMenuSubCameraSettings	match	both	now-page	match menu > Camera Settings	as Advanced Camera	UI-A10	E, graphics	UI-14	files only
 MatchMenuSub_MatchMenuSubDivisionsAnalyze	excluded	-	-	match menu of online modes	figures Konami's server holds	-	-	-	-
-MatchMenuSub_MatchMenuSubGamePlan	missing	both	now	match menu > Stadium, General Settings, Game Plan, player choice	pages and their values for the match interface; the effect of weather, grass and time needs the match	UI-A1	effect: E	UI-10	files only
-MatchMenuSub_MatchMenuSubGeneralSettings	missing	both	now	match menu > Stadium, General Settings, Game Plan, player choice	pages and their values for the match interface; the effect of weather, grass and time needs the match	UI-A1	effect: E	UI-10	seen
+MatchMenuSub_MatchMenuSubGamePlan	partly	function	now	match menu > Stadium, General Settings, Game Plan, player choice	the stand-in knows no tactics	UI-A1	effect: E	UI-14	files only
+MatchMenuSub_MatchMenuSubGeneralSettings	partly	function	now	match menu > Stadium, General Settings, Game Plan, player choice	its values have no effect before the match engine plays the match	UI-A1	effect: E	UI-14	seen
 MatchMenuSub_MatchMenuSubMyClubAnalyze	excluded	-	-	match menu of online modes	figures Konami's server holds	-	-	-	-
-MatchMenuSub_MatchMenuSubPdTacticalAnalyze	match	both	now-page	side choice > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-10, then UI-14	files only
-MatchMenuSub_MatchMenuSubPlayerSelect	missing	both	now	match menu > Stadium, General Settings, Game Plan, player choice	pages and their values for the match interface; the effect of weather, grass and time needs the match	UI-A1	effect: E	UI-10	files only
+MatchMenuSub_MatchMenuSubPdTacticalAnalyze	match	both	now-page	side choice > Edit Personal Preset	same pages as Personal Preset	UI-A10	C to E	UI-14	files only
+MatchMenuSub_MatchMenuSubPlayerSelect	full	nothing	done	match menu > Stadium, General Settings, Game Plan, player choice		-	-	-	files only
 MatchMenuSub_MatchMenuSubPlayerSelectOnline	excluded	-	-	match menu of online modes	figures Konami's server holds	-	-	-	-
-MatchMenuSub_MatchMenuSubReturn	missing	both	now	match menu (every mode)	Kick Off, Uniform, Stadium, Game Plan, General Settings, Camera, System; the two captains are 3D	UI-A1	captains: graphics; match: PH-1	UI-10	files only
-MatchMenuSub_MatchMenuSubRoleSelect	missing	both	now	match menu > Stadium, General Settings, Game Plan, player choice	pages and their values for the match interface; the effect of weather, grass and time needs the match	UI-A1	effect: E	UI-10	files only
-MatchMenuSub_MatchMenuSubStadiumSelect	missing	both	now	match menu > Stadium, General Settings, Game Plan, player choice	pages and their values for the match interface; the effect of weather, grass and time needs the match	UI-A1	effect: E	UI-10	seen
-MatchMenuSub_MatchMenuSubSysyemMenu	missing	both	now	match menu > Stadium, General Settings, Game Plan, player choice	pages and their values for the match interface; the effect of weather, grass and time needs the match	UI-A1	effect: E	UI-10	files only
-MatchMenuSub_MatchMenuSubUniformSelect	graphics	both	now-page	match menu > Uniform	choice and rule of colours possible; the picture is a 3D figure	UI-A1	graphics	UI-10, then UI-15	seen
+MatchMenuSub_MatchMenuSubReturn	full	nothing	done	match menu (every mode)		-	-	-	files only
+MatchMenuSub_MatchMenuSubRoleSelect	full	nothing	done	match menu > Stadium, General Settings, Game Plan, player choice		-	-	-	files only
+MatchMenuSub_MatchMenuSubStadiumSelect	partly	function	now	match menu > Stadium, General Settings, Game Plan, player choice	its values have no effect before the match engine plays the match	UI-A1	effect: E	UI-14	seen
+MatchMenuSub_MatchMenuSubSysyemMenu	partly	function	now	match menu > Stadium, General Settings, Game Plan, player choice	its values have no effect before the match engine plays the match	UI-A1	effect: E	UI-14	files only
+MatchMenuSub_MatchMenuSubUniformSelect	graphics	both	now-page	match menu > Uniform	choice and rule of colours possible; the picture is a 3D figure	UI-A1	graphics	UI-15	seen
 MatchMenuSub_MatchMenuSubUserList	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 Match_MatchAddFriend	excluded	-	-	during and after online matches	friends, cards and ratings of online users	-	-	-	-
 Match_MatchBrightnessSetting	graphics	both	later	match > pause > System Settings	as in System Settings	UI-A10, UI-A18	graphics, AU	UI-15	files only
@@ -639,13 +639,13 @@ PDMatch_PDMatchVsComRanking	match	both	later	Kick Off > Versus	records between t
 PDMatch_PDMatchVsPdRanking	match	both	later	Kick Off > Versus	records between two users from played matches, and their tactics	UI-A3	E	UI-14	files only
 RandomSelection_RsDebugSeedSetting	excluded	-	-	(in the flow files only)	no code of this version creates the page (names of the program searched; probable)	-	-	-	-
 RandomSelection_RsDemo	graphics	presentation	later	Random Selection Match > draw	three figures in the dark; the draw itself does not need them	UI-A2	graphics	UI-15	seen
-RandomSelection_RsSelection	missing	both	now	Kick Off > Random Selection Match	categories, draw, trade rounds; the rule of the draw is not read	UI-A2	match: PH-1	UI-10	seen
-RandomSelection_RsSelectionResultPost	missing	both	now	Kick Off > Random Selection Match	categories, draw, trade rounds; the rule of the draw is not read	UI-A2	match: PH-1	UI-10	seen
-RandomSelection_RsSelectionResultPre	missing	both	now	Kick Off > Random Selection Match	categories, draw, trade rounds; the rule of the draw is not read	UI-A2	match: PH-1	UI-10	seen
-RandomSelection_RsTradePlayerSelect	missing	both	now	Kick Off > Random Selection Match	categories, draw, trade rounds; the rule of the draw is not read	UI-A2	match: PH-1	UI-10	seen
-RandomSelection_RsTradePlayerSelectNext	missing	both	now	Kick Off > Random Selection Match	categories, draw, trade rounds; the rule of the draw is not read	UI-A2	match: PH-1	UI-10	seen
-RandomSelection_RsTradeResult	missing	both	now	Kick Off > Random Selection Match	categories, draw, trade rounds; the rule of the draw is not read	UI-A2	match: PH-1	UI-10	seen
-RandomSelection_RsTradeSetting	missing	both	now	Kick Off > Random Selection Match	categories, draw, trade rounds; the rule of the draw is not read	UI-A2	match: PH-1	UI-10	seen
+RandomSelection_RsSelection	full	nothing	done	Kick Off > Random Selection Match		-	-	-	seen
+RandomSelection_RsSelectionResultPost	partly	function	now	Kick Off > Random Selection Match	order of the squad as seen once, shirt numbers ours	UI-A2	match: PH-1	UI-14	seen
+RandomSelection_RsSelectionResultPre	partly	function	now	Kick Off > Random Selection Match	order of the squad as seen once, shirt numbers ours	UI-A2	match: PH-1	UI-14	seen
+RandomSelection_RsTradePlayerSelect	full	nothing	done	Kick Off > Random Selection Match		-	-	-	seen
+RandomSelection_RsTradePlayerSelectNext	full	nothing	done	Kick Off > Random Selection Match		-	-	-	seen
+RandomSelection_RsTradeResult	full	nothing	done	Kick Off > Random Selection Match		-	-	-	seen
+RandomSelection_RsTradeSetting	full	nothing	done	Kick Off > Random Selection Match		-	-	-	seen
 StrmInstall_StrmInstallTeamSel	excluded	-	-	(no way on this version)	choice of a team while a console still installs the game	-	-	-	-
 TopMenu_TopMenuEulaList	excluded	-	-	main menu: Featured Players, Online Settings, Legal and Privacy	lists and contracts that Konami's server sends; offline the entries cannot be chosen or answer with a message	-	-	-	-
 TopMenu_TopMenuFeaturedPlayerList	excluded	-	-	main menu: Featured Players, Online Settings, Legal and Privacy	lists and contracts that Konami's server sends; offline the entries cannot be chosen or answer with a message	-	-	-	-

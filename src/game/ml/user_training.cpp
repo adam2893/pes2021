@@ -1,10 +1,14 @@
 #include "ml/user_training.h"
 
 #include <algorithm>
+#include <cstdlib>
+#include <utility>
 
+#include "ml/date.h"
 #include "ml/dev_phase.h"
 #include "ml/messages.h"
 #include "ml/user_growth.h"
+#include "ml/user_offer.h"
 #include "team/rating.h"
 #include "team/youth_intake.h"
 
@@ -226,6 +230,19 @@ int skill_training_days(const World& w, const DevelopmentTables& t, uint32_t pla
   return club && std::any_of(club->roster.begin(), club->roster.end(), [&](uint32_t p) { return has_trait(p, 3); }) ? days - 5 : days;
 }
 
+int skill_training_days_left(const World& w, const DevelopmentTables& t, const World::TrainingEntry& e) {
+  const int days = std::max(skill_training_days(w, t, uint32_t(e.ref & 0xFFFF), e.skill), 1), daily = std::max(10000 / days, 1), done = e.acc[size_t(e.skill)];
+  const int left = days - done / daily;
+  return done < 10000 ? std::max(left, 1) : left;
+}
+
+namespace {
+void tell(World& w, TrainingNews news) {
+  if (w.training_news.size() >= kTrainingNews) w.training_news.erase(w.training_news.begin());
+  w.training_news.push_back(news);
+}
+}  // namespace
+
 void skill_training_step(World& w, const DevelopmentTables& t, uint32_t days) {
   for (auto& e : w.training) {
     const uint32_t idx = uint32_t(e.ref & 0xFFFF);
@@ -240,6 +257,7 @@ void skill_training_step(World& w, const DevelopmentTables& t, uint32_t days) {
     World::Message m = player_message(w, msg::kSkillLearned, idx);
     m.w28 = uint16_t(e.skill);
     post_message(w, m);
+    tell(w, {TrainingNews::SkillLearned, e.ref, e.skill});
     e.skill = kNoSkill;
     return;
   }
@@ -294,8 +312,26 @@ int training_points_roll(World& w, const TrainingTables& tt, uint32_t days, pes:
   const World::TrainingEntry* e = find_training_entry(w, idx);
   if (!e) return -1;
   w.dev[idx].f[0x3B] = e->style >= 0 && e->style < 0x16 ? tt.style_of_key[size_t(e->style)] : 0;
-  note("user training: DailyPointsRoll's Notify history append (+0x16C6CF0) is not modelled");
+  tell(w, {TrainingNews::StyleLearned, e->ref, e->style});
   return int(idx);
+}
+
+void sort_training_news(World& w) {
+  std::stable_sort(w.training_news.begin(), w.training_news.end(), [](const TrainingNews& a, const TrainingNews& b) { return a.kind < b.kind; });
+}
+
+void month_training_report(World& w, const DevelopmentTables& t) {
+  const int next_month = date_month(w.date) % 12 + 1;
+  for (World::TrainingEntry& e : w.training) {
+    const uint32_t idx = uint32_t(e.ref & 0xFFFF);
+    if ((e.ref >> 32) == 0 || idx >= w.players.size() || idx >= w.dev.size()) continue;
+    const int now = offer_rating13(w, t, idx), old = std::exchange(e.month_rating, now);
+    if (old == 0) continue;
+    if (now != old) tell(w, {now > old ? TrainingNews::RatingUp : TrainingNews::RatingDown, e.ref, 0, old, std::abs(now - old)});
+    if (e.skill == kNoSkill) continue;
+    const uint32_t ends = date_from_day_number(day_number(w.date) + skill_training_days_left(w, t, e));
+    if (date_month(ends) == next_month) tell(w, {TrainingNews::SkillSoon, e.ref, e.skill});
+  }
 }
 
 }  // namespace pes::ml

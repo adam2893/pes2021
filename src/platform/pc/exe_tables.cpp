@@ -435,6 +435,30 @@ bool exe_is_pinned(const std::string& exe) {
   return h == kFnv;
 }
 
+std::vector<std::pair<uint32_t, uint32_t>> read_game_tips(const std::string& exe) {
+  constexpr size_t kTips = 253, kTip = 12;   // the third number of each, 0 or 1, is not read; tips with both have been seen
+  const std::string raw = pe_read(exe, 0x1434C2594, kTips * kTip);
+  std::vector<std::pair<uint32_t, uint32_t>> out;
+  for (size_t at = 0; at + kTip <= raw.size(); at += kTip) out.push_back({pe_u32(raw, at), pe_u32(raw, at + 4)});
+  return out;
+}
+
+pes::ml::WeatherTables read_weather_tables(const std::string& exe) {
+  constexpr size_t kLeagues = 26, kRows = 84, kRow = 28;
+  pes::ml::WeatherTables t;
+  const std::string leagues = pe_read(exe, 0x142987A40, kLeagues * 8), rows = pe_read(exe, 0x142987110, kRows * kRow);
+  if (leagues.size() != kLeagues * 8 || rows.size() != kRows * kRow) return t;
+  for (size_t i = 0; i < kLeagues; ++i) t.part_of_league[int(pe_u32(leagues, 8 * i))] = int(pe_u32(leagues, 8 * i + 4));
+  for (size_t at = 0; at < rows.size(); at += kRow) {
+    pes::ml::WeatherTables::Row r;
+    r.part = int(pe_u32(rows, at));
+    for (size_t k = 0; k < r.months.size(); ++k) r.months[k] = uint8_t(rows[at + 4 + k]);
+    for (size_t k = 0; k < r.shares.size(); ++k) r.shares[k] = int(pe_u32(rows, at + 8 + 4 * k));
+    t.rows.push_back(r);
+  }
+  return t;
+}
+
 pes::ml::MlTables read_ml_tables(const std::string& exe) {
   pes::ml::MlTables t;
   if (!exe_is_pinned(exe)) return t;
@@ -504,6 +528,7 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
   t.transfers.pe = read_player_event_tables(exe);
   t.development.boost = read_boost_phase_table(exe);
   t.competitions.rivals = read_rival_pairs(exe);
+  t.competitions.weather = read_weather_tables(exe);
   {  // Calendar_EventsForDate's table: 200 rows of 20 bytes (FUN_141575D40 copies them in order)
     const std::string c = pe_read(exe, 0x14298A9E0, 200 * 20);
     if (c.size() == 200 * 20)
@@ -605,6 +630,13 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
       t.texts.mails.push_back({line(rows, i * 88 + 4), {line(rows, i * 88 + 24), line(rows, i * 88 + 44), line(rows, i * 88 + 64)}, int(pe_u32(from, i * 12 + 8))});
   if (const std::string rows = pe_read(exe, 0x1427E5660, 9 * 24); rows.size() == 9 * 24)
     for (size_t i = 0; i < 9; ++i) t.texts.senders.push_back(line(rows, i * 24 + 4));
+  if (const std::string rows = pe_read(exe, 0x1427E5740, 65 * 24); rows.size() == 65 * 24)
+    for (size_t i = 0; i < 65; ++i) {
+      constexpr int kKinds[] = {0, 3, 15, pes::ml::TextTables::kSum, 22, pes::ml::TextTables::kNoValue};  // its own numbers: club, player, role, the sum, by how much it is more, none
+      pes::ml::TextTables::Line l = line(rows, i * 24 + 4);
+      for (int& k : l.values) k = k >= 0 && k < 6 ? kKinds[k] : pes::ml::TextTables::kNoValue;
+      t.texts.talks.push_back(l);
+    }
   for (auto [va, n, dst] : {std::tuple<uint64_t, size_t, std::vector<pes::ml::TextTables::Name>*>{0x1427D3770, 7, &t.texts.injuries}, {0x1427D37A8, 4, &t.texts.statuses}})
     if (const std::string raw = pe_read(exe, va, n * 8); raw.size() == n * 8)
       for (size_t i = 0; i < n; ++i) dst->push_back({int(pe_u32(raw, i * 8)), pe_u32(raw, i * 8 + 4)});
@@ -612,6 +644,21 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
     for (size_t i = 0; i < 30; ++i) t.texts.places.push_back(pe_u32(raw, i * 4));
   if (const std::string raw = pe_read(exe, 0x142984D30, 23 * 12); raw.size() == 23 * 12)
     for (size_t i = 0; i < 23; ++i) t.texts.roles.push_back(pe_u32(raw, i * 12));
+  // The news report's stories and pictures (ml/text_tables.h, NewsTables).
+  if (const std::string lists = pe_read(exe, 0x142924F30, pes::ml::NewsTables::kStories * 16); lists.size() == pes::ml::NewsTables::kStories * 16)
+    for (size_t story = 0; story < pes::ml::NewsTables::kStories; ++story) {
+      const uint64_t at = uint64_t(pe_u32(lists, story * 16)) | uint64_t(pe_u32(lists, story * 16 + 4)) << 32;
+      const size_t n = pe_u32(lists, story * 16 + 8);
+      const std::string rows = pe_read(exe, at, n * 76);
+      auto& out = t.news.stories.emplace_back();
+      for (size_t i = 0; rows.size() == n * 76 && i < n; ++i) {
+        const auto word = [&](size_t k) { return int(int32_t(pe_u32(rows, i * 76 + 4 * k))); };
+        const auto text = [&](size_t k) { return word(k) == -1 ? 0u : uint32_t(word(k)); };
+        out.push_back({word(1), word(2), word(3), word(4), word(5), word(6), word(7), text(9), text(11), text(13), {word(15), word(16), word(18)}, word(17) != 0});
+      }
+    }
+  if (const std::string raw = pe_read(exe, 0x1428E6CE0, 44 * 16); raw.size() == 44 * 16)
+    for (size_t i = 0; i < 44; ++i) t.news.pictures.push_back(int(pe_u32(raw, i * 16 + 4)));
   // Finance_MatchBonusAmount's table (0x14298A290): 37 rows of {reg, stage code, amount}, 12 bytes each.
   if (const std::string raw = pe_read(exe, 0x14298A290, 37 * 12); raw.size() == 37 * 12)
     for (size_t i = 0; i < 37; ++i)

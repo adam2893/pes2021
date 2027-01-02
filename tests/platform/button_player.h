@@ -27,8 +27,12 @@ struct ButtonPlayer {
   uint32_t now = 90;
   int drawn = 0;
 
-  // The program goes on after a fault and says so in its title; what it names as not there yet is no fault.
-  void no_fault() const { if (app.title() != "PES 2021" && app.title().find("not available in this program yet") == std::string::npos) throw std::runtime_error(app.title()); }
+  // The program goes on after a fault and says so in its title; what it names as not there yet and the word about the stand-in are no faults.
+  void no_fault() const {
+    const std::string title = app.title();
+    for (const char* known : {"not available in this program yet", "decided by a stand-in"}) if (title.find(known) != std::string::npos) return;
+    if (title != "PES 2021") throw std::runtime_error(title);
+  }
   void press(std::initializer_list<Key> keys) {
     for (const Key k : keys) {
       MenuInput in;
@@ -83,7 +87,7 @@ struct ButtonPlayer {
       press({Key::take});
       if (scene < 0 || (!waiting.empty() && waiting.front() == scene)) continue;   // a page over the scenes, or none waits
       if (!scene_asks(app.career()->tables.scenes, scene)) continue;
-      typed << "answer 1\n";
+      typed << (pes::ml::scene_asks_again(scene) ? "answer 1\nanswer 1\n" : "answer 1\n");
       ++answers;
     }
     check();

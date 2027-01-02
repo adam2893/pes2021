@@ -49,7 +49,6 @@ struct RunReport {
   bool must_choose_club = false;  // the run stopped because the dismissed manager has to choose a club (ml/manager_posts.h) and has none
   int waiting_scene = -1;      // without MlOptions::scene_answer: the story scene the run stopped at; close it (ml/scenes.h) and run on
   SceneReport scenes;          // without MlOptions::scene_answer: the scenes of the stops the run came to
-  size_t mails = 0;            // career_next (ml/career.h): the mails the new stop has brought, the last ones of World::mailbox
 };
 
 // Advances the world until its date reaches `until` (a date word), `max_steps` run_day calls have run or a story scene waits for the manager,

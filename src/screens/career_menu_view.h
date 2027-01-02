@@ -20,11 +20,19 @@ namespace pes::screens {
 
 // What stands on the page. Teams and competitions by their emblems' numbers.
 struct CareerMenuContent {
-  uint32_t team = 0;                       // the manager's club, or his national team
+  uint32_t team = 0;                       // whose badge stands on top: the manager's club or his national team
+  uint32_t followed = 0;                   // whose followers are counted
   ClubColour colour;
   std::string hashtag, followers;          // "" = none of the two
   bool national = false;                   // decides the partners' logos
-  std::string diary, news_title, news;
+  std::string diary;
+  struct News {
+    std::string title, text;
+    std::string picture;                   // one of the layout's, by name
+    std::optional<uint32_t> competition, team;   // the badge over it
+    bool operator==(const News&) const = default;
+  };
+  std::vector<News> news;                  // the stories of the report, at most eight; shown one after the other
   struct Rank { std::string place; uint32_t team = 0; std::string name, points; };
   std::vector<Rank> ranking;               // at most ten; see ranking_window
   struct Match {
@@ -49,6 +57,9 @@ class CareerMenuView {
   bool move(ui::Step step, uint32_t now);   // whether the focus went elsewhere
   std::optional<menu::CareerMenu::Taken> confirm(uint32_t now);   // as menu::CareerMenu
   bool back(uint32_t now);
+  // The report goes on by itself; to be called for every picture. turn_news: the next piece of it or the one before; false when there is no other.
+  void run_news(uint32_t now);
+  bool turn_news(bool back, uint32_t now);
   std::vector<ui::ButtonHint> hints() const;
   // The same while the list comes and goes, and how strongly they stand there. A list that comes has none until it is there; one that goes keeps its own.
   std::pair<std::vector<ui::ButtonHint>, float> footer(uint32_t now) const;
@@ -61,6 +72,9 @@ class CareerMenuView {
  private:
   std::string text(uint32_t number) const;
   void fill_page();
+  void show_news();
+  void show_picture(const std::string& place, size_t story);
+  bool more_news() const;
   void show_focus(uint32_t now);
   void show_list(uint32_t now, bool open);
   std::vector<ui::ButtonHint> buttons(bool list) const;
@@ -69,6 +83,9 @@ class CareerMenuView {
   menu::CareerMenu& menu_;
   CareerMenuContent content_;
   ui::Scene info_, bar_, list_;
+  std::vector<std::vector<std::string>> news_lines_;   // of each story
+  size_t story_ = 0, sheet_ = 0;           // which one stands there, and which four of its lines
+  uint32_t news_since_ = 0;
   uint32_t list_since_ = 0;                // when it was opened or closed last
   bool list_seen_ = false;                 // the list has been open: it may still be going out
 };

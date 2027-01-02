@@ -31,6 +31,13 @@ bool decides_title(const World& w, int reg) {
   return !p || p->type == 5 || p->type == 0;
 }
 
+// The same for the fifth outcome: how many a group of a cup sends on; 0: it is no such group.
+int places_through(const World& w, int reg) {
+  const World::RegWords* r = reg_of(w, reg);
+  const World::RegWords* whole = r ? reg_of(w, regulation_parent_or_self(w, reg)) : nullptr;
+  return whole && whole != r && r->type == 1 && whole->type == 2 ? int(r->places_through()) : 0;
+}
+
 struct Row {
   uint32_t team = 0xFFFFFFFFu;
   int points = 0, left = 0;
@@ -91,6 +98,20 @@ struct Table {
     return std::all_of(rows.begin(), rows.end(), [&](const Row& r) {
       return r.team == own.team || own.points > r.most() || (own.points == r.most() && ahead_when_level(own.team, r.team));
     });
+  }
+  // 0x14134C4D0: no two others can both keep him out. As in the original, which looks at pairs only, and where the points of the first of two who still meet
+  // are added to the second's matches left.
+  bool through(const Row& own, int places) const {
+    const auto passes = [&](int most, const Row& r) { return most > own.points || (most == own.points && !ahead_when_level(own.team, r.team)); };
+    for (size_t i = 0; i < rows.size(); ++i)
+      for (size_t k = i + 1; k < rows.size(); ++k) {
+        const Row &a = rows[i], &b = rows[k];
+        if (a.team == own.team || b.team == own.team) continue;
+        if (!meet_again(a.team, b.team)) {
+          if (passes(a.most(), a) + passes(b.most(), b) >= places) return false;
+        } else if (passes(a.most(), a) + passes(b.most() - 3, b) >= places || passes(a.points + 3 * b.left - 3, a) + passes(b.most(), b) >= places) return false;
+      }
+    return true;
   }
   bool lost_by(const Row& own) const {  // 0x14134CA90
     const auto out_of_reach = [&](const Row& r) { return own.most() < r.points || (own.most() == r.points && behind_when_level(own.team, r.team)); };
@@ -179,21 +200,46 @@ void decide(const World& w, TitleRace& race) {
   else if (t.won_by(*own)) race.state = TitleRace::Won;
 }
 
-}  // namespace
-
-const TitleRace* title_race_of(const World& w, int reg) {
-  const auto it = std::find_if(w.title_races.begin(), w.title_races.end(), [&](const TitleRace& r) { return r.reg == reg; });
-  return it == w.title_races.end() ? nullptr : &*it;
+void decide_group(const World& w, TitleRace& race) {
+  const int places = places_through(w, race.reg);
+  if (places == 0 || race.state != TitleRace::Open || !half_way(w, race.reg)) return;
+  if (regulation_complete(w, race.reg)) {
+    const auto table = reg_table(w, race.reg);
+    const auto own = std::find_if(table.begin(), table.end(), [&](const auto& s) { return s.team == race.club; });
+    race.state = own != table.end() && own - table.begin() < places ? TitleRace::Won : TitleRace::Lost;
+    return;
+  }
+  const Table t = table_of(w, race.reg);
+  const auto own = std::find_if(t.rows.begin(), t.rows.end(), [&](const Row& x) { return x.team == race.club; });
+  if (own != t.rows.end() && t.through(*own, places)) race.state = TitleRace::Won;
 }
 
-// The original also opens records for the groups of his national team; all of them belong to a cup, so no title is at stake and nothing reads them.
+const TitleRace* race_of(const std::vector<TitleRace>& l, int reg) {
+  const auto it = std::find_if(l.begin(), l.end(), [&](const TitleRace& r) { return r.reg == reg; });
+  return it == l.end() ? nullptr : &*it;
+}
+
+}  // namespace
+
+const TitleRace* group_race_of(const World& w, int reg) { return race_of(w.group_races, reg); }
+const TitleRace* title_race_of(const World& w, int reg) {
+  return race_of(w.title_races, reg);
+}
+
+// The original also opens records for the groups of his national team; they belong to cups whose places nothing reads.
 void title_races_open(World& w) {
   const Team* club = w.user_team();
   if (!club || !objective_match_today(w).present) return;
   std::erase_if(w.title_races, [&](const TitleRace& r) { return r.club != club->handle; });
+  std::erase_if(w.group_races, [&](const TitleRace& r) { return r.club != club->handle; });
   for (const auto& [reg, row] : w.regs) {
     const World::RegWords* r = reg_of(w, reg);
     if (!r || tournament(reg) || title_race_of(w, reg)) continue;
+    if (places_through(w, reg) != 0) {
+      if (const auto l = w.reg_teams.find(reg); l != w.reg_teams.end() && !group_race_of(w, reg) && std::find(l->second.begin(), l->second.end(), club->handle) != l->second.end())
+        w.group_races.push_back({reg, club->handle});
+      continue;
+    }
     const int period = period_of(*r);
     const bool second_phase = period >= 13 && period <= 15;
     if (!second_phase && !decides_title(w, reg)) continue;
@@ -212,6 +258,10 @@ void title_races_after_match(World& w) {
   const World::RegWords* r = m.present ? reg_of(w, m.reg) : nullptr;
   if (!r || tournament(m.reg) || !league_or_group(*r)) return;
   for (TitleRace& race : w.title_races) race.previous = race.state;
+  for (TitleRace& race : w.group_races) {
+    race.previous = race.state;
+    if (race.reg == m.reg) decide_group(w, race);
+  }
   for (TitleRace& race : w.title_races)
     if (race.reg == m.reg || race.reg == regulation_parent_or_self(w, m.reg)) decide(w, race);
 }

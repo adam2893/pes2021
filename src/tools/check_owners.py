@@ -14,7 +14,7 @@ GAME = ROOT / "src/game"
 FREE = ("ml/world_save.cpp",)
 OWNERS = {
     "teams": "ml/national_squads.cpp ml/player_moves.cpp",  # players between teams; a national squad is loans of players
-    "players": "ml/manager_posts.cpp ml/ml_day.cpp ml/player_moves.cpp ml/season_switch.cpp ml/shirt_numbers.cpp ml/user_commands.cpp ml/winter_switch.cpp",  # player_moves: club, contract, loan; ml_day: condition, morale; shirt_numbers: the number, matches; season_switch and winter_switch: age, new players; the manager's orders; his posts
+    "players": "ml/manager_posts.cpp ml/ml_day.cpp ml/national_squads.cpp ml/player_moves.cpp ml/season_switch.cpp ml/shirt_numbers.cpp ml/user_commands.cpp ml/winter_switch.cpp",  # national_squads: the number in the national team; player_moves: club, contract, loan; ml_day: condition, morale; shirt_numbers: the number, matches; season_switch and winter_switch: age, new players; the manager's orders; his posts
     "club_team_lineup": "",
     "cpu_club_budgets": "",
     "manager_club": "ml/manager_posts.cpp",
@@ -46,6 +46,11 @@ OWNERS = {
     "finance": "ml/general_settings.cpp ml/ml_day.cpp ml/user_finance.cpp",  # user_finance.cpp; the manager's setting of the budgets; the month's settlement is a step of ml_day.cpp
     "training": "ml/career_growth.cpp ml/manager_posts.cpp ml/rating_course.cpp ml/user_training.cpp",  # user_training.cpp; the ratings of the half years: rating_course.cpp; a new club empties it, a World from a capture gets its table in career_growth.cpp
     "training_hold_key": "",
+    "talks_news": "ml/mailbox.cpp ml/negotiation_news.cpp",  # the same for negotiations
+    "training_news": "ml/mailbox.cpp ml/user_training.cpp",  # the training writes it, the mails of the next stop empty it
+    "news": "ml/news.cpp",
+    "news_told": "ml/news.cpp",
+    "news_moves": "ml/news.cpp",
     "mailbox": "ml/mailbox.cpp",  # whoever shows the box marks a mail as read
     "history": "ml/manager_history.cpp",
     "signing_explained": "ml/mailbox.cpp",
@@ -62,9 +67,12 @@ OWNERS = {
     "scenes_day": "ml/scenes.cpp",
     "scene_wait": "ml/scene_automation.cpp ml/scenes.cpp",  # scenes.cpp, and the automatic answers for careers without a person
     "title_races": "ml/title_race.cpp",
+    "group_races": "ml/title_race.cpp",
     "followers": "ml/scenes.cpp",
     "job": "ml/manager_posts.cpp",
-    "manager_offers": "",
+    "manager_offers": "ml/manager_offers.cpp",
+    "last_scene": "ml/scenes.cpp",
+    "squad_use": "ml/played_match.cpp",
     "objectives": "",
     "objective_latch": "ml/objectives_cycle.cpp",
     "scene_active": "ml/ml_day.cpp",
@@ -72,6 +80,7 @@ OWNERS = {
     "entry_keys": "",
     "next_entrants": "ml/day_competitions.cpp ml/season_build.cpp",  # the competitions: places for the next season
     "club_rank_byte": "ml/club_rank_day.cpp",
+    "user_club_old_rank": "ml/club_rank_day.cpp",
     "renew_thr": "ml/renewal.cpp",
     "renew_thr_set": "ml/renewal.cpp",
     "date": "ml/ml_day.cpp ml/world_calendar.cpp",  # world_calendar.cpp (set_date); the day step moves the date before it moves the day
@@ -85,7 +94,7 @@ OWNERS = {
     "contract_gate": "",
     "season_start": "",
     "user_wake_date": "ml/user_commands.cpp scout/scout_day.cpp",  # the manager's order, and a scout's find
-    "deals": "ml/messages.cpp ml/user_answer.cpp ml/user_commands.cpp ml/user_offer.cpp ml/user_renewal.cpp",  # one file per kind of deal; messages.cpp marks what the manager was told
+    "deals": "ml/deadline_day.cpp ml/ml_day.cpp ml/negotiation_news.cpp ml/user_incoming.cpp ml/messages.cpp ml/user_answer.cpp ml/user_commands.cpp ml/user_offer.cpp ml/user_renewal.cpp",  # one file per kind of deal; messages.cpp marks what the manager was told
     "deadline_hours": "ml/deadline_day.cpp",
     "deadline_started": "ml/deadline_day.cpp",
     "renewal_setting": "ml/general_settings.cpp",

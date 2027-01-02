@@ -12,7 +12,7 @@ namespace pes::menu {
 struct CareerEntry {
   // The numbers are the original's. Named are those this program can carry out.
   enum Id : uint8_t {
-    negotiations = 6, to_next_match = 9, next = 12, skip_match = 13, next_season = 14, skip_hour = 16, game_plan = 18, training = 19, skill_training = 20, youth_training = 21, shirt_numbers = 23, squad_list = 38, schedule = 39, player_status = 40, team_roles = 41, club_performance = 42, account = 46, management_career = 50, favourite_players = 57, budget_settings = 47, budget_report = 49, messages = 59, competition_info = 60, team_information = 61, transfer_news = 30, individual_titles = 90, club_ranking = 88, nation_ranking = 89, save = 64, auto_save = 65, general_settings = 67, import_player = 106
+    negotiations = 6, to_next_match = 9, next = 12, skip_match = 13, next_season = 14, skip_hour = 16, game_plan = 18, national_teams = 25, club_team = 26, nation_plan = 69, nation_shirts = 70, nation_selection = 71, nation_schedule = 72, club_plan = 73, nation_players = 74, training = 19, skill_training = 20, youth_training = 21, shirt_numbers = 23, squad_list = 38, schedule = 39, player_status = 40, team_roles = 41, club_performance = 42, account = 46, management_career = 50, favourite_players = 57, budget_settings = 47, budget_report = 49, messages = 59, competition_info = 60, team_information = 61, transfer_news = 30, individual_titles = 90, club_ranking = 88, nation_ranking = 89, save = 64, auto_save = 65, general_settings = 67, import_player = 106
   };
   uint8_t id;
   uint32_t text;   // number in the game's text files
@@ -23,7 +23,7 @@ struct CareerTab { CareerEntry title; std::vector<CareerEntry> entries; };
 struct CareerDay {
   enum class Kind : uint8_t { ordinary, match_day, season_end } kind = Kind::ordinary;
   bool transfer_deadline = false;   // the day whose last hours can be skipped one by one
-  bool nation_only = false;         // the manager has a national team and no club
+  bool nation_plays = false;        // a match day, and the match is his national team's: the club's entries stand behind "Club Team"
 };
 
 std::vector<CareerTab> career_tabs(const CareerDay& day);   // in the original's order

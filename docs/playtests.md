@@ -11,6 +11,53 @@ Every major milestone is tried by the user where practical (guide 18.15). One en
 | handling | our program, not the game (a command, a text, a view) |
 | placeholder | known stand-in, register section 10 |
 
+## UI-9b: the news report (done by the user 2 January 2027; passed; one observation was a fault of these instructions, its retest passed the same day)
+
+- **Milestone:** UI-9, second part (`docs/ui9-plan.md`). About 15 minutes.
+- **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-9b/play.sh`. It contains UI-9 as well. Its own folder `saves` holds two careers with Manchester B: place 1 on 31 August 2020, place 2 on 23 September 2020 with two stories.
+- **What it is:** the news at the top of the career's menu: up to eight stories at a stop, with the original's texts, quotes and order.
+
+| # | Task | Expected |
+|---|---|---|
+| 1 | Begin a career, answer the first press conference | it asks twice: your words on the post, then the style of football you want |
+| 2 | Go on to the stop after it, look at the news for a minute | the stories change by themselves every eight seconds, with as many dots as stories |
+| 3 | On the career's menu press down, then right: the news panel gets a light frame and the footer says "Change News Story". Turn the stories by hand: **right stick to the right or left; on a keyboard full stop (.) and comma (,)** | the next and the one before; a long story has more than one page of text |
+| 4 | Play a few match days, a transfer window and a cup draw, and read the news at each stop | stories about your last match, the next one, injuries, offers, competitions; names, clubs and results are right |
+| 5 | "My Team Info": compare the followers before and after a stop with news about your club | the number has grown |
+
+- **Known limits, please ignore:** most stories have a club's badge as their picture, because the original shows your players in 3D there; stories about the course of a match, cards and possession are missing until the match engine plays your matches.
+- **Please note:** a story with a wrong name, club, number or day, or one that does not fit what happened.
+- **Result (user, 2 January 2027):** all tasks passed except task 3: "I cannot manually scroll between news stories."
+- **Answer (2 January 2027), class handling:** the instructions named no buttons. The original turns the stories with the right stick while the focus is on the news (its own footer says so; seen in the running original the same day), and so does this program. Turned forward and back in the saved career of this test without a fault; automated tests of it come with branch `ui-10`. Nothing of the program was changed.
+- **Retest (one minute):** place 2, task 3 as it is written now.
+
+## UI-9: the rest of the Master League (done by the user 2 January 2027; passed; one observation was a fault of these instructions, its retest passed the same day)
+
+- **Milestone:** UI-9 (`docs/ui9-plan.md`). About 25 minutes; the three careers can be tried in any order.
+- **Build and folder:** `sh ~/Documents/pes2021/private-reference/playtest/ui-9/play.sh`. Its own folder `saves` holds three careers with Manchester B: place 1 on 20 August 2026, manager of Brazil as well, on a call-up day; place 2 on 28 October 2025, a match day, three days before the derby; place 3 on 31 August 2020, the last day of the transfer window. Your other careers and the game's own folder are not touched.
+- **What it is:** what was still empty or missing in the Master League: the national team by hand, the sports director's comments, the diary's line, the dots for something new, more kinds of mail, a fuller schedule.
+
+| # | Task | Expected |
+|---|---|---|
+| 1 | Place 1. Look at the career's menu: the dot above a tab, the line under the small picture on the left | a dot while something in that tab is new; one sentence about the day, the followers or the team |
+| 2 | "Team Management", "National Teams", "National Team selection": choose a man of the squad, then one of the candidates, and answer the question | the new man stands last in the squad; the window of the first visit comes once |
+| 3 | In the same submenu: "Edit Squad Number", "Game Plan", "Schedule" | the numbers of the 23 and a number exchanged; the plan of Brazil; the team's matches with date and opponent |
+| 4 | Go on with time to 2 September (skip the matches of the club) | before time goes on, a question about the national squad; on the day of the match the menu has Brazil's flag and colours, and "Team Management" has "Club Team" for the club's pages |
+| 5 | Place 2. "Forward Time", "Skip Match", go through the results and the table. Look at the strip at the top of the calendar "Forward Time", which comes by itself and stays about two seconds | first an ordinary match, Derby WB against Manchester B, before a blue stadium at night; then the calendar goes on to 30 October, "National Team Squad Announcement" |
+| 5b | "Forward Time", "Next". Look at the same strip | the calendar goes on to 31 October; the match against Manchester United has a brown picture of a crowd with raised arms; after it a talk about the derby |
+| 6 | "My Team Info", "Schedule": turn through the year | cup rounds that can still come stand on their days, friendlies have a ball |
+| 7 | "Database", competitions: turn through the categories; open the European club championship and a national one | the same categories in the same order as you know them from the original |
+| 8 | Place 3. "Team Management", "Negotiations", "My Team": go down the list slowly | beside each player a remark of one to three sentences that fits him (contract, role, loan, offers) |
+| 9 | There: renew a contract; change salary, years and release fee | the remark beside the page changes with the offer and warns when something is too low or too long |
+| 10 | "Other Teams" or "Advanced Search": make an offer for a player, send it, go on a few days, read "Messages" | remarks for the club's part and the player's part; later a mail "Negotiations with ..." that says how it went |
+
+- **Known limits, please ignore:** the news at the top of the menu stay empty (the next step, UI-9b); the small pictures of the diary and the news are 3D scenes; matches come from the stand-in; no sound.
+- **Please note:** a remark that does not fit its player, a dot that stays although you have looked, and pages that look other than in the original, with a screenshot.
+- **Result (user, 2 January 2027):** all tasks passed except one point of task 5: no cheering crowd at the Manchester derby, and no pictures of ordinary matches seen either.
+- **Answer (2 January 2027), class handling:** both pictures are built and come. They lie behind the two clubs at the top of the calendar that runs by itself, and only there, for about two seconds. The instructions did not say where to look, and were wrong about the day: the calendar stops on 30 October first, so the derby's picture needs one more "Next". Repeated with the saved career of this test, by the software drawer and by the graphics card: the blue stadium at Derby WB, the crowd at Manchester United. The running original showed the same crowd the same day at the Manchester derby of 3 January 2023, so the rule, which had been read only, is now also seen. Nothing of the program was changed.
+- **Not part of this, and not there yet:** the two pictures inside the career's menu. The original shows small 3D scenes there (two men on a path, players at a wall of sponsors); this program shows an empty stadium and club badges until the graphics milestone.
+- **Retest (two minutes):** tasks 5 and 5b as they are written now.
+
 ## UI-8: start of the game, settings and options (done by the user 1 January 2027; all eight tasks completed, one observation)
 
 - **Milestone:** UI-8 (`docs/ui8-plan.md`). About 20 minutes; task 1 first, the others in any order.

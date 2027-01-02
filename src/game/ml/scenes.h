@@ -29,12 +29,13 @@ inline constexpr size_t kSceneCount = 205;
 inline constexpr int kNoSeries = 39;  // a series index past the last one: "the line ends here"
 
 // ScenarioRecord (0x88 bytes in the runtime block, one per scene id; the series and the next series come from the table). Fields no scene writes
-// are not held: +0x10 0, +0x18 3, +0x30 0 (an amount in scenes 67 and 83, not ported), +0x38 1, +0x3C -1, +0x78 three bytes 0xFF.
+// are not held: +0x10 0, +0x30 0 (an amount in scenes 67 and 83, not ported), +0x38 1, +0x3C -1, +0x78 three bytes 0xFF.
 struct SceneRecord {
   enum State : uint32_t { Open = 0, Shown = 1, Repeated = 2, SiblingShown = 3, Locked = 4 };  // nothing read writes 2; the readers take it as shown
   static constexpr uint32_t kNoAnswer = 3;
   uint32_t state = Open;                 // +0xC
   uint32_t answer = kNoAnswer;           // +0x14: 0..2
+  uint32_t second_answer = kNoAnswer;    // +0x18: to the second question of the first press conference (scene_asks_again); only the news report reads it
   uint64_t player = 0xFFFF;              // +0x1C squad ref
   uint32_t team = 0xFFFFFFFFu;           // +0x24
   uint16_t reg = 0xFFFF;                 // +0x28
@@ -101,10 +102,16 @@ void scenes_reset_season(World& w, const SceneTables& t);
 int next_scene(World& w, const MlTables& t, SceneReport& rep);
 // Whether the scene asks the manager for one of three answers; the others are only watched.
 bool scene_asks(const SceneTables& t, int id);
+// The first press conference, scenes 0 to 5, goes on with a second question: the football he wants to see, which is the only one of scene 6.
+bool scene_asks_again(int id);
 // The manager closes the scene he sees; its effect on the career comes now, as when the game's screen closes. False, and nothing changes, when no
 // scene is open or the answer does not fit: 0..2 for a scene that asks, none for one that does not. One draw when it dismisses a manager who has a national
-// team (ml/manager_posts.h).
-bool close_scene(World& w, const MlTables& t, std::optional<int> answer, pes::competition::Xorshift128& rng);
+// team (ml/manager_posts.h). second: his other answer, where the scene asks again; a career nobody plays gives none.
+bool close_scene(World& w, const MlTables& t, std::optional<int> answer, pes::competition::Xorshift128& rng, std::optional<int> second = {});
+// The scene shown in a series this season (0x140F46370).
+std::optional<int> shown_scene(const World& w, const SceneTables& t, int series);
+// The football he spoke up for at his first press conference (0 clean, 1 a show, 2 hard work), once a scene of it has been shown this season.
+std::optional<int> promised_style(const World& w, const SceneTables& t);
 // Whether closing the scene dismisses the manager.
 bool scene_dismisses(int id);
 bool scenes_waiting(const World& w);
@@ -116,6 +123,8 @@ std::array<uint16_t, 3> scene_competitions(const World& w, const MlTables& t, in
 void followers_setup(World& w, const MlTables& t);
 // Club_Followers_Add: `gained` followers more, credited to a player or a club when one is given; nothing for 0 or fewer.
 void followers_add(World& w, int32_t gained, uint64_t player, uint32_t team);
+// What is left of a gain by a story of the news report: less above 50 million followers, a thousandth above 100 million (0x1415892C0 with its flag).
+int32_t followers_damped(const World& w, int32_t gained);
 // The copy of the total as the user proceeds (0x1412FE5D0, from ML_UserMatch_PostFlow's 0x1412FD300; not while the August-start flag is set).
 void followers_proceed(World& w);
 

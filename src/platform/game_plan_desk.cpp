@@ -79,7 +79,7 @@ View::Judged PlanDesk::judged(uint8_t man, int position) const {
   const auto* c = card(man);
   if (!c) return {};
   View::Judged j;
-  j.name = std::to_string(world().players[c->player.player].shirt) + "  " + session.names.listed_player(world(), c->player.player);
+  j.name = std::to_string(stored.national ? world().players[c->player.player].nation_shirt : world().players[c->player.player].shirt) + "  " + session.names.listed_player(world(), c->player.player);
   j.picture = screens::player_picture(pages.lib(), c->player.id);
   j.position = position, j.rating = rating_at(man, position);
   j.stamina = c->player.stamina / 100.0;

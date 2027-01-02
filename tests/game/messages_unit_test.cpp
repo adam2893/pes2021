@@ -3,13 +3,17 @@
 // moves, the match day's removal and the order a step leaves its records in. The posting days themselves: messages_day_probe_test.cpp (captures).
 #include <cstdio>
 
+#include "ml/career_view.h"
 #include "ml/calendar.h"
 #include "ml/date.h"
+#include "ml/manager_history.h"
+#include "ml/manager_offers.h"
 #include "ml/messages.h"
 #include "ml/user_tracker.h"
 
 using namespace pes;
 static int fails = 0;
+static constexpr uint32_t kUser = 5u << 14;
 #define CHECK(c) do { if (!(c)) { std::printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
 
 static bool same(const ml::World::Message& x, const ml::World::Message& y) {
@@ -66,7 +70,7 @@ int main() {
     CHECK(!ml::post_message(p, ml::new_message(0x38)));
   }
   {  // The user club's moves: who joins, who leaves (his own arrival notes go), a returning loan, and nothing while the manager's day is not running.
-    constexpr uint32_t kUser = 5u << 14, kOther = 9u << 14;
+    constexpr uint32_t kOther = 9u << 14;
     ml::World u;
     u.date = ml::make_date(2021, 7, 5);
     u.manager_club = kUser;
@@ -83,11 +87,13 @@ int main() {
     in.player = 1; in.from = kOther; in.to = kUser; in.state = 3; in.fee = 10;
     ml::user_club_move(u, in);
     CHECK((ids() == std::vector<uint32_t>{0x41, 0x1C, 0x36}));
+    CHECK(u.deals.unseen == std::vector<uint32_t>{1});  // he is marked as new until the user has looked at him
     CHECK(u.messages[1].a == (1u | uint64_t(101) << 32) && u.messages[1].team == kUser && u.messages[1].w2a == 3 && u.messages[0].w2a == 0);
     ml::UserMoveRecord out;
     out.player = 1; out.from = kUser; out.to = kOther; out.fee = 0;
     ml::user_club_move(u, out);
     CHECK((ids() == std::vector<uint32_t>{0x41, 0x1C, 0x36, 0x1F, 0x23}));  // his joining records stay
+    CHECK(u.deals.unseen.empty());
     ml::UserMoveRecord back = in;
     back.player = 2; back.type = 2;
     ml::user_club_move(u, back);
@@ -98,6 +104,27 @@ int main() {
     u.scene_active = false;
     ml::user_club_move(u, in);
     CHECK(ids().size() == 6);
+  }
+  {  // What the manager has not seen: each mark stands until he has looked.
+    ml::World m;
+    m.date = m.season_start = ml::make_date(2020, 8, 1);
+    const auto seen = [&] { return ml::view::unseen(m); };
+    CHECK(seen().first_day && !seen().messages && !seen().negotiations() && !seen().titles && !seen().favourites);
+    m.date = ml::make_date(2020, 8, 2);
+    m.manager_club = kUser;
+    m.mailbox.push_back({.unread = false});
+    m.history.titles.push_back({1, kUser, m.date, true});
+    m.history.diaries.push_back({.player = 3, .registered = true, .fresh = true});
+    m.manager_offers.nations.push_back({5, m.date, m.date});
+    CHECK(!seen().first_day && !seen().messages && seen().titles && seen().favourites && !seen().offers);
+    m.mailbox.back().unread = m.manager_offers.club_unseen = true;
+    CHECK(seen().messages && seen().offers);
+    ml::offers_seen(m, false);
+    ml::titles_seen(m);
+    ml::favourites_seen(m);
+    CHECK(!seen().offers && !seen().titles && !seen().favourites && m.history.diaries.back().registered);
+    for (uint32_t p = 0; p < 120; ++p) m.deals.note_unseen(p % 110);
+    CHECK(m.deals.unseen.size() == 100);   // the game has a hundred places
   }
   {  // A match day takes the finished notice of the match's competition, or of the one it is a part of, whatever its id's order.
     ml::World m;

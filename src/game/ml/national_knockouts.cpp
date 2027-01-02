@@ -44,7 +44,7 @@ std::vector<uint32_t> national_knockout_entrants(const World& w, int groups) {
   Tables tables;
   for (const auto& [id, r] : w.reg_words)
     if (r.w76 == groups) {
-      auto& table = tables[char('A' + (r.w30c >> 13 & 0xF))];
+      auto& table = tables[char('A' + r.group_index())];
       for (const auto& row : standings_table(w, id)) table.push_back(row.team);
       if (table.size() < 3) return {};
     }

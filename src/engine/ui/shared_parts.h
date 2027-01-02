@@ -33,7 +33,7 @@ constexpr uint32_t kFooterFade = 12;   // pictures in which the original's comes
 
 // What the original puts behind most of its menus: the moving coloured background, and the game's name at the top left.
 Scene moving_background(Library& lib, int set = 0);   // set: of its pictures and its ground's colour, 0 to 3
-struct PageHead { Scene scene; std::shared_ptr<const Scene> backdrop; };   // what a page has instead of the usual: its head and, if not null, the background
+struct PageHead { Scene scene; std::shared_ptr<const Scene> backdrop; bool european = false; };   // what a page has instead of the usual: its head and, if not null, the background; european: the nations of Europe have their other flags (Library::european_flags)
 Scene picture_background(Library& lib, const std::string& name);   // a picture in its place, of the game's folder for these
 Scene header(Library& lib);
 

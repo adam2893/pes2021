@@ -37,6 +37,14 @@ struct ChanceContext {
 std::optional<int> player_accept_base(const ChanceContext& c, uint32_t player, uint32_t buyer);
 // ComAgent_PlanFlagWeightTerm (0x140F7CB50): 3 x (weights of the buyer's plan flags - of the club's).
 int plan_flag_weight_term(const World& w, const MlTables& t, uint32_t player, uint32_t buyer, uint32_t club);
+// ComAgent_ClubPlanByteTerm (0x140F7D4D0): (ranking byte of a - of b) x (half ? 10 : 20); an invalid side counts 0.
+int club_standing_term(const World& w, uint32_t a, uint32_t b, bool half);
+// ComAgent_LeagueSlotTerm (0x140F7C100): b's team id among a's three league-handle slots (+0x678), then among a's +0x658 trio.
+int club_ties_term(const World& w, uint32_t a, uint32_t b, bool half);
+// 0x140F7CC70: the weight of the plans his club has for a player. The club's chance subtracts it.
+std::optional<int> plan_weight(const ChanceContext& c, uint32_t player, uint32_t club);
+// Player_ContractYearsLong (0x140EE77D0), kind 0.
+int longest_contract(int age);
 // ComAgent_PlayerWageBonusTerm (0x140F7C450): single-precision ((bonus weights + offered wage) / reference wage - 1) x 100.
 std::optional<int> wage_bonus_term(const ChanceContext& c, const Contract& pc);
 // sub_140F7DAF0: the buyer's place in its league sorted by club rank (0 top three, 1 places 4..7, 3 the last three, else 2; 0 outside).
@@ -85,5 +93,15 @@ std::optional<int> club_accept_chance(const ChanceContext& c, const Contract& tc
 
 // ComAgent_ScoutedFloor (0x140F7E7A0): r = 160 - PositionRating(13, 2); r > 100 -> 100, else max(r, min(v + 20, 100)); the larger of v and that.
 int scouted_floor(int rating13, int v);
+
+// ---- why an offer was refused (UI-9; the coach's mail 27, ml/negotiation_news.h) ----
+// The term of the chance that speaks against the offer most, by the numbers of the original's lists. fidelity: static, probable (decompile and assembly).
+enum class Refusal : uint8_t {
+  none = 0, standing = 1, plans = 2, phase_19 = 3, phase_18 = 4, role = 5, rivals = 6, fee = 7, wage = 8, level = 9, years = 10, options = 11, offer_value = 12,
+  renewal_wage = 14, morale = 15, loyalty = 16,
+};
+std::optional<Refusal> club_refusal(const ChanceContext& c, const Contract& tc);                                       // 0x140F801F0
+std::optional<Refusal> player_refusal(const ChanceContext& c, const Contract& pc, const Contract* prev, bool loan);  // 0x140F7F300; on loan without the terms
+std::optional<Refusal> renewal_refusal(const ChanceContext& c, const Contract& pc);                                    // 0x140F7FB90
 
 }  // namespace pes::ml

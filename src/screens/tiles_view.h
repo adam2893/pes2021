@@ -27,11 +27,13 @@ class TilesView {
   TilesView(ui::Library& lib, const Layout& layout, const std::vector<Tile>& tiles, size_t focus, uint32_t now);
 
   bool move(ui::Step step, uint32_t now);                       // whether another tile has the focus
+  void mark(size_t tile, bool fresh) { scene_.part(mark_of(tile)).visible = fresh; }
   size_t focus() const { return focus_; }
   ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr) const { return scene_.draw(now, report); }
 
  private:
   void show(size_t tile, bool focused, uint32_t now);
+  std::string mark_of(size_t tile) const;
 
   const Layout& layout_;
   size_t count_, focus_;

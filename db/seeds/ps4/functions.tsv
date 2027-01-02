@@ -236,3 +236,5 @@
 0xd62ed0	MainMenuML_AskEndDeadlineDay	probable	0x140b871b0	probable	guess	2026-12-29: only function with the text 0x11602A1; called by the twin of the entry rule
 0x1af3480	Match_RoundTitle	probable	0x14152a590	probable	guess	2026-12-29: same three text numbers, similar size; body not compared
 0xdaecb0	CalendarPage_EventPicture	guess	-	none	none	2026-12-29: event type 1 to 55 to a picture number by the table 0x32B9ACC; Windows twin not on the list of readable relocated functions, not opened
+0xdb1a50	CalendarPage_ShowMatch	probable	0x140b01a90	probable	guess	2027-01-01: string anchor of the matcher, same order of calls and the same two names of backgrounds (stage UI-9)
+0xdaec80	CalendarPage_NoRivalsBackground	probable	-	none	none	2027-01-01: true for the competitions 2, 3, 5 to 8, 48 and 91; the Windows twin 0x140cb04a0 has a body that is not on the list of readable relocated functions, not opened

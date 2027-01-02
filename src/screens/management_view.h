@@ -22,6 +22,7 @@ class TitlesView {
     std::string count;
     std::vector<std::string> seasons;   // won in these, the oldest first; the first thirteen are shown
     std::string more;                   // how many are not
+    bool fresh = false;                 // the mark of something new
   };
   // No rows: the page's own words for it.
   TitlesView(ui::Library& lib, std::vector<Row> rows, uint32_t now);

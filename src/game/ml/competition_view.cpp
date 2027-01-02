@@ -15,7 +15,7 @@ namespace pes::ml::view {
 namespace {
 
 using Words = World::RegWords;
-constexpr int kInternational = 1, kSpecialMatches = 26, kFriendlies = 25;
+constexpr int kInternational = 1, kSpecialMatches = 26, kNations = 25;
 // The orders of the original's lists (0x1427D5760, 0x1427D5810, 0x1427D5840): categories, confederations, kinds of competition.
 constexpr std::array kCategories{1, 26, 8, 12, 2, 3, 5, 7, 14, 11, 6, 9, 15, 4, 13, 10, 27, 22, 20, 17, 16, 18, 19, 23, 21, 28, 24, 25};
 constexpr std::array kConfederations{7, 1, 6, 3, 5, 2, 0, 4, 8};
@@ -78,7 +78,7 @@ int leading_part(const World& w, int code) {
   return at < 0 ? regs.front() : at;
 }
 
-bool by_parts(int category) { return category > 1 && category < 29 && category != kFriendlies && category != kSpecialMatches; }   // 0x1414CF160
+bool by_parts(int category) { return category > 1 && category < 29 && category != kNations && category != kSpecialMatches; }   // 0x1414CF160
 
 // Whether one of the matches after the season is listed yet (0x1415789C0): the farewell match from the calendar's event 18 on, the one against the World
 // Selection for the club that has won the Club International Cup.
@@ -90,10 +90,30 @@ bool special_match_shown(const World& w, int reg) {
   return reg != kOfOtherModes;
 }
 
+// The competitions of the national teams (0x1415789C0): those with a match between two known sides, a nation at home, from 5 August to the next one, in the
+// order of the calendar; a stage that leads to another of them is left out.
+std::vector<int> national_competitions(const World& w) {
+  constexpr int kOfOtherModes = 56;
+  const auto [year, month, day] = view::day_of(w.date);
+  const int from = year - (std::pair(month, day) < std::pair(8, 5));
+  const auto key = [](const view::Day& d) { return std::tuple(d.year, d.month, d.day); };
+  const auto nation = [&](uint32_t team) { const auto t = std::find_if(w.teams.begin(), w.teams.end(), [&](const Team& x) { return x.handle == team; }); return t != w.teams.end() && t->national; };
+  std::vector<int> all, out;
+  for (const auto& day_list : matches_by_day(w))
+    for (const Match* m : day_list) {
+      const auto on = key(view::day_of(m->date));
+      if (on < std::tuple(from, 8, 5) || on > std::tuple(from + 1, 8, 5) || m->home == kNoTeam || m->away == kNoTeam || !nation(m->home)) continue;
+      const int id = regulation_parent_or_self(w, m->reg);
+      if (id != kOfOtherModes && reg_of(w, id) && std::find(all.begin(), all.end(), id) == all.end()) all.push_back(id);
+    }
+  std::copy_if(all.begin(), all.end(), std::back_inserter(out), [&](int id) { const int next = reg_of(w, id)->next; return next < 0 || std::find(all.begin(), all.end(), next) == all.end(); });
+  return out;
+}
+
 // The regulations of a category that its pages show (0x1415789C0, 0x1414CFB20).
 std::vector<int> shown_of(const World& w, int category) {
+  if (category == kNations) return national_competitions(w);
   std::vector<int> out;
-  if (category == kFriendlies) return out;
   for (const auto& [id, _] : w.regs) if (const Words* r = reg_of(w, id); r && area_of(*r) == category && period_of(*r) != 34 && (category != kSpecialMatches || special_match_shown(w, id))) out.push_back(id);
   return out;
 }
@@ -128,10 +148,14 @@ bool knockout_known(const World& w, const std::vector<int>& regs) {
   return first_of(w, regs, [](const Words& r) { return (r.type == 1 && r.w76 < 0) || r.type == 5; }) < 0;
 }
 
-// The stage that is being played, the last one when all are over (0x14150C3C0). shortcut: the original first sorts the split rounds of a league among
-// themselves.
+// The stage that is being played, the last one when all are over (0x14150C3C0). Of the split rounds of a league the one with the manager's club comes first:
+// it changes places with the first of them.
 int current_part(const World& w, int code) {
-  const auto regs = competition_regulations(w, code);
+  std::vector<int> regs = competition_regulations(w, code);
+  const auto split = [&](int id) { const int p = period_of(*reg_of(w, id)); return p >= 13 && p <= 15; };
+  const auto own = [&](int id) { const auto l = w.reg_teams.find(id); return split(id) && l != w.reg_teams.end() && std::find(l->second.begin(), l->second.end(), w.manager_club) != l->second.end(); };
+  const auto first = std::find_if(regs.begin(), regs.end(), split), mine = std::find_if(regs.begin(), regs.end(), own);
+  if (mine != regs.end()) std::iter_swap(first, mine);
   for (const int id : regs) if (!regulation_complete(w, id)) return id;
   return regs.empty() ? -1 : regs.back();
 }
@@ -171,7 +195,7 @@ CategoryName category_name(int category) {   // 0x1415787C0, 0x1414CDBE0
     case 22: return {0x66006B, 0};
     case 23: return {0x660105, 0};
     case 24: return {0x660106, 0};
-    case kFriendlies: return {0x190267, 0};
+    case kNations: return {0x190267, 0};
     case kSpecialMatches: return {0x1A02A2, 0};
     default: break;
   }
@@ -214,15 +238,20 @@ std::vector<ListedCompetition> listed(const World& w, const std::vector<int>& re
     codes.push_back(code);
     out.push_back({parts_of(w, code).front(), true});
   }
-  sort_competitions(w, out);
   return out;
 }
 }  // namespace
 
-std::vector<ListedCompetition> competitions_of(const World& w, int category) {   // the builder 0x140C6A540
+std::vector<ListedCompetition> category_preview(const World& w, int category) {   // 0x140ACD560
   std::vector<int> regs = shown_of(w, category);
   std::erase_if(regs, [](int id) { return id == 149 || id == 150 || id == 157 || id == 158; });   // Competition_ML_IsExcludedRegulationId
   return listed(w, regs);
+}
+
+std::vector<ListedCompetition> competitions_of(const World& w, int category) {   // the builder 0x140C6A540
+  std::vector<ListedCompetition> out = category_preview(w, category);
+  sort_competitions(w, out);
+  return out;
 }
 
 std::vector<ListedCompetition> own_competitions(const World& w) {   // the same builder in its mode 2
@@ -231,7 +260,9 @@ std::vector<ListedCompetition> own_competitions(const World& w) {   // the same 
   if (!club) return {};
   for (const auto& [id, _] : w.regs)
     if (const Words* r = reg_of(w, id); r && r->type != 4 && r->w230 <= 1 && period_of(*r) != 6 && plays_in(w, *club, id)) regs.push_back(id);
-  return listed(w, regs);
+  std::vector<ListedCompetition> out = listed(w, regs);
+  sort_competitions(w, out);
+  return out;
 }
 
 std::vector<uint32_t> competition_teams(const World& w, const ListedCompetition& c) {   // 0x140B08E20

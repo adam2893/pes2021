@@ -12,7 +12,7 @@ constexpr uint32_t kConfirm = 0x6C0023, kReturn = 0x6C0029;   // texts of the ga
 class SchedulePage : public Page {
  public:
   SchedulePage(Pages& pages, const CareerSession& session, const CareerScreens& contents)
-      : pages_(pages), s_(session), contents_(contents), season_(ml::view::season_schedule(session.career.world)), view_(pages.lib(), contents.schedule(season_), today()) { opponent(); }
+      : pages_(pages), s_(session), contents_(contents), season_(ml::view::season_schedule(session.career.world, session.tables.competitions)), view_(pages.lib(), contents.schedule(season_), today()) { opponent(); }
 
   void act(const MenuInput& in, uint32_t now) override {
     if (moved(in, now)) { opponent(); return; }

@@ -174,7 +174,8 @@ void day_player_events(DayCtx& ctx, uint32_t date, int deadline_hours);
 // Calendar_NextContractWindowEnd for the station's apply step (ml/user_tracker.h WindowEndFn); `w` is a World.
 std::optional<uint32_t> station_window_end(const void* w, uint32_t date);
 // TransferManager_RunDueDeals on `date`, after the day's agents (MLMode_DailyComponentsStep 0x140F67630). The world shows `date` meanwhile.
-void due_deals(World& w, const MlTables& t, uint32_t date, pes::competition::Xorshift128& rng, DealsReport& r, std::vector<std::string>& issues);
+void due_deals(World& w, const MlTables& t, uint32_t date, pes::competition::Xorshift128& rng, DealsReport& r, std::vector<std::string>& issues,
+               bool person);  // person: the day's news about negotiations first (ml/negotiation_news.h)
 // ContractStation_DailyPass, reached through PlayerSearch_SaleObject_DailyRefresh in ML_DayStep_Outer's tail: on a stop only, not on the days a step
 // passes (probe 103 run A: a contract to be released from 2 September on is released at the stop of 9 September).
 void station_day(World& w, DealsReport& r);

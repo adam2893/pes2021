@@ -119,6 +119,25 @@ int main() {
       CHECK(calendar_shown_slot(h, h.date)->param == 1);          // shown on every day anyway: untouched
       h.date = make_date(2021, 7, 1);
       CHECK(!calendar_shown_slot(h, make_date(2020, 8, 1)));      // another season
+      // What only some clubs see: the draw of the Asian quarter-finals, and the match the winner of the club world cup gets.
+      h.manager_club = 7;
+      const uint32_t draw = make_date(2022, 5, 28), chosen = make_date(2022, 4, 25);
+      calendar_add(h, 40, draw, 0xFFEB);
+      calendar_add(h, 54, chosen, 0xFFEB);
+      Match m;
+      m.reg = 16, m.round = 51, m.home = 8, m.away = 9;
+      h.matches = {m};
+      CHECK(!calendar_shown_slot(h, draw) && !calendar_shown_slot(h, chosen));
+      h.matches[0].away = 7;
+      CHECK(calendar_shown_slot(h, draw)->type == 40);
+      h.reg_words[1].type = 3;
+      m.reg = 1, m.round = 0x35, m.home = 7, m.played = true, m.home_goals = m.goals.home = 1, m.away_goals = m.goals.away = 0;
+      h.matches.push_back(m);
+      CHECK(!calendar_shown_slot(h, chosen));                     // the day has not come
+      h.date = chosen;
+      CHECK(calendar_shown_slot(h, chosen)->type == 54);
+      h.manager_club = 9;
+      CHECK(!calendar_shown_slot(h, chosen));
     }
 
     // CR-6: the dated table round-trips through both save kinds and is hashed.

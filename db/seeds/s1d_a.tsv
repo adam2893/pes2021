@@ -10,7 +10,7 @@
 0x140f4b3a0	Club_Followers_AddPercent	probable	no	(percent, &player, &team): percent of the follower total into Club_Followers_Add (disassembly)
 0x1415892c0	Club_Followers_Add	probable	no	(delta, damp, player, team): EditData +0x1798B8C += delta, saturating; with a player or team also writes +0x1798B98, +0x1798BA0 and today into +0x1798B94: the writer the star-player income term needs (disassembly)
 0x141589280	Club_MatchPointFactor_Add	probable	no	EditData +0x1798BA4 += value, at most 100; captures 0, 30, 35, 40 ... 100 equal sums of the scene table (disassembly, all dumps)
-0x1415895e0	Club_MatchPoints_ForResult	probable	no	(result, team): (league term + rank or 10 - rank) x result x ((90 + Below(10)) / 100 + factor / 100), rounded away from zero; meaning of the points not read (decompile)
+0x1415895e0	Club_MatchPoints_ForResult	probable	no	(result, team): (league term + rank or 10 - rank) x result x ((90 + Below(10)) / 100 + factor / 100), rounded away from zero; the followers a story of the news report brings his club, equal in 11 captured reports of three clubs (stage UI-9b)
 0x141338290	InfoEventML_ShowScenes	probable	no	process::InfoEventML slot 1: goes through the 205 scenes in id order; pass byte equal, record open, test true -> scene queued, record marked, series rule applied; message 0x74 with the scene id for series 0; nothing after a dismissal (decompile; PS4 twin read)
 0x1412eddb0	CmnCheckFlowPostMatchUser_Update	probable	no	process::CmnCheckFlowPostMatchUser slot 24: posts message 0x75 in Become a Legend (kind 10) for competition 58, else prepares the user's match (decompile)
 0x1414dbb70	ScenarioRecord_IsOpen	probable	no	record +0xC == 0 (decompile)

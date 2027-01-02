@@ -165,7 +165,7 @@ int main() {
           if (entry.page == view::CompetitionPage::group_stage) {
             const auto g = view::group_stage(w, c.competition);
             expect(!g.groups.empty() && g.own < std::max<size_t>(g.groups.size(), 1), at + "no groups");
-            for (const auto& one : g.groups) expect(one.rows.size() >= 3 && one.rows.size() <= 8, at + "clubs of a group: " + std::to_string(one.rows.size()));
+            for (const auto& one : g.groups) expect(one.rows.size() >= 3 && one.rows.size() <= 10, at + "teams of a group: " + std::to_string(one.rows.size()));   // ten: the one group of the South American qualification; the page's layout ends there too
             ++seen.groups;
           }
         }

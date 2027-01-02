@@ -235,26 +235,47 @@ std::string CareerNames::amount(const pes::ml::World& w, int64_t hundreds) const
 std::string CareerNames::signed_amount(const pes::ml::World& w, int64_t hundreds) const { return money_of(*this, w, hundreds, true); }
 std::string CareerNames::money_sign(const pes::ml::World& w) const { return amount(w, 0).substr(0, amount(w, 0).find(' ')); }
 
+std::string CareerNames::days_out(int days) const {
+  constexpr uint32_t kDays = 1639085, kWeeks = 1704276, kMonths = 42008849;
+  if (days <= 0) return "";
+  if (days < 7) return text(kDays, {std::to_string(days)});
+  if (days < 31) return text(kWeeks, {std::to_string(days / 7)});
+  return text(kMonths, {std::to_string(int(float(days) / 31.0f + 0.5f))});
+}
+
 std::string CareerNames::value(const pes::ml::World& w, const TextValue& v, const std::string& manager, const std::vector<uint64_t>& players) const {
   constexpr uint32_t kJanuary = 1638812, kDate = 7078092;
   switch (v.kind) {
-    case TextValue::Kind::Coach: return manager;
+    case TextValue::Kind::Coach: return v.value ? coach(uint32_t(v.value)).name : manager;
+    case TextValue::Kind::Country: return country(int(v.value));
     case TextValue::Kind::Player: {
-      if (players.size() < 2) return player(w, pes::ml::view::player_of(v.value).value_or(UINT32_MAX));
+      if (players.size() < 2) return listed_player(w, pes::ml::view::player_of(v.value).value_or(UINT32_MAX));
       std::string all;
-      for (const uint64_t p : players) all += (all.empty() ? "" : ", ") + player(w, pes::ml::view::player_of(p).value_or(UINT32_MAX));
+      for (const uint64_t p : players) all += (all.empty() ? "" : ", ") + listed_player(w, pes::ml::view::player_of(p).value_or(UINT32_MAX));
       return all;
     }
     case TextValue::Kind::Team: return team(uint32_t(v.value));
     case TextValue::Kind::Competition: return competition(int(v.value));
+    case TextValue::Kind::Round: return competition(int(uint32_t(v.value))) + " " + text(uint32_t(v.value >> 32));
     case TextValue::Kind::Number: return std::to_string(int64_t(v.value));
     case TextValue::Kind::Money: return amount(w, int64_t(v.value));
+    case TextValue::Kind::Salary: return amount(w, pes::ml::shown_salary(w, int32_t(v.value)));
     case TextValue::Kind::Month: return text(kJanuary + uint32_t(std::clamp(pes::ml::date_month(uint32_t(v.value)), 1, 12) - 1));
     case TextValue::Kind::Date: {
       const pes::ml::view::Day d = pes::ml::view::day_of(uint32_t(v.value));
       return d ? text(kDate, {std::to_string(d.year), std::to_string(d.month), std::to_string(d.day)}) : date_text(d);
     }
-    case TextValue::Kind::Text: return line(w, {uint32_t(v.value), {{TextValue::Kind::Number, v.value >> 32}}}, manager);
+    case TextValue::Kind::Text: return line(w, {uint32_t(v.value), {{TextValue::Kind::Number, uint64_t(int64_t(v.value) >> 32)}}}, manager);
+    case TextValue::Kind::Names: return line(w, {uint32_t(v.value), {{TextValue::Kind::Text, v.value >> 32}}}, manager);
+    case TextValue::Kind::DaysOut: return days_out(int(v.value));
+    case TextValue::Kind::Group: {
+      constexpr uint32_t kLetter = 60948499, kNumber = 5111821;
+      const auto reg = w.reg_words.find(int(v.value));
+      if (reg == w.reg_words.end()) return {};
+      const int naming = reg->second.group_naming(), place = reg->second.group_index();
+      if (naming == 1) return text(kLetter, {std::string(1, char('A' + place))});
+      return naming == 0 ? text(kNumber, {std::to_string(place + 1)}) : "";
+    }
     case TextValue::Kind::None: break;
   }
   return {};

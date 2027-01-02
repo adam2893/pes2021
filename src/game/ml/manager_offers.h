@@ -44,6 +44,7 @@ struct ManagerOffers {
   std::optional<Request> request;
   // The offer he wants to take, one of each list (agent data +10, +12). It is carried out when the game leaves the last day of the offers.
   uint32_t chosen_club = 0xFFFFFFFFu, chosen_nation = 0xFFFFFFFFu;
+  bool club_unseen = false, nation_unseen = false;   // an offer has come since he looked at that list
   bool operator==(const ManagerOffers&) const = default;
 };
 
@@ -51,6 +52,7 @@ struct ManagerOffers {
 // can choose another one. False, and nothing changes, when that team makes no offer.
 bool choose_offer(World& w, uint32_t team);
 void drop_choice(World& w, bool national);
+void offers_seen(World& w, bool national);
 
 // The game leaves `date` (UserCoachAgent_VtableSlot16 0x140FA7030, the last call of MLDay_TrackerComponentsStep): a chosen offer whose last day has come is
 // agreed. His own team: he stays, nothing else happens. Another team: the coach of the new team leaves it, a coach without a team, drawn evenly, takes the

@@ -59,6 +59,7 @@ class TreePage : public HeadedPage {
   Behind behind() const override { return Behind::moving; }
   ui::DrawList head(uint32_t now) const override { return drawn_ ? ui::DrawList{} : HeadedPage::head(now); }
   std::shared_ptr<const ui::Scene> backdrop() const override { return drawn_ ? nullptr : HeadedPage::backdrop(); }
+  bool european() const override { return !drawn_ && HeadedPage::european(); }
 
  private:
   void show() {

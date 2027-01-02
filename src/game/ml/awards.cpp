@@ -27,16 +27,6 @@ constexpr int kNoPlace = 14;
 int parent_of(const World::RegWords& r) { return r.w76; }
 bool carries_on(const World::RegWords& r) { return (r.w304 & 1u) != 0; }  // +0x304 bit 0: the stage's statistics go on in the next stage
 
-// The regulation before this one in its competition (row +0x7A); a group's is its parent's.
-int previous_stage(const World& w, int reg) {
-  const int top = regulation_parent_or_self(w, reg);
-  for (const auto& [id, r] : w.regs) {
-    const World::RegWords* rw = reg_of(w, id);
-    if (rw && parent_of(*rw) < 0 && rw->next == top) return id;
-  }
-  return -1;
-}
-
 // The stages of a competition kind, first to last (0x14150BBE0): regulations without a parent, table order, chained by row +0x78.
 std::vector<int> stage_chain(const World& w, int kind) {
   std::vector<int> l;

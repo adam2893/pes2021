@@ -43,6 +43,7 @@ struct ManagerHistory {
   struct Title {
     int competition = -1;
     uint32_t team = 0, date = 0;
+    bool fresh = false;              // he has not seen it on "Past Glories"
     bool operator==(const Title&) const = default;
   };
   // What happened to a player of his: one line on the page of a favourite player.
@@ -66,6 +67,7 @@ struct ManagerHistory {
     uint32_t player = 0xFFFFFFFFu;   // none: a free place, taken by the next player who comes
     bool ticked = false;             // a favourite from the next day on
     bool registered = false;
+    bool fresh = false;              // a favourite he has not seen on "Favorite Players"
     std::vector<Note> notes;         // the oldest first; the last hundred
     bool operator==(const Diary&) const = default;
   };
@@ -94,5 +96,8 @@ size_t favourites_ticked(const World& w);   // both, at most kMostFavourites
 // Ticks a player of his squad, or takes the tick back. False, and nothing changes: eleven already, not his player, or registered (forget_favourite).
 bool tick_favourite(World& w, uint32_t player);
 void forget_favourite(World& w, uint32_t player);
+// He has looked at the page: nothing on it is new any more.
+void titles_seen(World& w);
+void favourites_seen(World& w);
 
 }  // namespace pes::ml

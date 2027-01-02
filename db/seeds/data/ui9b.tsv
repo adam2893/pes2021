@@ -1,0 +1,4 @@
+0x1427df320	table	News_LateScenePictures	probable	no	kinds of picture from 32 on, one story of them in a report (stage UI-9b)
+0x1427df270	table	News_ScenePictures	probable	no	44 kinds of picture with a scene (stage UI-9b)
+0x1428e6ce0	table	News_PictureClasses	probable	no	44 rows of 16 bytes: class and kind of picture (stage UI-9b)
+0x1428c05c0	table	News_MenOfTheMatchStories	probable	no	19 pairs: a case and its story, 218 to 236 (stage UI-9b)

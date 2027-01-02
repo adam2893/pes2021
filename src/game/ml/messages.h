@@ -103,6 +103,8 @@ World::Message amount_message(uint32_t id, int32_t amount);
 // Clears every record whose id is not in `keep` (a free record is cleared again, to the same image); records keep their slots.
 // FUN_1414DC910 with a non-empty list, and FUN_1412F8780 with its fixed list.
 void messages_keep_only(World& w, std::span<const uint32_t> keep);
+// Clears every record with one of these ids (0x1412EE1F0 without a regulation).
+void messages_drop(World& w, std::span<const uint32_t> ids);
 
 // FUN_1412F8780's fixed keep list (bit mask 0x80000008000008 for ids up to 0x37, then 0x6E..0x70): the stop purge that
 // MLScene_MatchDayPrep_StoreStatusDate (0x1412F8E60) runs on the manager's store when EditData +0x178950D is set, just before it

@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "ml/calendar.h"
+#include "ml/negotiation_view.h"
 #include "ml/offer_sheet.h"
 #include "ml/career_values.h"
 #include "ml/user_commands.h"
@@ -491,6 +492,8 @@ int main() {
       const Contract* tc = sent.contracts.size() == 2 ? find_contract(x.deals.station, sent.contracts[0]) : nullptr;
       const Contract* pc = tc ? find_contract(x.deals.station, sent.contracts[1]) : nullptr;
       CHECK(tc && tc->fee == 657599 && tc->resell && tc->resell->byte_c == 15);
+      const auto share = view::resale_share(x, kDavies, x.manager_club);
+      CHECK(share && share->club == kBayern && share->percent == 15 && !view::resale_share(x, kDavies, kBayern) && !view::resale_share(x, kDavies + 1, x.manager_club));
       CHECK(pc && pc->wage == 52580 && pc->end == make_date(2025, 8, 31) && pc->offer_value == 0 && pc->options == *o.options);
       // The next round starts from what was sent; the bonus on its own amount, at the middle step.
       const std::optional<OfferSheet> next = open_reoffer(x, t, 0, 0, why);

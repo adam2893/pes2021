@@ -92,7 +92,13 @@ struct Manager {
         typed.type(c.world, "answer " + std::to_string(*answer + 1));
         note("answer", true);
       }
-      close_scene(c.world, t, answer, c.rng);
+      std::optional<int> second;
+      if (scene_asks_again(id)) {
+        second = 2;
+        typed.type(c.world, "answer 3");
+        note("answer", true);
+      }
+      close_scene(c.world, t, answer, c.rng, second);
     }
   }
 

@@ -1,6 +1,8 @@
 #include "ui/library.h"
 
 #include <algorithm>
+#include <cmath>
+#include <cstddef>
 #include <cstring>
 #include <iterator>
 #include <set>
@@ -185,19 +187,29 @@ const wfnt::Font* Library::font(int number) {
   return slot.get();
 }
 
-std::shared_ptr<const Image> Library::glyph(int number, const wfnt::Glyph& g, int margin) {
-  auto& slot = glyphs_[{&g, margin}];
+std::shared_ptr<const Image> Library::glyph(int number, const wfnt::Glyph& g, Edge edge) {
+  auto& slot = glyphs_[{&g, edge}];
   if (!slot) {
     const wfnt::Font* f = font(number);
     if (!f) return nullptr;
     auto img = std::make_shared<Image>();
-    img->width = letter_width(g, margin);
-    img->height = g.h + 2 * margin;
+    img->width = letter_width(g, edge);
+    img->height = letter_height(g, edge);
     img->name = "letter";
     img->bytes.assign(size_t(img->width) * img->height * 4, 0);
     const auto px = f->rgba(g);
     for (int y = 0; y < g.h; ++y)
-      std::memcpy(&img->bytes[(size_t(y + margin) * img->width + margin) * 4], &px[size_t(y) * g.w * 4], size_t(g.w) * 4);
+      std::memcpy(&img->bytes[(size_t(y + edge.margin) * img->width + edge.margin) * 4], &px[size_t(y) * g.w * 4], size_t(g.w) * 4);
+    if (edge.shadow) {   // the letter lies over its copy (measured in the captured letters)
+      constexpr double kDark = 26;
+      const size_t row = size_t(img->width) * 4;
+      for (size_t i = img->bytes.size() - 4; i >= row; i -= 4) {
+        uint8_t* p = &img->bytes[i];
+        const double own = p[3] / 255.0, below = p[3 - std::ptrdiff_t(row)] / 255.0 * (1 - own), all = own + below;
+        for (int c = 0; all > 0 && c < 3; ++c) p[c] = uint8_t(std::lround((p[c] * own + kDark * below) / all));
+        p[3] = uint8_t(std::lround(all * 255));
+      }
+    }
     slot = std::move(img);
   }
   return slot;
@@ -218,6 +230,12 @@ std::shared_ptr<const Image> Library::file(const std::string& path) {
   const auto [it, fresh] = files_.try_emplace(path);
   if (fresh) try { it->second = with_file(path, [&](const std::vector<uint8_t>& raw) { return std::make_shared<const Image>(decode(path, raw)); }); } catch (const std::exception&) {}   // the caller sees nullptr
   return it->second;
+}
+
+std::shared_ptr<const Image> Library::emblem(const std::string& path) {
+  const size_t real = european_flags ? path.rfind("_r") : std::string::npos;
+  if (real != std::string::npos) if (auto flag = file(path.substr(0, real + 2) + "_euro" + path.substr(real + 2))) return flag;   // only the nations of Europe have it (0x140E73F70, 0x140E75110)
+  return file(path);
 }
 
 }  // namespace pes::ui

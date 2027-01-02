@@ -58,10 +58,14 @@ class RankingView : public LongList {
 class GroupView {
  public:
   static constexpr size_t kLeast = 2, kMost = 10;
+  // The Asian champions' cup has a layout of its own for its groups, of four teams and without the page's usual head.
+  static bool asian(uint32_t competition, size_t teams);
+  static GroupView asian(ui::Library& lib, std::string title, const std::vector<RankingView::Row>& rows, size_t page, size_t pages);
   GroupView(ui::Library& lib, std::string title, const std::vector<RankingView::Row>& rows, size_t page = 1, size_t pages = 1);
   ui::DrawList draw(uint32_t now, ui::SceneReport* report = nullptr) const { return scene_.draw(now, report); }
 
  private:
+  explicit GroupView(ui::Scene scene) : scene_(std::move(scene)) {}
   ui::Scene scene_;
 };
 

@@ -44,12 +44,11 @@ ui::Draw backdrop(ui::Library& lib) {
 
 }  // namespace
 
-TitlesView::TitlesView(ui::Library& lib, std::vector<Row> rows, uint32_t now) : lib_(with(lib, "titleCollection")), rows_(std::move(rows)), scene_(lib, "titleCollection") {
+TitlesView::TitlesView(ui::Library& lib, std::vector<Row> rows, uint32_t now) : lib_(with(icons(lib), "titleCollection")), rows_(std::move(rows)), scene_(lib, "titleCollection") {
   ui::headline(scene_, "main/window/headline_left", text(lib, kGlories), kLeftWidth);
   scene_.part(kGroup + "/listHeader_0").text = text(lib, kTitle);
   scene_.part(kGroup + "/listHeader_1").text = text(lib, kWon);
   scene_.part(kInfo + "/season_item").text = text(lib, kSeason);
-  for (size_t i = 0; i < kTitlePlaces; ++i) scene_.part(kGroup + "/c_plate_" + std::to_string(i) + "/newIcon").visible = false;   // the marks of what is new: UI-P11
   show(now);
 }
 
@@ -69,6 +68,7 @@ void TitlesView::show(uint32_t now) {
     scene_.part(c).visible = there;
     ui::look(scene_, c + "/plate_1", here, now);
     if (!there) continue;
+    scene_.part(c + "/newIcon").visible = !none && rows_[row].fresh;
     scene_.part(c + "/item_compeName").text = none ? text(lib_, kNothing) : rows_[row].competition.name;
     scene_.part(c + "/value").text = none ? "" : rows_[row].count;
     for (const char* words : {"/item_compeName", "/value"}) scene_.part(c + words).text_colour = ui::look_colour(here);

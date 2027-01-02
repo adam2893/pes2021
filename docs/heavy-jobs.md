@@ -13,11 +13,11 @@ The Mac has 16 GB. Builds, test runs, full passes, decompilers, the game and eve
 |---|---|---|
 | `build` | 1.5 GB | 0.8 GB, with two compilers and the linker |
 | `tests` | 2.5 GB | 1.8 GB graphics, 2.5 GB match engine |
-| `game` | 4 GB | 3.3 GB, match view while it loads (`docs/gfx/speed.md` on branch `graphics`) |
+| `game` | 5 GB | 3.9 GB, match view, and growing slowly (`docs/gfx/speed.md` on branch `graphics`) |
 | `decompiler` | 1.5 GB | 0.93 GB, IDA |
 | `capture` | 3.5 GB | 0.4 GB since the repair of `dump.py`; kept high, a capture can be large |
 | `analysis` | 3 GB | 2.4 GB |
-| `pass` | 4 GB | full pass |
+| `pass` | 2 GB | 1.6 GB, one test after the other |
 
 - `--wait` seconds to wait for a slot (30). Without one the command does not start: exit code 75. `--hours` ends a job that hangs (2). `--priority` is for the match engine session.
 - A job ended by the guard gives exit code 137 and the reason. It gets TERM first and has 10 seconds to put its things in order.

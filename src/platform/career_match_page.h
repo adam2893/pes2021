@@ -27,6 +27,7 @@ void open_participants(Pages& pages, menu::SideChoice& sides, const UserSettings
 struct WentOn {
   ml::RunReport run;
   std::optional<ml::view::RoundView> round;   // of his match, if there was one today
+  std::optional<ml::view::RoundView> drawn;   // ml::view::drawn_today, of the days gone by
   PlayedMatch played;                         // without a setup: none was played from a menu
 };
 WentOn go_on(CareerSession& session, const CareerScreens& contents, const std::optional<menu::KickOff>& kick_off, const std::function<ml::RunReport(const ml::RunObserver&)>& run);

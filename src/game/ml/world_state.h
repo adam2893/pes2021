@@ -52,7 +52,7 @@ static_assert(sizeof(pes::ml::Match) == 960, "Match changed: serialise the new f
 // UI-4: Finance fan_income, merchandise, notice, settled and first_month_told are in no component: only the pages about the club's money read them, and
 // so the reference careers stay comparable. A save holds them; ml_finance_test compares them with the game's own.
 // A7 path U2a: UserDeals::agent_lists and first_unsupported form "user_agent_lists" (present only once set).
-static_assert(sizeof(pes::ml::World) == 15544, "World changed: serialise the new field in snapshot() and update this size");
+static_assert(sizeof(pes::ml::World) == 15568, "World changed: serialise the new field in snapshot() and update this size");
 static_assert(sizeof(pes::ml::World::Finance) == 368, "Finance changed: serialise the new field in put(Finance) and update this size");
 static_assert(sizeof(pes::ml::OwnerObjective) == 48, "OwnerObjective changed: serialise the new field (B7a step 6: the full record) and update this size");
 static_assert(sizeof(pes::team::DevSamplePlayer) == 540, "DevSamplePlayer changed: serialise the new field and update this size");

@@ -671,7 +671,9 @@ std::vector<std::string> validate_world(const pes::ml::World& w) {
       if (h != pes::competition::kInvalidTeamHandle && !w.team_of(h)) bad("match " + std::to_string(m.record) + ": unknown team handle");
   for (const auto& r : w.squad_meter.rows)
     if (r.player != pes::ml::SquadMeter::Row{}.player && r.player >= w.players.size()) bad("squad meter: player index out of range");
-  if (!w.user_team()) bad("no user team");
+  if (w.mode.kind == pes::ml::World::Mode::Kind::career && !w.user_team()) bad("no user team");
+  for (uint32_t h : w.mode.people)   // League and Cup: a person may lead a national team, which is not a career's club
+    if (const auto* t = w.team_of(h); !t || !t->user) bad("a participant's team is not marked as one");
   return out;
 }
 

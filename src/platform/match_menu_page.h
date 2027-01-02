@@ -10,6 +10,7 @@
 #include "career_session.h"
 #include "match/match_interface.h"
 #include "menu/match_settings.h"
+#include "menu/side_choice.h"
 #include "menu/strips.h"
 #include "menu_pages.h"
 #include "screens/match_menu_view.h"
@@ -17,7 +18,8 @@
 
 namespace pes::platform {
 
-void settle_into(match::Setup& setup, const menu::KickOff& k);   // where and in which weather
+void settle_into(match::Setup& setup, const menu::KickOff& k);   // where, in which weather, in which strips and by whom it is played
+std::array<std::vector<uint8_t>, 2> pads_of(const menu::SideChoice& sides);   // home, away
 
 class MatchMenuPage : public Page {
  public:
@@ -32,6 +34,7 @@ class MatchMenuPage : public Page {
     std::array<uint32_t, 2> teams{};         // home, away
     size_t own = 0;                          // the side whose game plan opens
     std::array<bool, 2> coached{};           // a user who only gives the orders
+    std::array<std::vector<uint8_t>, 2> pads;
     std::optional<uint32_t> competition;     // its picture stands between the teams
     std::array<std::vector<menu::Strip>, 2> strips;
     menu::MatchPlace place;
@@ -45,6 +48,7 @@ class MatchMenuPage : public Page {
   virtual void leaves(uint32_t now) = 0;     // closes the page
   void leave(uint32_t now);                  // what was changed of the plans here is lost
   void open_plan(uint32_t now);
+  void add_sides(menu::KickOff& k) const;    // what both sides wear and who plays for them
 
   Pages& pages_;
   CareerSession& session_;
@@ -55,7 +59,7 @@ class MatchMenuPage : public Page {
  private:
   void show();
 
-  menu::MatchStrips strips_;                 // without effect until there are figures
+  menu::MatchStrips strips_;
   std::array<ml::Team, 2> plans_;            // as the teams came
   screens::MatchMenuView view_;
   bool edits_ = false;                       // a page of the user's settings lies over this one

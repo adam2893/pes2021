@@ -94,7 +94,10 @@ Pages::Layers Pages::layers(const Stack& s, uint32_t now) const {
   lib_.european_flags = s[first]->european() || european_;
   out.behind = s[first]->behind();
   out.backdrop = s[first]->backdrop();
-  if (picture_ && out.behind != Page::Behind::own) out.behind = Page::Behind::moving, out.backdrop = picture_;
+  if (picture_ && out.behind != Page::Behind::own) {
+    out.behind = Page::Behind::moving;
+    if (!out.backdrop) out.backdrop = picture_;   // a page's own goes before that of all pages
+  }
   if (!out.backdrop) out.backdrop = background_;
   out.header = out.behind == Page::Behind::named ? header_.draw(now + 1000) : s[first]->head(now);   // the game's name is at rest from the start
   const auto footer = [&](const Page& page) {

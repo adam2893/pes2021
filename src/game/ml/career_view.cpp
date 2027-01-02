@@ -9,6 +9,7 @@
 #include "ml/date.h"
 #include "ml/ml_day_internal.h"
 #include "ml/objectives_cycle.h"
+#include "ml/played_match.h"
 #include "ml/player_actions.h"
 #include "ml/standings_world.h"
 #include "ml/user_commands.h"
@@ -232,6 +233,25 @@ RoundView round_view(const World& w, uint32_t match) {
   const auto words = w.reg_words.find(own->reg);
   if (words != w.reg_words.end() && words->second.type != 3) v.table = table_view(then, own->reg);
   if (stage >= 0 && own_words->w76 == stage) v.groups = group_stage(then, own->reg);
+  return v;
+}
+
+std::optional<RoundView> drawn_today(const World& w) {
+  constexpr int kAsianChampions = 8, kAsianKnockout = 16, kQuarterFinals = 51, kDrawDay = 40;   // a competition, its regulation, a round, a calendar event
+  if (w.mode.kind == World::Mode::Kind::career) return std::nullopt;
+  const auto first_leg = [](const Match& m) { return m.reg == kAsianKnockout && m.round == kQuarterFinals && m.rules.leg == 0; };
+  const auto his = [&](const Match& m) { return first_leg(m) && (m.home == w.manager_club || m.away == w.manager_club); };
+  const Match* match = nullptr;
+  if (w.mode.kind == World::Mode::Kind::cup) {
+    const Match* const today = match_of_today(w);
+    if (w.mode.competition == kAsianChampions && today && his(*today)) match = today;
+  } else if (const auto events = calendar_day_events(w, w.date); std::find(events.begin(), events.end(), kDrawDay) != events.end()) {
+    const auto at = std::find_if(w.matches.begin(), w.matches.end(), his);
+    if (at != w.matches.end()) match = &*at;
+  }
+  if (!match) return std::nullopt;
+  RoundView v{match->reg, false, round_text(w, *match, false), {}, {}, {}};
+  for (const Match& m : w.matches) if (first_leg(m)) v.ties.push_back(tie_view(w, m));
   return v;
 }
 

@@ -75,16 +75,18 @@ TeamGroups team_groups(const Pages& pages, const CareerSession& s, const ClubWhe
   auto& found = out.groups;
   if (wheel.leagues_only) std::erase_if(found, [](const view::ClubGroup& g) { return g.regulation < 0; });
   if (wheel.new_career) std::erase_if(found, [](const view::ClubGroup& g) { return g.regulation < 0 && g.part == Part::africa; });   // the original's page has none
-  const size_t clubs = found.size();
-  if (wheel.nations)
-    for (size_t part = 0; part < view::kWorldParts; ++part) found.push_back({.text = view::world_part_text(part), .clubs = view::national_teams(s.career.world, part)});
-  if (wheel.classics)
-    if (auto teams = view::classic_teams(s.career.world); !teams.empty()) found.push_back({.text = kClassicTeams, .clubs = std::move(teams)});
+  constexpr int kClassics = 5;
+  const auto offered = [&](int key, bool usual) { return wheel.only ? std::count(wheel.only->begin(), wheel.only->end(), key) != 0 : usual; };
+  std::erase_if(found, [&](const view::ClubGroup& g) { return !offered(g.key, true); });
+  for (size_t part = 0; part < view::kWorldParts; ++part)
+    if (offered(int(part), wheel.nations)) found.push_back({.key = int(part), .text = view::world_part_text(part), .clubs = view::national_teams(s.career.world, part)});
+  if (offered(kClassics, wheel.classics))
+    if (auto teams = view::classic_teams(s.career.world); !teams.empty()) found.push_back({.key = kClassics, .text = kClassicTeams, .clubs = std::move(teams)});
   if (wheel.stored) found.push_back({.text = kUserData});
   for (const view::ClubGroup& g : found) {
-    const size_t i = out.cards.size();
-    if (i >= clubs + (wheel.nations ? view::kWorldParts : 0)) out.cards.push_back({g.clubs.empty() ? Card::Kind::stored : Card::Kind::classics, 0, pages.text(g.text), {}, {}});
-    else if (i >= clubs) out.cards.push_back({Card::Kind::countries, uint32_t(i - clubs), pages.text(g.text), {}, {}});
+    if (g.text == kUserData) out.cards.push_back({Card::Kind::stored, 0, pages.text(g.text), {}, {}});
+    else if (g.key == kClassics) out.cards.push_back({Card::Kind::classics, 0, pages.text(g.text), {}, {}});
+    else if (g.key >= 0 && size_t(g.key) < view::kWorldParts) out.cards.push_back({Card::Kind::countries, uint32_t(g.key), pages.text(g.text), {}, {}});
     else if (g.regulation >= 0) out.cards.push_back({Card::Kind::competition, s.names.competition_picture(g.regulation), s.names.whole_competition(g.regulation), g.country, {}});
     else out.cards.push_back({Card::Kind::clubs, g.part == Part::europe ? 0u : g.part == Part::africa ? 1u : g.part == Part::latin_america ? 3u : 4u, pages.text(g.text), {}, {}});
   }
@@ -99,7 +101,7 @@ screens::TeamWheel::Card team_card(const CareerSession& s, const CareerScreens& 
 void open_club_wheel(Pages& pages, const CareerSession& s, const CareerScreens& contents, ClubWheel wheel, uint32_t now) {
   TeamGroups found = team_groups(pages, s, wheel);
   const auto only = std::find_if(found.groups.begin(), found.groups.end(), [&](const view::ClubGroup& g) { return wheel.league >= 0 && g.regulation == wheel.league; });
-  const size_t alone = size_t(only - found.groups.begin());
+  const size_t alone = wheel.only && found.groups.size() == 1 ? 0 : size_t(only - found.groups.begin());
   const auto groups = std::make_shared<const std::vector<view::ClubGroup>>(std::move(found.groups));
   Wheel w{.title = kSelectTeam, .cards = std::move(found.cards)};
   if (wheel.new_career)

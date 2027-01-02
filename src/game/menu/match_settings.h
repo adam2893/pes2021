@@ -75,6 +75,10 @@ struct KickOff {
   uint8_t strength = 0;            // 0 to 2; of snow always 2
   Grass grass = Grass::normal;
   PitchState pitch = PitchState::normal;
+  // Of both sides, home and away; filled by the menu of the match, not by the draws below.
+  std::array<int, 2> strips{-1, -1};              // Strip::order; -1: none
+  std::array<std::vector<uint8_t>, 2> pads;       // the controllers that play for it
+  std::array<bool, 2> coached{};
   bool operator==(const KickOff&) const = default;
 };
 using Below = std::function<uint32_t(uint32_t)>;   // a number from 0 to one less, all equally likely

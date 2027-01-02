@@ -59,7 +59,13 @@ MatchScene::MatchScene(const std::string& data_dir, const std::string& mods_dir,
     look.kit = a.order == 0 ? "GK1st" : "1st";
     look.number = int(a.shirt);
     if (him != all.end()) look.name = him->names[1];
-    look.skin = scene::skin_of(assets_, a.player_id);
+    const scene::Appearance seen = scene::appearance_of(assets_, a.player_id);
+    look.skin = seen.skin;
+    if (him != all.end()) {
+      const auto tall = float(him->height_cm);
+      figures_[n] = scene::figure_of({tall, scene::weight_for(tall, float(him->weight_kg)), seen.sliders}, rig_->skeleton());
+    }
+    figures_[n].carries.clear();  // his joints are where the match engine has them (placeholder PH-G4: it does not know yet who he is)
     if (files_.exists("Asset/model/character/face/real/" + std::to_string(a.player_id) + "/#Win/face.fpk")) look.face = int(a.player_id);
     players_[n] = scene::player(assets_, *rig_, wardrobe, look);
   }
@@ -87,7 +93,8 @@ const scene::Scene& MatchScene::of(const Practice& practice, bool near) {
     const auto& head = joints[anim::kHead].at;
     const Vec3 above = shown.at + math::turned(him.body * Vec3{head.x, head.y, head.z}, shown.facing);
     heads_[n] = {above.x, above.y, above.z};
-    scene_.instances.push_back({players_[n], rig_->bend(joints, {shown.at.x, shown.at.y, shown.at.z}, shown.facing, him.body)});
+    figures_[n].size = him.body;
+    scene_.instances.push_back({players_[n], rig_->bend(joints, {shown.at.x, shown.at.y, shown.at.z}, shown.facing, figures_[n])});
   }
   look_at(ball, practice.ground().pitch, near);
   return scene_;

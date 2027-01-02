@@ -1,5 +1,6 @@
 // A player of the original: his parts put together, and his bones moved by the pose of a clip.
 #pragma once
+#include <array>
 #include <memory>
 #include <span>
 #include <string>
@@ -9,12 +10,13 @@
 #include "formats/kit/kit.h"
 #include "formats/skl/skl.h"
 #include "scene/assets.h"
+#include "scene/body_build.h"
+#include "scene/helper_bones.h"
 #include "scene/letters.h"
 
 namespace pes::scene {
 
-// Carries the 20 joints of a clip over to the 175 bones of the original's body (docs/formats/fmdl.md, "skl").
-// The bones the clips turn are exact. How the helper bones follow (elbows, shoulders, hems) is not read yet: each goes with the bones beside it (placeholder PH-G3).
+// Carries the 20 joints of a clip over to the 175 bones of the original's body (docs/formats/fmdl.md, "skl"), with the build of the player.
 class Rig {
  public:
   explicit Rig(Assets& assets);  // throws when a file is missing or not as expected
@@ -23,22 +25,30 @@ class Rig {
   const anim::Skeleton& joints() const { return joints_; }
   int bone_of_joint(size_t joint) const { return bone_of_joint_[joint]; }  // -1 for the root, which no model has
 
-  // One matrix for each bone of the body: from the space of the model to the pitch. `facing` in degrees, from z towards x; `size` against a body of 180 cm.
   using Joints = std::array<anim::Joint, anim::kBones>;
-  std::vector<Affine> bend(const Joints& joints, const Point& at, float facing, float size = 1) const;
+  // Every bone as he stands at his own place, before his size. A figure that carries places his joints anew, from the hips on; without one they stay where they
+  // are given. Soles that would be below `ground` are lifted towards it by bending the leg, as the original does when it draws.
+  std::vector<Stance> stand(const Joints& joints, const Figure& figure = {}, float ground = 0) const;
+  // One matrix for each bone of the body: from the space of the model to the pitch. `facing` in degrees, from z towards x.
+  std::vector<Affine> bend(const Joints& joints, const Point& at, float facing, const Figure& figure = {}) const;
   std::vector<Affine> bend(const anim::Pose& pose, const Point& at, float facing) const { return bend(anim::joints_of(pose, joints_), at, facing); }
 
  private:
-  struct Helper { int bone = -1; size_t on = 0, next = 0; float share = 0; };  // goes with joint `on`, and by `share` with `next`, around the place of `next`
+  void lift(std::span<Stance> bones, const Figure& figure, float ground, bool right) const;
+
   skl::Skeleton body_;
+  HelperBones helpers_;
   anim::Skeleton joints_;
   std::array<int, anim::kBones> bone_of_joint_{};
-  std::array<Affine, anim::kBones> to_joint_{};  // from the space of the model to the joint's own axes
-  std::vector<Helper> helpers_;
+  std::array<anim::Joint, anim::kBones> rest_{};  // place on the joint before, in that one's axes; turn in the space of the model
 };
 
-// The colour of a player's skin, 1 to 6, from the original's table of appearances; 3 for somebody who is not in it.
-int skin_of(Assets& assets, uint32_t player);
+// How a player looks, from the original's table of appearances.
+struct Appearance {
+  int skin = 3;  // colour, 1 to 6
+  std::array<float, kSliders> sliders{};
+};
+Appearance appearance_of(Assets& assets, uint32_t player);  // as above for somebody who is not in it
 
 // The kits of the game, with what is needed to print on them. Throws std::runtime_error when a file is missing.
 class Wardrobe {
@@ -58,7 +68,7 @@ struct Look {
   int number = 0;               // 0: none
   std::string name;             // as it is on his shirt; empty: none
   bool long_sleeves = false, tucked = false;
-  int skin = 1;                 // 1 to 6; as skin_of says for this face
+  int skin = 1;                 // 1 to 6; as appearance_of says for this face
   int face = 7511;              // folder of a player's own face
   std::string boots = "k1071";
   std::string socks = "long";   // long, middle or short: his legs come in the same lengths, so that no skin lies under the socks

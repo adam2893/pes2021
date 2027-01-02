@@ -35,6 +35,7 @@ class MatchScene {
   scene::Assets assets_;
   std::unique_ptr<const scene::Rig> rig_;
   std::array<std::shared_ptr<const scene::Model>, kPlayers> players_;
+  std::array<scene::Figure, kPlayers> figures_;
   scene::Scene scene_;
   size_t ball_ = 0, first_player_ = 0;   // instances
   std::array<size_t, kPlayers> instance_{};  // of each player in the last scene; 0: none

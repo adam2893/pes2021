@@ -7,6 +7,8 @@ target_sources(pes_engine PRIVATE
   src/engine/formats/shaders/shaders.cpp
   src/engine/formats/skl/skl.cpp
   src/engine/scene/assets.cpp
+  src/engine/scene/body_build.cpp
+  src/engine/scene/helper_bones.cpp
   src/engine/scene/letters.cpp
   src/engine/scene/marking.cpp
   src/engine/scene/player.cpp
@@ -28,6 +30,8 @@ endif()
 pes_test(model_unit tests/engine/model_unit_test.cpp LIBS pes_engine)
 pes_test(model_golden tests/engine/model_golden_test.cpp LIBS pes_engine DATA TIMEOUT 600)
 pes_command_test(model_stadiums_golden DATA TIMEOUT 600 COMMAND model_golden_test stadiums)
+pes_test(helper_bones_golden tests/engine/helper_bones_golden_test.cpp LIBS pes_engine DATA TIMEOUT 60)
+pes_test(player_joints_golden tests/engine/player_joints_golden_test.cpp LIBS pes_engine DATA TIMEOUT 60)
 pes_test(kit_unit tests/engine/kit_unit_test.cpp LIBS pes_engine)
 pes_test(kit_golden tests/engine/kit_golden_test.cpp LIBS pes_engine DATA TIMEOUT 120)
 pes_test(fox2_unit tests/engine/fox2_unit_test.cpp LIBS pes_engine)

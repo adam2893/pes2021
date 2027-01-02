@@ -3,6 +3,7 @@
 #include <cstdio>
 
 #include "scene/assets.h"
+#include "scene/body_build.h"
 
 static int failures = 0;
 #define CHECK(c) do { if (!(c)) { std::printf("FAIL line %d: %s\n", __LINE__, #c); ++failures; } } while (0)
@@ -33,6 +34,15 @@ int main() {
 
   CHECK(texture_path("/Assets/pes16/model/x/sourceimages/", "a_bsm.tga") == "Asset/model/x/sourceimages/#windx11/a_bsm.ftex");
   CHECK(texture_path("/Assets/pes16/demo/y/", "b.dds") == "common/demo/y/#windx11/b.ftex");
+  // Build: the usual weight of a man of 180 cm is 71 kg, between 48 and 100; half-way between two rows of the list; never outside -1 to 1.
+  const auto is = [](float a, float b) { return std::abs(a - b) < 1e-5f; };
+  CHECK(is(weight_for(180, 71), 0) && is(weight_for(180, 48), -1) && is(weight_for(180, 100), 1) && is(weight_for(180, 85.5f), 0.5f) && is(weight_for(184, 74), 0));
+  CHECK(is(weight_for(180, 20), -1) && is(weight_for(180, 300), 1) && is(weight_for(100, 38), 0) && is(weight_for(250, 150), 1));
+  const std::array<uint8_t, 8> plain{0x77, 0x77, 0x77, 0x77, 0x77, 0x77, 0x77, 0}, own{0xe0, 0x7f, 0x77, 0x89, 0x77, 0x77, 0x07, 0};
+  for (const float v : sliders_of(plain)) CHECK(v == 0);
+  const auto sliders = sliders_of(own);
+  CHECK(is(sliders[neck_length], -1) && is(sliders[neck_thickness], 1) && sliders[shoulder] == 0 && is(sliders[arm_length], 1 / 7.0f) && is(sliders[arm_thickness], 2 / 7.0f) && is(sliders[head_depth], -1));
+
   std::printf("%s\n", failures ? "scene_unit: failed" : "scene_unit: ok");
   return failures != 0;
 }

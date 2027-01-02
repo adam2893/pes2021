@@ -23,7 +23,7 @@ int main() {
   const scene::Rig& rig = match.rig();   // its joints 3, 4, 6 and 7: left knee and foot, right knee and foot
 
   float worst = 0, ball_off = 0;
-  size_t compared = 0;
+  size_t compared = 0, lifted = 0;
   for (int n = 0; n < kFrames; ++n) {
     seen.frame(Pad{}), alone.frame(Pad{});
     const uint64_t before = checksum(seen.state());
@@ -43,7 +43,16 @@ int main() {
         const auto& rest = rig.skeleton().bones[bone].rest;
         const scene::Point drawn = scene::moved((*bones)[bone], {rest[0][3], rest[1][3], rest[2][3]});
         const Vec3 wanted = body.shown.at + math::turned(at, body.shown.facing);
-        worst = std::max(worst, math::length(Vec3{drawn.x, drawn.y, drawn.z} - wanted)), ++compared;
+        const float off = math::length(Vec3{drawn.x, drawn.y, drawn.z} - wanted);
+        ++compared;
+        // A leg whose sole would be in the ground is bent when he is drawn, as in the original (scene/player.h): then its foot is higher than in the match, never lower.
+        const size_t foot = joint == 3 || joint == 4 ? 4 : joint == 6 || joint == 7 ? 7 : 0;
+        if (off > 0.001f && foot) {
+          const auto& sole = rig.skeleton().bones[size_t(rig.bone_of_joint(foot))].rest;
+          const float up = scene::moved((*bones)[size_t(rig.bone_of_joint(foot))], {sole[0][3], sole[1][3], sole[2][3]}).y - (body.shown.at.y + (foot == 4 ? s.left_foot : s.right_foot).y);
+          CHECK(up > 0 && up < 0.15f);
+          ++lifted;
+        } else worst = std::max(worst, off);
       }
     }
     const auto& ball = match.ball().bones.at(0);
@@ -51,9 +60,10 @@ int main() {
   }
   CHECK(compared == size_t(kFrames) * kPlayers * 10);
   CHECK(worst < 0.001f);
+  CHECK(lifted < compared / 20);
   CHECK(ball_off < 1e-5f);
   CHECK(checksum(seen.state()) == checksum(alone.state()));
-  std::printf("%d frames, %zu places at most %.4f mm off, ball %.4f mm; state %016llx, alone %016llx\n", kFrames, compared, double(worst) * 1000, double(ball_off) * 1000,
+  std::printf("%d frames, %zu places at most %.4f mm off, %zu of legs on the ground, ball %.4f mm; state %016llx, alone %016llx\n", kFrames, compared, double(worst) * 1000, lifted, double(ball_off) * 1000,
               static_cast<unsigned long long>(checksum(seen.state())), static_cast<unsigned long long>(checksum(alone.state())));
   return failures != 0;
 }

@@ -57,7 +57,7 @@ int main() {
   const auto& rest = rig.skeleton().bones;
   float worst = 0, longest = 0;
   size_t poses = 0;
-  const Point at{10, 0, -4};
+  const Point at{10, 5, -4};  // in the air: near the ground soles are lifted out of it (player_joints_golden)
   const float facing = 35;
   const scene::Affine stands = scene::affine({0, std::sin(facing * 0.00872664626f), 0, std::cos(facing * 0.00872664626f)}, at);
   for (size_t c = 0; c < data.clips.size(); ++c) {

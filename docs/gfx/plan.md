@@ -13,6 +13,7 @@ Rules: SDL3 GPU behind plain scene data; original files through the layered file
 | G5 | Kits: collars, sleeves, numbers, names, goalkeepers' kits | sampled teams match the original; one community kit works | built 2027-01-02 by the original's own rules (`docs/formats/kit.md`, `kit_unit`, `kit_golden`: 1,424 kits); twelve teams looked at, a community pack with new teams works; the comparison with a picture of the running original is still to be made. Open: painted kits (PH-G7), badges and captain's mark (PH-G8) |
 | G6 | Stadiums: stands, boards, flags at the corners, surroundings | all 54 archives load or are reported; one community stadium works | built 2027-01-02 (`docs/formats/stadium.md`, `fox2_unit`, `stadium_golden`): 53 stadiums by day and by night in the rain with nothing missing, st058 is empty in the game itself; Anfield of SP Football Life works as a mod unchanged. At most 9 ms a picture at 1280 x 720 and 280 MB on the card. Open: PH-G2 (sky, light), PH-G9 (crowd, seats, staff, changing boards) |
 | G3 | The original's own shaders and tables, translated when the program runs; five pictures as the original draws them | inputs and each picture within written limits of the capture | built 2027-01-02 (`docs/formats/shaders.md`): 777 of 780 draws of a captured match by night, 99.6 % or more of the points of each picture within the limits, crowd left out (`shader_replay`); on a Mac. Open: PH-G1, and a whole picture beside the original's, which needs its light (G7) |
+| G4 | The whole player: helper bones, build, hands, face, hair, boots, cloth | bone matrices equal the capture's | in work. Done 2027-01-02: helper bones (157,500 bones in 900 poses equal to the program's own code), build and places of the joints (1,000 players), compared with three men of a captured match |
 
 Time: begun 2027-01-01 22:31 (Melbourne), G2 committed 23:33: about 1 hour for G0 to G2 (estimated: 5 to 8.5 hours).
 
@@ -55,6 +56,23 @@ The view of a career's match (`view`) keeps the plain picture: there only one pl
 - The skin colour (1 to 6) is in `PlayerAppearance.bin`, rows of 60 bytes, byte 37, lowest three bits. Probable: the field takes exactly these six values and follows the brightness of 695 real
   faces with a correlation of 0.90, the next best field with 0.59. The fields of boots and gloves are not found yet (G4).
 - Goal nets list whole triangles, not corners: one row holds three places, three normals and three places in the picture (`docs/formats/fmdl.md`). Posts and ball have the measures of the engine.
+
+## G4: from the match to the drawn bones, as read in the program
+
+Confirmed where a test or the capture is named. Addresses are of the pinned Windows program.
+
+1. The match hands over, for each player and frame, the turns of the 19 joints and the place of the root (16-bit numbers, two frames with a share between them; 0x141EBFF60).
+2. Each joint is placed on the one before: its place at rest times the sizes that the build gives the bone before (`player_joints_golden`).
+3. Soles: if heel or toes are below the ground, hip and knee bend, each for half the way, 30 degrees at most. So feet stay on the ground with any build. The engine's own places are not touched.
+4. Helper bones: 48 rules, 143 bones, each from the joints of the same frame (`helper_bones_golden`; rules built in 0x141A67980, walked in 0x1419F25B0). Of the 175 bones 32 have no rule; no model of a
+   player uses them (all 94 models looked through).
+5. Sizes: 21 lists say how height, weight and the fourteen sliders change each bone; the first sixteen also move what hangs on it (0x14195C710, 0x14195C830, 0x14195C950, size of the whole man
+   0x14195CA70). Weight counts against the usual for the height (0x14195C580).
+6. Height and weight come from `Player.bin`, the sliders from bytes 4 to 10 of the player's row in `PlayerAppearance.bin`, four bits each, 7 in the middle (0x141AD98B0).
+
+Check against a captured match (capture 142802, three men with all bones): height, weight and the eleven sliders that the picture shows were first solved from the bones alone; afterwards exactly
+these numbers were found in the two files (196 cm, 97 kg: one player of the game; the other two builds are shared by four and by three players). Helper bones of the three: 0.0001 to 0.002 off, except one
+piece of a sleeve of one man (0.0046, near a threshold of its rule; not looked into).
 
 ## For the integration
 

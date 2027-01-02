@@ -1,8 +1,10 @@
-// Which finger and face clips show while a body clip plays: the tables' layout, the choice at a time, the change of clip, and turns. Made-up data only.
+// Which finger and face clips show while a body clip plays: the tables' layout, the choice at a time, the change of clip, and turns; eyes that shut, lids, and the
+// shape of a face. Made-up data only.
 #include <cmath>
 #include <cstdio>
 #include <cstring>
 
+#include "scene/faces.h"
 #include "scene/gestures.h"
 
 static int failures = 0;
@@ -85,6 +87,41 @@ int main() {
   CHECK(his.hand(all, false).on[1].clip == 102);
   his.follow(all, 500, 0, false, Gestures::near_ball, 0.15f), his.follow(all, 500, 0, false, Gestures::near_ball, 0.5f);
   CHECK(his.hand(all, false).count == 1 && his.hand(all, false).on[0].clip == 107);
+
+  // Eyes: open for the time of the table (0.5 s at the start), then two frames on the way, three shut, two on the way back. Never while he may not.
+  Blink eyes;
+  int first = 0, shut = 0, seen = 0;
+  for (int i = 1; i <= 60; ++i) {
+    eyes.step(true, 0, 0.02f);
+    if (eyes.share > 0) ++seen, first = first ? first : i;
+    if (eyes.share == 1) ++shut;
+  }
+  CHECK(first == 2 && shut == 6 && seen == 14);  // at once after the start, for there was nothing to wait for; then after 0.5 s
+  for (int i = 0; i < 200; ++i) eyes.step(false, 0, 0.02f);
+  CHECK(eyes.share == 0);
+  for (int i = 0; i < 20; ++i) { eyes.step(true, 0.3f, 0.02f); CHECK(eyes.share == 0); }  // 2.5 s to wait, the fourth of the table
+
+  // Lids: 25 degrees is open and 0 shut on every face, whatever turn his own model has them open at.
+  for (const float open : {25.0f, 30.0f, 20.0f}) CHECK(is(lid_of(25, open, false), 25) && is(lid_of(50, open, false), 75 - open) && is(lid_of(60, open, false), 85 - open) && is(lid_of(0, open, false), 25 - open));
+  for (const float open : {-5.0f, -7.0f}) CHECK(is(lid_of(-5, open, true), -5) && is(lid_of(-35, open, true), -40 - open) && is(lid_of(0, open, true), -5 - open) && is(lid_of(10, open, true), 5 - open));
+
+  std::vector<uint8_t> face;
+  const auto number = [&](float f) { uint32_t w; std::memcpy(&w, &f, 4); row(face, {w}); };
+  row(face, {0x45434146, 5});
+  for (int i = 0; i < 16; ++i) number(float(i));
+  row(face, {33, 6});
+  for (uint32_t i = 0; i < 33; ++i) row(face, {212 + 12 * (32 - i)});  // the last bone first
+  for (int i = 0; i < 99; ++i) number(float(i));
+  const FaceShape shape = read_face_shape(face);
+  CHECK(shape.eyes.y == 1 && shape.lids[0] == 9 && shape.lids[3] == 12 && shape.mouth.x == 13 && shape.moved.size() == 33 && shape.moved[32].z == 2 && shape.moved[0].x == 96);
+  for (const bool cut : {false, true}) {
+    bool refused = false;
+    std::vector<uint8_t> wrong = face;
+    if (cut) wrong.resize(300);
+    else wrong[4] = 9;
+    try { read_face_shape(wrong); } catch (const std::runtime_error&) { refused = true; }
+    CHECK(refused);
+  }
 
   bool refused = false;
   try { put(hand(5000, 1, 0, 1)); Sequences wrong({none, faces, left, right, hits, about}); } catch (const std::runtime_error&) { refused = true; }

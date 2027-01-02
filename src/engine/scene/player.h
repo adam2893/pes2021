@@ -25,9 +25,12 @@ class Rig {
 
   const skl::Skeleton& skeleton() const { return body_; }
   const anim::Skeleton& joints() const { return joints_; }
-  // Behind the bones of the body come those of the fingers: the left hand's in the order of their skeleton, then the right hand's.
+  // Behind the bones of the body come those of the fingers: the left hand's in the order of their skeleton, then the right hand's. Then those of the face: first the
+  // ones that the clips move, in the order of their skeleton, then four more (kMoreOfFace). Places and turns are in the axes of the head, as in the models, of a face without a shape.
   const anim::PartSkeleton& hand() const { return hand_; }
-  size_t bones() const { return body_.bones.size() + 2 * hand_.bones.size(); }
+  const anim::PartSkeleton& face() const { return face_; }
+  size_t bones() const { return first_of_face() + face_.bones.size(); }
+  size_t first_of_face() const { return body_.bones.size() + 2 * hand_.bones.size(); }
   size_t first_of_hand(bool right) const { return body_.bones.size() + (right ? hand_.bones.size() : 0); }
   int find(std::string_view name) const;  // among all of them; -1: none
   int bone_of_joint(size_t joint) const { return bone_of_joint_[joint]; }  // -1 for the root, which no model has
@@ -36,7 +39,7 @@ class Rig {
   // Every bone as he stands at his own place, before his size. A figure that carries places his joints anew, from the hips on; without one they stay where they
   // are given. Soles that would be below `ground` are lifted towards it by bending the leg, as the original does when it draws.
   std::vector<Stance> stand(const Joints& joints, const Figure& figure = {}, float ground = 0) const;
-  // One matrix for each bone: from the space of the model to the pitch, the fingers straight as at rest (hands.h bends them). `facing` in degrees, from z towards x.
+  // One matrix for each bone: from the space of the model to the pitch, fingers and face as at rest (hands.h and faces.h move them). `facing` in degrees, from z towards x.
   std::vector<Affine> bend(const Joints& joints, const Point& at, float facing, const Figure& figure = {}) const;
   std::vector<Affine> bend(const anim::Pose& pose, const Point& at, float facing) const { return bend(anim::joints_of(pose, joints_), at, facing); }
 
@@ -46,7 +49,7 @@ class Rig {
   skl::Skeleton body_;
   HelperBones helpers_;
   anim::Skeleton joints_;
-  anim::PartSkeleton hand_;
+  anim::PartSkeleton hand_, face_;
   std::array<int, anim::kBones> bone_of_joint_{};
   std::array<anim::Joint, anim::kBones> rest_{};  // place on the joint before, in that one's axes; turn in the space of the model
 };

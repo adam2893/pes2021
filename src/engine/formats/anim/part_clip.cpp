@@ -38,7 +38,7 @@ PartRig read_part_rig(std::span<const uint8_t> file, size_t bones) {
     if (kind == 1) continue;
     const size_t bone = u16(file, unit + 16);
     if ((kind != 4 && kind != 5 && kind != 7) || bone >= bones) throw Error("rig of a part: a unit of another kind");
-    rig.bones[bone] = {u16(file, unit + 18), kind == 4 ? -1 : int(u16(file, unit + 20))};
+    rig.bones[bone] = {u16(file, unit + 18), kind == 4 ? -1 : int(u16(file, unit + 20)), int(i)};
   }
   return rig;
 }

@@ -120,6 +120,24 @@ Layers adds_playing(std::span<const Sequences::Line> lines, float t) {
   return out;
 }
 
+void Blink::step(bool may, float clock, float frame) {
+  constexpr std::array<float, 22> kOpen{0.5f, 0.7f, 0.3f, 2.5f, 0.9f, 1.8f, 1.0f, 2.7f, 3.3f, 1.3f, 2.0f, 3.1f, 1.5f, 0.6f, 2.3f, 0.2f, 3.2f, 1.4f, 1.1f, 2.9f, 0.4f, 1.6f};  // 0x142B68AC0
+  constexpr float kPerFrame = 1.0f / 3;
+  const float open = kOpen[uint8_t(int64_t(clock * 10)) % kOpen.size()];
+  const auto waited = [&] { return (wait_ -= frame) < 0; };
+  if (!may) {
+    share = std::max(0.0f, share - kPerFrame), shuts_ = false, wait_ = open;
+  } else if (shuts_) {
+    share += kPerFrame;
+    if (share <= 1) return;
+    share = 1;
+    if (waited()) shuts_ = false, wait_ = open;
+  } else {
+    share = std::max(0.0f, share - kPerFrame);
+    if (waited()) shuts_ = true, wait_ = frame;
+  }
+}
+
 void Gestures::choose(Turns& turns, const Sequences& all, bool Sequences::Sequence::*other, int body_clip) {
   const Sequences::Sequence& own = *all.of(body_clip);
   if (!(own.*other)) {

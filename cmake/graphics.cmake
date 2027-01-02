@@ -9,6 +9,7 @@ target_sources(pes_engine PRIVATE
   src/engine/formats/skl/skl.cpp
   src/engine/scene/assets.cpp
   src/engine/scene/body_build.cpp
+  src/engine/scene/faces.cpp
   src/engine/scene/gestures.cpp
   src/engine/scene/hands.cpp
   src/engine/scene/helper_bones.cpp

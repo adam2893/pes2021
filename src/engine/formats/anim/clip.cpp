@@ -231,21 +231,29 @@ std::vector<Clip> read_clips(std::span<const uint8_t> archive) {
   return clips;
 }
 
-Mask read_mask(std::span<const uint8_t> rig, std::string_view name) {
-  Mask mask;
+std::vector<float> read_mask_parts(std::span<const uint8_t> rig, std::string_view name) {
   const size_t masks = u32(rig, 28);
-  if (u32(rig, 12) != mask.parts.size() || u32(rig, masks) != mask.parts.size()) throw Error("rig: another number of parts");
-  const uint32_t count = u32(rig, masks + 4);
+  const uint32_t parts = u32(rig, 12), count = u32(rig, masks + 4);
+  if (parts > 256 || u32(rig, masks) != parts) throw Error("rig: another number of parts");
   if (count > 256) throw Error("rig: too many masks");
   for (uint32_t i = 0; i < count; ++i) {
     const size_t at = masks + u32(rig, masks + 8 + 4 * i);
     std::string its;
     for (size_t c = 0; c < 12 && u8(rig, at + 4 + c) != 0; ++c) its += static_cast<char>(u8(rig, at + 4 + c));
     if (its != name) continue;
-    for (size_t part = 0; part < mask.parts.size(); ++part) mask.parts[part] = std::bit_cast<float>(u32(rig, at + 16 + 4 * part));
-    return mask;
+    std::vector<float> out(parts);
+    for (size_t part = 0; part < parts; ++part) out[part] = std::bit_cast<float>(u32(rig, at + 16 + 4 * part));
+    return out;
   }
   throw Error("rig: no mask " + std::string(name));
+}
+
+Mask read_mask(std::span<const uint8_t> rig, std::string_view name) {
+  const std::vector<float> parts = read_mask_parts(rig, name);
+  Mask mask;
+  if (parts.size() != mask.parts.size()) throw Error("rig: another number of parts");
+  std::ranges::copy(parts, mask.parts.begin());
+  return mask;
 }
 
 Skeleton read_skeleton(std::span<const uint8_t> file) {

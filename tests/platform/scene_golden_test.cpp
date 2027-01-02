@@ -37,7 +37,7 @@ int main() {
   const auto model = scene::player(assets, rig, scene::Wardrobe(assets), {.number = 10, .name = "ORIGINAL"});
   const auto ground = scene::stadium(files, assets, "st048");
   CHECK(rig.skeleton().bones.size() == 175);
-  CHECK(model->bones == rig.bones() && rig.bones() == 175 + 2 * 20);  // and both hands
+  CHECK(model->bones == rig.bones() && rig.bones() == 175 + 2 * 20 + 35);  // and both hands
   size_t unpainted = 0;
   for (const auto& m : {model, ground.instances.at(0).model}) for (const auto& p : m->parts) {
     if (p.surface.base() || p.surface.picture("Mask_Tex_LIN") || p.surface.material.technique == "pes3DDC_Adjust_100") continue;  // the last changes what is under it, without a picture

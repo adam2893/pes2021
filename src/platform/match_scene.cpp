@@ -34,7 +34,9 @@ MatchScene::MatchScene(const std::string& data_dir, const std::string& mods_dir,
   files_.mount_game(data_dir);
   if (!mods_dir.empty()) vfs::mount_mods(files_, mods_dir);
   rig_ = std::make_unique<const scene::Rig>(assets_);
-  hands_ = std::make_unique<const scene::Hands>(assets_, *rig_, read_gesture_names(data_dir + "/../PES2021.exe").hands);
+  const GestureNames gestures = read_gesture_names(data_dir + "/../PES2021.exe");
+  hands_ = std::make_unique<const scene::Hands>(assets_, *rig_, gestures.hands);
+  faces_ = std::make_unique<const scene::Faces>(assets_, *rig_, gestures.faces, gestures.face_adds);
   const auto steps = [&](const char* name) { return fpk::plain(files_.read(std::string("common/anime/FHSequence/bin/") + name + ".bin")); };
   sequences_ = [&] {
     const auto adds = steps("Faceadd"), faces = steps("Facebase"), left = steps("Handlbase"), right = steps("Handrbase"), hits = steps("Hitframes"), about = steps("Sequenceinfo");
@@ -75,6 +77,7 @@ MatchScene::MatchScene(const std::string& data_dir, const std::string& mods_dir,
     figures_[n].carries.clear();  // his joints are where the match engine has them (placeholder PH-G4: it does not know yet who he is)
     if (files_.exists("Asset/model/character/face/real/" + std::to_string(a.player_id) + "/#Win/face.fpk")) look.face = int(a.player_id);
     players_[n] = scene::player(assets_, *rig_, wardrobe, look);
+    shapes_[n] = scene::face_shape_of(assets_, look.face);
   }
   for (const auto& p : players_) if (!p) throw std::runtime_error("a team of the test view has fewer than eleven players");
 }
@@ -84,9 +87,9 @@ const std::vector<scene::Affine>* MatchScene::bones_of(int player) const {
   return i ? &scene_.instances[i].bones : nullptr;
 }
 
-// What his fingers do goes by the clip that the rules count with, as in the original (0x1406F82F0), which also knows moods outside play and of a player who is
+// What his fingers and his face do goes by the clip that the rules count with, as in the original (0x1406F82F0), which also knows moods outside play and of a player who is
 // worn out: placeholder PH-G3.
-void MatchScene::follow_hands(const Practice& practice, size_t n, std::vector<scene::Affine>& bones) {
+void MatchScene::follow_hands_and_face(const Practice& practice, size_t n, std::vector<scene::Affine>& bones) {
   const MatchState& state = practice.state();
   const PlayerBody& body = state.bodies[n];
   const PlayerMovement& motion = state.motion[n];
@@ -97,6 +100,12 @@ void MatchScene::follow_hands(const Practice& practice, size_t n, std::vector<sc
   if (plays(body, motion.clip, him))
     his.follow(*sequences_, motion.clip, seconds_played(body, motion.clip, him), motion.mirrored, near ? scene::Gestures::near_ball : scene::Gestures::calm, float(frames_passed_) / him.rate);
   hands_->bend(bones, his.hand(*sequences_, false), his.hand(*sequences_, true));
+  // His eyes stay open until he has touched the ball for the last time in this clip, and four sixtieths of a second more.
+  const auto& touches = him.animation.info.touches.of(motion.clip);
+  const float played = seconds_played(body, motion.clip, him) * him.rate;
+  const bool may_blink = touches.empty() || played >= float(anim::match_frames(touches.back().frame, 1.0f, him.rate)) + std::floor(him.rate * 4 / 60 + 0.5f);
+  for (uint32_t i = 0; i < std::min(frames_passed_, 60u); ++i) blinks_[n].step(may_blink, his.clock(), 1 / him.rate);
+  faces_->move(bones, shapes_[n], his.face(*sequences_), his.face_adds(*sequences_), blinks_[n].share);
 }
 
 const scene::Scene& MatchScene::of(const Practice& practice, bool near) {
@@ -105,7 +114,7 @@ const scene::Scene& MatchScene::of(const Practice& practice, bool near) {
   const auto& turned = state.ball.now.rotation;
   scene_.instances[ball_].bones = {scene::affine({turned.x, turned.y, turned.z, turned.w}, {ball.x, ball.y, ball.z})};
   scene_.instances.resize(first_player_);
-  if (state.frame < frame_) gestures_ = {};  // another match
+  if (state.frame < frame_) gestures_ = {}, blinks_ = {};  // another match
   frames_passed_ = state.frame < frame_ ? 0 : state.frame - frame_;
   frame_ = state.frame;
   for (size_t n = 0; n < kPlayers; ++n) {
@@ -120,7 +129,7 @@ const scene::Scene& MatchScene::of(const Practice& practice, bool near) {
     heads_[n] = {above.x, above.y, above.z};
     figures_[n].size = him.body;
     scene_.instances.push_back({players_[n], rig_->bend(joints, {shown.at.x, shown.at.y, shown.at.z}, shown.facing, figures_[n])});
-    follow_hands(practice, n, scene_.instances.back().bones);
+    follow_hands_and_face(practice, n, scene_.instances.back().bones);
   }
   look_at(ball, practice.ground().pitch, near);
   return scene_;

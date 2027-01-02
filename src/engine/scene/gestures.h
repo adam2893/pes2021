@@ -56,6 +56,18 @@ class Sequences {
 Layers playing(std::span<const Sequences::Line> lines, float seconds);
 Layers adds_playing(std::span<const Sequences::Line> lines, float seconds);
 
+// His eyes: now and then they shut for a moment. Source: 0x141EB8310.
+struct Blink {
+  float share = 0;          // how far they are shut, 0 to 1
+  // One frame of the match, which lasts `frame` seconds. `may`: not while he still has the ball to touch. `clock`: seconds that his present sequences have shown;
+  // how long the eyes stay open goes by it.
+  void step(bool may, float clock, float frame);
+
+ private:
+  bool shuts_ = false;
+  float wait_ = 0;
+};
+
 // Of one player. It only follows what his body plays.
 class Gestures {
  public:
@@ -66,6 +78,7 @@ class Gestures {
   Layers face(const Sequences& all) const;
   Layers face_adds(const Sequences& all) const;
   Layers hand(const Sequences& all, bool right) const;
+  float clock() const { return since_ > 0 ? since_ + general_since_ : 0; }  // for Blink
 
  private:
   struct Part {

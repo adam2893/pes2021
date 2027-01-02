@@ -23,7 +23,7 @@ struct PartSkeleton {
 PartSkeleton read_part_skeleton(std::span<const uint8_t> file);
 
 struct PartRig {
-  struct Channels { int turn = -1, place = -1; };
+  struct Channels { int turn = -1, place = -1, part = -1; };  // part: its number in the masks (read_mask_parts)
   std::vector<Channels> bones;  // in the order of the skeleton
 };
 PartRig read_part_rig(std::span<const uint8_t> file, size_t bones);

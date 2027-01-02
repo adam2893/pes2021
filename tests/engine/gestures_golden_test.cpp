@@ -5,6 +5,7 @@
 
 #include "formats/anim/part_clip.h"
 #include "formats/fpk/fpk.h"
+#include "scene/faces.h"
 #include "scene/gestures.h"
 #include "vfs/vfs.h"
 
@@ -52,6 +53,23 @@ int main() {
   const auto face = anim::read_part_skeleton(fpk::plain(files.read(face_folder + "face_anim_skel.ask")));
   const auto face_rig = anim::read_part_rig(fpk::plain(files.read(face_folder + "face_skel.frig")), face.bones.size());
   CHECK(face.bones.size() == 31 && face_rig.bones[1].turn == 4 && face_rig.bones[1].place == -1 && face_rig.bones[2].place == 6);
+  // The clip of a blink has the upper lids open at its start and shut where the original always shows it.
+  const auto blink = anim::read_part_clip(fpk::plain(files.read("common/anime/FoxAnim/Face/Animations/Add/add_eyeblink_single.gani")), face_rig);
+  const auto degrees = [&](float frame) { const auto q = anim::value_at(blink.bones[15].turn, frame); return 2 * std::atan2(q.z, q.w) * 57.29578f; };
+  CHECK(face.bones[15].name == "skf_eyelid_t_l" && std::abs(degrees(0) - 25) < 0.1f && std::abs(degrees(3)) < 0.3f);
+  const auto eyes = anim::read_mask_parts(fpk::plain(files.read(face_folder + "face_skel.frig")), "Eye");
+  CHECK(eyes.size() == 32 && eyes[size_t(face_rig.bones[15].part)] == 1 && eyes[size_t(face_rig.bones[1].part)] == 0);
+
+  // His face: 25 degrees is where the models have the lids, and a face at rest moves nothing but the eyes to where his own are.
+  scene::Assets assets(files);
+  const scene::Rig rig_of_all(assets);
+  const int lid = rig_of_all.find("skf_eyelid_t_l") - int(rig_of_all.first_of_face());
+  const auto& open = rig_of_all.face().bones.at(size_t(lid)).turn;
+  CHECK(rig_of_all.face().bones.size() == 35 && std::abs(2 * std::atan2(open.z, open.w) * 57.29578f - 25) < 0.3f);
+  const scene::FaceShape shape = scene::face_shape_of(assets, 7511);
+  CHECK(shape.moved.size() == 33 && shape.eyes.x > 0.9f && shape.eyes.x < 1.2f && shape.lids[0] > 15 && shape.lids[2] < 0);
+  const scene::Point& jaw = shape.moved[28];  // the mouth goes with the jaw: up, back and aside in the one, aside, up and forward in the other
+  CHECK(std::abs(jaw.x - shape.mouth.y) < 1e-3f && std::abs(jaw.y + shape.mouth.z) < 1e-3f && std::abs(jaw.z + shape.mouth.x) < 1e-3f);
   if (failures == 0) std::puts("gestures of the game: ok");
   return failures != 0;
 }

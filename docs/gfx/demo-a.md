@@ -12,7 +12,7 @@ Start: `build-opt/demo-a/pes_host --data "<Data folder of the game>" --player`. 
 | 6 | Camera 4 (television) | Pitch: stripes, lines, size of the player |
 | 7 | The title: pictures a second | 60 or the rate of the screen, without jerks |
 
-Known and not a finding: stiff fingers and face, eyes at a general place, shoulders and elbows a little off (PH-G3, PH-G4); our own light and shading, a plain sky (PH-G1, PH-G2); no number or name on
+Known and not a finding: (at the play test of 2027-01-02) stiff fingers and face, eyes at a general place, shoulders and elbows a little off; all built since, what is left is in PH-G3 and PH-G4; our own light and shading, a plain sky (PH-G1, PH-G2); no number or name on
 the shirt; between two clips he jumps; always the same face.
 
 Verdict: open.

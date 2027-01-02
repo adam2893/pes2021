@@ -11,6 +11,7 @@
 #include "menu_renderer.h"
 #include "mods_report.h"
 #include "pc/exe_tables.h"
+#include "scene/faces.h"
 #include "scene/player.h"
 #include "scene_renderer.h"
 #include "scene/stadium.h"
@@ -37,6 +38,8 @@ class Show {
     names_ = read_clip_names(data_dir + "/../PES2021.exe");
     animation_ = anim::load_animation_data(files_, names_);
     rig_ = std::make_unique<scene::Rig>(assets_);
+    const GestureNames gestures = read_gesture_names(data_dir + "/../PES2021.exe");
+    faces_ = std::make_unique<scene::Faces>(assets_, *rig_, gestures.faces, gestures.face_adds);
     scene_.instances = {{}};
     const auto [stadium, occasion] = scene::ground_of(options.ground);
     const scene::Stadium around = scene::stadium(files_, assets_, stadium, occasion);
@@ -60,6 +63,7 @@ class Show {
     if (skin) look_.skin = skin;
     if (!teams_.empty() && kits) team_ = (team_ + size_t(kits)) % teams_.size(), look_.team = teams_[team_];
     scene_.instances[0].model = scene::player(assets_, *rig_, *wardrobe_, look_);
+    shape_ = scene::face_shape_of(assets_, look_.face);
   }
   void next_camera() { camera_ = (camera_ + 1) % 4; turn_ = 0, lift_ = 0, closer_ = 1; }
   void orbit(float x, float y) { turn_ -= x * 0.3f, lift_ = std::clamp(lift_ + y * 0.3f, -30.0f, 70.0f); }
@@ -77,6 +81,7 @@ class Show {
     }
     const auto [place, facing] = standing(frame_);
     scene_.instances[0].bones = rig_->bend(clip().pose_at(frame_), place, facing);
+    faces_->move(scene_.instances[0].bones, shape_, {}, {}, 0);  // at rest, his eyes at their own place
     look_at(place, facing);
     return scene_;
   }
@@ -119,6 +124,8 @@ class Show {
   std::vector<uint32_t> teams_;  // with textures of their own
   anim::AnimationData animation_;
   std::unique_ptr<scene::Rig> rig_;
+  std::unique_ptr<scene::Faces> faces_;
+  scene::FaceShape shape_;
   std::unique_ptr<scene::Wardrobe> wardrobe_;
   scene::Scene scene_;
   scene::Look look_;

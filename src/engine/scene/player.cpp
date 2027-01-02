@@ -8,6 +8,7 @@
 #include <stdexcept>
 #include <string_view>
 
+#include "scene/faces.h"
 #include "scene/marking.h"
 
 namespace pes::scene {
@@ -19,6 +20,8 @@ constexpr const char* kTeams = "common/character0/model/character/uniform/team/"
 constexpr const char* kSkin = "Asset/model/character/common/sourceimages/#windx11/";
 constexpr const char* kJoints = "common/anime/FoxAnim/Body/CharacterAssets/body_anim_skel.ask";
 constexpr const char* kHand = "common/anime/FoxAnim/Hand/CharacterAssets/hand_anim_skel.ask";
+constexpr const char* kFace = "common/anime/FoxAnim/Face/CharacterAssets/face_anim_skel.ask";
+constexpr const char* kFaceTurns = "common/anime/FoxAnim/Face/CharacterAssets/face_render_skel.ask";
 constexpr const char* kAxes = "common/demo/anime/FoxAnim/FixDemo/CharacterAssets/body_render_skel.ask";
 
 // The joints of a clip in the order of its file (formats/anim/clip.h).
@@ -64,7 +67,8 @@ Rig::Rig(Assets& assets)
       }()),
       helpers_(body_),
       joints_(anim::read_skeleton(fpk::plain(assets.files().read(kJoints)))),
-      hand_(anim::read_part_skeleton(fpk::plain(assets.files().read(kHand)))) {
+      hand_(anim::read_part_skeleton(fpk::plain(assets.files().read(kHand)))),
+      face_(anim::read_part_skeleton(fpk::plain(assets.files().read(kFace)))) {
   // The same joints with the axes of the model's bones: where each is on the one before, and how it is turned at the pose at rest of the clips. 44 bytes a joint
   // from byte 8: nothing, way to the name, the one it hangs on, place, nothing, turn.
   const auto axes = fpk::plain(assets.files().read(kAxes));
@@ -75,6 +79,38 @@ Rig::Rig(Assets& assets)
     std::memcpy(&rest_[j].at, &axes[8 + 44 * j + 12], sizeof rest_[j].at);
     std::memcpy(&rest_[j].turned, &axes[8 + 44 * j + 28], sizeof rest_[j].turned);
   }
+  // No clip moves these four: the eyes look where he wants, and what is under the lip and the chin goes with its neighbours.
+  const auto common = assets.package(kCommon);
+  const fpk::File* file = common->find("face.skl");
+  if (!file) throw std::runtime_error("no skeleton of the faces");
+  const skl::Skeleton all = skl::parse(common->bytes(*file));
+  const auto place = [&](const char* name) {
+    const int bone = all.find(name);
+    if (bone < 0) throw std::runtime_error(std::string("the faces' skeleton has no ") + name);
+    const Affine& m = all.bones[size_t(bone)].rest;
+    return Point{m[0][3], m[1][3], m[2][3]};
+  };
+  const Affine to_head = inverse(all.bones[size_t(all.find("sk_head") < 0 ? 0 : all.find("sk_head"))].rest);
+  for (const auto& [name, on] : {std::pair{"skf_eye_l", "skf_head"}, {"skf_eye_r", "skf_head"}, {"skf_lip_volume", "skf_lip_t_c"}, {"skf_doublechin", "skf_jaw"}}) {
+    const auto parent = std::ranges::find(face_.bones, on, &anim::PartSkeleton::Bone::name);
+    if (parent == face_.bones.end()) throw std::runtime_error(std::string("the clips' face has no ") + on);
+    const Point p = place(name);
+    Point at{to_head[0][0] * p.x + to_head[0][1] * p.y + to_head[0][2] * p.z + to_head[0][3], to_head[1][0] * p.x + to_head[1][1] * p.y + to_head[1][2] * p.z + to_head[1][3],
+             to_head[2][0] * p.x + to_head[2][1] * p.y + to_head[2][2] * p.z + to_head[2][3]};
+    const int index = int(parent - face_.bones.begin());
+    for (int b = index; b > 0; b = face_.bones[size_t(b)].on) at = at - face_.bones[size_t(b)].at;
+    face_.bones.push_back({name, index, at, {}});
+  }
+  // The models have the lids open, the clips count their turn from shut eyes on.
+  const anim::PartSkeleton turns = anim::read_part_skeleton(fpk::plain(assets.files().read(kFaceTurns)));
+  for (const auto& b : turns.bones) {
+    if (!b.name.starts_with("skf_eyelid_")) continue;
+    const int lid = find(b.name) - int(first_of_face()), in_model = all.find(b.name);
+    if (lid < 0 || in_model < 0) throw std::runtime_error("no lid " + b.name);
+    const Affine open = after(to_head, all.bones[size_t(in_model)].rest);
+    const float half = std::atan2(open[1][0], open[0][0]) / 2 - std::atan2(b.turn.z, b.turn.w);
+    face_.bones[size_t(lid)].turn = {0, 0, std::sin(half), std::cos(half)};
+  }
 }
 
 int Rig::find(std::string_view name) const {
@@ -84,6 +120,7 @@ int Rig::find(std::string_view name) const {
     const std::string& its = hand_.bones[i].name;
     if (its.size() == name.size() && its.compare(0, its.size() - 1, name, 0, name.size() - 1) == 0 && (name.back() == 'l' || name.back() == 'r')) return int(first_of_hand(name.back() == 'r') + i);
   }
+  for (size_t i = 1; i < face_.bones.size(); ++i) if (face_.bones[i].name == name) return int(first_of_face() + i);
   return -1;
 }
 
@@ -144,6 +181,7 @@ std::vector<Affine> Rig::bend(const Joints& joints, const Point& at, float facin
     out.push_back(after(stands, after(own, inverse(body_.bones[b].rest))));
   }
   for (const size_t on : {hand_l, hand_r}) out.insert(out.end(), hand_.bones.size(), Affine(out[size_t(bone_of_joint_[on])]));
+  out.insert(out.end(), face_.bones.size(), Affine(out[size_t(bone_of_joint_[head])]));
   return out;
 }
 
@@ -221,11 +259,11 @@ std::shared_ptr<const Model> player(Assets& assets, const Rig& rig, const Wardro
   const Dress cloth = [&](Surface& s) { dress(s, nullptr); }, on_shirt = [&](Surface& s) { dress(s, shirt); }, on_shorts = [&](Surface& s) { dress(s, shorts); }, as_it_is = [](Surface&) {};
   const auto of_skin = [](const Picture& base) { return [base](Surface& s) { s.pictures["Base_Tex_SRGB"] = base; }; };
 
-  const auto add = [&](std::span<const uint8_t> bytes, const Dress& change, const skl::Skeleton* made_on = nullptr) {
+  const auto add = [&](std::span<const uint8_t> bytes, const Dress& change, const skl::Skeleton* made_on = nullptr, const Point& moved = {}) {
     fmdl::Model from = fmdl::parse(bytes);
+    for (fmdl::Mesh& mesh : from.meshes) for (fmdl::Vertex& v : mesh.vertices) v.at = {v.at[0] + moved.x, v.at[1] + moved.y, v.at[2] + moved.z};
     std::vector<uint16_t> bones;
     for (const fmdl::Bone& b : from.bones) {
-      // Jaw, eyes and the like are bones of their own skeleton: they stay as they are on the head (placeholder PH-G3).
       const int known = rig.find(b.name);
       bones.push_back(uint16_t(known >= 0 ? known : rig.bone_of_joint(head)));
     }
@@ -272,11 +310,11 @@ std::shared_ptr<const Model> player(Assets& assets, const Rig& rig, const Wardro
   const auto package = [&](const std::string& path) {
     const auto p = assets.package(path);
     for (const fpk::File& f : p->files()) {
-      if (!ends(f.path, ".fmdl") || ends(f.path, "oral.fmdl")) continue;
+      if (!ends(f.path, ".fmdl")) continue;
       const size_t name = f.path.rfind('/') + 1;
       const fpk::File* own = p->find(f.path.substr(name, f.path.size() - name - 4) + "skl");
       const auto made_on = own ? std::optional(skl::parse(p->bytes(*own))) : std::nullopt;
-      add(p->bytes(f), of_his_own, made_on ? &*made_on : nullptr);
+      add(p->bytes(f), of_his_own, made_on ? &*made_on : nullptr, ends(f.path, "oral.fmdl") ? face_shape_of(assets, look.face).mouth : Point{});
     }
   };
   package("Asset/model/character/face/real/" + std::to_string(look.face) + "/#Win/face.fpk");

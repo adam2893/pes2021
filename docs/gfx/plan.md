@@ -75,7 +75,8 @@ Confirmed where a test or the capture is named. Addresses are of the pinned Wind
    0x141EBA3C0); clips without an entry, such as standing and running, go through general sequences by the player's mood (0x141EB9A30, 0x1406F82F0). Neighbouring poses cross-fade, a new body clip
    comes in within 0.275 s (0x141EB7930), a mirrored clip exchanges the hands' tables. Code: `scene/gestures.h`, `scene/hands.h`; tests `gestures_unit`, `gestures_golden`. Confirmed by reading;
    not yet compared with captured fingers.
-8. Faces: the same tables and 166 clips of a base and 15 additions with masks, 31 bones. Read, not built yet.
+8. Faces (built 2027-01-02, `scene/faces.h`): the same tables and 166 clips of a base and 15 additions with masks, 31 bones. The clips are made for a general face; each player's own (`face_diff.bin`) adds
+   its offset to every bone, and the angles at which his lids are open. Blinking is a rule of its own with a table of 22 times. Open: the gaze, lids that follow it, wrinkles (PH-G3).
 
 Check against a captured match (capture 142802, three men with all bones): height, weight and the eleven sliders that the picture shows were first solved from the bones alone; afterwards exactly
 these numbers were found in the two files (196 cm, 97 kg: one player of the game; the other two builds are shared by four and by three players). Helper bones of the three: 0.0001 to 0.002 off, except one

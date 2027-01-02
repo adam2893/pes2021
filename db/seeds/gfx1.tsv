@@ -1,0 +1,15 @@
+# pc_addr	name	confidence	reviewed	evidence (graphics session, 2027-01-02: assembly read only, no second decompiler; notes private-reference/gfx-scope/notes.md)
+0x1414e0400	PlayerNumberList_Find	probable	no	binary search of 8-byte rows (player id & 0x800fffff, number) from +0x10, count +0x1C; the u16 at +0x18 when the list is empty or has no such row
+0x1414e03c0	BootsList_NumberOf	probable	no	PlayerNumberList_Find in the list at 0x1437065B8; 62 when there is none
+0x1414e03e0	GloveList_NumberOf	probable	no	PlayerNumberList_Find in the list at 0x1437065B0; 1 when there is none
+0x141ad9220	PlayerAppearance_ReadClothes	probable	no	bit fields of a PlayerAppearance row into the character: word 2 bits 6-7 sleeves, 10-11 socks to +0x6C, 14 shirt to +0x64; counts over 18,452 rows agree
+0x141ec4560	Player_Dress	probable	no	boots and gloves from the edited player's record or else from the two lists, then the appearance row and 0x141EC3A20
+0x141a04690	Character_GetShirtOut	probable	no	returns +0x64 of the character's data; handed to UniformParams_SetShirtOut
+0x141a08c20	Character_GetSocks	probable	no	returns +0x6C of the character's data; handed to UniformParams_SetSocks
+0x141a80a40	UniformParams_SetShirtOut	probable	no	copies the block of parameters, sets its +0x14 and puts it back
+0x141a80d60	UniformParams_SetSocks	probable	no	copies the block of parameters, sets its +0x20 and puts it back
+0x141a800d0	UniformParams_GetShirtOut	probable	no	returns +0x14 of the block; kept at +0xBC of the uniform, where 0 shows shirt_in.fmdl and any other value shirt_out.fmdl
+0x141a80190	UniformParams_GetSocks	probable	no	returns +0x20 of the block; kept at +0x48 of the legs' model
+0x141a91d70	Legs_ShowPart	probable	no	shows one of six parts by name hash (0x143517D00) from the length of the socks and a flag for tights; the first three hashes are thigh_middle, thigh_long, thigh_short, computed with our own strcode
+0x141a901d0	Hands_BuildModels	probable	no	gives each hand one model: a bare hand by name (0x143517C90) or glove_l / glove_r
+0x1408a57f0	MatchCamera_ApplyOptions	guess	no	copies a row of 22 floats from 0x1434A00C0, changes it by three sliders for type 6, sets one value for type 3, calls 0x1408A5B60; called for types 3 and 6 only; one reading of the assembly

@@ -1,5 +1,6 @@
 // Data test of the original player on the original pitch (env PES_DATA = the Data folder; skips with 77 if unset). In every clip of the game the 19 joints of the
 // drawn body lie within 1 mm of the joints of the match engine's pose; the body at rest is the original's own; nothing tears.
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -35,6 +36,25 @@ int main() {
   scene::Assets assets(files);
   const scene::Rig rig(assets);
   const auto model = scene::player(assets, rig, scene::Wardrobe(assets), {.number = 10, .name = "ORIGINAL"});
+  {  // what each wears, as the rows of the original's files have it; and that all of it can be put together
+    const auto of = [&](uint32_t player) { return scene::appearance_of(assets, player); };
+    const scene::Appearance usual = of(811), low = of(4928), tucked = of(557), keeper = of(3272), nobody = of(0);
+    CHECK(usual.long_sleeves == false && !usual.tucked && usual.socks == "middle" && usual.boots == "k1051" && usual.gloves == "g001");
+    CHECK(low.socks == "short" && low.boots == "k0063" && !low.long_sleeves);
+    CHECK(tucked.tucked && tucked.boots == "k0052");
+    CHECK(keeper.long_sleeves == true && keeper.boots == "k2071" && keeper.gloves == "g901");
+    CHECK(nobody.boots == "k0062" && nobody.gloves == "g001" && !nobody.tucked && !nobody.long_sleeves);
+    const scene::Wardrobe wardrobe(assets);
+    for (const auto& who : {usual, low, tucked, keeper, nobody, of(1664)}) {
+      const scene::Look bare{.long_sleeves = who.long_sleeves.value_or(false), .tucked = who.tucked, .boots = who.boots, .socks = who.socks};
+      scene::Look gloved = bare;
+      gloved.gloves = who.gloves;
+      const auto with = scene::player(assets, rig, wardrobe, gloved), without = scene::player(assets, rig, wardrobe, bare);
+      CHECK(with->parts.size() == without->parts.size() - 2 + 4);  // in place of each hand (one mesh, as its second is mud and left out) a glove of two
+      const auto painted = [](const scene::Model& m) { return std::ranges::count_if(m.parts, [](const scene::Part& p) { return p.surface.base() != nullptr; }); };
+      CHECK(painted(*with) == painted(*without) + 2);
+    }
+  }
   const auto ground = scene::stadium(files, assets, "st048");
   CHECK(rig.skeleton().bones.size() == 175);
   CHECK(model->bones == rig.bones() && rig.bones() == 175 + 2 * 20 + 35);  // and both hands

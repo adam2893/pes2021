@@ -12,7 +12,7 @@ namespace pes::screens {
 namespace {
 constexpr uint32_t kNext = 7078028, kOk = 7077913, kTeams = 1901065, kGroupStage = 60948497, kUserSettings = 1638991;   // texts of the game
 constexpr float kTableWidth = 1710, kNarrowWidth = 1422, kTableEmblem = 114;
-constexpr size_t kColumns = 4, kPeoplePlaces = 32, kGroupSize = 4, kFewestGroups = 2, kMostGroups = 8;
+constexpr size_t kColumns = 4, kPeoplePlaces = 32, kGroupSize = 4, kFewestGroups = 2, kMostGroups = 8, kManyGroups = 12;
 const std::string kButton = "main/window/p_btn/c_btn";
 
 std::string text(ui::Library& lib, uint32_t n) { return std::string(lib.text(n).value_or("")); }
@@ -61,7 +61,7 @@ DrawView DrawView::tree(ui::Library& lib, const std::vector<Team>& teams, bool t
 }
 
 DrawView DrawView::groups(ui::Library& lib, const std::vector<Group>& groups, uint32_t now) {
-  if (groups.size() < kFewestGroups || groups.size() > kMostGroups) throw std::invalid_argument("groups of a cup: no places for so many");
+  if (groups.size() != kManyGroups && (groups.size() < kFewestGroups || groups.size() > kMostGroups)) throw std::invalid_argument("groups of a cup: no places for so many");
   lib.open("common/menu/general/groupLeagueTable.bin");
   ui::Scene s(lib, "groupLeagueTable");
   const std::string window = "main/window", size = "numGroups_" + std::to_string(groups.size());

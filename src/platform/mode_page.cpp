@@ -30,6 +30,7 @@
 #include "save_pages.h"
 #include "settings_page.h"
 #include "schedule_page.h"
+#include "screens/competition_pages.h"
 #include "screens/mode_menu_view.h"
 #include "season_pages.h"
 #include "squad_page.h"
@@ -51,18 +52,21 @@ class ModePage : public Page {
   ModePage(Pages& pages, CareerSession& session, SettingsMenu settings, uint32_t now) : pages_(pages), s_(session), settings_(std::move(settings)), contents_(session) {
     settings_.speak = [&pages](const std::string&) { pages.notice("the language is changed from the main menu, not from a game in progress"); };
     build(now);
+    const ui::PageHead design = screens::competition_head(pages.lib(), s_.names.competition_picture(competition()), "");   // of the cup, before all its pages
+    pages.stand_before(design.backdrop, design.european);
   }
 
   void act(const MenuInput& in, uint32_t now) override {
     if (in.step && view_->move(*in.step, now)) return;
     if (in.back && !view_->back(now)) {
-      pages_.ask({"", pages_.text(kLeaveQuestion), {{pages_.text(kNo)}, {pages_.text(kYes)}}}, [this](size_t answer, uint32_t then) { if (answer == 1) pages_.close(then); }, 0, now);
+      pages_.ask({"", pages_.text(kLeaveQuestion), {{pages_.text(kNo)}, {pages_.text(kYes)}}}, [this](size_t answer, uint32_t then) { if (answer == 1) pages_.stand_before(nullptr), pages_.close(then); }, 0, now);
       return;
     }
     if (!in.confirm) return;
     if (const auto taken = view_->confirm(now)) take(taken->entry, now);
   }
   ui::DrawList draw(uint32_t now, bool) const override { return view_->draw(now); }
+  std::shared_ptr<const ui::Scene> backdrop() const override { return view_->backdrop(); }
   std::vector<ui::ButtonHint> hints() const override { return {{ui::kConfirmButton, pages_.text(kConfirm)}, {ui::kReturnButton, pages_.text(kReturn)}}; }
   Behind behind() const override { return Behind::moving; }
 
@@ -172,6 +176,9 @@ class ModePage : public Page {
   void go_on(uint32_t now, std::optional<menu::KickOff> kick_off = std::nullopt) {
     std::optional<ml::view::SeasonTurn> turn;
     if (season_ends()) turn = ml::view::season_turn(world(), s_.tables.competitions, world().manager_club);
+    const ml::Match* const first = ml::match_of_today(world());
+    const int reg = first ? first->reg : 0;
+    const uint32_t day = world().date;
     WentOn went = platform::go_on(s_, contents_, kick_off, [this](const ml::RunObserver& observe) { return ml::competition_next(s_.career, s_.tables, kFar, observe); });
     s_.unsaved = true;
     if (s_.save_itself()) pages_.writes(now, now + kWrites);
@@ -180,8 +187,8 @@ class ModePage : public Page {
       open_season_turn(pages_, s_, contents_, *turn, [](uint32_t) {}, now);
       return;
     }
-    const auto its_round = [this, round = went.round](uint32_t then) {
-      if (!round || !round->over) return;
+    const auto its_round = [this, round = went.round, goes_on = world().date == day && ml::person_plays_on(world(), reg, day)](uint32_t then) {
+      if (!round || !round->over || goes_on) return;   // results and table come after the last person's match of the day
       const bool table = !round->table.rows.empty() || !round->groups.groups.empty();
       open_round(pages_, s_, contents_, *round, [this, table, competition = round->competition](uint32_t after) { if (!table) tree(competition, after); }, then);
     };

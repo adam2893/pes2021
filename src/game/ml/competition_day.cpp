@@ -54,7 +54,7 @@ void competitions_go_on(detail::DayCtx& ctx) {
 // The season events of the day the step has reached.
 void seasons_begin(World& w, const MlTables& t, Xorshift128& rng, DayReport& R) {
   if (own_rules(w.mode) || w.mode.kind == World::Mode::Kind::cup) {
-    if (season_event_day(t.competitions, w.date)) R.records_filed += build_own_fixtures(w, t, creation_event_keys(t.competitions, w.day, w.year), rng);
+    if (season_event_day(t.competitions, w.date)) R.records_filed += build_own_fixtures(w, t, mode_event_keys(w, t.competitions), rng);
     return;
   }
   const auto strengths = season_team_keys(w, t.development);
@@ -78,6 +78,10 @@ bool competitions_complete(const World& w) {
 }
 
 bool cup_over(const World& w) { return w.mode.kind == World::Mode::Kind::cup && competitions_complete(w); }
+
+bool person_plays_on(const World& w, int reg, uint32_t day) {
+  return std::any_of(w.matches.begin(), w.matches.end(), [&](const Match& m) { return m.reg == reg && m.date == day && !m.played && a_persons(w, m); });
+}
 
 int competition_day_status(const World& w, const CompetitionTables& t, uint32_t date) {
   if (date == w.date && cup_over(w)) return 2;

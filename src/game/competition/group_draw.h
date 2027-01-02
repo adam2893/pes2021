@@ -3,9 +3,9 @@
 // ContinentalGroups_SplitHalves, ContinentalGroups_PlaceAll (conflict check + two fallbacks) and
 // ContinentalGroups_Write, as modelled by src/tools/analysis/groupdraw27.py.
 // fidelity: exact on 3 captured draws (probes 27 and 50); the holder and cup champions are inputs;
-// fallbacks FUN_141598fc0/FUN_141599f10 not ported (draw_groups returns nullopt there; the caller reports it). Read 2026-12-03:
-// 0x141599F10 places the club in the first group of the half whose pot slot is free (no association test); 0x141598FC0 swaps
-// with an occupant. 0 of 13 draws (3 captures, 10 audit draws) reach them. Team handles are opaque u32; rank lower = better.
+// the last two ways to find a place (0x141598FC0 swaps with an occupant, 0x141599F10 takes the first group of the half whose
+// pot is free, no association test) are ported from the reading alone: none of 13 draws (3 captures, 10 audit draws) reaches
+// them. Team handles are opaque u32; rank lower = better.
 #pragma once
 #include <cstdint>
 #include <optional>
@@ -44,8 +44,8 @@ std::vector<uint32_t> pot1_priority(uint32_t holder, std::span<const GroupDrawTe
                                     std::span<const uint32_t> cup_champions);
 
 // Input: the entrant list (size must be 4 * groups, groups even). `priority` (reg 3: holder then champions) goes
-// in front of the rank order. Returns groups * 4 handles, half 0 groups first, 4 pots per group; nullopt when the
-// game would reach an unported fallback or fail a quota. Random_Percent99 = Xorshift128::below(99).
+// in front of the rank order. Returns groups * 4 handles, half 0 groups first, 4 pots per group; nullopt for a
+// list of another size. Random_Percent99 = Xorshift128::below(99).
 std::optional<std::vector<uint32_t>> draw_groups(std::vector<GroupDrawTeam> teams_in_input_order, unsigned groups,
                                                  std::span<const uint32_t> priority, Xorshift128& rng);
 

@@ -135,7 +135,7 @@ std::vector<ClubGroup> groups(const World& w, const MlTables& t, const Clubs& cl
   static constexpr Other kOthers[] = {{69, 6684882, Part::europe}, {73, 6684883, Part::latin_america}, {75, 6684943, Part::africa}, {70, 6684942, Part::asia}};
   std::vector<ClubGroup> out;
   for (const auto& [key, country] : kKnown) {
-    ClubGroup g;
+    ClubGroup g{.key = key};
     if (country >= 0) g.country = country;
     const auto other = std::find_if(std::begin(kOthers), std::end(kOthers), [&](const Other& o) { return o.key == key; });
     if (other != std::end(kOthers)) g.text = other->text, g.part = other->part;

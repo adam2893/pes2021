@@ -26,13 +26,16 @@ ModeMenuView::ModeMenuView(ui::Library& lib, menu::CareerMenu& menu, const ModeM
   scene_.part("window/date").text = c.date;
   constexpr uint32_t kAsianChampions = 8;
   const char* skin = c.competition == kAsianChampions ? "skin_acl" : "skin_common";
+  if (c.competition == kAsianChampions) backdrop_ = std::make_shared<const ui::Scene>(ui::picture_background(lib, "systemBgAclMainMenu"));
   next_.part("main").label = "frameInProceed";
   next_.part("main").since = now;
   next_.part("main/window").label = skin;
   for (const char* p : {"compeSchedule", "teamName"}) {
+    const std::string usual = kNext + p + "/" + p, other = usual + "_lang";   // the second is the text of some competitions' own designs
+    const bool own = c.competition == kAsianChampions;
     next_.part(kNext + p).label = skin;
-    next_.part(kNext + p + "/" + p + "_lang").visible = false;   // the same again for the designs of other competitions
-    next_.part(kNext + p + "/" + p).text = p == std::string("teamName") ? c.name : c.title;
+    next_.part(own ? usual : other).visible = false;
+    next_.part(own ? other + "/" + p + "_copy_0" : usual).text = p == std::string("teamName") ? c.name : c.title;
   }
   next_.part(kNext + "emblems").label = c.match ? "info_match" : "info_noMatch";
   for (const char* side : {"emblem_home", "emblem_away"}) {

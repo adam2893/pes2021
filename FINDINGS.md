@@ -11225,3 +11225,23 @@ Gameplay: "Local Match", "UEFA EURO 2020" and "Random Selection Match" lead by b
 **Not known:** how a player's form is drawn when "Condition" is "Random"; in which order the original lists a drawn squad and which shirt numbers it gives (the port's order follows one lab picture); when the badge of a competition stands between the teams (the port follows what was seen); how long a loading page stands.
 
 **Cross-platform coverage.** Windows only: the pages, the draw's rule and the lab copy belong to the same PC program, and every rule above could be read or seen there; the PS4 program was not asked.
+
+## 2027-01-02: League and Cup as modes of their own (stage UI-11, Tracks B and C; UI-A4, UI-A5)
+
+Gameplay: "League" and "Cup" lead by buttons from the main menu through the choice of the competition, its rules where they are free, the general settings, the teams and the draw to a menu of their own, and from there match by match to the champion or the cup winner. The competition code is the careers'. The match itself is still decided by the stand-in (placeholder PH-1). Windows executable 1.01.00 by IDA; the running lab copy as the check. Everything here is **probable** unless it says otherwise.
+
+- **Kinds of mode.** The mode table gives League kind 8 and every cup kind 7 (Master League 9, Become a Legend 10). A League with one person holds every competition of the world, with several people only those of the chosen country, without promotion and relegation (0x141264880). A Cup holds its own competition only.
+- **A day.** Both use the career's day driver; the parts of a career stand behind the kind. No transfers, money, growth, objectives or manager's mails. Injuries run only when they are switched on, loss and recovery of stamina likewise; condition always. A cup has no calendar slots: its rounds are season events, and the year of an event is ignored. The calendar of a League stops on events of kinds 8 and 9 by the flags of the event table (0x141575A90), which is why it stops neither on 30 December nor on 26 July; seen in the lab.
+- **Dates of the KONAMI Cup.** Groups in three or six rounds (0x141583830), the knockout in twelve rows from day 30 on (0x1415838E0). A KONAMI League uses the calendar of the big leagues; with more than twenty teams the rounds from the 38th on have no date.
+- **Who takes part.** The pool is made from the entry lists of the competition; teams with fewer than eleven players are left out; people's teams go in first (0x141556200). For a KONAMI competition the pool is walked from a start drawn once (0x14155F090). The licensed cups have rules of their own: the two European club cups by limits for each association (0x141555150, 0x1415560F0, 0x14155E8F0, 0x14155ECB0), Asia in two halves (0x141553A70, 0x141554CF0), the International Cup with at most 16, 4, 4, 3 and 5 teams of the five parts of the world (0x141557C20).
+- **Groups as in the files.** The draw page opens with the groups of the game's files for UEFA EURO 2020 and the AFC Champions League (0x140B31840, 0x141556AB0, 0x141559450). A person's team that is not among them replaces the weakest team of its own association, otherwise one by lot. Empty places of the EURO are filled by lot. "Random" draws anew (0x140B309B0). The replacement marks a place as used by the number of the place instead of its position in the list of free places; this fault of the original is kept.
+- **Draws.** KONAMI Cup knockout after groups: group winners of people, their runners-up, then the computer's teams by value (0x141559910). Asia: groups of the west and of the east, each shuffled (0x14155EFD0).
+- **Second cup after the groups.** In the European Masters Cup played alone eight clubs come into the knockout from outside: clubs of the European first leagues by value from the thirteenth on (0x141344D70, 0x14126BE60).
+- **The list of teams.** Each cup offers only the leagues or nations that may take part in it (0x141509DC0).
+- **The end.** A cup stays in its menu with the place reached (0x140ADD4D0); "Forward Time" is grey. A League goes on with the next season.
+
+**Seen in the lab:** both modes from choice to end with the KONAMI competitions, two participants up to the first match, and the draw pages and menus of seven licensed cups.
+
+**Not read or not seen:** rows UI-L2 to UI-L4 of the register.
+
+**Cross-platform coverage.** Windows only: the functions are ordinary code and the lab copy answers the rest; the PS4 program was not asked.

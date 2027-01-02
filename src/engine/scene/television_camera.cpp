@@ -8,14 +8,15 @@ namespace pes::scene {
 namespace {
 
 constexpr float kRate = 54;
-// The original's numbers for this camera (its table at 0x1434A00C0 with the changes of 0x1408A57F0; its three sliders in the middle).
-constexpr float kAngle = 14.41f, kHeightShare = 0.3f, kLooksAt = 0.5f, kBack = 70, kFarthest = -3, kSideways = 46.72f, kDeep = 25.98f, kTurnsWith = 0.39f;
+// The original's numbers for this camera (its table at 0x1434A00C0).
+constexpr float kAngle = 14.41f, kLooksAt = 0.5f;
 constexpr std::array<float, 3> kTurnsAt{0.4f, 1, 2};                              // of the distance to go, as a share of the reach: where the two curves bend
 constexpr std::array<float, 4> kFollows{0.044f, 0.044f, 0.05f, 0.05f}, kPulls{0, 0.0003f, 0.0006f, 0.0006f};
 constexpr float kGrid = 0.05f, kQuickest = 0.0204f, kSpeedShare = 0.04f, kAside = 0.1f;
 // The picture that the original measures in. That it is 1920 wide is probable: its widest box of players has 1600.
 constexpr float kWide = 1920, kHigh = 1080;
 
+float between(float value, float from, float to) { return std::clamp((value - from) / (to - from), 0.0f, 1.0f); }
 float share(float value, float whole) { return std::clamp(value / whole, 0.0f, 1.0f); }
 
 // 0x14087F620
@@ -58,6 +59,16 @@ class Screen {
 };
 
 }  // namespace
+
+// 0x1408A57F0. Around the first values of the settings nothing changes.
+TelevisionCamera::TelevisionCamera(const Settings& settings) {
+  const float zoom = float(settings.zoom) / 10, height = float(settings.height) / 10, along = 1 - float(settings.angle) / 10;
+  const float close = zoom > 0.25f ? between(zoom, 0.2f, 1) : 0;
+  back_ = zoom < 0.15f ? 74 - 4 * between(zoom, 0, 0.2f) : 70 - 20 * close;
+  farthest_ = -3 - 7 * close, deep_ = 25.98f + 7.02f * close, sideways_ = 46.72f + 2.28f * close;
+  high_ = back_ * (height > 0.35f ? 0.3f + 0.05f * between(height, 0.3f, 1) : height < 0.25f ? 0.28f + 0.02f * between(height, 0, 0.3f) : 0.3f);
+  turns_with_ = along > 0.45f ? 0.39f + 0.61f * between(along, 0.4f, 1) : along < 0.35f ? 0.39f * between(along, 0, 0.4f) : 0.39f;
+}
 
 // What should be in the middle: of the box around the ball and the players who matter, as they stand in the picture of the frame before (0x1408A4730).
 TelevisionCamera::Wish TelevisionCamera::wish(const Play& play) {
@@ -183,18 +194,18 @@ const Camera& TelevisionCamera::follow(const Play& play) {
     zoom_speed_ += std::clamp((wanted - zoom_) * 0.007f - zoom_speed_, zoom_ * -0.05f, zoom_ * 0.05f);
     zoom_ += zoom_speed_;
   }
-  const Ground reach{play.half_length + 3 - kSideways, play.half_width + 3 - kDeep};
+  const Ground reach{play.half_length + 3 - sideways_, play.half_width + 3 - deep_};
   const float side = play.half_length + 3 - reach.x * zoom_, farthest = play.half_width + 3 - reach.z * zoom_;
   Point to = wish.at;
-  if (kFarthest > to.z && !at_once_) {  // it does not look so far over; what it looks at keeps its place from left to right
+  if (farthest_ > to.z && !at_once_) {  // it does not look so far over; what it looks at keeps its place from left to right
     const Screen screen(camera_);
-    if (const auto seen = screen.ground(screen.of(to)[0], screen.of({to.x, 0, kFarthest})[1])) to.x = seen->x;
+    if (const auto seen = screen.ground(screen.of(to)[0], screen.of({to.x, 0, farthest_})[1])) to.x = seen->x;
   }
-  const Ground now = step(play, {std::clamp(to.x, -play.half_length, play.half_length), std::clamp(to.z, -play.half_width, play.half_width)}, reach, side, kFarthest, farthest);
+  const Ground now = step(play, {std::clamp(to.x, -play.half_length, play.half_length), std::clamp(to.z, -play.half_width, play.half_width)}, reach, side, farthest_, farthest);
   at_ = {now.x, kLooksAt, now.z};
   at_once_ = false;
   camera_.target = at_;
-  camera_.eye = {at_.x * kTurnsWith, kBack * kHeightShare, kBack};
+  camera_.eye = {at_.x * turns_with_, high_, back_};
   camera_.angle = kAngle * zoom_;
   return camera_;
 }

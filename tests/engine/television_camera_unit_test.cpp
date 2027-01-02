@@ -63,6 +63,13 @@ int main() {
   const Camera there = settled(mirrored);
   CHECK(is(there.target.x, -both.target.x, 0.05f) && is(there.target.z, both.target.z, 0.05f) && is(there.angle, both.angle, 0.05f));
 
+  // The settings: nearer with the zoom, higher, and with the highest angle the eye stays where it is and only turns.
+  play = {}, play.ball = {20, 0, 0};
+  const auto stands = [&play](int zoom, int height, int angle) { TelevisionCamera c({zoom, height, angle}); return c.follow(play); };
+  CHECK(is(stands(10, 3, 6).eye.z, 50) && is(stands(10, 3, 6).eye.y, 15) && is(stands(0, 3, 6).eye.z, 74) && is(stands(2, 3, 6).eye.z, 70));
+  CHECK(is(stands(2, 10, 6).eye.y, 24.5f) && is(stands(2, 0, 6).eye.y, 19.6f));
+  CHECK(is(stands(2, 3, 10).eye.x, 0) && is(stands(2, 3, 0).eye.x, stands(2, 3, 0).target.x) && stands(2, 3, 0).eye.x > 1);
+
   std::printf("%s\n", failures ? "television_camera_unit: failed" : "television_camera_unit: ok");
   return failures != 0;
 }

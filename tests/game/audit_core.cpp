@@ -597,7 +597,26 @@ static size_t emit_families(const std::string& pfx, int season_end_year, bool ca
 
 // PES_AUDIT_STATE=<file>: per stage, the hash of every world component and the generator state (src/game/ml/world_state.h), one
 // `stage<TAB>component<TAB>hash` line each. Two runs with equal files had identical worlds and generators at every stage.
+static void players_out(const std::string& stage, const World& w) {  // PES_AUDIT_PLAYERS (scratch copy of the main tree's diagnostic)
+  const char* dir = std::getenv("PES_AUDIT_PLAYERS");
+  if (!dir) return;
+  std::vector<int64_t> club(w.players.size(), -1);
+  std::vector<uint8_t> starter(w.players.size(), 0);
+  for (const Team& tm : w.teams) {
+    if (!is_club(tm)) continue;
+    for (uint32_t idx : tm.roster) if (idx < club.size() && club[idx] < 0) club[idx] = tm.handle;
+    for (size_t k = 0; k < 11; ++k) if (tm.slots[k] < tm.roster.size() && tm.roster[tm.slots[k]] < starter.size()) starter[tm.roster[tm.slots[k]]] = 1;
+  }
+  std::ofstream f(std::string(dir) + "/" + stage + ".tsv");
+  for (uint32_t idx = 0; idx < w.players.size(); ++idx) {
+    if (!w.dev[idx].present) continue;
+    const Player& p = w.players[idx];
+    f << idx << '\t' << club[idx] << '\t' << int(starter[idx]) << '\t' << (p.w13c & 0xF) << '\t' << int(p.contract_year) << '\t' << int(p.contract_month) << '\t'
+      << int(p.age) << '\t' << (p.w13c >> 26 & 1) << '\t' << p.loan_owner << '\t' << p.wage << '\n';
+  }
+}
 static void state_out(const std::string& stage, const World& w, const pes::competition::Xorshift128& rng) {
+  players_out(stage, w);
   const char* path = std::getenv("PES_AUDIT_STATE");
   if (!path) return;
   static std::ofstream f(path);

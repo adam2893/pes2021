@@ -191,6 +191,7 @@ add_library(pes_game STATIC
   src/game/match/save_dive.cpp
   src/game/match/save_judge.cpp
   src/game/match/set_piece.cpp
+  src/game/match/setup_teams.cpp
   src/game/match/setup_traits.cpp
   src/game/match/shot.cpp
   src/game/match/skill_choice.cpp
@@ -369,6 +370,7 @@ add_library(pes_game STATIC
   src/game/team/condition_boost.cpp
   src/game/team/dev_sample.cpp
   src/game/team/development.cpp
+  src/game/team/inspire.cpp
   src/game/team/ml_squads.cpp
   src/game/team/rating.cpp
   src/game/team/tactics.cpp

@@ -348,9 +348,24 @@ std::vector<uint8_t> rows_of(const pes::vfs::Vfs& vfs, const char* name) {
 }
 }  // namespace
 
-std::vector<pes::menu::Ground> friendly_grounds(const pes::vfs::Vfs& vfs, bool european) {
+namespace {
+std::vector<uint8_t> ground_list(const pes::vfs::Vfs& vfs) {
   constexpr const char* kList = "common/etc/data_st_list.bin";
-  const std::vector<uint8_t> list = vfs.exists(kList) ? vfs.read(kList) : std::vector<uint8_t>{};
+  return vfs.exists(kList) ? vfs.read(kList) : std::vector<uint8_t>{};
+}
+}  // namespace
+
+std::vector<pes::menu::Ground> all_grounds(const pes::vfs::Vfs& vfs) { return pes::menu::all_grounds(rows_of(vfs, "Stadium"), ground_list(vfs)); }
+
+void read_ground_weather(const pes::vfs::Vfs& vfs, pes::ml::WeatherTables& t) {
+  for (const pes::menu::Ground& g : all_grounds(vfs)) {
+    if (g.roofed) t.roofed.insert(g.id);
+    if (g.snow) t.snow.insert(g.id);
+  }
+}
+
+std::vector<pes::menu::Ground> friendly_grounds(const pes::vfs::Vfs& vfs, bool european) {
+  const std::vector<uint8_t> list = ground_list(vfs);
   return european ? pes::menu::european_grounds(rows_of(vfs, "Stadium"), list) : pes::menu::friendly_grounds(rows_of(vfs, "Stadium"), rows_of(vfs, "StadiumOrder"), list);
 }
 

@@ -10,6 +10,7 @@ namespace pes::menu {
 using Table = std::vector<uint8_t>;   // the rows of a file without its wrapping
 
 // Stadium.bin, StadiumOrder.bin and data_st_list.bin: those with a place in the order, then the two of the game's own that have none.
+std::vector<Ground> all_grounds(const Table& stadium, const Table& list);
 std::vector<Ground> friendly_grounds(const Table& stadium, const Table& order, const Table& list);
 
 // The six of the European championship, in the order of its page.

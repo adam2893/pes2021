@@ -80,6 +80,7 @@ struct KickOff {
 using Below = std::function<uint32_t(uint32_t)>;   // a number from 0 to one less, all equally likely
 // `home`: the ground of the home club. Draws in the original's order.
 KickOff settle(const PlaceSettings& place, uint16_t ball, const std::vector<Ground>& grounds, const std::vector<Ball>& balls, uint16_t home, const Below& below);
+KickOff settle_fixture(const PlaceSettings& place, const Ground& ground, const Below& below);   // of a career's match; its ball is not chosen
 
 // "General Settings"
 class MatchRules {
@@ -119,6 +120,10 @@ class MatchPlace {
 
   // `grounds` in the order of the page; "Random" and the home club's own follow them. `home`: that one's number.
   MatchPlace(std::vector<Ground> grounds, uint16_t home, const MatchMemory& last);
+  // Of a career's match, whose ground and season are fixed: what the page shows at first, whether the competition fixes the hour, and whether the ground is
+  // the manager's own, so that he chooses its grass and how wet it is.
+  struct Fixture { Ground ground; PlaceSettings first; bool hour_fixed = false, own_ground = false; };
+  explicit MatchPlace(Fixture f);
   void opens();                             // the page is opened: what it remembered of other choices is gone
 
   static SettingWord name(Row row);
@@ -126,7 +131,7 @@ class MatchPlace {
   SettingWord word(Row row, size_t choice) const;   // without a text: the name of grounds()[choice]
   size_t get(Row row) const;
   void turn(Row row, int by);
-  bool locked(Row row) const;               // it follows from another row
+  bool locked(Row row) const;               // it follows from another row, or the match has it
 
   const std::vector<Ground>& grounds() const { return grounds_; }
   const Ground* played_on() const;          // nobody knows it while it is random
@@ -139,11 +144,14 @@ class MatchPlace {
   bool snow() const;
   void fit_weather();                       // what the ground does not allow gives way
   void fit_grass();
+  void show(const PlaceSettings& p);
 
+  std::optional<Fixture> fixture_;          // until the page has been opened, its `first` is what counts
+  bool opened_ = false;
   std::vector<Ground> grounds_;
   std::vector<uint16_t> ids_;               // the choices of the first row
   uint16_t home_;
-  size_t ground_ = 0, hour_, weather_ = 0, grass_, pitch_;   // weather_: a number of the table in the source file
+  size_t ground_ = 0, hour_ = 0, weather_ = 0, grass_ = 0, pitch_ = 0;   // weather_: a number of the table in the source file
   std::vector<size_t> skies_;               // those of the table that the ground allows
   std::optional<size_t> before_roof_;
   size_t before_fixed_ = size_t(Grass::random);

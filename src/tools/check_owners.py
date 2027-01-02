@@ -59,6 +59,8 @@ OWNERS = {
     "simple_plan": "ml/game_plan.cpp",
     "preferences": "ml/general_settings.cpp",
     "auto_save": "ml/general_settings.cpp",
+    "match_weather": "ml/ml_day.cpp",
+    "own_ground": "ml/match_weather.cpp",
     "season_managers": "ml/awards.cpp",
     "transfer_news": "ml/transfer_news.cpp",
     "messages": "ml/ml_day.cpp",

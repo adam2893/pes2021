@@ -20,6 +20,7 @@ class SideChoice {
     uint8_t user = 0;                                  // the personal preset
   };
   explicit SideChoice(uint8_t user);
+  SideChoice(uint8_t user, Place manager);             // of a career: the main one stays on his team's side
 
   const Pad& pad(size_t i) const { return pads_[i]; }
   void connect(size_t i, bool is);                     // a new one waits in the middle
@@ -30,6 +31,7 @@ class SideChoice {
 
  private:
   bool coached(Place side) const;
+  bool stays_ = false;
   std::array<Pad, kPads> pads_{};
 };
 

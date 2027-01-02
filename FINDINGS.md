@@ -11199,3 +11199,28 @@ Gameplay: the career's main menu now tells the news: up to eight stories at a st
 **Not known:** where the short lines of the ticker that several passes write (0x140EAC6D0) are shown.
 
 **Cross-platform coverage.** Windows only: captures and the lab copy of the PC version answer these questions directly; the PS4 program was not asked.
+
+## 2027-01-02: matches outside the career, and the match day of a career (stage UI-10, Tracks B and C; UI-A1, UI-A2, UI-A3, UI-P11)
+
+Gameplay: "Local Match", "UEFA EURO 2020" and "Random Selection Match" lead by buttons from the main menu to kick-off and back with a result. A career's match day opens the same match menu, with the weather, hour, pitch and grass the original draws for it. The own team of a career can be saved and chosen as an opponent. The match itself is still decided by the stand-in (placeholder PH-1). Windows executable 1.01.00 by IDA; the running lab copy as the check. Everything here is **probable** unless it says otherwise.
+
+- **Sides (static; seen with one controller).** The main controller stands at home or away, never in the middle; a guest comes in in the middle (0x140C67BE0, 0x140C67970). One coach a side, at most, and no one joins a side that has one (0x140ABF900). Confirm is refused while another controller than the main one presses it (0x140ABFA40).
+- **Teams (0x140AEB8E0; seen).** Groups and teams stand in the order of the game's files, with the champions' cup of Asia, the classic teams and "User Data" among them. "Random" draws a group evenly, then a team of it evenly, never the one in focus and never from "User Data" (0x140C94860). The last pair is remembered for the three modes together (0x140AEBD40, 0x14150E890).
+- **Match menu (0x140AA7940, 0x140AA90A0).** Seven entries, "Kick Off" first; "Return" asks. The ten latest grounds and balls are remembered (0x1414E1550, 0x1414E1480).
+- **What "Random" becomes at kick-off (0x140C4F840).** Season and hour even; sky fine in 70 of 100, otherwise rain of an even strength, in winter snow instead every second time; no snow where the ground cannot have it (0x14151D900), fine weather under a roof (0x14151D8C0); pitch and grass one of three each.
+- **Strips (0x1415296D0).** The first pair whose first colours lie further apart than 32 wins, in a distance of colours made in Lab space (0x141522790, 0x14152A3B0), the home team's strips outside; else the best pair. Four pairs seen in the lab agree.
+- **Random Selection (0x141561090).** A side whose four categories are all "Any" draws from everybody, otherwise from the union of the named ones (0x140AE4860). Each side first gets one of the ten best players left, then 21 by position groups with quotas 2, 3, 2, 2, 3, 2, 2, 3, 2, each a pick by a normal distribution over the sorted group (mean 0.15, spread 0.36; 0x141587180), then the rest where the squad is weakest: 24 in all. Before it, the two pools are checked for enough players and goalkeepers (0x141560050).
+- **Trades (0x1414D5170).** The target changes sides unless the other protected it, for the player the other did not want. The computer takes its target by the largest gain over its own and loss of the other eleven (0x1415604A0).
+- **Save Team Data (0x140ACBC70; seen).** The saved file brings the club's whole squad and tactics into Local Match. Our file holds the whole career, not the original's record; its player check is read in part.
+- **Weather of a career's match (0x14154F670).** One draw of the career's own generator against the shares of the month in one of 28 kinds of climate (0x142987110), chosen by the home team's league (0x142987A40). Always fine under a roof, in tournaments of nations and in finals. In South America July and August matches draw once more whether it is winter (0x14154F4F0).
+- **The weather draw is made for the manager's match when he plays it himself.** Since this stage such a career therefore takes one more draw on those South American days than before; careers without a person are unchanged. Whether the original makes that draw also for a match it simulates for him is not read (S1b-M9).
+- **Game tips (0x140E4A910).** One of 253 texts (0x1434C2594) for twelve seconds each; a tip never follows itself. The list's builder is not read.
+- **Rematch (0x1404DD7F0; seen).** After a match outside the career: again, game plan, or the top menu, without a question.
+- **Live update (confirmed, seen).** "Yes" shows two messages without the game's server, that the service cannot be reached and that the data cannot be used, and goes on to the teams.
+- **Loading ring (confirmed, one capture and six pictures).** The program draws it from two named parts of the common texture, 54 pixels about (169, 950), one turn a second. It stands still while the machine is busy; ours always turns.
+- **Grey buttons (confirmed, seen).** The focus stands on "General Settings" in a career's match menu and on "Replay" in the pause menu, though neither can be taken.
+- **Corrected.** In the career's menu the two entries "Participant Settings" and "Proceed to Match in Coach Mode" had changed places in the port.
+
+**Not known:** how a player's form is drawn when "Condition" is "Random"; in which order the original lists a drawn squad and which shirt numbers it gives (the port's order follows one lab picture); when the badge of a competition stands between the teams (the port follows what was seen); how long a loading page stands.
+
+**Cross-platform coverage.** Windows only: the pages, the draw's rule and the lab copy belong to the same PC program, and every rule above could be read or seen there; the PS4 program was not asked.

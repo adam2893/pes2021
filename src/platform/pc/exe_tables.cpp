@@ -435,6 +435,30 @@ bool exe_is_pinned(const std::string& exe) {
   return h == kFnv;
 }
 
+std::vector<std::pair<uint32_t, uint32_t>> read_game_tips(const std::string& exe) {
+  constexpr size_t kTips = 253, kTip = 12;   // the third number of each, 0 or 1, is not read; tips with both have been seen
+  const std::string raw = pe_read(exe, 0x1434C2594, kTips * kTip);
+  std::vector<std::pair<uint32_t, uint32_t>> out;
+  for (size_t at = 0; at + kTip <= raw.size(); at += kTip) out.push_back({pe_u32(raw, at), pe_u32(raw, at + 4)});
+  return out;
+}
+
+pes::ml::WeatherTables read_weather_tables(const std::string& exe) {
+  constexpr size_t kLeagues = 26, kRows = 84, kRow = 28;
+  pes::ml::WeatherTables t;
+  const std::string leagues = pe_read(exe, 0x142987A40, kLeagues * 8), rows = pe_read(exe, 0x142987110, kRows * kRow);
+  if (leagues.size() != kLeagues * 8 || rows.size() != kRows * kRow) return t;
+  for (size_t i = 0; i < kLeagues; ++i) t.part_of_league[int(pe_u32(leagues, 8 * i))] = int(pe_u32(leagues, 8 * i + 4));
+  for (size_t at = 0; at < rows.size(); at += kRow) {
+    pes::ml::WeatherTables::Row r;
+    r.part = int(pe_u32(rows, at));
+    for (size_t k = 0; k < r.months.size(); ++k) r.months[k] = uint8_t(rows[at + 4 + k]);
+    for (size_t k = 0; k < r.shares.size(); ++k) r.shares[k] = int(pe_u32(rows, at + 8 + 4 * k));
+    t.rows.push_back(r);
+  }
+  return t;
+}
+
 pes::ml::MlTables read_ml_tables(const std::string& exe) {
   pes::ml::MlTables t;
   if (!exe_is_pinned(exe)) return t;
@@ -504,6 +528,7 @@ pes::ml::MlTables read_ml_tables(const std::string& exe) {
   t.transfers.pe = read_player_event_tables(exe);
   t.development.boost = read_boost_phase_table(exe);
   t.competitions.rivals = read_rival_pairs(exe);
+  t.competitions.weather = read_weather_tables(exe);
   {  // Calendar_EventsForDate's table: 200 rows of 20 bytes (FUN_141575D40 copies them in order)
     const std::string c = pe_read(exe, 0x14298A9E0, 200 * 20);
     if (c.size() == 200 * 20)

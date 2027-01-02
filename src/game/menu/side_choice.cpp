@@ -10,13 +10,18 @@ SideChoice::SideChoice(uint8_t user) {
   pads_[0].place = Place::home;
 }
 
+SideChoice::SideChoice(uint8_t user, Place manager) : SideChoice(user) {
+  pads_[0].place = manager;
+  stays_ = true;
+}
+
 void SideChoice::connect(size_t i, bool is) {
   if (i == 0 || pads_[i].connected == is) return;
   pads_[i] = {.connected = is, .user = pads_[i].user};
 }
 
 SideChoice::Place SideChoice::beside(size_t i, int by) const {
-  const int step = i == 0 ? 2 : 1;   // the main one has no middle
+  const int step = i != 0 ? 1 : stays_ ? 0 : 2;   // the main one has no middle
   return Place(std::clamp(int(pads_[i].place) + by * step, 0, 2));
 }
 

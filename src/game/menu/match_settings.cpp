@@ -195,7 +195,13 @@ MatchPlace::MatchPlace(std::vector<Ground> grounds, uint16_t home, const MatchMe
   ids_.push_back(kRandomGround);
   if (own) ids_.push_back(kHomeGround);
   const auto known = std::find_if(last.places.begin(), last.places.end(), [this](const PlaceSettings& p) { return place_of(ids_, p.ground).has_value(); });
-  const PlaceSettings p = known == last.places.end() ? PlaceSettings{} : *known;
+  show(known == last.places.end() ? PlaceSettings{} : *known);
+}
+
+// 0x140AB8500. A weather without words (the weakest rain, which a career draws) shows the list's first ones; the page then writes those (0x140AB9E40).
+MatchPlace::MatchPlace(Fixture f) : fixture_(std::move(f)), grounds_{fixture_->ground}, ids_{fixture_->ground.id}, home_(fixture_->ground.id) { show(fixture_->first); }
+
+void MatchPlace::show(const PlaceSettings& p) {
   ground_ = place_of(ids_, p.ground).value_or(ids_.size() - 1);
   hour_ = size_t(p.hour);
   grass_ = size_t(p.grass);
@@ -206,6 +212,7 @@ MatchPlace::MatchPlace(std::vector<Ground> grounds, uint16_t home, const MatchMe
 }
 
 void MatchPlace::opens() {
+  opened_ = true;
   before_roof_.reset();
   before_fixed_ = size_t(Grass::random);
   pitch_ = get(pitch);
@@ -225,7 +232,10 @@ bool MatchPlace::snow() const { const Ground* g = played_on(); return !g || g->s
 void MatchPlace::fit_weather() {
   const bool roof = roofed();
   skies_ = roof ? std::vector<size_t>{0, 2, 6} : std::vector<size_t>{0, 2, 3, 4, 6, 7, 8};
-  if (!roof && snow()) skies_.push_back(kWinterSnow);
+  const bool winter = fixture_ && fixture_->first.season == SeasonOfYear::winter;
+  if (winter) skies_ = roof ? std::vector<size_t>{kWinterFine} : std::vector<size_t>{5, 6, 7, 8};
+  else if (fixture_) skies_ = roof ? std::vector<size_t>{2} : std::vector<size_t>{1, 2, 3, 4};
+  if (!roof && snow() && (winter || !fixture_)) skies_.push_back(kWinterSnow);
   if (roof) {
     if (!before_roof_) before_roof_ = weather_;
   } else if (before_roof_) {
@@ -282,7 +292,10 @@ size_t MatchPlace::get(Row row) const {
   return sky == Sky::fine ? pitch_ : sky == Sky::random ? size_t(PitchState::random) : size_t(PitchState::wet);
 }
 
-bool MatchPlace::locked(Row row) const { return row == grass ? grass_locked_ : row == pitch && kWeathers[weather_].sky != Sky::fine; }
+bool MatchPlace::locked(Row row) const {
+  if (choices(row) < 2 || (fixture_ && ((row == hour && fixture_->hour_fixed) || (row >= grass && !fixture_->own_ground)))) return true;
+  return row == grass ? grass_locked_ : row == pitch && kWeathers[weather_].sky != Sky::fine;
+}
 
 void MatchPlace::turn(Row row, int by) {
   if (locked(row)) return;
@@ -309,6 +322,7 @@ MatchPlace::Look MatchPlace::look(Sign s) const {   // 0x140ABA5D0
 }
 
 PlaceSettings MatchPlace::settings() const {
+  if (fixture_ && !opened_) return fixture_->first;
   const Weather& w = kWeathers[weather_];
   return {ground_id(), Hour(hour_), w.sky, w.strength, w.season, Grass(grass_), PitchState(get(pitch))};
 }
@@ -349,6 +363,28 @@ KickOff settle(const PlaceSettings& place, uint16_t ball, const std::vector<Grou
   k.pitch = k.strength == 2 ? PitchState::wet : place.pitch == PitchState::random ? PitchState(of(3)) : place.pitch;
   k.grass = place.grass == Grass::random ? Grass(of(3)) : place.grass;
   k.ball = ball == kRandomBall && !balls.empty() ? balls[below(uint32_t(balls.size()))].id : ball;
+  return k;
+}
+
+// 0x140C4F0F0: the shares are those of settle, but the rain wets no pitch here and the grounds have no hours of their own.
+KickOff settle_fixture(const PlaceSettings& place, const Ground& ground, const Below& below) {
+  KickOff k{.ground = ground.id, .sky = place.sky, .strength = place.strength, .grass = place.grass, .pitch = place.pitch};
+  if (k.grass == Grass::random) k.grass = Grass(below(3));
+  if (k.pitch == PitchState::random) k.pitch = PitchState(below(3));
+  k.winter = place.season == SeasonOfYear::winter;
+  k.night = place.hour == Hour::random ? below(1000) % 2 == 1 : place.hour == Hour::night;
+  if (k.sky == Sky::random) {
+    k.sky = Sky::fine;
+    if (!ground.roofed) {
+      k.strength = 0;
+      if (below(1000) % 100 >= 70) {
+        k.sky = Sky::rain;
+        k.strength = uint8_t(below(1000) % 3);
+        if (k.winter && !below(2)) k.sky = Sky::snow;
+      }
+    }
+  }
+  if (k.sky == Sky::snow && !(ground.snow && k.winter)) k.sky = Sky::rain;
   return k;
 }
 

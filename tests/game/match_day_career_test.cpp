@@ -29,7 +29,7 @@ using namespace pes::ml;
 int main(int argc, char** argv) {
   const char* data = std::getenv("PES_DATA");
   if (!data) return 77;
-  const uint32_t seed = argc > 1 ? uint32_t(std::strtoul(argv[1], nullptr, 0)) : 1;
+  const uint32_t seed = argc > 1 ? uint32_t(std::strtoul(argv[1], nullptr, 0)) : 5;  // since a match he plays himself in July or August draws once more in South America, 1 has no penalties
   const int seasons = argc > 2 ? std::atoi(argv[2]) : 3;
   constexpr uint32_t kFar = 1u << 24 | 1u << 16 | 9999u;
   constexpr int kFinal = 0x35;

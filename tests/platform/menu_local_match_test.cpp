@@ -29,7 +29,7 @@ namespace {
 struct Person {
   MenuApp app;
   uint32_t now = 90;
-  void press(const std::string& keys) {   // u d l r: the directions; a: take; b: back; x, y: the left and the upper button; t: a trigger; s: a shoulder button; .: nothing
+  void press(const std::string& keys) {   // u d l r: the directions; a: take; b: back; x, y: the left and the upper button; t: a trigger; s: a shoulder button; h: the help button; .: nothing
     for (const char k : keys) {
       pes::platform::MenuInput in;
       if (k == 'a') in.confirm = true;
@@ -38,11 +38,16 @@ struct Person {
       else if (k == 'y') in.y = true;
       else if (k == 't') in.trigger = 1;
       else if (k == 's') in.turn = 1;
+      else if (k == 'h') in.help = true;
       else if (k != '.') in.step = pes::ui::Step{k == 'd' ? Direction::down : k == 'u' ? Direction::up : k == 'r' ? Direction::right : Direction::left, true};
       if (!app.act(in, now)) throw std::runtime_error("the program has ended");
       now += 90;
       if (app.draw(now).empty()) throw std::runtime_error("an empty picture");
     }
+  }
+  void kick_off() {   // and the page with a tip, until the match is there
+    press("a");
+    for (int n = 0; n < 8 && app.title().find("stand-in") == std::string::npos; ++n) press(".");
   }
 };
 
@@ -132,19 +137,36 @@ int main(int argc, char** argv) try {
   for (int i = 0; i < 4 && p.app.depth() > 4; ++i) p.press("b");
   CHECK(p.app.depth() == 4);
   CHECK(profile().matches.places.empty());     // nothing is remembered before a match
-  p.press("l" "a");                           // Kick Off
+  p.press("l");
+  p.kick_off();
   CHECK(p.app.depth() == 5);
   CHECK(p.app.title().find("stand-in") != std::string::npos);
   const menu::MatchMemory memory = profile().matches;
   CHECK(memory.rules.level == 3 && memory.rules.minutes == 11);
   CHECK(memory.places.size() == 1 && memory.places.at(0).ground == menu::kHomeGround && memory.places.at(0).hour == menu::Hour::day && memory.balls.size() == 1);
-  p.press("a");                               // Rematch
+  p.press("h" "a" "h");                       // the picture without the page: nothing else can be taken until it is back
+  CHECK(p.app.depth() == 5);
+  p.press("a" "b");                           // Rematch: its menu, which has no way back
+  CHECK(p.app.depth() == 6);
+  p.press("d" "a");                           // Game Plan
+  CHECK(p.app.depth() > 6);
+  for (int i = 0; i < 4 && p.app.depth() > 6; ++i) p.press("b");
+  CHECK(p.app.depth() == 6);
+  p.press("u");                               // Start Match
+  p.kick_off();
+  CHECK(p.app.depth() == 5);
+  p.press("a" "u" "a");                       // Return to Top Menu: no question
+  CHECK(p.app.depth() == 1);
+  p.press("aaaaaaa");                         // the same teams once more
+  CHECK(p.app.depth() == 4);
+  p.kick_off();
   CHECK(p.app.depth() == 5);
   p.press("ra");                              // Select Team: the away side's club has the focus
   CHECK(p.app.depth() == 3);
   p.press("a");
   CHECK(p.app.depth() == 4);
-  p.press("a" "rra");                         // kick off; Top Menu
+  p.kick_off();
+  p.press("rra");                             // Top Menu
   CHECK(p.app.depth() == 1);
 
   p.press("aa" "a");                          // once more: no question
@@ -166,7 +188,8 @@ int main(int argc, char** argv) try {
   CHECK(p.app.depth() == 2);
   p.press("a" "a" "da");
   CHECK(p.app.depth() == 4);
-  p.press("la" "ldr" "b" "rrra" "b" "lla");    // one of its grounds by day; kick-off
+  p.press("la" "ldr" "b" "rrra" "b" "ll");     // one of its grounds by day
+  p.kick_off();
   CHECK(p.app.depth() == 5);
   CHECK(profile().matches.places.at(0).ground == 60 && profile().matches.balls.size() == 2);
   p.press("ra" "b" "b");                      // the teams, home's, and no leagues before them
@@ -203,7 +226,7 @@ int main(int argc, char** argv) try {
   CHECK(p.app.depth() == 7);
   p.press("a");
   CHECK(p.app.depth() == 7 && squads_differ(*p.app.career()));
-  p.press("a");                               // Kick Off
+  p.kick_off();
   CHECK(p.app.depth() == 8 && p.app.title().find("stand-in") != std::string::npos);
   p.press("ra");                              // "Select Base Team"
   CHECK(p.app.depth() == 3);
@@ -238,7 +261,11 @@ int main(int argc, char** argv) try {
   const pes::ml::World saved = career->career.world;
   q.press("b" "ra" "..");
   CHECK(q.app.depth() == 1);
-  q.press("ul" "aaaa" "dddddddddddddddddddddddddddddddddddddddd" "a" "dddddddddddddddddddddddddddddddddddddddd" "a");
+  q.press("ul" "aaa" "ra" "a");               // the live update, Yes: there is no service, said in two messages
+  CHECK(q.app.depth() > 3);
+  q.press("a");                               // the teams
+  CHECK(q.app.depth() == 3);
+  q.press("dddddddddddddddddddddddddddddddddddddddd" "a" "dddddddddddddddddddddddddddddddddddddddd" "a");
   CHECK(q.app.depth() == 5);                  // "Load Home Team Data."
   q.press("a" "b");                           // back from the list: the teams
   CHECK(q.app.depth() == 3);
@@ -254,7 +281,7 @@ int main(int argc, char** argv) try {
       CHECK(home->roster[i] != away->roster.at(i));
     }
   }
-  q.press("a");                               // Kick Off
+  q.kick_off();
   CHECK(q.app.depth() == 5 && q.app.title().find("stand-in") != std::string::npos);
   q.press("ra");                              // "Select Team"
   CHECK(q.app.depth() == 3);

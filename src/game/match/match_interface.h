@@ -53,12 +53,13 @@ struct Setup {
   int hour = -1, minute = -1;          // kick-off; -1: not set
   int stadium = 0;
   bool night = false;
-  std::optional<int> weather;          // the original rolls it before the match; not in the career yet
+  std::optional<int> weather;          // 0 fine, 1 rain, 2 snow
+  int weather_strength = 0;            // of rain, 0 to 2; of snow 2
   std::optional<bool> wet_pitch;
   std::optional<std::array<int, 5>> officials;
-  std::optional<int> length;           // minutes the player plays for 90: the energy store grows with it; not in the career yet, as the next three
+  std::optional<int> length;           // minutes the player plays for 90: the energy store grows with it
   std::optional<int> level;            // of the match
-  std::optional<int> substitutions, bench;  // how many a side may have
+  std::optional<int> substitutions, bench;  // how many a side may have; not in the career yet
   uint64_t seed = 0;                   // every random start value of the match comes from it; taken from outside the career's own generator
 };
 

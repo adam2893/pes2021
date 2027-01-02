@@ -129,8 +129,36 @@ static void kick_off() {
   CHECK(drawn(p, {0, 0}).ground == 29);
 }
 
+// A career's match: its ground and season are fixed, and what else may be turned follows from its competition and from whose ground it is.
+static void fixture() {
+  const PlaceSettings first{.ground = 7, .hour = Hour::night, .sky = Sky::fine, .strength = 2, .season = SeasonOfYear::winter, .grass = Grass::shorter, .pitch = PitchState::dry};
+  const auto never = [](uint32_t) -> uint32_t { ++fails; return 0; };
+  const Ground ground = kGrounds.at(1);
+  MatchPlace home({.ground = ground, .first = first, .own_ground = true});
+  CHECK(home.choices(Place::ground) == 1 && !home.locked(Place::hour) && !home.locked(Place::grass) && !home.locked(Place::pitch));
+  CHECK(home.settings() == first);
+  home.opens();
+  home.turn(Place::grass, 1);
+  home.turn(Place::hour, 1);
+  CHECK(home.settings().grass != Grass::shorter && home.settings().hour != Hour::night && home.settings().season == SeasonOfYear::winter);
+  home.turn(Place::weather, 1);
+  CHECK(home.settings().sky == Sky::rain && home.locked(Place::pitch));
+  const MatchPlace away({.ground = ground, .first = first, .hour_fixed = true});
+  CHECK(away.locked(Place::hour) && !away.locked(Place::weather) && away.locked(Place::grass) && away.locked(Place::pitch));
+  // The weakest rain has no words: it stays as long as the page is closed, and is "Random" once it was open.
+  PlaceSettings light = first;
+  light.sky = Sky::rain, light.strength = 0;
+  MatchPlace weak({.ground = ground, .first = light});
+  CHECK(weak.settings().sky == Sky::rain && weak.settings().strength == 0);
+  const KickOff k = settle_fixture(weak.settings(), ground, never);
+  CHECK(k.ground == ground.id && k.night && k.winter && k.sky == Sky::rain && k.strength == 0 && k.grass == Grass::shorter && k.pitch == PitchState::dry);
+  weak.opens();
+  CHECK(weak.settings().sky == Sky::random);
+}
+
 int main() {
   rules();
+  fixture();
   kick_off();
   places();
   memory();

@@ -26,4 +26,17 @@ Roadmap: `docs/interface-audit.md` section 7. Begun on 2 January 2027, branch `u
 
 ## 3. State
 
-Nothing built yet.
+Built on 2 January 2027, branch `ui-10`. Each point of section 1:
+
+| Point | State |
+|---|---|
+| 1 | Built; test `menu_local_match` walks both ways by buttons |
+| 2 | Built by reading; eight controllers only in the automatic test, one seen in the original |
+| 3 | Built; lists and "Random" by reading, lists compared with the lab |
+| 4 | Built; what has no effect yet: register UI-A1 |
+| 5 | Built by reading, second reading by the lab's example; order of the squad and shirt numbers: register UI-A2 |
+| 6 | Built; the refusals are read in part: register UI-P11 |
+| 7 | Built; test `menu_match_day` compares a career by buttons with the same career typed |
+| 8 | Stand-in named on every page with a result; careers without a person unchanged (to be proven by the full pass) |
+| 9 | Captures of 2 January 2027; the loading page's ring corrected by a capture |
+| 10 | Full pass, play test and merge: open |

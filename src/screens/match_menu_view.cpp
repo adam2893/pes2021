@@ -20,7 +20,8 @@ ui::Library& opened(ui::Library& lib) {
 
 }  // namespace
 
-MatchMenuView::MatchMenuView(ui::Library& lib, std::vector<std::string> buttons, size_t focus, uint32_t now) : scene_(opened(lib), "matchMenu"), buttons_(buttons.size()), focus_(focus) {
+MatchMenuView::MatchMenuView(ui::Library& lib, std::vector<std::string> buttons, size_t focus, uint32_t now, std::optional<size_t> closed)
+    : scene_(opened(lib), "matchMenu"), buttons_(buttons.size()), focus_(focus) {
   for (const char* side : {"0", "1"}) scene_.part(std::string("main/window/d_playerModel_") + side).label = "playerModel_off";
   scene_.part("main/window/groupButton").label = "ready_off";
   scene_.part(kButtons).label = "scroll_stop";
@@ -30,6 +31,7 @@ MatchMenuView::MatchMenuView(ui::Library& lib, std::vector<std::string> buttons,
   for (size_t i = 0; i < 9; ++i) {
     scene_.part(button(i)).visible = i < buttons_;
     if (i < buttons_) scene_.part(button(i) + "/itemName").text = buttons[i];
+    if (i == closed) scene_.part(button(i)).alpha = ui::kUnavailable;
   }
   show(now);
 }
@@ -49,10 +51,10 @@ void MatchMenuView::content(const Content& c) {
 }
 
 bool MatchMenuView::move(ui::Step step, uint32_t now) {
-  size_t to = focus_;
-  if (step.direction == ui::Direction::left && to) --to;
-  if (step.direction == ui::Direction::right && to + 1 < buttons_) ++to;
-  if (to == focus_) return false;
+  const int by = step.direction == ui::Direction::left ? -1 : step.direction == ui::Direction::right ? 1 : 0;
+  if (!by) return false;
+  const size_t to = focus_ + size_t(by);
+  if (to >= buttons_) return false;
   focus_ = to;
   if (focus_ < first_) first_ = focus_;
   if (focus_ >= first_ + kSeen) first_ = focus_ + 1 - kSeen;

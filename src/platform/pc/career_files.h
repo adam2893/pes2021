@@ -73,6 +73,8 @@ std::optional<std::set<uint16_t>> stadium_list(const pes::vfs::Vfs& vfs);
 
 // What a match outside a career can choose from (menu/match_lists.h). Empty when a file is absent.
 // `european`: in a match of the European championship.
+std::vector<pes::menu::Ground> all_grounds(const pes::vfs::Vfs& vfs);
+void read_ground_weather(const pes::vfs::Vfs& vfs, pes::ml::WeatherTables& t);   // its `roofed` and `snow`
 std::vector<pes::menu::Ground> friendly_grounds(const pes::vfs::Vfs& vfs, bool european = false);
 std::vector<pes::menu::Ball> friendly_balls(const pes::vfs::Vfs& vfs, bool european = false);
 std::map<uint32_t, std::vector<pes::menu::Strip>> team_strips(const pes::vfs::Vfs& vfs);

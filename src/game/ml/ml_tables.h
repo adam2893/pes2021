@@ -4,6 +4,7 @@
 #include <array>
 #include <cstdint>
 #include <map>
+#include <set>
 #include <utility>
 #include <vector>
 
@@ -119,6 +120,14 @@ struct CompetitionFormat {
 };
 
 // The competitions, their formats, and the season's calendar.
+// The weather of the manager's matches (ml/match_weather.h): which climate a league has, and how likely each weather is there by the month.
+struct WeatherTables {
+  struct Row { int part = 0; std::array<uint8_t, 3> months{}; std::array<int, 5> shares{}; };   // of 100: fine, three strengths of rain, snow
+  std::map<int, int> part_of_league;     // 2 for every other
+  std::vector<Row> rows;                 // the first that fits
+  std::set<int> roofed, snow;            // grounds: no weather, and snow can lie (StadiumList.bin; filled by the host)
+};
+
 struct CompetitionTables {
   std::map<int, CompetitionFormat> formats;  // by competition id (a group or a tie of it takes its parent's)
   // The list of round dates that the competition's builder takes as it stands (or the given one of its lists); empty when there is none.
@@ -129,6 +138,7 @@ struct CompetitionTables {
     const size_t i = size_t(list < 0 ? f->second.own : list);
     return i < f->second.lists.size() ? f->second.lists[i] : none;
   }
+  WeatherTables weather;                                 // not part of complete(): without it every match has fine weather
   std::vector<pes::competition::RivalPair> rivals;
   std::map<int, uint32_t> grounds;                       // seats of each ground (Stadium.bin, ml/venue_table.h): the user club's gate; empty = no gate receipts
   std::vector<pes::pesdb::Derby> derbies;                // Derby.bin records (from the game's data, not the exe): the user league's related clubs

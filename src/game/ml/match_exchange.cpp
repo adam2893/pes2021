@@ -7,6 +7,7 @@
 #include "ml/career_formations.h"
 #include "ml/career_view.h"
 #include "ml/ml_day_internal.h"
+#include "ml/played_match.h"
 #include "ml/regulation_queries.h"
 #include "ml/squad.h"
 
@@ -57,6 +58,13 @@ int lineup_cap(const World& w, const Match& m) {
   return !reg || ((m.reg == 4 || m.reg == 6) && m.round == kFinal) ? 0x17 : int(reg->w304 >> 10 & 0x1F);
 }
 
+// Drawn when the match was filed, or the home team's own (0x14154ED60, read). The original draws one there as well when the home team's does not exist;
+// here every team has one that does (career_teams.cpp).
+int match_ground(const World& w, const Match& m) {
+  const Team* host = w.team_of(m.home);
+  return match_venue_needed(w, m) || !host ? m.venue : host->stadium;
+}
+
 pes::match::Setup match_setup(const World& w, const DevelopmentTables& t, const Match& m, uint64_t seed) {
   pes::match::Setup s;
   s.match = {m.record, m.date};
@@ -67,11 +75,14 @@ pes::match::Setup match_setup(const World& w, const DevelopmentTables& t, const 
   s.extra_time_away_goals = detail::extra_time_away_goals(w, m);
   s.hour = m.hour;
   s.minute = m.minute;
-  // Drawn when the match was filed, or the home team's own (0x14154ED60, read). The original draws one there as well when the home team's does not exist;
-  // here every team has one that does (career_teams.cpp).
-  const Team* host = w.team_of(m.home);
-  s.stadium = match_venue_needed(w, m) || !host ? m.venue : host->stadium;
+  s.stadium = match_ground(w, m);
   s.night = m.night;
+  s.length = w.preferences.match_minutes;
+  s.level = w.preferences.match_level;
+  if (&m == match_of_today(w)) {
+    s.weather = w.match_weather.sky;
+    s.weather_strength = w.match_weather.strength;
+  }
   s.seed = seed;
   return s;
 }

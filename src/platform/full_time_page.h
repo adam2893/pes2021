@@ -18,7 +18,9 @@ struct PlayedMatch {
   std::array<std::string, 2> clubs;
 };
 struct AfterMatch {
-  std::function<void(uint32_t now)> rematch, teams, leave;   // each closes the page
+  // Each closes the pages from this one on; rematch: "Start Match". A career has only the last.
+  std::function<void(uint32_t now)> rematch, teams, leave;
+  std::function<void(uint32_t now)> plan;                    // the game plan, over the page "Rematch"
   uint32_t teams_text = 0;                                   // what the second is called, where it is not "Select Team"
 };
 void open_full_time(Pages& pages, const CareerSession& session, PlayedMatch played, AfterMatch after, uint32_t now);

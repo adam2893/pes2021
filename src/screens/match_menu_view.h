@@ -17,7 +17,8 @@ class MatchMenuView {
   struct Side { uint32_t team = 0; std::string name; std::array<std::string, 11> players; bool coach = false; };
   struct Content { std::array<Side, 2> sides; std::optional<uint32_t> competition; };   // its picture stands between the teams
 
-  MatchMenuView(ui::Library& lib, std::vector<std::string> buttons, size_t focus, uint32_t now);
+  // `closed`: a button that cannot be taken; it is dimmed. The focus stands on it all the same, as seen in the original.
+  MatchMenuView(ui::Library& lib, std::vector<std::string> buttons, size_t focus, uint32_t now, std::optional<size_t> closed = std::nullopt);
   void content(const Content& c);
   bool move(ui::Step step, uint32_t now);   // left and right; the row has two ends
   size_t focus() const { return focus_; }

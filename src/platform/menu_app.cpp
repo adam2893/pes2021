@@ -65,13 +65,13 @@ class MenuApp::MainPage : public Page {
       if (taken->from == MainChoice::From::beginning) {
         open_career_start(*app_.pages_, s, [this, &s, depth = app_.pages_->depth()](uint32_t then) {
           app_.pages_->close_to(depth, then);
-          open_career(*app_.pages_, s, then);
+          open_career(*app_.pages_, s, app_.settings_menu(), then);
         }, now);
       } else if (taken->from == MainChoice::From::save) {
-        open_load_page(*app_.pages_, s, [this, &s](uint32_t then) { open_career(*app_.pages_, s, then); }, now);
+        open_load_page(*app_.pages_, s, [this, &s](uint32_t then) { open_career(*app_.pages_, s, app_.settings_menu(), then); }, now);
       } else if (const auto slot = app_.last_saved()) {
         for (const std::string& note : s.load(*slot)) std::printf("%s\n", note.c_str());
-        open_career(*app_.pages_, s, now);
+        open_career(*app_.pages_, s, app_.settings_menu(), now);
       }
       return;
     }

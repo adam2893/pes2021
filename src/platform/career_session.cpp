@@ -43,6 +43,7 @@ CareerSession::CareerSession(const std::string& data_dir, const std::string& sav
   of_database(vfs, mods, [&] {
     tables.competitions.derbies = read_derbies(vfs);
     tables.competitions.grounds = read_grounds(vfs);
+    read_ground_weather(vfs, tables.competitions.weather);
     tables.competitions.card_rules = read_card_rules(vfs);
     read_scout_countries(vfs, tables.transfers.scout);
     read_fixed_fields(vfs, tables.development);

@@ -39,6 +39,12 @@ std::vector<Ground> grounds(const std::vector<uint16_t>& ids, const Table& stadi
 }
 }  // namespace
 
+std::vector<Ground> all_grounds(const Table& stadium, const Table& list) {
+  std::vector<uint16_t> ids;
+  for (const auto& [id, name] : ml::ground_names(stadium)) ids.push_back(uint16_t(id));
+  return grounds(ids, stadium, list);
+}
+
 std::vector<Ground> friendly_grounds(const Table& stadium, const Table& order, const Table& list) {   // the page's list 0x140AA6860
   std::vector<std::pair<uint16_t, uint16_t>> rows;
   for (size_t o = 0; o + 8 <= order.size(); o += 8)

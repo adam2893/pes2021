@@ -127,6 +127,19 @@ int main() {
     b.take(stick(SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 0)), b.take(stick(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 32767));
     CHECK(b.next(96).trigger == 1 && !b.next(112).trigger);
   }
+  {  // "Change News Story" and the formations: once for each lean of the other stick; comma and full stop on a keyboard
+    MenuButtons b;
+    b.take(stick(SDL_GAMEPAD_AXIS_RIGHTX, 9000));
+    CHECK(!b.next(0).flick);
+    b.take(stick(SDL_GAMEPAD_AXIS_RIGHTX, 30000));
+    CHECK(b.next(16).flick == 1 && !b.next(32).flick);
+    b.take(stick(SDL_GAMEPAD_AXIS_RIGHTX, 0)), b.take(stick(SDL_GAMEPAD_AXIS_RIGHTX, -30000));
+    CHECK(b.next(48).flick == -1);
+    b.take(key(SDL_SCANCODE_COMMA, true));
+    CHECK(b.next(64).flick == -1);
+    b.take(key(SDL_SCANCODE_PERIOD, true));
+    CHECK(b.next(80).flick == 1 && !b.next(96).flick);
+  }
   {  // Help
     MenuButtons b;
     b.take(key(SDL_SCANCODE_B, true));

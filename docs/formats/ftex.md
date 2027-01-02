@@ -38,8 +38,8 @@ Level size = ceil(w/b) * ceil(h/b) * depth * bytes per block, each of w, h, dept
 - chunk count 0, compressed size 0: `uncompressed size` raw bytes.
 - chunk count 0, compressed size > 0: one zlib stream of `compressed size` bytes.
 - chunk count N: table of N 8-byte records at the image offset: u16 compressed size, u16 uncompressed
-  size, u32 offset (top bit masked off; relative to the image offset). A chunk is a zlib stream
-  when the two sizes differ, else stored. An uncompressed size of 0 means 65536 (u16 wrap; real data uses
+  size, u32 offset (relative to the image offset; its top bit marks a stored chunk). Without the mark it is a zlib
+  stream, also when both sizes are equal (2,356 of 782,792 chunks in the game's archives; none breaks the rule). An uncompressed size of 0 means 65536 (u16 wrap; real data uses
   64 KiB chunks). A zlib chunk must inflate to exactly that size, except the last, which is clamped to the level size. Chunks concatenate. (The writer side uses 16 KiB chunks.)
 Result is zero padded or truncated to the level size. All 7 test entries use the chunked form.
 
